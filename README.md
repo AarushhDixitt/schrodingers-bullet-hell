@@ -18,7 +18,7 @@ A twin-stick bullet hell where you play a cat in quantum superposition. Split in
 
 `v1/` is the game file only; its source wasn't kept separately. `v2/`–`v5/` each have `index.html` (the game) and `source/` (how it's built).
 
-## Building from source (v2–v4)
+## Building from source (v2–v5)
 
 The source is plain JavaScript split into modules (`source/src/js/`) and one HTML/CSS template (`source/src/template.html`). `build.mjs` joins them into a single self-contained HTML file in `source/dist/`.
 
