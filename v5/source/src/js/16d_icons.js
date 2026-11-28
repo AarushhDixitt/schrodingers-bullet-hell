@@ -24,6 +24,8 @@ const ICON_PATHS = {
   restart: '<path d="M4.5 12a7.5 7.5 0 102.2-5.3"/><path d="M4 4v4.5h4.5"/>',
   exit: '<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>',
   play: '<path d="M8 5l11 7-11 7z"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M10 13.2l1.6-1.1v6"/>',
+  share: '<circle cx="6" cy="12" r="2.4"/><circle cx="17.5" cy="5.5" r="2.4"/><circle cx="17.5" cy="18.5" r="2.4"/><path d="M8.1 10.8l7.3-4.1M8.1 13.2l7.3 4.1"/>',
   lineage: '<path d="M12 3v5M12 8l-6 5M12 8l6 5M6 13v4M18 13v4"/><circle cx="12" cy="3.5" r="1.4"/><circle cx="6" cy="18.5" r="1.6"/><circle cx="18" cy="18.5" r="1.6"/>',
 };
 function icon(name, cls = '') {

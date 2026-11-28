@@ -20,7 +20,7 @@ const BK = {
     if (!b.queue || !b.queue.length) {
       const deck = D.pool[Math.min(b.phase, D.pool.length) - 1].slice();
       for (const x of D.extra || []) if (D.atk[x.id] && b.phase >= (x.phase || 1) && BK.hard(x.diff, b)) deck.push(x.id);
-      b.queue = shuffle(deck);
+      b.queue = shuffle(deck, Seeded.g('boss:' + Game.wave));
     }
     const A = D.atk[b.atk = b.queue.shift()];
     b.at = 0; b.fire = A.first ?? 0.35; b.dur = A.dur;

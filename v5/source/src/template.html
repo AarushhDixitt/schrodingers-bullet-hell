@@ -273,7 +273,7 @@ body.btnedit #t-pause{display:none}
 body.playing:not(.touchplay) #toast{bottom:max(108px, calc(env(safe-area-inset-bottom, 0px) + 96px))}
 #toast b{color:var(--psi-1);font-weight:600}
 body.touchplay #toast{bottom:max(196px, calc(env(safe-area-inset-bottom, 0px) + 188px))}
-@media (max-height:520px){body.touchplay #toast{bottom:max(12px, env(safe-area-inset-bottom, 0px));max-width:calc(100vw - 480px);min-width:260px;font-size:12px;padding:8px 12px}}
+@media (max-height:520px){body.touchplay #toast{bottom:max(12px, env(safe-area-inset-bottom, 0px));max-width:calc(100vw - 580px);min-width:260px;font-size:12px;padding:8px 12px}}
 #probe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;
   padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-style:italic;color:var(--dim);font-size:18px;z-index:50;background:var(--void)}
@@ -312,6 +312,8 @@ body.touchplay #toast{bottom:max(196px, calc(env(safe-area-inset-bottom, 0px) + 
 .mode-note:empty{display:none}
 .diffs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:8px}
 .dcard{text-align:left;border:1px solid var(--rule);background:rgba(12,10,24,.45);border-radius:3px;padding:11px 12px;cursor:pointer;color:var(--chalk);min-width:0;display:flex;flex-direction:column;gap:5px}
+.dcard:disabled{opacity:.42;cursor:not-allowed}
+.dcard:disabled:hover{border-color:var(--rule)}
 .dcard:hover{border-color:var(--dim)}
 .dcard[aria-checked="true"]{border-color:var(--dc,var(--psi-1));background:rgba(30,24,56,.85);box-shadow:0 0 0 1px var(--dc,var(--psi-1)) inset}
 .dcard b{font-family:var(--serif);font-size:18px;font-weight:700;color:var(--dc,var(--chalk))}
@@ -326,7 +328,16 @@ body.touchplay #toast{bottom:max(196px, calc(env(safe-area-inset-bottom, 0px) + 
 .rec-line{font-size:12px;color:var(--dim);margin:14px 0 0;letter-spacing:.03em}
 .rec-line b{color:var(--chalk);font-weight:600}
 .chk{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);cursor:pointer}
-.chk input{width:16px;height:16px;accent-color:var(--psi-0)}
+/* checkboxes in the game's own style: a neon outline box, a cyan tick and glow when on */
+input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0;flex:none;width:18px;height:18px;border:1.5px solid var(--rule);border-radius:4px;background:var(--void-2);display:inline-grid;place-content:center;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+input[type=checkbox]::before{content:'';width:10px;height:6px;border:solid var(--void);border-width:0 0 2.5px 2.5px;transform:translateY(-1px) rotate(-45deg) scale(0);transition:transform .12s}
+input[type=checkbox]:checked{background:var(--psi-0);border-color:var(--psi-0);box-shadow:0 0 10px rgba(76,242,255,.45)}
+input[type=checkbox]:checked::before{transform:translateY(-1px) rotate(-45deg) scale(1)}
+input[type=checkbox]:hover{border-color:var(--dim)}
+input[type=checkbox]:checked:hover{border-color:#8ff7ff}
+input[type=checkbox]:focus-visible{outline:2px solid var(--psi-1);outline-offset:2px}
+input[type=checkbox]:disabled{opacity:.4;cursor:not-allowed}
+.chk:hover{color:var(--chalk)}
 .lock{border:1px dashed var(--rule);border-radius:3px;padding:14px 16px;font-family:var(--serif);font-size:15.5px;line-height:1.5;color:#d9d3f3}
 .balance{display:flex;align-items:baseline;gap:12px;margin:0 0 12px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .balance b{font-size:24px;letter-spacing:0;color:var(--psi-1);font-weight:700}
@@ -353,6 +364,8 @@ body.touchplay #toast{bottom:max(196px, calc(env(safe-area-inset-bottom, 0px) + 
 .card p + p{margin-top:6px}
 .choice .note{margin-top:12px}
 .warnline{color:var(--hazard);font-size:12.5px;border-left:2px solid var(--hazard);padding-left:10px}
+.dday{margin:0 0 2px;font:700 11px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--psi-1)}
+.dailyr{font-family:var(--serif);font-style:italic;color:var(--psi-1);margin:4px 0 14px}
 .tutnudge{margin:10px 0 0;padding:10px 12px;border:1px solid var(--psi-1);border-radius:10px;font-size:13px;color:var(--chalk);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center}
 .tutnudge[hidden]{display:none}
 .tutnudge b{color:var(--psi-1)}
@@ -440,7 +453,7 @@ body.lefty #t-dash{right:auto;left:calc(var(--gutter-l) + 9px)}
 #b-pausebtn{display:none;position:fixed;z-index:12;top:max(12px, env(safe-area-inset-top, 0px));right:var(--gutter-r);width:38px;height:38px;border-radius:50%;border:1px solid rgba(236,231,255,.3);background:rgba(12,10,24,.45);color:var(--chalk);font-size:13px;cursor:pointer}
 #b-pausebtn:hover{background:rgba(76,242,255,.15)}
 body.playing:not(.touchplay) #b-pausebtn{display:block}
-#t-focus{left:var(--gutter-l);bottom:max(150px, calc(env(safe-area-inset-bottom, 0px) + 140px));width:58px!important;height:58px!important;font-size:22px!important}
+#t-focus{left:var(--gutter-l);bottom:max(172px, calc(env(safe-area-inset-bottom, 0px) + 162px));width:58px!important;height:58px!important;font-size:22px!important}
 body.lefty #t-focus{left:auto;right:var(--gutter-r)}
 .bench{position:fixed;z-index:30;top:max(12px, env(safe-area-inset-top, 0px));left:var(--gutter-l);width:min(360px,calc(100vw - 32px));max-height:calc(100% - 24px);overflow-y:auto;background:rgba(14,11,28,.95);border:1px solid #ff3b55;border-radius:3px;padding:14px 14px 16px;font-size:12px;cursor:default}
 .bench h3{font-family:var(--serif);font-size:20px;font-weight:700;margin:0 0 2px;color:#ff8a9a}
@@ -769,6 +782,7 @@ svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-wi
   .guide{width:min(1180px,100%);height:min(900px, calc(100vh - 32px));height:min(900px, calc(100dvh - 32px))}
   .panel.sheet{width:min(1160px,100%)}
   .diffs{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .diffs.four{grid-template-columns:repeat(4,minmax(0,1fr))}
   .chaps{grid-template-columns:repeat(5,minmax(0,1fr))}
   .upgs{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
   #scr-over .panel,#scr-win .panel{width:min(900px,100%)!important}
@@ -891,6 +905,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
       <button class="btn-primary" id="b-start">Open the box</button>
       <button class="btn mode-btn" id="b-programme">Research programme</button>
       <button class="btn mode-btn" id="b-endless">Endless</button>
+      <button class="btn mode-btn" id="b-daily">Daily</button>
     </div>
     <nav class="toc" aria-label="Contents">
       <button class="toc-i" id="b-tutorial"><span class="sec">§1</span><span class="nm">Introduction</span><i></i><span class="go" data-ico="cap">Tutorial</span></button>
@@ -924,7 +939,9 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
       </ol>
       <h4>Revision history</h4>
       <ul>
-        <li><b>v5</b> (this version). Less reading, more playing. One announcer in the middle of the screen at a time, short wave cards, a control strip and a power-up tray, icons for suspended laws, and a pause panel that says what is happening. A tutorial you play rather than read, hints that appear only when a move would help, and a death report that says which bullet, which cat and what the odds were. Veteran cards and family trees for the lineage, footnotes marked real physics, simplified or game rule, and a save-image button in photo mode. Endless and Boss rush open after three bosses. Save codes are checked before they replace anything, and an import can be undone.</li>
+        <li><b>v5.2</b> (this version). Easier to read in a fight: bolder, brighter HUD text with dark outlines and dark bands behind it, a larger redesigned wavefunction panel, outlined enemy bullets, dimmer shots of your own, brighter cats, and a calmer background while bullets are flying. The camera keeps the boss in view, with a clear marker when it is off-screen. New players start on Undergrad. The Research programme opens after your first boss on any difficulty. The programme, Endless and Boss rush are played on Graduate or harder; the easier settings are for the campaign. Checkboxes match the rest of the game.</li>
+        <li><b>v5.1.</b> A daily experiment: one seeded run a day, the same for everyone, with a link to send it to friends. Results and photos go to the phone’s share menu, and the screen stays on while you play. On GitHub it can be installed as an app and played offline.</li>
+        <li><b>v5.</b> Less reading, more playing. One announcer in the middle of the screen at a time, short wave cards, a control strip and a power-up tray, icons for suspended laws, and a pause panel that says what is happening. A tutorial you play rather than read, hints that appear only when a move would help, and a death report that says which bullet, which cat and what the odds were. Veteran cards and family trees for the lineage, footnotes marked real physics, simplified or game rule, and a save-image button in photo mode. Endless and Boss rush open after three bosses. Save codes are checked before they replace anything, and an import can be undone.</li>
         <li><b>v4.</b> A tenth experiment on nonlocality, ending in a Bell test. Corrected an error in the treatment of black holes: masses are now continuous and mergers conserve what they should (thanks to Reviewer 2). ℏ = 1 now produces genuine quantum leaps. Entangled matter, three new elites, a lab assistant, sprinting, harder movesets on harder difficulties, lab notes for every subject, a research programme, and a lineage for cats that survive.</li>
         <li><b>v3.</b> Six difficulties, elites, space weather, sized black holes, three new laws, interpretations and medals.</li>
         <li><b>v2.</b> Bosses, discoveries and the grant office.</li>
@@ -984,6 +1001,20 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
       <button class="btn" id="b-copy">Copy result</button>
     </div>
     <p class="obit" id="share-text" hidden></p>
+  </div>
+</section>
+
+<section id="scr-daily" class="screen scrim" hidden aria-label="Daily experiment">
+  <div class="panel" style="width:min(520px,100%);text-align:center">
+    <p class="dday" id="daily-d"></p>
+    <h2 id="daily-h">Daily experiment</h2>
+    <p class="sub" id="daily-p"></p>
+    <p class="dailyr" id="daily-r"></p>
+    <div class="actions" style="justify-content:center">
+      <button class="btn-primary" id="b-daily-go">Begin</button>
+      <button class="btn" id="b-daily-today" hidden>Today's run instead</button>
+      <button class="btn" id="b-daily-back">Back</button>
+    </div>
   </div>
 </section>
 

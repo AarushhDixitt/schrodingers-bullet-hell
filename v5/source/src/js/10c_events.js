@@ -119,8 +119,8 @@ const Events = {
     const d = Director.def; if (Game.variant === 'endless' && d.n < 3) return;
     if ((this.next -= dt) > 0 || this.list.length >= this.max()) return;
     const n = d.n, pool = EVENT_IDS.filter(id => !this.list.some(v => v.id === id) && !(id === 'gflip' && Anom.on.gravity) && !(id === 'eclipse' && Game.boss));
-    this.next = Game.variant === 'rush' ? rand(18, 26) : Game.variant === 'programme' ? (d.weather ? rand(7, 10) : rand(22, 32)) : Math.max(11, 28 - n * 0.4) * rand(0.85, 1.2);
-    if (pool.length) this.start(pick(pool));
+    this.next = Game.variant === 'rush' ? rand(18, 26) : Game.variant === 'programme' ? (d.weather ? rand(7, 10) : rand(22, 32)) : Math.max(11, 28 - n * 0.4) * rand(0.85, 1.2, Seeded.g('weather'));
+    if (pool.length) this.start(pick(pool, Seeded.g('weather')));
   },
   drawUnder(ctx) { for (const v of this.list) if (v.def.drawUnder) v.def.drawUnder(v, ctx); },
   drawMid(ctx) { for (const v of this.list) if (v.def.drawMid) v.def.drawMid(v, ctx); },

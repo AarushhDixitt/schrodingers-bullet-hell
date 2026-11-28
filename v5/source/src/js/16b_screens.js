@@ -1,7 +1,9 @@
 // ---------- menus: new experiment, grant office, lab notebook, settings, discoveries ----------
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const keyName = c => ({ Space: 'Space', Escape: 'Esc', ShiftLeft: 'L-Shift', ShiftRight: 'R-Shift', ControlLeft: 'L-Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'L-Alt', AltRight: 'R-Alt', Enter: 'Enter', Tab: 'Tab', Backquote: '`' }[c] || c.replace(/^Key|^Digit/, '').replace(/^Arrow(.*)/, '$1 arrow').replace(/^Numpad/, 'Num '));
-const VARIANT_NAME = { campaign: 'Campaign', programme: 'Research programme', endless: 'Endless', rush: 'Boss rush' };
+// every mode beyond the campaign is played on Graduate or harder; the easier settings are for learning, in the campaign
+const gradOnly = v => v === 'programme' || v === 'endless' || v === 'rush';
+const VARIANT_NAME = { campaign: 'Campaign', programme: 'Research programme', endless: 'Endless', rush: 'Boss rush', daily: 'Daily' };
 function relDate(ms) {
   const s = (Date.now() - ms) / 1000;
   if (s < 90) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago';
@@ -20,6 +22,10 @@ const SETTINGS_UI = [
   ['Display', [
     ['select', 'theme', 'Background colour', 'Each chapter has its own colour, and Endless shifts every wave. Or pin one.', { opts: () => [['auto', 'Changes as you play'], ...THEMES.map(t => [t.id, t.name])] }],
     ['range', 'hudScale', 'HUD size', 'Scales the score, wavefunction panel and other readouts.', { min: 0.75, max: 1.5 }],
+    ['tog', 'highVis', 'High visibility', 'Bolder, brighter HUD text with dark outlines and dark bands behind it, and brighter cats.'],
+    ['range', 'shots', 'Your shots', 'How bright your own bullets are. Lower makes enemy bullets easier to see.', { min: 0.2, max: 1 }],
+    ['tog', 'calmBg', 'Calm background in fights', 'Dims the grid and the nebula while there are bullets on screen.'],
+    ['tog', 'bossCam', 'Keep the boss in view', 'In boss fights the camera frames you and the boss, zooming out a little when you are far apart.'],
     ['tog', 'hudMinimal', 'Minimal HUD', 'Hides the law explanation line and secondary readouts during play.'],
     ['tog', 'odds', 'Death odds by your cats', 'Shows 1/N next to your cats when a bullet gets close.'],
     ['tog', 'splits', 'Speedrun splits', 'Time per wave against your personal best, bottom right.'],
@@ -62,7 +68,7 @@ const Screens = {
     on('b-set-back', () => this.close('scr-settings'));
     on('b-cab-back', () => this.close('scr-cabinet'));
     on('b-begin', () => this.begin());
-    for (const v of ['campaign', 'programme', 'endless', 'rush']) on('mode-' + v, () => { this.su.variant = v; this.renderSetup(); });
+    for (const v of ['campaign', 'programme', 'endless', 'rush']) on('mode-' + v, () => { const su = this.su; su.variant = v; if (gradOnly(v) && diffRank(su.diff) < diffRank('graduate')) { su.prevDiff = su.diff; su.diff = 'graduate'; } else if (v === 'campaign' && su.prevDiff) { su.diff = su.prevDiff; su.prevDiff = null; } this.renderSetup(); });
     $('use-upg').addEventListener('change', e => { Save.d.useUpg = e.target.checked; Save.write(); });
     $('use-upg2').addEventListener('change', e => { Save.d.useUpg = e.target.checked; Save.write(); });
     on('b-refund', () => this.refund());
@@ -81,8 +87,9 @@ const Screens = {
   // ----- new experiment -----
   setup(variant, from) {
     const last = Save.d.last;
-    const diff = DIFFS[last.diff] && !Save.diffLocked(last.diff) ? last.diff : 'graduate';
+    const diff = DIFFS[last.diff] && !Save.diffLocked(last.diff) ? last.diff : 'undergrad';
     this.su = { variant, diff, chapter: clamp(last.chapter || 1, 1, Save.reachedFor(diff)) };
+    if (gradOnly(variant) && diffRank(diff) < diffRank('graduate')) this.su.diff = 'graduate';
     this.open('scr-setup', from);
     this.renderSetup();
     $('b-begin').focus();
@@ -93,14 +100,16 @@ const Screens = {
     for (const v of ['campaign', 'programme', 'endless', 'rush']) { const t = $('mode-' + v); t.setAttribute('aria-selected', String(v === su.variant)); t.textContent = VARIANT_NAME[v] + (this.locked(v) ? ' · locked' : ''); }
     $('mode-note').textContent = su.variant === 'campaign'
       ? 'Ten experiments of four waves: three with laws of physics suspended, then a boss. Beat a boss and you choose a discovery for the rest of the run.'
-      : locked ? (su.variant === 'programme' ? 'Beat any boss on Graduate or harder to unlock the Research programme.' : `Beat three different bosses (or finish the campaign on Undergrad) to unlock ${VARIANT_NAME[su.variant]}. Bosses beaten so far: ${Save.bossesBeaten()} of 3.`)
+      : locked ? (su.variant === 'programme' ? 'Beat any boss, on any difficulty, to unlock the Research programme. It is played on Graduate or harder.' : `Beat three different bosses (or finish the campaign on Undergrad) to unlock ${VARIANT_NAME[su.variant]}. Bosses beaten so far: ${Save.bossesBeaten()} of 3. It is played on Graduate or harder.`)
         : su.variant === 'programme' ? 'A new map every run. Three grant cycles of branching rooms: experiments, risky experiments, anomalies, a grant office, peer review and conferences, each cycle ending in a boss. Funding is earned and spent inside the run. Beat the third boss and your paper is published; Tenure track goes on for as long as you last.'
         : su.variant === 'endless' ? 'The waves never stop. Laws combine at random, a random boss arrives every fifth wave, and every wave is harder than the last. The background changes colour as you go.'
           : 'Every boss back to back, each with a law of physics suspended and a discovery after it. Then around again, tougher. Space weather turns up as you go.';
     if (su.variant === 'endless' && !locked) $('mode-note').textContent += ' Elites and space weather (meteor showers, eclipses, black holes) turn up more and more often.';
+    if (gradOnly(su.variant) && !locked) $('mode-note').textContent += ' Played on Graduate or harder.';
     $('setup-body').hidden = locked; $('b-begin').disabled = locked;
-    const dw = $('diffs'); dw.innerHTML = '';
+    const dw = $('diffs'); dw.innerHTML = ''; dw.classList.toggle('four', gradOnly(su.variant));
     for (const id of DIFF_IDS) {
+      if (gradOnly(su.variant) && diffRank(id) < diffRank('graduate')) continue;
       const D = DIFFS[id], b = el('button', 'dcard'), lk = Save.diffLocked(id); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(id === su.diff));
       b.style.setProperty('--dc', PAL_CSS[PI_[D.col]]); b.disabled = lk;
       const r = Save.rec(su.variant, id);

@@ -120,11 +120,11 @@ const SKIN_COST = { classic: 0, round: 3, loaf: 3, tabby: 4, bowtie: 4, tux: 4, 
 const MOD_BASE = { speed: 1, fire: 1, dmg: 1, drain: 1, splitCost: 1, splitCd: 1, foldR: 1, foldDmg: 1, foldCd: 1, perfectW: 1, grace: 1, magnet: 1, drops: 1, powerDur: 1, graze: 1, grazeR: 1, score: 1, eliteDrops: 1, spread: 0, homing: 0, pierce: 0, chain: 0, anti: 0, emission: 0, teleport: 0, ghostMax: 6, rerolls: 0, choices: 3, ricochet: false, autoFold: false, subspace: false, zeno: false, perCat: false, dense: false, echoFold: false, kickback: false, cascade: false, observe: false, complement: false, harvest: false, merge: false, lead: false, nonlocal: false, dutch: false };
 const Mods = {
   perks: {}, immortal: 0, school: null, on: false, // off in the lab and the attract screen
-  newRun(on) { this.perks = {}; this.school = null; this.on = on; this.immortal = on && Save.d.useUpg ? (Save.d.upg.luck || 0) : 0; this.compute(); },
+  newRun(on) { this.perks = {}; this.school = null; this.on = on; this.immortal = on && Save.upgOn() ? (Save.d.upg.luck || 0) : 0; this.compute(); },
   compute() {
     Object.assign(this, MOD_BASE); Calib.tune(this);
     if (!this.on) return;
-    if (Save.d.useUpg) {
+    if (Save.upgOn()) {
       const l = k => Save.d.upg[k] || 0;
       this.drain *= 1 - 0.08 * l('coh'); this.fire *= 1 + 0.05 * l('rate'); this.dmg *= 1 + 0.06 * l('dmg');
       this.foldR *= 1 + 0.1 * l('fold'); this.foldDmg *= 1 + 0.1 * l('fold'); this.foldCd *= 1 - 0.12 * l('foldcd'); this.perfectW *= 1 + 0.25 * l('perfect');
@@ -138,7 +138,7 @@ const Mods = {
   choose(school) { this.school = school; this.compute(); },
   offer(n = this.choices) {
     const pool = PERKS.filter(p => (this.perks[p.id] || 0) < p.max && (!p.school || p.school === this.school)), out = [];
-    while (out.length < n && pool.length) { const p = weightedPick(pool, q => (q.w || 1) * (q.school ? 1.6 : 1)); out.push(p.id); pool.splice(pool.indexOf(p), 1); }
+    while (out.length < n && pool.length) { const p = weightedPick(pool, q => (q.w || 1) * (q.school ? 1.6 : 1), Seeded.g('perks')); out.push(p.id); pool.splice(pool.indexOf(p), 1); }
     return out;
   },
   list() { return PERKS.filter(p => this.perks[p.id]).map(p => ({ p, n: this.perks[p.id] })); },
@@ -149,7 +149,7 @@ const Save = {
   d: null,
   fresh() {
     const life = { maxCats: 1, bestMult: 1, bestOdds: 0, elites: {}, bestWave: 0, longest: 0, bestScore: 0 }; for (const k of LIFE_KEYS) life[k] = 0;
-    return { v: 3, cites: 0, medals: 0, upg: {}, useUpg: true, unlock: { endless: false, rush: false, nobel: false }, cleared: {}, reached: {}, beaten: {}, rec: {}, life, hist: [], ach: {}, last: { diff: 'graduate', variant: 'campaign', chapter: 1 }, seenAtk: {}, splits: {}, cos: { skin: 'classic', trail: 'bolt', pal: 'default', own: {} }, medalKeys: {}, tut: false, tracks: {}, tally: { kill: {}, death: {}, law: {}, event: {}, school: {} }, updated: 0 };
+    return { v: 3, cites: 0, medals: 0, upg: {}, useUpg: true, unlock: { endless: false, rush: false, nobel: false }, cleared: {}, reached: {}, beaten: {}, rec: {}, life, hist: [], ach: {}, last: { diff: 'undergrad', variant: 'campaign', chapter: 1 }, seenAtk: {}, splits: {}, cos: { skin: 'classic', trail: 'bolt', pal: 'default', own: {} }, medalKeys: {}, tut: false, tracks: {}, tally: { kill: {}, death: {}, law: {}, event: {}, school: {} }, updated: 0 };
   },
   load() {
     let d = store('save');
@@ -159,10 +159,13 @@ const Save = {
     for (const k of Object.keys(f.life)) if (d.life[k] === undefined) d.life[k] = f.life[k];
     d.tally = Object.assign({}, f.tally, d.tally);
     d.last = Object.assign({}, f.last, d.last); d.unlock = Object.assign({}, f.unlock, d.unlock); d.cos = Object.assign({}, f.cos, d.cos);
-    if (!DIFFS[d.last.diff]) d.last.diff = 'graduate';
+    if (!DIFFS[d.last.diff]) d.last.diff = 'undergrad';
+    if (!(d.life.runs > 0) && d.last.diff === 'graduate') d.last.diff = 'undergrad'; // never played: start where the game is easiest to learn
     Notes.migrate(d);
     d.v = 4; this.d = d;
   },
+  // grant-office upgrades apply, except in the daily experiment, where everyone starts equal
+  upgOn() { return !!(this.d && this.d.useUpg) && !Game.daily; },
   write() { if (!this.d) return; this.d.updated = Date.now(); store('save', this.d); },
   rec(variant, diff) { const k = variant + ':' + diff; return this.d.rec[k] || (this.d.rec[k] = { score: 0, wave: 0, runs: 0, clears: 0, fastest: 0, kills: 0 }); },
   reached(diff) { return this.d.reached[diff] || 1; },
@@ -170,7 +173,7 @@ const Save = {
   reachedFor(diff) { let m = 1; for (const k of DIFF_IDS) if (diffRank(k) >= diffRank(diff)) m = Math.max(m, this.reached(k)); return m; },
   clearedFor(diff) { return DIFF_IDS.some(k => diffRank(k) >= diffRank(diff) && this.d.cleared[k]); },
   maxReached() { return Math.max(...DIFF_IDS.map(k => this.reached(k))); },
-  unlocked(what) { const u = this.d.unlock; return what === 'nobel' ? u.nobel || this.clearedFor('reviewer2') : what === 'programme' ? u.programme || this.bossOnGraduate() : u[what] || this.clearedFor('undergrad') || ((what === 'endless' || what === 'rush') && this.bossesBeaten() >= 3); },
+  unlocked(what) { const u = this.d.unlock; return what === 'nobel' ? u.nobel || this.clearedFor('reviewer2') : what === 'programme' ? u.programme || this.bossesBeaten() >= 1 || this.bossOnGraduate() : u[what] || this.clearedFor('undergrad') || ((what === 'endless' || what === 'rush') && this.bossesBeaten() >= 3); },
   bossesBeaten() { return Object.values(this.d.beaten || {}).filter(n => n > 0).length; },
   // a boss beaten on Graduate or harder (or, for older saves, a campaign chapter past I reached there)
   bossOnGraduate() { const g = diffRank('graduate'), B = this.d.bossOn || {}; return DIFF_IDS.some(id => diffRank(id) >= g && (B[id] || (this.d.reached[id] || 1) >= 2 || this.d.cleared[id])); },

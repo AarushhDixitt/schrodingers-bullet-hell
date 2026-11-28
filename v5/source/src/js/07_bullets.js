@@ -164,7 +164,7 @@ const Bullets = {
     for (let i = 0; i < PB.n; i++) { // wave arcs (duality)
       if (PB.kind[i] !== 1) continue;
       const x = ix(PB.x[i]), y = iy(PB.y[i]), a = Math.atan2(PB.vy[i], PB.vx[i]), w = 6 + PB.w[i];
-      ctx.strokeStyle = PAL_CSS[PB.col[i]]; ctx.globalAlpha = 0.85 * Math.min(1, PB.life[i] * 4);
+      ctx.strokeStyle = PAL_CSS[PB.col[i]]; ctx.globalAlpha = 0.85 * Math.min(1, PB.life[i] * 4) * clamp(Settings.shots ?? 0.55, 0.15, 1);
       ctx.beginPath(); ctx.arc(x - Math.cos(a) * w, y - Math.sin(a) * w, w, a - 0.75, a + 0.75); ctx.stroke();
     }
     // bolts batched per colour: a wide coloured stroke, then a core (the trail style is a cosmetic)
@@ -176,7 +176,7 @@ const Bullets = {
     for (let c = 0; c < seen.length; c++) {
       if (!seen[c]) continue;
       for (let pass = 0; pass < 2; pass++) {
-        ctx.lineWidth = pass ? (ink ? 2 : 1.3) : style === 'comet' ? 5 : ink ? 4.5 : 3.6; ctx.globalAlpha = pass ? 0.95 : 0.55;
+        const sa = clamp(Settings.shots ?? 0.55, 0.15, 1); ctx.lineWidth = pass ? (ink ? 2 : 1.3) : style === 'comet' ? 5 : ink ? 4.5 : 3.6; ctx.globalAlpha = (pass ? 0.95 : 0.55) * sa;
         ctx.strokeStyle = ctx.fillStyle = pass ? (ink ? '#120d22' : 'rgba(255,255,255,0.9)') : PAL_CSS[c];
         ctx.beginPath();
         for (let i = 0; i < PB.n; i++) {

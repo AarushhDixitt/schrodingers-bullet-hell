@@ -11,21 +11,37 @@ const easeInCubic = t => t * t * t;
 const easeInOutCubic = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
 function angDiff(a, b) { let d = (b - a) % TAU; if (d > PI) d -= TAU; else if (d < -PI) d += TAU; return d; }
-const rand = (a, b) => (b === undefined ? Math.random() * (a === undefined ? 1 : a) : a + Math.random() * (b - a));
+const rand = (a, b, r = Math.random) => (b === undefined ? r() * (a === undefined ? 1 : a) : a + r() * (b - a));
 const randi = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-const chance = p => Math.random() < p;
-const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const chance = (p, r = Math.random) => r() < p;
+const pick = (arr, r = Math.random) => arr[Math.floor(r() * arr.length)];
 function gauss() { let u = 0, v = 0; while (u === 0) u = Math.random(); while (v === 0) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); }
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-function weightedPick(items, w) {
+function shuffle(a, r = Math.random) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function weightedPick(items, w, rng = Math.random) {
   let total = 0; for (const it of items) total += Math.max(0, w(it));
-  let r = Math.random() * total;
+  let r = rng() * total;
   for (const it of items) { r -= Math.max(0, w(it)); if (r <= 0) return it; }
   return items[items.length - 1];
 }
 const len = (x, y) => Math.sqrt(x * x + y * y);
 let _uid = 1;
 const uid = () => _uid++;
+// ---------- seeded randomness (the daily experiment) ----------
+// Each part of the game that decides the outcome draws from its own named sequence, seeded from the day, so one player
+// killing an enemy a second earlier cannot shift anyone else's luck: the 5th power-up, the 12th measurement, the 3rd boss
+// attack and the laws of wave 7 are the same for everyone. Cosmetic randomness (particles, shake, names) stays truly random.
+function sfc32(a, b, c, d) { return () => { a |= 0; b |= 0; c |= 0; d |= 0; const t = (((a + b) | 0) + d) | 0; d = (d + 1) | 0; a = b ^ (b >>> 9); b = (c + (c << 3)) | 0; c = (c << 21) | (c >>> 11); c = (c + t) | 0; return (t >>> 0) / 4294967296; }; }
+function seedGen(str) { const g = sfc32(fnv(str), fnv(str + '#1'), fnv(str + '#2'), fnv(str + '#3')); for (let i = 0; i < 15; i++) g(); return g; }
+const Seeded = {
+  on: false, seed: '', s: {},
+  start(seed) { this.on = true; this.seed = seed; this.s = {}; },
+  stop() { this.on = false; this.seed = ''; this.s = {}; },
+  // a running sequence (the k-th draw of 'meas' is the same for everyone)
+  g(name) { if (!this.on) return Math.random; return this.s[name] || (this.s[name] = seedGen(this.seed + '|' + name)); },
+  // a sequence that starts over every time (a wave's contents, however often it is looked at)
+  fresh(name) { return this.on ? seedGen(this.seed + '|' + name) : Math.random; },
+  r(name) { return this.g(name)(); },
+};
 // FNV-1a: small stable string hash (timeline ids, name seeds, save tags)
 function fnv(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
 // seeded generator for things that must repeat (lead motifs, names)

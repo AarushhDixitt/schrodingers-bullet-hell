@@ -41,12 +41,12 @@ const GROUP_IDS = Object.keys(GROUPS);
 
 // laws that do not mix
 const LAW_CLASH = { casimir: ['tunnel', 'symmetry'], tunnel: ['casimir'], symmetry: ['casimir'] };
-function pickLaws(n, forBoss) {
-  const pool = shuffle(LAW_IDS.filter(id => !(forBoss && LAWS[id].noBoss))), out = [];
+function pickLaws(n, forBoss, r = Math.random) {
+  const pool = shuffle(LAW_IDS.filter(id => !(forBoss && LAWS[id].noBoss)), r), out = [];
   for (const id of pool) {
     if (out.length >= n) break;
     if (out.some(o => (LAW_CLASH[o] || []).includes(id))) continue;
-    if (id === 'manyworlds' && Math.random() < 0.5) continue;
+    if (id === 'manyworlds' && r() < 0.5) continue;
     out.push(id);
   }
   return out;
@@ -54,17 +54,18 @@ function pickLaws(n, forBoss) {
 
 function waveDef(n, variant = Game.variant) {
   if (variant === 'programme') return Programme.waveDef(n);
+  const sr = Seeded.fresh('wave:' + n);
   if (variant === 'rush') {
     const k = (n - 1) % BOSS_ORDER.length, cycle = Math.floor((n - 1) / BOSS_ORDER.length), boss = BOSS_ORDER[k];
-    return { n, anom: pickLaws(1 + cycle, true), boss, name: BOSS_DEFS[boss].name, cycle, chapter: k + 1, level: (k + 1) * CHAPTER_LEN + cycle * CAMPAIGN.length }; // a random law from the very first boss
+    return { n, anom: pickLaws(1 + cycle, true, sr), boss, name: BOSS_DEFS[boss].name, cycle, chapter: k + 1, level: (k + 1) * CHAPTER_LEN + cycle * CAMPAIGN.length }; // a random law from the very first boss
   }
   if (variant === 'endless') {
     const level = 14 + n * 1.15;
     if (n % 5 === 0) {
-      const pool = BOSS_ORDER.filter(b => b !== Director.lastBoss), boss = pick(pool);
-      return { n, anom: n >= 15 ? pickLaws(1, true) : [], boss, name: BOSS_DEFS[boss].name, cycle: 0, hpMul: 1 + 0.05 * n, chapter: BOSS_ORDER.indexOf(boss) + 1, level };
+      const pool = BOSS_ORDER.filter(b => b !== Director.lastBoss), boss = pick(pool, sr);
+      return { n, anom: n >= 15 ? pickLaws(1, true, sr) : [], boss, name: BOSS_DEFS[boss].name, cycle: 0, hpMul: 1 + 0.05 * n, chapter: BOSS_ORDER.indexOf(boss) + 1, level };
     }
-    const anom = pickLaws(n < 8 ? 1 : n < 20 ? 2 : n < 40 ? 3 : 4, false);
+    const anom = pickLaws(n < 8 ? 1 : n < 20 ? 2 : n < 40 ? 3 : 4, false, sr);
     return { n, anom, boss: null, name: anom.map(a => LAWS[a].name).join(' + '), cycle: 0, level, endless: true };
   }
   const c = CAMPAIGN[n - 1] || CAMPAIGN[CAMPAIGN.length - 1];
@@ -83,7 +84,8 @@ const Director = {
     let budget = d.boss ? 0 : V === 'endless' ? 34 + n * 3.2 : V === 'programme' ? (20 + d.level * 3.3) * (d.budgetMul || 1) : n === 1 ? 14 : 16 + n * 4;
     this.budget = Math.round(budget * (d.anom.includes('vacuum') ? 0.7 : 1));
     this.spawnT = 0.4; this.groups = 0; this.t0 = Game.stats.time;
-    d.elites = d.boss || !hardEnough() ? 0 : V === 'programme' ? (d.elites || 0) : V === 'campaign' ? (n >= 6 && n % 4 === 2 ? 1 : n >= 7 && chance(0.25) ? 1 : 0) + (n >= 22 && chance(0.3) ? 1 : 0) : // one in the second wave of every chapter from II, sometimes more n >= 3 ? 1 + (n >= 15 ? 1 : 0) + (n >= 30 ? 1 : 0) : 0;
+    const er = Seeded.fresh('elites:' + n);
+    d.elites = d.boss || !hardEnough() ? 0 : V === 'programme' ? (d.elites || 0) : V === 'campaign' ? (n >= 6 && n % 4 === 2 ? 1 : n >= 7 && chance(0.25, er) ? 1 : 0) + (n >= 22 && chance(0.3, er) ? 1 : 0) : // one in the second wave of every chapter from II, sometimes more n >= 3 ? 1 + (n >= 15 ? 1 : 0) + (n >= 30 ? 1 : 0) : 0;
     Player.rerolls = Mods.rerolls;
     Anom.set(d.anom);
     // the room changes colour with each chapter (every wave in Endless)
@@ -96,7 +98,7 @@ const Director = {
     const short = d.boss ? BOSS_DEFS[d.boss].short : d.anom.length ? d.anom.map(a => LAWS[a].short).join(' ') : 'Nothing is broken yet.';
     const topLine = d.boss ? BOSS_DEFS[d.boss].short : d.anom.map(a => LAWS[a].name + ': ' + LAWS[a].short.replace(/\.$/, '').replace(/^./, ch => ch.toLowerCase())).join(' · ');
     this.how = topLine; this.howFull = waveHow(d);
-    const tag = V === 'programme' ? Programme.tag(d) : V === 'campaign' ? `EXPERIMENT ${ROMAN[d.chapter]} · ${CHAPTERS[d.chapter - 1].title.toUpperCase()} · WAVE ${n}` : V === 'endless' ? `ENDLESS · WAVE ${n}${d.anom.length > 1 ? ' · ' + d.anom.length + ' LAWS SUSPENDED' : ''}` : `BOSS RUSH · ${(n - 1) % BOSS_ORDER.length + 1} OF ${BOSS_ORDER.length}${d.cycle ? ' · CYCLE ' + (d.cycle + 1) : ''}`;
+    const tag = V === 'programme' ? Programme.tag(d) : V === 'campaign' ? `EXPERIMENT ${ROMAN[d.chapter]} · ${CHAPTERS[d.chapter - 1].title.toUpperCase()} · WAVE ${n}` : V === 'endless' ? `${Game.daily ? 'DAILY · ' + Daily.short(Game.daily).toUpperCase() : 'ENDLESS'} · WAVE ${n}${d.anom.length > 1 ? ' · ' + d.anom.length + ' LAWS SUSPENDED' : ''}` : `BOSS RUSH · ${(n - 1) % BOSS_ORDER.length + 1} OF ${BOSS_ORDER.length}${d.cycle ? ' · CYCLE ' + (d.cycle + 1) : ''}`;
     const ch = d.chapter || 1, newExp = V === 'campaign' && Game.mode === 'arcade' && (Game.expCh !== ch);
     if (newExp) { // a new experiment: note where it started, and show its aim and method
       const S = Game.stats; Game.expCh = ch; Game.exp = { ch, t: S.time, surv: S.survived, meas: S.measurements, lost: S.catsLost, log: S.log10p };
@@ -146,7 +148,7 @@ const Director = {
     this.clear();
     if (V === 'programme') { this.phase = 'map'; Programme.afterBoss(); return; }
     if (Game.mode === 'arcade' && Mods.on) {
-      if (Bot.on) { if (!Mods.school) Mods.choose(pick(Object.keys(SCHOOLS))); const o = Mods.offer(1); if (o.length) Mods.take(o[0]); }
+      if (Bot.on) { if (!Mods.school) Mods.choose(pick(Object.keys(SCHOOLS), Seeded.g('perks'))); const o = Mods.offer(1); if (o.length) Mods.take(o[0]); }
       else {
         this.phase = 'choice';
         const paper = Game.stats.papers[Game.stats.papers.length - 1], go = () => UI.showChoice('Paper accepted', 'Choose one discovery. It lasts for the rest of this run.', () => { this.phase = 'clear'; this.t = 1.3; }, paper);
@@ -157,16 +159,16 @@ const Director = {
   spawnGroup() {
     const L = Game.level;
     const opts = GROUP_IDS.filter(g => GROUPS[g].min <= L && (L > 1 || g === 'electrons' || g === 'protons'));
-    const g = weightedPick(opts, id => typeof GROUPS[id].w === 'function' ? GROUPS[id].w(L) : GROUPS[id].w);
+    const g = weightedPick(opts, id => typeof GROUPS[id].w === 'function' ? GROUPS[id].w(L) : GROUPS[id].w, Seeded.g('groups:' + Game.wave));
     const p = Game.farPoint(330, 90);
     GROUPS[g].spawn(p);
     this.budget -= GROUPS[g].cost; this.groups++;
   },
   // an elite of a kind this level allows, with a warning
   spawnElite() {
-    const ids = ELITE_IDS.filter(k => ET[k].min <= Game.level), k = ids.length ? pick(ids) : 'professor', p = Game.farPoint(420, 160);
+    const er = Seeded.g('elite:' + Game.wave), ids = ELITE_IDS.filter(k => ET[k].min <= Game.level), k = ids.length ? pick(ids, er) : 'professor', p = Game.farPoint(420, 160);
     Game.queueSpawn(k, p.x, p.y, 0.6);
-    if (chance(0.35)) Game.queueSpawn('assistant', p.x + rand(-60, 60), p.y + rand(40, 80), 0.9); // sometimes it brings help
+    if (chance(0.35, er)) Game.queueSpawn('assistant', p.x + rand(-60, 60), p.y + rand(40, 80), 0.9); // sometimes it brings help
     Game.banner('ELITE · ' + ET[k].info[0].toUpperCase(), 'It drops a power-up when it falls.', 1.8); Audio2.sfx('bossPhase');
   },
   clear() {

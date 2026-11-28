@@ -1,20 +1,26 @@
 // ---------- scene rendering ----------
 const STARS = Array.from({ length: 190 }, () => ({ x: Math.random(), y: Math.random(), z: rand(0.04, 0.5), s: rand(0.6, 2.2), ci: Math.random() < 0.25 ? randi(0, PHASE_N - 1) : PI_.chalk, tw: Math.random() * TAU }));
 const NEBULA = [{ x: 0.2, y: 0.3, s: 0.9 }, { x: 0.75, y: 0.65, s: 1.1 }, { x: 0.55, y: 0.15, s: 0.7 }];
-const fontMono = (s, w = 500) => `${w} ${s}px Qmono, Qmath, ui-monospace, monospace`;
-const fontSerif = (s, w = 400, it = true) => `${it ? 'italic ' : ''}${w} ${s}px Qtext, Qmath, "Times New Roman", serif`;
+// while the HUD is drawn with the high-contrast setting: no text smaller than 11 px (13 px for the serif), dim text brighter,
+// and every line gets a dark outline so it reads over the grid and the nebula
+const HUDX = { on: false, dim: '#9a93c4' };
+const fontMono = (s, w = 500) => `${HUDX.on ? Math.max(w, 600) : w} ${HUDX.on ? Math.max(s, 11) : s}px Qmono, Qmath, ui-monospace, monospace`;
+const fontSerif = (s, w = 400, it = true) => `${it ? 'italic ' : ''}${w} ${HUDX.on ? Math.max(s, 13) : s}px Qtext, Qmath, "Times New Roman", serif`;
+function hudStroke(c, s, x, y) { if (!HUDX.on) return; c.lineJoin = 'round'; c.lineWidth = 3.2; c.strokeStyle = 'rgba(8,6,18,.82)'; c.strokeText(s, x, y); }
 function setLS(ctx, px) { if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; }
 // one call for the HUD's most common thing: a line of text in a font, a colour, an alignment and letter-spacing
-function txt(c, s, x, y, font, col, align = 'left', ls = 0) { if (ls) setLS(c, ls); c.font = font; c.fillStyle = col; c.textAlign = align; c.fillText(s, x, y); if (ls) setLS(c, 0); }
+function txt(c, s, x, y, font, col, align = 'left', ls = 0) { if (ls) setLS(c, ls); c.font = font; c.fillStyle = col; c.textAlign = align; hudStroke(c, s, x, y); c.fillText(s, x, y); if (ls) setLS(c, 0); }
 function wrapText(ctx, text, maxW) {
   const lines = []; let cur = '';
   for (const w of text.split(' ')) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur); return lines;
 }
 // several wrapped lines, top line at y; returns the lines
-function para(c, s, x, y, maxW, lh, font, col, align = 'center') { c.font = font; c.fillStyle = col; c.textAlign = align; const L = wrapText(c, s, maxW); L.forEach((l, i) => c.fillText(l, x, y + i * lh)); return L; }
+function para(c, s, x, y, maxW, lh, font, col, align = 'center') { c.font = font; c.fillStyle = col; c.textAlign = align; const L = wrapText(c, s, maxW); L.forEach((l, i) => { hudStroke(c, l, x, y + i * lh); c.fillText(l, x, y + i * lh); }); return L; }
 
+const Calm = { k: 0 };
 function drawBackdrop(ctx) {
+  const A0 = ctx.globalAlpha;
   // laid out in CSS pixels (not render pixels) with parallax from the camera's position only, so a change of
   // resolution, quality or zoom never shuffles the stars; they wrap well outside the screen
   ctx.save(); ctx.translate(R.sw / 2, R.sh / 2); if (cam.rot) ctx.rotate(cam.rot); ctx.scale(R.rs, R.rs);
@@ -22,11 +28,11 @@ function drawBackdrop(ctx) {
   ctx.globalCompositeOperation = 'lighter';
   NEBULA.forEach((n, k) => { // cached soft sprites tinted by the theme (no per-frame gradients)
     const x = wrapc(n.x * span - px * 0.05), y = wrapc(n.y * span - py * 0.05), s = span * 0.5 * n.s;
-    ctx.drawImage(rgbSprite(Theme.c.neb[k % 3], 0.065, 0.018), x - s / 2, y - s / 2, s, s);
+    ctx.globalAlpha = A0; ctx.drawImage(rgbSprite(Theme.c.neb[k % 3], 0.065, 0.018), x - s / 2, y - s / 2, s, s);
   });
   for (const st of STARS) {
     const s = st.s * 2.2;
-    ctx.globalAlpha = clamp(0.25 + 0.3 * Math.sin(Game.rt * 1.3 + st.tw) * Math.sin(Game.rt * 0.7 + st.tw * 2) + st.z * 0.6, 0, 1);
+    ctx.globalAlpha = A0 * clamp(0.25 + 0.3 * Math.sin(Game.rt * 1.3 + st.tw) * Math.sin(Game.rt * 0.7 + st.tw * 2) + st.z * 0.6, 0, 1);
     ctx.drawImage(glowSprite(st.ci, 16), wrapc(st.x * span - px * st.z) - s, wrapc(st.y * span - py * st.z) - s, s * 2, s * 2);
   }
   ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -148,7 +154,10 @@ Game.render = function () {
   const ctx = R.ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = Theme.bgCss; ctx.fillRect(0, 0, R.sw, R.sh);
-  drawBackdrop(ctx);
+  // calm the background while there are bullets to read (eases in and out)
+  { const want = Settings.calmBg !== false && Game.state === 'playing' && Game.mode !== 'attract' && (EB.n > 24 || (Game.boss && !Game.boss.dead)) ? 1 : 0;
+    Calm.k += (want - Calm.k) * Math.min(1, (Game.realDt || 0.016) * 2.5); }
+  ctx.globalAlpha = 1 - 0.7 * Calm.k; drawBackdrop(ctx); ctx.globalAlpha = 1;
   camApply(ctx);
   const vr = viewRect(60), planck = Anom.planck() && Settings.pixelate !== false;
   if (World.wrap) {
@@ -178,7 +187,7 @@ Game.render = function () {
 
 // ---------- HUD ----------
 const COLS = { chalk: '#ece7ff', dim: '#9a93c4', gold: '#ffcf4a', cyan: '#4cf2ff', red: '#ff3b55', soft: '#d9d3f3' };
-const waveLabel = d => Game.mode === 'tutorial' ? 'ORIENTATION' : Game.variant === 'programme' ? (Programme.act > PROG_ACTS ? 'TENURE ' + (Programme.act - PROG_ACTS) : 'CYCLE ' + ROMAN[Programme.act]) + ' · ROOM ' + d.n : Game.variant === 'endless' ? 'ENDLESS · WAVE ' + d.n : Game.variant === 'rush' ? 'BOSS RUSH · ' + ((d.n - 1) % BOSS_ORDER.length + 1) + ' OF ' + BOSS_ORDER.length + (d.cycle ? ' · CYCLE ' + (d.cycle + 1) : '') : 'CH. ' + ROMAN[d.chapter || 1] + ' · WAVE ' + d.n + ' OF ' + CAMPAIGN.length;
+const waveLabel = d => Game.mode === 'tutorial' ? 'ORIENTATION' : Game.variant === 'programme' ? (Programme.act > PROG_ACTS ? 'TENURE ' + (Programme.act - PROG_ACTS) : 'CYCLE ' + ROMAN[Programme.act]) + ' · ROOM ' + d.n : Game.variant === 'endless' ? (Game.daily ? 'DAILY · ' + Daily.short(Game.daily).toUpperCase() : 'ENDLESS') + ' · WAVE ' + d.n : Game.variant === 'rush' ? 'BOSS RUSH · ' + ((d.n - 1) % BOSS_ORDER.length + 1) + ' OF ' + BOSS_ORDER.length + (d.cycle ? ' · CYCLE ' + (d.cycle + 1) : '') : 'CH. ' + ROMAN[d.chapter || 1] + ' · WAVE ' + d.n + ' OF ' + CAMPAIGN.length;
 function drawHUD() {
   const c = R.hctx;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, R.hw, R.hh); c.setTransform(R.hs, 0, 0, R.hs, 0, 0);
@@ -192,7 +201,14 @@ function drawHUD() {
   if (Game.state === 'playing' && Input.mouse.has && !Input.touchMode && !Settings.autoAim) drawReticle(c, Input.mouse.x, Input.mouse.y);
   // the chrome scales with the HUD-size setting
   const S = clamp(Settings.hudScale || 1, 0.6, 1.6); c.setTransform(R.hs * S, 0, 0, R.hs * S, 0, 0);
+  HUDX.on = Settings.highVis !== false; if (HUDX.on) COLS.dim = '#c4bde8';
   const Wc = R.cssW / S, Hc = R.cssH / S, I = R.insets;
+  // high visibility: dark scrims along the top and bottom edges, so the HUD never sits on bright grid or nebula
+  if (HUDX.on && (Game.state === 'playing' || Game.state === 'paused')) {
+    const th = Wc < 640 ? 150 : 104, bh = 86;
+    let g = c.createLinearGradient(0, 0, 0, th); g.addColorStop(0, 'rgba(8,6,18,.78)'); g.addColorStop(0.6, 'rgba(8,6,18,.42)'); g.addColorStop(1, 'rgba(8,6,18,0)'); c.fillStyle = g; c.fillRect(0, 0, Wc, th);
+    g = c.createLinearGradient(0, Hc - bh, 0, Hc); g.addColorStop(0, 'rgba(8,6,18,0)'); g.addColorStop(1, 'rgba(8,6,18,.7)'); c.fillStyle = g; c.fillRect(0, Hc - bh, Wc, bh);
+  }
   const L = Math.max(16, I.l + 8) / S, Rr = Wc - Math.max(16, I.r + 8) / S, T = Math.max(14, I.t + 8) / S, B = Hc - Math.max(14, I.b + 8) / S;
   c.textBaseline = 'alphabetic';
   const narrow = Wc < 640, short = !narrow && Hc < 520, small = narrow || short, mini = Settings.hudMinimal;
@@ -207,7 +223,7 @@ function drawHUD() {
   if (Game.mode === 'lab') txt(c, 'Laboratory · infinite lives', L, T + (small ? 54 : 62), fontSerif(14), COLS.dim);
   else if (Game.mode === 'tutorial') txt(c, 'Orientation', L, T + (small ? 54 : 62), fontSerif(14), COLS.dim);
   else if (arcade && Game.variant === 'programme') { const yy = T + (small ? 54 : 62); canvasIcon(c, 'fund', L, yy - 12, 15, COLS.gold); txt(c, Programme.hudLine(), L + 20, yy, fontMono(11, 600), COLS.gold); }
-  else if (arcade && !narrow && !mini && !(short && Game.boss)) txt(c, D.name.toUpperCase() + (Game.variant === 'endless' ? ' · ENDLESS' : Game.variant === 'rush' ? ' · BOSS RUSH' : '') + (Mods.school ? ' · ' + SCHOOLS[Mods.school].name.toUpperCase() : ''), L, T + (short ? 52 : 60), fontMono(9.5, 600), PAL_CSS[PI_[D.col]], 'left', 1.4);
+  else if (arcade && !narrow && !mini && !(short && Game.boss)) txt(c, D.name.toUpperCase() + (Game.daily ? ' · DAILY' : Game.variant === 'endless' ? ' · ENDLESS' : Game.variant === 'rush' ? ' · BOSS RUSH' : '') + (Mods.school ? ' · ' + SCHOOLS[Mods.school].name.toUpperCase() : ''), L, T + (short ? 52 : 60), fontMono(9.5, 600), PAL_CSS[PI_[D.col]], 'left', 1.4);
 
   // lives
   if (arcade) {
@@ -246,8 +262,8 @@ function drawHUD() {
     txt(c, win ? '◆ WEAK · ' + win : 'ARMOURED', bx, by + 21, fontMono(10, 700), win ? '#60ff9c' : COLS.dim, 'left', 1.4);
     if (boss.atkName) { boss.atkNameT = (boss.atkNameT || 0) + Game.realDt; c.globalAlpha = boss.atkNameT < 2.5 ? 1 : 0.55; txt(c, boss.atkName.toUpperCase(), bx + bw, by + 21, fontMono(10, 700), boss.atkNameT < 2.5 ? COLS.gold : COLS.dim, 'right', 1.4); c.globalAlpha = 1; }
     let subOn = false;
-    if (Game.bossSub && !mini) { const a = clamp(3 - (Game.bossSub.t += Game.realDt), 0, 1); if (a > 0) { subOn = true; c.globalAlpha = a; txt(c, Game.bossSub.text, Wc / 2, by + 40, fontSerif(narrow ? 13.5 : 15), COLS.dim, 'center'); c.globalAlpha = 1; } }
-    readY = by + (subOn ? 62 : 42);
+    if (Game.bossSub && !mini) { const a = clamp(3 - (Game.bossSub.t += Game.realDt), 0, 1); if (a > 0) { subOn = true; c.globalAlpha = a; const ls = para(c, Game.bossSub.text, Wc / 2, by + 40, Wc - 2 * L, 17, fontSerif(narrow ? 13.5 : 15), COLS.dim, 'center'); c.globalAlpha = 1; Game.bossSub.lines = ls.length; } }
+    readY = by + (subOn ? 45 + 17 * (Game.bossSub.lines || 1) : 42);
   }
   // what the suspended law does, in plain words
   if (arcade && d && !Game.card && Director.how && !mini) {
@@ -278,6 +294,7 @@ function drawHUD() {
   if (Game.card) drawCard(c, Game.card, Wc, Hc);
   if (Game.mode === 'tutorial') Tutorial.hud(c, Wc, Hc, B);
   if (Player.dead && Game.state === 'playing' && Game.dyingT <= 0 && Game.mode !== 'attract') txt(c, 'RE-ENTERING SUPERPOSITION…', Wc / 2, Hc * 0.62, fontMono(12, 600), COLS.chalk, 'center', 2.5);
+  HUDX.on = false; COLS.dim = HUDX.dim;
   if (Game.showFps || Settings.fps) txt(c, (1000 / R.frameMs).toFixed(0) + ' fps · ' + R.sw + '×' + R.sh + ' · ' + EB.n + '/' + PB.n + ' · ' + FX.n, Settings.splits ? L + 260 : Rr, B, fontMono(10), COLS.dim, Settings.splits ? 'left' : 'right');
   c.textAlign = 'left';
 }
@@ -348,32 +365,51 @@ function drawTouchHint(c, Wc, Hc, L, Rr, short) {
   c.globalAlpha = 1;
 }
 
+function rrect(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
+// bottom left: the state of the cat. Header (|ψ⟩, cats, the odds a hit kills you), the amplitudes, and coherence as a thick bar
 function drawPsiPanel(c, L, B, narrow, short) {
   if (Game.mode === 'attract') return;
-  const P = Player, pw = narrow ? (Input.touchMode ? 150 : 180) : short ? 210 : 236, ph = short ? 68 : 96, x = L, y = B - ph;
-  c.fillStyle = 'rgba(12,10,24,.55)'; c.fillRect(x - 8, y - 6, pw + 16, ph + 12);
-  c.strokeStyle = 'rgba(58,49,102,.9)'; c.lineWidth = 1; c.strokeRect(x - 7.5, y - 5.5, pw + 15, ph + 11);
-  txt(c, '|ψ⟩', x, y + 16, fontSerif(19), COLS.chalk);
-  const n = P.dead ? 0 : P.n;
-  txt(c, P.dead ? (short ? '|dead⟩' : 'collapsed to |dead⟩') : n === 1 ? (short ? '1 cat' : '1 cat · classical') : short ? n + ' cats' : n + ' cats · ' + P.nq + ' qubit' + (P.nq > 1 ? 's' : ''), x + 34, y + 15, fontMono(10.5, 500), COLS.dim);
-  // histogram over all 2^nq basis states (a solid strip once there are too many to draw one by one)
-  const slots = P.dead ? 1 : 1 << P.nq, hy = y + (short ? 21 : 24), hh = short ? 16 : 30, gap = slots > 16 ? 1 : 2, bw = (pw - gap * (slots - 1)) / slots;
+  // laid out top to bottom with fixed gaps, so nothing touches: band · header · amplitudes · coherence
+  const P = Player, cmp = short || (narrow && Input.touchMode), pw = narrow ? (Input.touchMode ? 164 : 196) : short ? 214 : 276, pad = cmp ? 10 : 12;
+  const band = cmp ? 7 : 10, gHead = cmp ? 8 : 11, headH = cmp ? 31 : 34, gHist = cmp ? 7 : 10, histH = short ? 12 : cmp ? 16 : 30, gCoh = cmp ? 11 : 15, labH = 10, gBar = cmp ? 6 : 8, barH = cmp ? 8 : 11;
+  const cardH = band + gHead + headH + gHist + histH + gCoh + labH + gBar + barH + pad, X0 = L - 6, Y0 = B - cardH, cw = pw + 2 * pad, x = X0 + pad;
+  const f = clamp(P.coh / CFG.coh.max, 0, 1), flash = Game.cohFlash > 0 && Math.sin(Game.rt * 40) > 0, low = f < 0.22 && P.fridge <= 0;
+  const cc = flash ? COLS.red : P.fridge > 0 ? '#bfe9ff' : f > 0.5 ? COLS.cyan : f > 0.22 ? COLS.gold : COLS.red;
+  // card: dark glass with a thick band across the top in the coherence colour (cyan fine, gold fold soon, red about to collapse)
+  const g = c.createLinearGradient(0, Y0, 0, B); g.addColorStop(0, 'rgba(22,18,44,.92)'); g.addColorStop(1, 'rgba(10,8,22,.92)');
+  c.fillStyle = g; rrect(c, X0, Y0, cw, cardH, 10); c.fill();
+  c.save(); rrect(c, X0, Y0, cw, cardH, 10); c.clip();
+  c.globalAlpha = low ? 0.75 + 0.25 * Math.sin(Game.rt * 10) : 0.95; c.fillStyle = cc; c.fillRect(X0, Y0, cw, band);
+  c.restore(); c.globalAlpha = 1;
+  c.strokeStyle = 'rgba(92,80,150,.75)'; c.lineWidth = 1; rrect(c, X0 + 0.5, Y0 + 0.5, cw - 1, cardH - 1, 10); c.stroke();
+  // header: |ψ⟩ and the cats on the left, the odds a hit kills you on the right
+  const hy = Y0 + band + gHead, n = P.dead ? 0 : P.n;
+  txt(c, '|ψ⟩', x, hy + 22, fontSerif(22), COLS.chalk);
+  txt(c, P.dead ? '|dead⟩' : n === 1 ? '1 cat' : n + ' cats', x + 42, hy + 13, fontMono(12.5, 700), COLS.chalk);
+  if (pw >= 200) txt(c, P.dead ? 'collapsed' : n === 1 ? 'classical' : P.nq + ' qubit' + (P.nq > 1 ? 's' : ''), x + 42, hy + 29, fontMono(10, 600), COLS.dim);
+  const odds = P.dead || P.n === 1 ? '1' : fmtFrac(1 / P.n), oc = P.dead || P.n === 1 ? COLS.red : P.n <= 2 ? COLS.gold : COLS.cyan;
+  txt(c, odds, x + pw, hy + 15, fontMono(short ? 16 : 19, 700), oc, 'right');
+  txt(c, pw >= 200 ? 'P(dead | hit)' : 'P(dead|hit)', x + pw, hy + 31, fontSerif(11.5), COLS.dim, 'right');
+  // amplitudes: one bar per basis state (a solid strip once there are too many to draw one by one)
+  const ay = hy + headH + gHist, slots = P.dead ? 1 : 1 << P.nq, gap = slots > 16 ? 1 : 3, bw = (pw - gap * (slots - 1)) / slots;
   const byBits = new Map(); let maxA = 0; for (const br of P.branches) { byBits.set(br.bits, br); maxA = Math.max(maxA, Math.hypot(br.re, br.im)); }
   for (let k = 0; k < slots; k++) {
     const br = byBits.get(k), bx = x + k * (bw + gap);
-    if (!br || P.dead) { c.fillStyle = 'rgba(236,231,255,.08)'; c.fillRect(bx, hy + hh - 2, bw, 2); continue; }
-    const h = Math.max(2, hh * Math.hypot(br.re, br.im) / (maxA || 1));
-    c.fillStyle = PAL_CSS[P.ci(br)]; c.fillRect(bx, hy + hh - h, Math.max(bw, 0.6), h);
+    if (!br || P.dead) { c.fillStyle = 'rgba(236,231,255,.12)'; c.fillRect(bx, ay + histH - 2, bw, 2); continue; }
+    const h = Math.max(3, histH * Math.hypot(br.re, br.im) / (maxA || 1));
+    c.fillStyle = PAL_CSS[P.ci(br)]; rrect(c, bx, ay + histH - h, Math.max(bw, 0.6), h, Math.min(3, bw / 2)); c.fill();
   }
-  const pdText = P.dead ? 'P(dead) = 1' : 'P(dead | hit) = ' + (P.n === 1 ? '1' : fmtFrac(1 / P.n)); // fatality odds
-  if (short) txt(c, pdText, x + pw, y + 15, fontSerif(13.5), COLS.soft, 'right'); else txt(c, pdText, x, hy + hh + 17, fontSerif(13.5), COLS.soft);
-  const cy = y + ph - 8, f = clamp(P.coh / CFG.coh.max, 0, 1); // coherence
-  c.fillStyle = 'rgba(236,231,255,.12)'; c.fillRect(x, cy, pw, 5);
-  c.fillStyle = Game.cohFlash > 0 && Math.sin(Game.rt * 40) > 0 ? COLS.red : f > 0.5 ? COLS.cyan : f > 0.22 ? COLS.gold : COLS.red; c.fillRect(x, cy, pw * f, 5);
-  if (P.fridge > 0) { c.fillStyle = 'rgba(140,212,255,.6)'; c.fillRect(x, cy - 1, pw, 7); }
-  txt(c, 'COHERENCE', x, cy - 4, fontMono(9, 600), COLS.dim, 'left', 1.4);
-  txt(c, P.fridge > 0 ? '15 mK · ' + (P.fridge > 1e6 ? '∞' : P.fridge.toFixed(0) + 's') : P.nq > 0 ? 'T₂ ≈ ' + (P.drain > 0 ? P.coh / P.drain : 0).toFixed(1) + ' s' : P.coh < CFG.coh.max ? 'cooling' : 'ready', x + pw, cy - 4, fontMono(10, 500), COLS.chalk, 'right');
-  let py = y - 16; // power-ups (and insurance left)
+  // a hairline between the amplitudes and coherence
+  c.fillStyle = 'rgba(92,80,150,.5)'; c.fillRect(x, ay + histH + Math.round(gCoh / 2) - 0.5, pw, 1);
+  // coherence: label and time left on one line, then the bar
+  const ly = ay + histH + gCoh + labH, by = ly + gBar;
+  txt(c, 'COHERENCE', x, ly, fontMono(10.5, 700), low ? COLS.red : COLS.chalk, 'left', 1.4);
+  txt(c, P.fridge > 0 ? (pw >= 200 ? '15 mK · ' : '') + (P.fridge > 1e6 ? '∞' : P.fridge.toFixed(0) + 's') : P.nq > 0 ? (pw >= 200 ? 'T₂ ≈ ' : '') + (P.drain > 0 ? P.coh / P.drain : 0).toFixed(1) + ' s' : P.coh < CFG.coh.max ? 'cooling' : 'ready', x + pw, ly, fontMono(11, 700), cc, 'right');
+  c.fillStyle = 'rgba(236,231,255,.1)'; rrect(c, x, by, pw, barH, barH / 2); c.fill();
+  if (f > 0) { c.save(); c.shadowColor = cc; c.shadowBlur = low ? 10 + 6 * Math.sin(Game.rt * 10) : 7; c.fillStyle = cc; rrect(c, x, by, Math.max(barH, pw * f), barH, barH / 2); c.fill(); c.restore(); }
+  c.fillStyle = 'rgba(10,8,22,.55)'; for (const q of [0.25, 0.5, 0.75]) c.fillRect(x + pw * q - 0.75, by + 2, 1.5, barH - 4);
+  const y = Y0;
+  let py = y - 12; // power-ups (and insurance left)
   const line = (s, col) => { txt(c, s, x, py, fontMono(10.5, 600), col); py -= 16; };
   if (Mods.immortal > 0 && Game.mode === 'arcade') line('∞ quantum immortality × ' + Mods.immortal, COLS.gold);
   if (Mods.school === 'qb' && Game.mode === 'arcade') line('ℚ rerolls this wave · ' + P.rerolls, '#8cd4ff');
@@ -388,7 +424,17 @@ function drawOffscreen(c, Wc, Hc) {
     if (e.dead || e.hideArrow) continue;
     const [sx, sy] = worldToCss(ix(e.x), iy(e.y));
     if (sx > -10 && sx < Wc + 10 && sy > -10 && sy < Hc + 10) continue;
-    const ar = e.def.arrow, dx = sx - cx, dy = sy - cy, k = Math.min((cx - m) / Math.abs(dx || 1e-6), (cy - m) / Math.abs(dy || 1e-6)), s = e.boss ? 13 : ar ? 9 + 2 * Math.sin(Game.rt * 6) : 6;
+    const ar = e.def.arrow, dx = sx - cx, dy = sy - cy, k = Math.min((cx - m - (e.boss ? 18 : 0)) / Math.abs(dx || 1e-6), (cy - m - (e.boss ? 18 : 0)) / Math.abs(dy || 1e-6)), s = e.boss ? 20 + 3 * Math.sin(Game.rt * 7) : ar ? 9 + 2 * Math.sin(Game.rt * 6) : 6;
+    if (e.boss) { // the boss gets a proper marker: a big arrow, and its name and health on a plate beside it
+      const ex = cx + dx * k, ey = cy + dy * k, a = Math.atan2(dy, dx);
+      c.save(); c.translate(ex, ey); c.rotate(a); c.fillStyle = COLS.red; c.strokeStyle = '#0c0a18'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(s, 0); c.lineTo(-s * 0.8, -s * 0.75); c.lineTo(-s * 0.35, 0); c.lineTo(-s * 0.8, s * 0.75); c.closePath(); c.stroke(); c.fill(); c.restore();
+      const lab = e.bossDef.name + ' · ' + Math.ceil(100 * clamp(e.hp / e.maxHp, 0, 1)) + '%';
+      c.font = fontMono(11, 700); const w = c.measureText(lab).width + 14, lx = clamp(ex - Math.cos(a) * 34 - w / 2, 8, Wc - w - 8), ly = clamp(ey - Math.sin(a) * 30 - 10, 8, Hc - 28);
+      c.fillStyle = 'rgba(10,8,22,.88)'; c.fillRect(lx, ly, w, 20); c.fillStyle = COLS.red; c.fillRect(lx, ly, 2, 20);
+      txt(c, lab, lx + 8, ly + 14, fontMono(11, 700), COLS.chalk, 'left');
+      continue;
+    }
     c.save(); c.translate(cx + dx * k, cy + dy * k); c.rotate(Math.atan2(dy, dx));
     c.globalAlpha = e.boss || ar ? 0.95 : 0.6; c.fillStyle = ar ? PAL_CSS[PI_[ar]] : PAL_CSS[e.col];
     c.beginPath(); c.moveTo(s, 0); c.lineTo(-s * 0.8, -s * 0.7); c.lineTo(-s * 0.8, s * 0.7); c.closePath(); c.fill(); c.restore();
@@ -428,7 +474,7 @@ function drawBanner(c, bn, Wc, Hc) {
   c.font = sf; const lines = bn.sub ? wrapText(c, bn.sub, mw).slice(0, 3) : [];
   setLS(c, 3); c.font = tf; const tw = c.measureText(bn.title).width; setLS(c, 0);
   c.font = sf; const sw = lines.reduce((m, l) => Math.max(m, c.measureText(l).width), 0);
-  const w = Math.min(Wc - 24, Math.max(tw, sw) + 48), h = 54 + lines.length * 23, y = Hc * 0.34, x = Wc / 2 - w / 2;
+  const w = Math.min(Wc - 24, Math.max(tw, sw) + 48), h = 54 + lines.length * 23, y = Hc * (Hc < 520 && !narrow ? 0.46 : 0.34), x = Wc / 2 - w / 2;
   const col = bn.prio >= 5 ? 'rgba(255,59,85,' : bn.prio >= 4 ? 'rgba(255,63,180,' : 'rgba(76,242,255,';
   c.globalAlpha = a * 0.9; c.fillStyle = 'rgba(10,8,22,.86)'; c.fillRect(x, y - 34, w, h);
   c.globalAlpha = a; c.fillStyle = col + '.9)'; c.fillRect(x, y - 34, w, 2);

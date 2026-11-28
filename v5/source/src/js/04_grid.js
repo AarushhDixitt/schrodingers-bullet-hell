@@ -86,8 +86,9 @@ const Grid = {
       for (let i = i0; i <= i1; i++) if ((i % 5 === 0) === major && j1 > j0) curve(j0 * cols + i, cols, j1 - j0);
       ctx.stroke();
     };
-    ctx.lineWidth = lw; ctx.strokeStyle = rgba(base, 0.5); lines(false);
-    ctx.lineWidth = lw * 1.6; ctx.strokeStyle = rgba(base, 0.85); lines(true);
+    const calm = 1 - 0.6 * (typeof Calm !== 'undefined' ? Calm.k : 0);
+    ctx.lineWidth = lw; ctx.strokeStyle = rgba(base, 0.5 * calm); lines(false);
+    ctx.lineWidth = lw * 1.6; ctx.strokeStyle = rgba(base, 0.85 * calm); lines(true);
     // excited segments glow, in three brightness bands
     const prev = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
     const ex = k => (sx[k] - ox[k]) ** 2 + (sy[k] - oy[k]) ** 2 + wq[k] * 0.07, hot = Theme.c.hot;

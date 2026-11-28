@@ -9,6 +9,8 @@ const CAUSE_TEXT = {
   'The Apparatus': 'flattened by the hammer of The Apparatus', 'The Local Realist': 'caught in a correlation by The Local Realist', 'polar jet': 'cut in half by a relativistic jet', 'gravitational wave': 'stretched and squeezed by a gravitational wave',
   verdict: 'judged, and found wanting, by The Apparatus', 'solar flare': 'caught out in a solar flare', 'cosmic ray': 'struck by a cosmic ray', pulsar: 'swept by a pulsar beam', 'quasar jet': 'vaporised by a quasar',
 };
+// the phone's own share menu: only on touch devices (desktop share dialogs are less useful than the clipboard)
+function canShareNative() { try { return !!navigator.share && matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } }
 const OVERLAYS = ['scr-guide', 'scr-settings', 'scr-notebook', 'scr-grants', 'scr-setup', 'scr-cabinet'];
 const RUN_SCREENS = ['scr-map', 'scr-room'];
 const UI = {
@@ -33,6 +35,10 @@ const UI = {
       if (!S.tut && !S.tutAsked && !(S.life.runs > 0)) { S.tutAsked = 1; Save.write(); $('scr-tutoffer').hidden = false; $('b-tut-yes').focus(); return; }
       this.openSetup('campaign');
     });
+    on('b-daily', () => Daily.open(Daily.today()));
+    on('b-daily-go', () => Daily.go());
+    on('b-daily-back', () => Daily.close());
+    on('b-daily-today', () => Daily.open(Daily.today()));
     on('b-tut-yes', () => { $('scr-tutoffer').hidden = true; this.start(1, 'tutorial'); });
     on('b-tut-skip', () => { $('scr-tutoffer').hidden = true; this.openSetup('campaign'); });
     on('b-over-tut', () => { $('scr-over').hidden = true; this.start(1, 'tutorial'); });
@@ -70,7 +76,7 @@ const UI = {
     on('b-obit', () => this.claudeObit());
     on('b-copy', () => this.copyResult());
     on('b-win-title', () => this.toTitle());
-    on('b-win-copy', () => this.copyResult(true));
+    on('b-win-copy', () => this.copyResult(true)); this.shareLabels();
     on('b-win-endless', () => { this.toTitle(); this.openSetup('endless'); });
     // quick setting chips (title + pause share state)
     for (const k of ['sound', 'music', 'voice', 'aim']) for (const pre of ['s-', 'p-']) on(pre + k, () => this.toggleSetting(k === 'aim' ? 'autoAim' : k));
@@ -83,6 +89,7 @@ const UI = {
     window.addEventListener('keydown', e => {
       if (e.repeat) return;
       if (!$('scr-choice').hidden) { const k = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 }[e.code]; if (k !== undefined) { e.preventDefault(); Screens.pickIndex(k); } return; }
+      if (e.code === 'Escape' && !$('scr-daily').hidden) { e.preventDefault(); Daily.close(); return; }
       if (e.code === 'Escape' && !$('scr-tutoffer').hidden) { e.preventDefault(); $('scr-tutoffer').hidden = true; return; }
       if (e.code === 'Escape') { const top = OVERLAYS.find(id => !$(id).hidden); if (top) { e.preventDefault(); if (top === 'scr-guide') Guide.hide(); else Screens.close(top); return; } }
       if (!$('scr-setup').hidden && e.code === 'Enter' && document.activeElement === document.body) { e.preventDefault(); Screens.begin(); return; }
@@ -144,6 +151,7 @@ const UI = {
     f.style.visibility = hit ? 'hidden' : '';
   },
   refreshTitle() {
+    Daily.refresh();
     requestAnimationFrame(() => this.fitTitle());
     const S = Save.d, best = Save.bestScore(), el = $('best');
     const ch = Save.maxReached(), cleared = Object.keys(S.cleared).length > 0;
@@ -169,7 +177,7 @@ const UI = {
     if (k === 'sound' || k === 'music' || k === 'voice') { Audio2.init(); Audio2.applySettings(); }
     if (k === 'sound') this.toast(Settings.sound ? 'Sound on' : 'Sound off');
   },
-  hideAll() { for (const id of ['scr-title', 'scr-pause', 'scr-over', 'scr-win', 'scr-choice', 'scr-tutoffer', ...OVERLAYS, ...RUN_SCREENS]) $(id).hidden = true; Calib.panel(false); },
+  hideAll() { for (const id of ['scr-title', 'scr-pause', 'scr-over', 'scr-win', 'scr-choice', 'scr-tutoffer', 'scr-daily', ...OVERLAYS, ...RUN_SCREENS]) $(id).hidden = true; Calib.panel(false); },
   renderStats(el, rows) {
     el.innerHTML = '';
     for (const [k, v, big] of rows) {
@@ -229,7 +237,7 @@ const UI = {
     try { speechSynthesis.cancel(); } catch (e) {}
     const st = Game.stats, d = Director.def;
     const rows = [['Score', fmtInt(Game.score)], ['Wave', String(Game.wave) + (Game.variant === 'campaign' && d ? ' · chapter ' + ROMAN[d.chapter || 1] : '')], ['Measurements survived', String(st.survived)], ['Odds of this timeline', fmtOddsLog(st.log10p)]];
-    if (Game.mode === 'arcade') rows.push(['Difficulty', DIFFS[Game.diffId].name + (Game.variant === 'endless' ? ' · Endless' : Game.variant === 'rush' ? ' · Boss rush' : '')]);
+    if (Game.mode === 'arcade') rows.push(['Difficulty', DIFFS[Game.diffId].name + (Game.daily ? ' · Daily ' + Daily.short(Game.daily) : Game.variant === 'endless' ? ' · Endless' : Game.variant === 'rush' ? ' · Boss rush' : '')]);
     this.renderStats($('pause-stats'), rows);
     this.pauseNow();
     const pl = $('pause-perks'); pl.innerHTML = '';
@@ -277,7 +285,8 @@ const UI = {
     el.hidden = false;
     const add = (txt, tag) => { const n = document.createElement(tag || 'span'); n.textContent = txt; el.append(n); };
     el.append(icon('cite')); add('+' + fmtInt(res.cites), 'b'); add(' citations. You have ' + fmtInt(Save.d.cites) + ' to spend in the grant office.');
-    if (res.isBest) { add(' '); add('New best score for ' + DIFFS[Game.diffId].name + (Game.variant !== 'campaign' ? ' ' + (Game.variant === 'endless' ? 'Endless' : 'Boss rush') : '') + '.', 'em'); }
+    if (res.daily) { add(' '); add(res.daily.first ? 'First attempt at the ' + Daily.short(Game.daily) + ' daily: this is your score for the day.' : 'Practice run: your ' + Daily.short(Game.daily) + ' score stays ' + fmtInt(res.daily.r.first.s) + '.', 'em'); }
+    else if (res.isBest) { add(' '); add('New best score for ' + DIFFS[Game.diffId].name + (Game.variant !== 'campaign' ? ' ' + (Game.variant === 'endless' ? 'Endless' : 'Boss rush') : '') + '.', 'em'); }
   },
   // the post-run report: what killed you most, your best combo, the records you beat
   report(box, res, outcome) {
@@ -308,6 +317,7 @@ const UI = {
     }
     $('over-tut').hidden = !nudge; if (nudge) $('over-tut-key').textContent = actCap('fold');
     $('over-sub').textContent = Game.mode !== 'arcade' || !d ? '(in this timeline)' : V === 'campaign' ? `(in this timeline) · Experiment ${ROMAN[d.chapter || 1]}, ${CHAPTERS[(d.chapter || 1) - 1].title}: inconclusive.` : V === 'programme' ? `(in this timeline) · ${Programme.label()}: funding withdrawn.` : `(in this timeline) · ${VARIANT_NAME[V]}, wave ${Game.wave}: data lost.`;
+    if (Game.daily) $('over-sub').textContent = `(in this timeline) · Daily experiment, ${Daily.label(Game.daily)}: wave ${Game.wave}.`;
     const rows = [
       ['Score', fmtInt(Game.score), true], ['Wave reached', String(Game.wave)], ['Time in the box', fmtTime(st.time)],
       ['Kills', fmtInt(st.kills)], ['Measurements survived', String(st.survived)], ['Most cats at once', String(st.maxBranches)],
@@ -394,12 +404,16 @@ const UI = {
   },
   copyResult(win) {
     const st = Game.stats, D = DIFFS[Game.diffId].name;
-    const text = win
+    const text = Game.daily ? Daily.shareText() : win
       ? `Schrödinger’s Bullet Hell: ${Player.name} opened the box on ${D}. ${fmtInt(Game.score)} points in ${fmtTime(st.time)}, every boss down, ${st.survived} measurements survived, and the odds of my timeline were ${fmtOddsLog(st.log10p)}. The cat is alive.`
       : `Schrödinger’s Bullet Hell (${D}${Game.variant !== 'campaign' ? ', ' + (Game.variant === 'endless' ? 'Endless' : 'Boss rush') : ''}): ${Player.name} reached wave ${Game.wave} with ${fmtInt(Game.score)} points. Survived ${st.survived} measurement${st.survived === 1 ? '' : 's'}, ${st.maxBranches > 1 ? 'was ' + st.maxBranches + ' cats at once' : 'never split'}, and the odds of my timeline were ${fmtOddsLog(st.log10p)}. The cat is dead (in this timeline).`;
     const done = () => this.toast('Result copied');
-    try { navigator.clipboard.writeText(text).then(done, () => this.copyFallback(text)); } catch (e) { this.copyFallback(text); }
+    const copy = () => { try { navigator.clipboard.writeText(text).then(done, () => this.copyFallback(text)); } catch (e) { this.copyFallback(text); } };
+    // on a phone, the share menu (WhatsApp, Instagram…) is where a result wants to go
+    if (canShareNative()) navigator.share({ text }).catch(e => { if (!e || e.name !== 'AbortError') copy(); });
+    else copy();
   },
+  shareLabels() { if (canShareNative()) for (const id of ['b-copy', 'b-win-copy']) { const b = $(id); if (b) b.textContent = 'Share result'; } },
   copyFallback(text) {
     const o = $('share-text'); o.textContent = text; o.hidden = false;
     const r = document.createRange(); r.selectNodeContents(o); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);

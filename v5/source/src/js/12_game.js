@@ -1,11 +1,15 @@
 // ---------- settings (defaults; the settings screen is generated from SETTINGS_UI) ----------
 const Settings = {
   sound: true, music: true, voice: true, shake: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), shakeAmt: 1, autoAim: false,
-  vol: 0.85, musicVol: 0.6, sfxVol: 0.9, fx: 1, flashes: true, theme: 'auto', slowmo: true, popups: true, bigDots: false, lefty: false, hints: true, fps: false, ctext: 'min', strip: true,
-  gridWarp: true, camRotate: true, pixelate: true, bulletOutline: 'off', keys: null, cb: 'off', vibrate: true, vibAmt: 1,
+  vol: 0.85, musicVol: 0.6, sfxVol: 0.9, fx: 1, flashes: true, theme: 'auto', slowmo: true, popups: true, bigDots: false, lefty: false, hints: true, fps: false, ctext: 'min', strip: true, bossCam: true, calmBg: true, highVis: true, shots: 0.55,
+  gridWarp: true, camRotate: true, pixelate: true, bulletOutline: 'dark', keys: null, cb: 'off', vibrate: true, vibAmt: 1,
   hudScale: 1, hudMinimal: false, odds: true, splits: false, announcer: 'some', voiceName: '', musicPick: 'auto', aimAssist: 0.6, btnPos: null, btnSize: 1,
 };
-(() => { const s = store('settings'); if (s) Object.assign(Settings, s); })();
+(() => {
+  const s = store('settings'); if (s) Object.assign(Settings, s);
+  if (s && !(s.sv >= 52)) { Settings.bulletOutline = 'dark'; Settings.highVis = true; Settings.calmBg = true; } // v5.2: readability defaults for everyone once
+  Settings.sv = 52; delete Settings.hudOutline;
+})();
 const saveSettings = () => store('settings', Settings);
 
 // ---------- the game ----------
@@ -42,12 +46,15 @@ const Game = {
     this.resetWorld();
     const arcade = mode === 'arcade';
     this.mode = mode; this.state = 'playing';
+    this.daily = arcade && opts.daily && Daily.valid(opts.daily) ? opts.daily : null;
+    if (this.daily) { opts.variant = 'endless'; opts.diff = 'graduate'; Seeded.start('qcat-daily-' + this.daily); } else Seeded.stop();
     this.variant = arcade ? (opts.variant || 'campaign') : 'campaign';
     this.diffId = arcade ? (DIFFS[opts.diff] ? opts.diff : Save.d.last.diff) : 'graduate';
+    if (arcade && this.variant !== 'campaign' && diffRank(this.diffId) < diffRank('graduate')) this.diffId = 'graduate'; // every mode beyond the campaign is Graduate-level work
     const D = this.D;
     this.scoreMul = arcade ? D.score : 1;
     Object.assign(this, { score: 0, mult: 1, dropPity: 0, t: 0, dyingT: 0, stats: this.freshStats(), expCh: 0, exp: null });
-    this.lives = D.lives + (arcade && Save.d.useUpg ? (Save.d.upg.life || 0) : 0);
+    this.lives = D.lives + (arcade && Save.upgOn() ? (Save.d.upg.life || 0) : 0);
     this.nextLife = D.noExtra ? Infinity : 100000;
     this.stats.startWave = startWave;
     Mods.newRun(arcade);
@@ -57,14 +64,14 @@ const Game = {
     Director.def = null; Director.phase = 'idle'; Director.lastBoss = null;
     this.runActive = arcade;
     if (arcade) {
-      Save.d.last = { diff: this.diffId, variant: this.variant, chapter: this.variant === 'campaign' ? chapterOf(startWave) : Save.d.last.chapter };
+      if (!this.daily) Save.d.last = { diff: this.diffId, variant: this.variant, chapter: this.variant === 'campaign' ? chapterOf(startWave) : Save.d.last.chapter };
       Save.write();
       if (this.variant === 'programme') Programme.begin(); else Director.start(startWave);
       const skipped = this.variant === 'campaign' ? chapterOf(startWave) - 1 : 0; // starting partway: a school and a discovery for every boss skipped
       const head = () => {
         for (let k = 0; k < skipped; k++) { const o = Mods.offer(1); if (o.length) Mods.take(o[0]); }
         if (skipped) this.later(4200, () => UI.note('Head start', `You begin with ${skipped} discover${skipped === 1 ? 'y' : 'ies'} from earlier papers. The pause menu lists them.`));
-        if (Save.d.useUpg && Save.d.upg.start && !Bot.on) UI.showChoice('Prior publication', 'Your grant lets you start with one discovery. Choose it.', () => {});
+        if (Save.upgOn() && Save.d.upg.start && !Bot.on) UI.showChoice('Prior publication', 'Your grant lets you start with one discovery. Choose it.', () => {});
       };
       if (skipped && !Bot.on) UI.showSchool(head); else { if (skipped) Mods.choose(pick(Object.keys(SCHOOLS))); head(); }
     }
@@ -279,7 +286,7 @@ const Game = {
       this.addScore(e.score * (e.zombie ? 1.5 : 1), x, y, e.elite ? e.def.name : null);
       if (!e.zombie) { Notes.obs('enemy:' + e.type, 'kill'); Notes.count('enemy:' + e.type); }
       this.drop(e);
-      if (Mods.emission && Player.nq > 0 && Math.random() < Mods.emission) this.spawnPickup('cool', x, y);
+      if (Mods.emission && Player.nq > 0 && Seeded.r('drop') < Mods.emission) this.spawnPickup('cool', x, y);
       if (e.elite) this.eliteDown(e);
       if (e.summoner && !e.summoner.dead && e.summoner === this.boss) this.summonHurt(e, e.summoner);
       if (this.inFold) this.foldKills++;
@@ -322,9 +329,10 @@ const Game = {
     this.stats.bossKills++; this.stats.bosses.push(b.type);
     if (this.counts()) {
       Notes.obs('boss:' + b.type, 'beaten'); Notes.conclude('boss:' + b.type); Notes.flush();
-      const first = !Save.d.beaten[b.type], openBefore = Save.unlocked('endless');
+      const first = !Save.d.beaten[b.type], openBefore = Save.unlocked('endless'), progBefore = Save.unlocked('programme');
       Save.d.beaten[b.type] = (Save.d.beaten[b.type] || 0) + 1; (Save.d.bossOn || (Save.d.bossOn = {}))[this.diffId] = true;
       if (first) { const n = Save.award(150 * this.D.cites); this.later(1500, () => UI.note('First defeat of ' + b.bossDef.name, '+' + n + ' citations.')); }
+      if (!progBefore && Save.unlocked('programme')) this.later(3400, () => UI.note('Unlocked', 'The Research programme: a branching map of experiments, played on Graduate or harder.', 7000));
       if (!openBefore && Save.unlocked('endless')) this.later(4200, () => UI.note('Unlocked', 'Endless and Boss rush: three bosses beaten. Find them on the title page.', 7000));
       const r = diffRank(this.diffId); for (let k = r; k >= 0; k--) Ach.unlock('b_' + b.type + (k ? '_' + (k + 1) : ''), false, k !== r); // this volume, and every easier one
       if (this.bossHits === 0) { Ach.unlock('flawless'); Save.medal('flawless:' + b.type + ':' + this.diffId, 1, `${b.bossDef.name} beaten without being measured once (${this.D.name}).`); }
@@ -343,7 +351,7 @@ const Game = {
     this.post.flash = [1, 1, 1, 0.9]; this.post.glitch = 1;
     this.clearBulletsNear(b.x, b.y, 4000, true);
     this.addScore(b.score, b.x, b.y - 40, 'boss down');
-    for (let k = 0; k < 5; k++) this.spawnPickup(k === 0 ? pick(['H', 'T', 'F']) : 'cool', b.x + rand(-90, 90), b.y + rand(-60, 60));
+    for (let k = 0; k < 5; k++) this.spawnPickup(k === 0 ? pick(['H', 'T', 'F'], Seeded.g('power')) : 'cool', b.x + rand(-90, 90), b.y + rand(-60, 60));
     Audio2.sfx('bossDeath'); Audio2.say(b.bossDef.name.replace('’', '') + ' collapsed.', 2); Input.rumble(1, 600);
   },
   // killing something a boss summoned takes a slice of the boss's health, straight through its armour
@@ -501,10 +509,13 @@ const Game = {
   drop(e) {
     if (e.noDrop || this.mode === 'attract') return;
     this.dropPity += Mods.drops;
-    if (Math.random() < (0.06 + e.r / 260) * (0.8 + 0.2 * Mods.drops)) this.spawnPickup('cool', e.x, e.y);
-    if (this.dropPity >= 34 && Math.random() < 0.5) { this.dropPity = 0; this.spawnPickup(this.rollPower(), e.x, e.y); }
+    const dr = Seeded.g('drop');
+    if (dr() < (0.06 + e.r / 260) * (0.8 + 0.2 * Mods.drops)) this.spawnPickup('cool', e.x, e.y);
+    if (this.dropPity >= 34 && dr() < 0.5) { this.dropPity = 0; this.spawnPickup(this.rollPower(), e.x, e.y); }
   },
-  rollPower() { const opts = ['H', 'T', 'F', 'E', 'S'], q = Player.boost > 0 ? Player.boostQ : 0; if (this.mode === 'arcade' && this.lives < 9) opts.push('C'); return weightedPick(opts, k => k === 'C' ? 0.3 : k === 'E' || k === 'S' ? 0.8 : k === 'H' ? (q >= 4 ? 0 : 1 / (1 << q)) : 1); },
+  // the daily experiment uses one fixed table, so the k-th power-up is the same for everyone whatever state they are in
+  rollPower() { if (this.daily) return weightedPick(['H', 'T', 'F', 'E', 'S', 'C'], k => k === 'C' ? 0.3 : k === 'E' || k === 'S' ? 0.8 : k === 'H' ? 0.6 : 1, Seeded.g('power'));
+    const opts = ['H', 'T', 'F', 'E', 'S'], q = Player.boost > 0 ? Player.boostQ : 0; if (this.mode === 'arcade' && this.lives < 9) opts.push('C'); return weightedPick(opts, k => k === 'C' ? 0.3 : k === 'E' || k === 'S' ? 0.8 : k === 'H' ? (q >= 4 ? 0 : 1 / (1 << q)) : 1, Seeded.g('power')); },
   spawnPickup(kind, x, y) { this.pickups.push({ kind, x, y, vx: rand(-60, 60), vy: rand(-60, 60), t: 0, life: kind === 'cool' ? 14 : 24 }); Guide.firstSeen('pickup:' + kind); },
   updatePickups(dt) {
     const mr = 270 * Mods.magnet, far = 520 * Mods.magnet;
@@ -627,7 +638,7 @@ const Game = {
     if (!this.counts()) return null;
     const st = this.stats, S = Save.d, V = this.variant;
     if (outcome === 'quit' && st.time < 15) return null;
-    const rec = Save.rec(V, this.diffId);
+    const rec = Save.rec(this.daily ? 'daily' : V, this.diffId);
     const res = { isBest: this.score > rec.score && this.score > 0, bestWave: this.wave > rec.wave, cites: 0, win: outcome === 'win', prevBest: rec.score };
     rec.runs++; rec.score = Math.max(rec.score, this.score); rec.wave = Math.max(rec.wave, this.wave); rec.kills = Math.max(rec.kills, st.kills);
     if (res.win) { rec.clears++; if (!rec.fastest || st.time < rec.fastest) rec.fastest = Math.round(st.time); }
@@ -643,7 +654,8 @@ const Game = {
     for (const [k, n] of Object.entries(st.eventsBy)) add(T.event, k, n);
     if (Mods.school) add(T.school, Mods.school);
     L.runs++; L.bestMult = Math.max(L.bestMult, st.bestMult);
-    S.hist.unshift({ d: Date.now(), v: V, df: this.diffId, s: this.score, w: this.wave, t: Math.round(st.time), k: st.kills, o: outcome === 'win' ? 'win' : outcome === 'quit' ? 'quit' : (st.lastCause || 'bullet') });
+    if (this.daily) res.daily = Daily.end(this.score, this.wave, st.time, st.maxBranches);
+    S.hist.unshift({ d: Date.now(), v: this.daily ? 'daily' : V, df: this.diffId, s: this.score, w: this.wave, t: Math.round(st.time), k: st.kills, o: outcome === 'win' ? 'win' : outcome === 'quit' ? 'quit' : (st.lastCause || 'bullet') });
     S.hist.length = Math.min(S.hist.length, 30);
     // records beaten, for the post-run report
     const R = res.records = [];
@@ -712,7 +724,17 @@ const Game = {
     if (this.mode === 'attract' && R.cssW >= 1180) tx -= (R.sw / cam.zoom) * 0.2;
     const bt = boss && boss.bossDef.camTop && !intro && !Player.dead ? boss.bossDef.camTop(boss) : null; // bosses at the top keep themselves in frame
     if (bt !== null) { const hh = R.sh / 2 / cam.zoom; if (ty > bt + hh) ty = Math.max(bt + hh, Player.y - hh + 90); }
-    const z = cam.baseZoom * (boss ? (boss.bossDef.camTop && R.cssH >= 600 ? 0.84 : 0.9) : 1) * (intro ? 1.05 : 1) * (1 - Math.min(0.1, Player.nq * 0.015)) * (Calib.on ? Calib.v.zoom : 1);
+    let z = cam.baseZoom * (boss ? (boss.bossDef.camTop && R.cssH >= 600 ? 0.84 : 0.9) : 1) * (intro ? 1.05 : 1) * (1 - Math.min(0.1, Player.nq * 0.015)) * (Calib.on ? Calib.v.zoom : 1);
+    // in a boss fight, frame both of you: aim between you (closer to the cat) and zoom out a little if they are far apart
+    if (boss && !intro && !Player.dead && Settings.bossCam !== false && this.mode !== 'attract') {
+      const dx = wdx(boss.x - Player.x), dy = wdy(boss.y - Player.y), f = 0.42;
+      tx = Player.x + dx * f + Math.cos(Player.aimA) * 20; ty = Player.y + dy * f + Math.sin(Player.aimA) * 14;
+      const pad = (boss.r || 60) + 70, zx = (R.sw / 2) / (Math.abs(dx) * (1 - f) + pad), zy = (R.sh / 2) / (Math.abs(dy) * (1 - f) + pad);
+      z = Math.min(z, Math.max(z * 0.72, Math.min(zx, zy)));
+      // never at the cost of the cat: it stays well inside the frame even if the boss cannot fit
+      const hw = R.sw / 2 / z, hh = R.sh / 2 / z, mx = Math.max(0, hw - 190), my = Math.max(0, hh - 150);
+      tx = Player.x + clamp(tx - Player.x, -mx, mx); ty = Player.y + clamp(ty - Player.y, -my, my);
+    }
     cam.zoom += (z - cam.zoom) * damp(3, dt);
     if (World.wrap) { cam.x = wrapX(cam.x + wdx(tx - cam.x) * damp(5, dt)); cam.y = wrapY(cam.y + wdy(ty - cam.y) * damp(5, dt)); }
     else {

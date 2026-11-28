@@ -145,7 +145,7 @@ const Hints = {
       c.fillStyle = 'rgba(12,10,24,.72)'; c.beginPath(); c.arc(L + 13, y, 13, 0, TAU); c.fill();
       c.strokeStyle = COLS.gold; c.lineWidth = 1.4; c.stroke();
       txt(c, g, L + 13, y + 5, fontSerif(g.length > 2 ? 10 : 13, 700), COLS.gold, 'center');
-      if (!narrow) txt(c, LAWS[id].name.toUpperCase(), L + 32, y + 4, fontMono(9.5, 700), 'rgba(255,207,74,.8)', 'left', 1.2);
+      if (!narrow) { const nm = LAWS[id].name.toUpperCase(); c.font = fontMono(9.5, 700); setLS(c, 1.2); const w = c.measureText(nm).width; setLS(c, 0); c.fillStyle = 'rgba(10,8,22,.72)'; c.fillRect(L + 27, y - 9, w + 12, 18); txt(c, nm, L + 32, y + 4, fontMono(9.5, 700), COLS.gold, 'left', 1.2); }
     });
   },
 };

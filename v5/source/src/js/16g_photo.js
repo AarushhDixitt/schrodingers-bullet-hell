@@ -59,6 +59,9 @@ const Photo = {
     const name = 'schrodinger-' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + '.png';
     c.toBlob(async blob => {
       if (!blob) return UI.toast('Could not take the picture.');
+      // phones: straight to the share menu
+      try { const f = new File([blob], name, { type: 'image/png' }); if (canShareNative() && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: "Schrödinger's Bullet Hell" }); return; } }
+      catch (e) { if (e && e.name === 'AbortError') return; }
       try { const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; if (dl) { await dl.save({ filename: name, data: blob }); UI.toast('Picture saved.'); return; } }
       catch (e) { if (e && e.code === 'declined') return; }
       try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); UI.toast('Picture saved.'); }

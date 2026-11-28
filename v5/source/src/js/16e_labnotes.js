@@ -190,6 +190,8 @@ const LabNotes = {
         if (v !== 'campaign' && rows.every(r => r[3] === '0')) continue;
         blocks.push([VARIANT_NAME[v], this.ntable([{ h: 'Difficulty' }, { h: 'Best', n: 1 }, { h: v === 'programme' ? 'Rooms' : 'Wave', n: 1 }, { h: 'Runs', n: 1 }, { h: 'Done', n: 1 }, { h: 'Fastest', n: 1 }], rows), rows.length + 1]);
       }
+      const DY = Object.entries(S.daily || {}).sort((a, b) => b[0] < a[0] ? -1 : 1).slice(0, 14);
+      if (DY.length) blocks.push(['Daily experiments', this.ntable([{ h: 'Day' }, { h: 'First try', n: 1 }, { h: 'Wave', n: 1 }, { h: 'Best', n: 1 }, { h: 'Tries', n: 1 }], DY.map(([k, r]) => [Daily.label(k), I(r.first.s), String(r.first.w), I(r.best.s), String(r.tries)])), DY.length + 1]);
       blocks.push(['Bosses defeated', this.ntable([{ h: 'Boss' }, { h: 'Times', n: 1 }], BOSS_ORDER.map(k => [BOSS_DEFS[k].name, S.beaten[k] ? '×' + S.beaten[k] : '—'])), BOSS_ORDER.length + 1]);
       blocks.push(['Furthest experiment', this.ntable([{ h: 'Difficulty' }, { h: 'Reached', n: 1 }], DIFF_IDS.map(id => [DIFFS[id].name, S.cleared[id] ? 'box opened' : 'exp. ' + ROMAN[Save.reached(id)]])), DIFF_IDS.length + 1]);
       return this.spreadOf(pane, s, blocks);

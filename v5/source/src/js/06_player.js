@@ -200,10 +200,11 @@ const Player = {
   measureHit(hitSet, cause) {
     if (this.protected() || this.meas && this.meas.blocking) return;
     const pHit = this.probOf(hitSet), st = Game.stats;
-    let hit = Game.mode !== 'tutorial' && (pHit >= 0.999999 || Math.random() < pHit); // the tutorial never kills
+    const roll = Seeded.r('meas'); // always one draw, so the n-th measurement rolls the same for everyone in a daily run
+    let hit = Game.mode !== 'tutorial' && (pHit >= 0.999999 || roll < pHit); // the tutorial never kills
     st.measurements++; Game.bossHits++;
     if (hit && this.rerolls > 0 && Game.mode === 'arcade') { // QBism: update your beliefs and roll again
-      this.rerolls--; Game.stats.rerolls = (Game.stats.rerolls || 0) + 1; hit = pHit >= 0.999999 ? false : Math.random() < pHit;
+      this.rerolls--; Game.stats.rerolls = (Game.stats.rerolls || 0) + 1; hit = pHit >= 0.999999 ? false : Seeded.r('meas') < pHit;
       Game.banner('BELIEFS UPDATED', 'You decline that outcome. ' + (this.rerolls ? this.rerolls + ' reroll left this wave.' : 'No rerolls left this wave.'), 1.6);
       if (pHit >= 0.999999) { this.invuln = 1; Bullets.clearNear(this.x, this.y, 200, 0); return; }
     }
@@ -245,7 +246,7 @@ const Player = {
     if (this.dead || this.n <= 1 || (this.meas && this.meas.blocking)) return false;
     const inSet = this.branches.filter(pred);
     if (!inSet.length || inSet.length === this.n) return false; // all on one side: nothing to learn
-    const pIn = this.probOf(inSet), yes = Math.random() < pIn;
+    const pIn = this.probOf(inSet), yes = Seeded.r('meas') < pIn;
     Game.recordOutcome(yes ? pIn : 1 - pIn);
     const out = this.branches.filter(b => !inSet.includes(b)), keep = yes ? inSet : out;
     for (const b of yes ? out : inSet) this.branchVanish(b, false);
@@ -259,7 +260,7 @@ const Player = {
   // full position measurement (decoherence)
   measureFull(reason) {
     if (this.dead || this.n <= 1) return;
-    const nrm = this.norm(); let r = Math.random(), chosen = this.branches[this.n - 1];
+    const nrm = this.norm(); let r = Seeded.r('meas'), chosen = this.branches[this.n - 1];
     for (const b of this.branches) { r -= amp2(b) / nrm; if (r <= 0) { chosen = b; break; } }
     Game.recordOutcome(this.prob(chosen));
     for (const b of this.branches) if (b !== chosen) this.branchVanish(b, false);
@@ -457,7 +458,7 @@ const Player = {
       const s = base * b.sc * (1 + b.flash * 0.6);
       let x = ix(b.px), y = iy(b.py);
       if (deco > 0) { x += (Math.random() - 0.5) * 6 * deco; y += (Math.random() - 0.5) * 6 * deco; }
-      ctx.globalAlpha = flick * (b.grace > 0 ? 0.45 : 1) * (this.n === 1 ? 1 : clamp(0.42 + 0.58 * Math.sqrt(this.prob(b) * this.n) * (0.7 + 0.3 * b.sc), 0.25, 1)) * (deco > 0 && Math.random() < deco * 0.25 ? 0.4 : 1);
+      ctx.globalAlpha = flick * (b.grace > 0 ? 0.45 : 1) * (this.n === 1 ? 1 : Settings.highVis !== false ? clamp(0.62 + 0.38 * Math.sqrt(this.prob(b) * this.n) * (0.7 + 0.3 * b.sc), 0.5, 1) : clamp(0.42 + 0.58 * Math.sqrt(this.prob(b) * this.n) * (0.7 + 0.3 * b.sc), 0.25, 1)) * (deco > 0 && Math.random() < deco * 0.25 ? 0.4 : 1);
       ctx.drawImage(catSprite(this.ci(b), variant), x - s / 2, y - s * 0.52, s, s);
       if (!many && Lineage.vets.has(b.name)) { // a veteran of earlier runs: a small gold halo
         ctx.strokeStyle = PAL_CSS[PI_.gold]; ctx.lineWidth = 1.6;
