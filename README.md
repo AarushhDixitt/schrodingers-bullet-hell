@@ -13,9 +13,10 @@ A twin-stick bullet hell where you play a cat in quantum superposition. Split in
 | `v1/` | The first version: a cat in a box, splitting and folding, one arena. |
 | `v2/` | Bosses, discoveries, a grant office and the paper-style title screen. |
 | `v3/` | Six difficulties, elites, space weather, sized black holes, more laws of physics, interpretations of quantum mechanics, medals, touch controls. |
-| `v4/` | The latest. A tenth experiment on nonlocality ending in a Bell-test boss, realistic black hole masses and mergers, entangled enemies, sprinting, a Research Programme mode with branching maps, Lab Notes (a notebook of everything you observe, with the real physics behind it), and a lineage of named cats. |
+| `v4/` | A tenth experiment on nonlocality ending in a Bell-test boss, realistic black hole masses and mergers, entangled enemies, sprinting, a Research Programme mode with branching maps, Lab Notes (a notebook of everything you observe, with the real physics behind it), and a lineage of named cats. |
+| `v5/` | The latest. Less reading, more playing: one announcer in the middle of the screen at a time, short wave cards, a control strip and power-up tray, a tutorial you play instead of read, hints only when a move would help, a pause panel that explains what is happening, a death report (which bullet, which cat, what odds), veteran cards and family trees, tagged footnotes, photo-mode image saving, and safer save import with undo. |
 
-`v1/` is the game file only; its source wasn't kept separately. `v2/`–`v4/` each have `index.html` (the game) and `source/` (how it's built).
+`v1/` is the game file only; its source wasn't kept separately. `v2/`–`v5/` each have `index.html` (the game) and `source/` (how it's built).
 
 ## Building from source (v2–v4)
 
