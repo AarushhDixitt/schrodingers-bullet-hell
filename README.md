@@ -2,7 +2,7 @@
 
 A twin-stick bullet hell where you play a cat in quantum superposition. Split into many copies, fold back into one, and survive being measured: every bullet that touches you is a measurement, and whether you live follows the Born rule.
 
-**Play it:** open `index.html` (or any `vN/index.html`) in a browser. Everything (code, fonts, sound) is in one file; there is nothing to install.
+**Play it:** https://aarushhdixitt.github.io/schrodingers-bullet-hell/ (it can be installed as an app from there), or open `index.html` (or any `vN/index.html`) in a browser. Each version is one file; there is nothing to install.
 
 > **I did not make this.** The game was written by Claude (Anthropic's AI) in conversation with me. I designed, suggested ideas and played it; Claude wrote the code, the art, the music, the physics notes and the text. I'm sharing it so people can play it.
 
@@ -14,7 +14,7 @@ A twin-stick bullet hell where you play a cat in quantum superposition. Split in
 | `v2/` | Bosses, discoveries, a grant office and the paper-style title screen. |
 | `v3/` | Six difficulties, elites, space weather, sized black holes, more laws of physics, interpretations of quantum mechanics, medals, touch controls. |
 | `v4/` | A tenth experiment on nonlocality ending in a Bell-test boss, realistic black hole masses and mergers, entangled enemies, sprinting, a Research Programme mode with branching maps, Lab Notes (a notebook of everything you observe, with the real physics behind it), and a lineage of named cats. |
-| `v5/` | The latest. Less reading, more playing: one announcer in the middle of the screen at a time, short wave cards, a control strip and power-up tray, a tutorial you play instead of read, hints only when a move would help, a pause panel that explains what is happening, a death report (which bullet, which cat, what odds), veteran cards and family trees, tagged footnotes, photo-mode image saving, and safer save import with undo. |
+| `v5/` | The latest. A clearer HUD in fights, a camera that keeps the boss in view, Undergrad as the starting difficulty, the Research programme open after your first boss. A daily experiment (one seeded run a day, the same for everyone; `v5/?daily` opens it), an installable offline app, link previews and phone sharing. Also less reading, more playing: one announcer in the middle of the screen at a time, short wave cards, a control strip and power-up tray, a tutorial you play instead of read, hints only when a move would help, a pause panel that explains what is happening, a death report (which bullet, which cat, what odds), veteran cards and family trees, tagged footnotes, photo-mode image saving, and safer save import with undo. |
 
 `v1/` is the game file only; its source wasn't kept separately. `v2/`–`v5/` each have `index.html` (the game) and `source/` (how it's built).
 
