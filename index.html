@@ -34,6 +34,15 @@
 :root{color-scheme:dark;--void:#0c0a18;--chalk:#ece7ff;--dim:#c4bde8;--faint:#8a83b4;--rule:rgba(120,104,190,.45);--cyan:#4cf2ff;--pink:#ff3fb4;--gold:#ffcf4a;--violet:#9d7bff;--green:#60ff9c;
   --serif:Qtext,Qmath,Georgia,'Times New Roman',serif;--mono:Qmono,Qmath,ui-monospace,Menlo,monospace;--hand:Qhand,Qtext,cursive}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+.howto{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(5,1,15,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.howto-card{width:min(420px,100%);background:linear-gradient(180deg,#1a1536,#0e0b1f);border:1px solid var(--rule);border-radius:16px;padding:22px 22px 18px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.howto h3{margin:0 0 10px;font:700 20px var(--serif)}
+.howto ol{margin:0;padding-left:22px;color:var(--chalk);line-height:1.55}
+.howto li{margin:6px 0}
+.howto li b{color:var(--cyan);font-weight:700}
+.howto-note{margin:12px 0 0;color:var(--dim);font-style:italic;font-size:14px}
+.howto button{margin-top:14px;font:700 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);background:transparent;border:1px solid rgba(76,242,255,.5);border-radius:999px;padding:8px 16px;cursor:pointer}
 html{background:#070115}
 body{margin:0;min-height:100vh;min-height:100dvh;color:var(--chalk);font:16px/1.5 var(--serif);overflow-x:hidden;
   display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
@@ -151,10 +160,18 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 
     <div class="foot">
       <a href="https://github.com/AarushhDixitt/schrodingers-bullet-hell"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>Source on GitHub</a>
-      <span id="inst"><button id="b-install" hidden><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Install as app</button><span class="hint" id="ios-hint" hidden>On iPhone: Share, then Add to Home Screen</span></span>
+      <span id="inst"><button id="b-install" hidden><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Install as app</button></span>
     </div>
   </div>
 </main>
+<div class="howto" id="howto" hidden role="dialog" aria-modal="true" aria-labelledby="howto-h">
+  <div class="howto-card">
+    <h3 id="howto-h">Install as an app</h3>
+    <ol id="howto-steps"></ol>
+    <p class="howto-note" id="howto-note"></p>
+    <button id="howto-ok">Got it</button>
+  </div>
+</div>
 <script>
 // today's daily, in words
 (() => { const d = new Date(), M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -177,14 +194,36 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
     box.append(s);
   }
 })();
-// install as an app, where the browser offers it
+// install as an app. Where the browser can install straight away (Chrome, Edge, Android), the button opens its install
+// dialog; everywhere else (iPhone and iPad, Safari or Firefox on a computer, or before Chrome is ready) it shows the steps.
 (() => {
-  let ev = null; const b = document.getElementById('b-install');
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; b.hidden = false; });
-  b.addEventListener('click', async () => { if (!ev) return; ev.prompt(); try { await ev.userChoice; } catch (e) {} ev = null; b.hidden = true; });
-  addEventListener('appinstalled', () => { b.hidden = true; });
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone;
-  if (ios) document.getElementById('ios-hint').hidden = false;
+  let ev = null; const b = document.getElementById('b-install'), box = document.getElementById('howto');
+  const installed = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
+  const web = location.protocol === 'https:' || location.hostname === 'localhost';
+  if (installed || !web) return;                       // already an app, or opened from a file (browsers cannot install that)
+  b.hidden = false;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; });
+  addEventListener('appinstalled', () => { b.hidden = true; box.hidden = true; });
+  const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /android/i.test(ua), firefox = /firefox|fxios/i.test(ua), safari = /safari/i.test(ua) && !/chrome|crios|edg|fxios|android/i.test(ua);
+  function steps() {
+    if (ios) return [[`Tap the <b>Share</b> button (the square with an arrow) ${/crios|fxios|edgios/i.test(ua) ? 'in the address bar' : 'at the bottom of Safari'}.`, 'Scroll down and tap <b>Add to Home Screen</b>.', 'Tap <b>Add</b>. The cat icon is now on your home screen and opens full-screen.'], 'On iPhone and iPad, this is the only way: Apple does not let websites show an install button.'];
+    if (android && firefox) return [['Tap the <b>⋮</b> menu.', 'Tap <b>Install</b> (or <b>Add to Home screen</b>).'], ''];
+    if (android) return [['Tap the <b>⋮</b> menu at the top right of Chrome.', 'Tap <b>Install app</b> (or <b>Add to Home screen</b>).', 'Tap <b>Install</b>.'], 'If you do not see it yet, wait a few seconds after the page loads and try again.'];
+    if (safari) return [['In the menu bar, choose <b>File → Add to Dock</b>.', 'Click <b>Add</b>. It opens in its own window from the Dock.'], 'Needs Safari 17 or newer on macOS Sonoma.'];
+    if (firefox) return [['Firefox on a computer cannot install websites as apps.', 'Open this page in <b>Chrome</b> or <b>Edge</b> and press Install as app there.'], ''];
+    return [['Click the <b>install icon</b> at the right end of the address bar (a screen with a down arrow),', 'or open the <b>⋮</b> menu → <b>Cast, save and share</b> → <b>Install page</b>.', 'Click <b>Install</b>.'], 'The direct install button works once Chrome has finished loading the page; if this appeared instead, use the steps above.'];
+  }
+  b.addEventListener('click', async () => {
+    if (ev) { ev.prompt(); try { const r = await ev.userChoice; if (r && r.outcome === 'accepted') b.hidden = true; } catch (e) {} ev = null; return; }
+    const [list, note] = steps(); const ol = document.getElementById('howto-steps'); ol.innerHTML = '';
+    for (const t of list) { const li = document.createElement('li'); li.innerHTML = t; ol.append(li); }   // our own fixed text
+    document.getElementById('howto-note').textContent = note; box.hidden = false; document.getElementById('howto-ok').focus();
+  });
+  const close = () => { box.hidden = true; b.focus(); };
+  document.getElementById('howto-ok').addEventListener('click', close);
+  box.addEventListener('click', e => { if (e.target === box) close(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) close(); });
 })();
 </script>
 <script>
