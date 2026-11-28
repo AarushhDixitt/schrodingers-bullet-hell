@@ -23,7 +23,7 @@ A twin-stick bullet hell where you play a cat in quantum superposition. Split in
 The source is plain JavaScript split into modules (`source/src/js/`) and one HTML/CSS template (`source/src/template.html`). `build.mjs` joins them into a single self-contained HTML file in `source/dist/`.
 
 ```sh
-cd v4/source
+cd v5/source
 npm install
 npm run build:fast   # skips font subsetting and minifying: quick, readable output
 npm run build        # full build; needs Python's fonttools (pip install fonttools brotli) for pyftsubset
