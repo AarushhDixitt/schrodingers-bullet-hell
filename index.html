@@ -264,6 +264,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 
   const VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
   const FS = `precision highp float;
+uniform float uTop[35], uLeft[20], uRight[21];
 uniform sampler2D uArt, uMask, uSpr; uniform vec4 uSB; uniform vec2 uRes, uOff; uniform float uSc, uT, uDpr, uBlink, uMk; uniform vec2 uMp; uniform vec3 uMc;
 const vec2 IMG = vec2(${IW}.0, ${IH}.0); const vec3 BG = vec3(0.027, 0.004, 0.082);
 float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -275,6 +276,28 @@ vec4 spr(vec2 p){ vec2 q = (p - uSB.xy) / (uSB.zw - uSB.xy); if (q.x < 0. || q.y
 float RR(int i){ return i==0?62.:i==1?89.:i==2?116.:i==3?152.:i==4?194.:i==5?244.:i==6?301.:i==7?364.:i==8?430.:i==9?500.:575. + float(i - 10) * 78.; }
 float ringU(float r){ float u = 0.; for (int i = 0; i < 16; i++) { float a = RR(i), b = RR(i + 1); if (r >= a) u = float(i) + clamp((r - a) / (b - a), 0., 1.); } return r < 62. ? r / 62. - 1. : u; }
 float ringR(float u){ if (u < 0.) return max(0., 62. * (u + 1.)); float r = RR(16); for (int i = 15; i >= 0; i--) { if (u < float(i + 1)) r = mix(RR(i), RR(i + 1), u - float(i)); } return r; }
+// the grid carries on past the picture in every direction. Its lines were measured where they cross the picture's edges,
+// so outside they continue exactly from where the picture's own lines end, then keep the same spacing.
+float dTop(float x){ if (x < uTop[0]) { float m = mod(uTop[0] - x, 48.2); return min(m, 48.2 - m); }
+  if (x > uTop[34]) { float m = mod(x - uTop[34], 48.); return min(m, 48. - m); }
+  float d = 1e4; for (int i = 0; i < 35; i++) d = min(d, abs(x - uTop[i])); return d; }
+float dLeft(float y){ if (y < uLeft[0]) { float m = mod(uLeft[0] - y, 47.5); return min(m, 47.5 - m); }
+  if (y > uLeft[19]) { float m = mod(y - uLeft[19], 45.); return min(m, 45. - m); }
+  float d = 1e4; for (int i = 0; i < 20; i++) d = min(d, abs(y - uLeft[i])); return d; }
+float dRight(float y){ if (y < uRight[0]) { float m = mod(uRight[0] - y, 49.5); return min(m, 49.5 - m); }
+  if (y > uRight[20]) { float m = mod(y - uRight[20], 38.); return min(m, 38. - m); }
+  float d = 1e4; for (int i = 0; i < 21; i++) d = min(d, abs(y - uRight[i])); return d; }
+vec3 gridAt(vec2 g, float t){
+  float dv = dTop(g.x), dh = g.x > IMG.x ? dRight(g.y) : dLeft(g.y), sg = max(.85, .6 / uSc);
+  float L = max(exp(-dv * dv / (2. * sg * sg)), exp(-dh * dh / (2. * sg * sg)));
+  vec2 o = max(max(-g, g - IMG), 0.); float far = mix(1., .55, smoothstep(250., 1400., length(o)));
+  vec3 c = BG + vec3(.052, .021, .07) * L * far;
+  // a few stars out there too, twinkling
+  vec2 cell = floor(g / 74.); float h = h21(cell);
+  if (h > .9) { vec2 sp = (cell + vec2(h21(cell + .31), h21(cell + 1.7))) * 74.; float d = length(g - sp), r = max(.9, .8 / uSc);
+    c += vec3(.85, .82, 1.) * exp(-d * d / (2. * r * r)) * (.35 + .65 * max(0., sin(t * (1. + h * 2.) + h * 40.))) * (h - .9) * 10.; }
+  return c;
+}
 float inImg(vec2 p){ return step(0., p.x) * step(0., p.y) * step(p.x, IMG.x) * step(p.y, IMG.y); }
 // one laser: dashes streaming outward from x0 along y = slope*x + b
 vec3 laser(vec2 p, float slope, float b, float x0, float period, float dash, float speed, vec3 c1, vec3 c2, float every){
@@ -356,9 +379,10 @@ void main(){
     float a = t * .85 + float(i) * .3927, sa = sin(a); vec2 mp = bc + vec2(cos(a) * 77., sa * 10.5);
     float hide = (sa < 0. && abs(mp.x - bc.x) < 22.) ? 0. : 1.; vec2 dd = p - mp;
     col += vec3(1., .78, .35) * exp(-dot(dd, dd) / 7.) * hide * (sa > 0. ? 1. : .45); }
-  float edge = min(min(p.x, p.y), min(IMG.x - p.x, IMG.y - p.y));
-  float keep = max(smoothstep(0., 90., edge), clamp(body * 2.5, 0., 1.)) * inImg(p);
-  col = mix(BG, col, keep);
+  // near its edges the picture hands over to the grid that runs on outside it (the lines line up, so there is no seam)
+  float edge = min(min(p.x, p.y), min(IMG.x - p.x, (IMG.y - p.y) * .6));
+  float keep = max(smoothstep(0., 80., edge), clamp(body * 2.5, 0., 1.)) * inImg(p);
+  col = mix(gridAt(p + wob * (1. - calm), t), col, keep);
   col += laser(p, -.1956, 557.8, 1393., 66., .68, 46., vec3(1., .33, .82), vec3(1., .33, .82), 9.);
   col += laser(p, .1381, 209.3, 1393., 72., .62, 46., vec3(.27, .94, 1.), vec3(1., .33, .82), 3.);
   gl_FragColor = vec4(col, 1.);
@@ -390,6 +414,9 @@ void main(){
   Promise.all([load(matchMedia('(max-width:700px)').matches ? 'art' : 'art-2x'), load('mask'), load('sprites')]).then(([a, m, sp]) => {
     try { texture(a, 0); texture(m, 1); texture(sp, 2, true); } catch (e) { console.warn(e); return fallback(); }
     gl.uniform1i(U('uArt'), 0); gl.uniform1i(U('uMask'), 1); gl.uniform1i(U('uSpr'), 2); gl.uniform4f(u.sb, SB[0], SB[1], SB[2], SB[3]);
+    gl.uniform1fv(U('uTop'), new Float32Array([47, 95, 143, 191, 240, 288, 336, 384, 432, 481, 529, 577, 625, 673, 720, 768, 816, 864, 912, 960, 1008, 1056, 1104, 1152, 1200, 1247, 1291, 1335, 1382, 1429, 1477, 1524, 1572, 1620, 1668]));
+    gl.uniform1fv(U('uLeft'), new Float32Array([44, 91, 139, 186, 234, 281, 329, 376, 423, 470, 517, 563, 610, 656, 703, 748, 793, 838, 883, 928]));
+    gl.uniform1fv(U('uRight'), new Float32Array([44, 93, 143, 193, 243, 292, 338, 385, 433, 476, 519, 563, 605, 646, 689, 730, 769, 805, 844, 881, 917]));
     ready = true; cv.classList.add('on'); requestAnimationFrame(frame);
   }).catch(e => { console.warn(e); fallback(); });
   let last = 0, slow = 0, fast = 0;
