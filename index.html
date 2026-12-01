@@ -206,13 +206,22 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
   addEventListener('appinstalled', () => { b.hidden = true; box.hidden = true; });
   const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const android = /android/i.test(ua), firefox = /firefox|fxios/i.test(ua), safari = /safari/i.test(ua) && !/chrome|crios|edg|fxios|android/i.test(ua);
+  // which browser: Opera and Opera GX say "OPR", Edge says "Edg", Samsung says "SamsungBrowser", Brave hides as Chrome but has navigator.brave
+  const opera = /OPR\/|Opera|OPX\//.test(ua), edge = /Edg\//.test(ua), samsung = /SamsungBrowser/.test(ua), brave = !!navigator.brave, win = /Windows/.test(ua);
+  const shortcut = 'Or make a desktop shortcut: drag the <b>padlock</b> at the left of the address bar onto your desktop. It opens in this browser, not as its own app.';
   function steps() {
-    if (ios) return [[`Tap the <b>Share</b> button (the square with an arrow) ${/crios|fxios|edgios/i.test(ua) ? 'in the address bar' : 'at the bottom of Safari'}.`, 'Scroll down and tap <b>Add to Home Screen</b>.', 'Tap <b>Add</b>. The cat icon is now on your home screen and opens full-screen.'], 'On iPhone and iPad, this is the only way: Apple does not let websites show an install button.'];
-    if (android && firefox) return [['Tap the <b>⋮</b> menu.', 'Tap <b>Install</b> (or <b>Add to Home screen</b>).'], ''];
-    if (android) return [['Tap the <b>⋮</b> menu at the top right of Chrome.', 'Tap <b>Install app</b> (or <b>Add to Home screen</b>).', 'Tap <b>Install</b>.'], 'If you do not see it yet, wait a few seconds after the page loads and try again.'];
-    if (safari) return [['In the menu bar, choose <b>File → Add to Dock</b>.', 'Click <b>Add</b>. It opens in its own window from the Dock.'], 'Needs Safari 17 or newer on macOS Sonoma.'];
-    if (firefox) return [['Firefox on a computer cannot install websites as apps.', 'Open this page in <b>Chrome</b> or <b>Edge</b> and press Install as app there.'], ''];
-    return [['Click the <b>install icon</b> at the right end of the address bar (a screen with a down arrow),', 'or open the <b>⋮</b> menu → <b>Cast, save and share</b> → <b>Install page</b>.', 'Click <b>Install</b>.'], 'The direct install button works once Chrome has finished loading the page; if this appeared instead, use the steps above.'];
+    if (ios) return [[`Tap the <b>Share</b> button (the square with an arrow) ${/crios|fxios|edgios|opt\//i.test(ua) ? 'in the address bar or menu' : 'at the bottom of Safari'}.`, 'Scroll down and tap <b>Add to Home Screen</b>.', 'Tap <b>Add</b>. The cat icon is now on your home screen and opens full-screen.'], 'On iPhone and iPad this is the only way, in every browser: Apple does not let websites show an install button.'];
+    if (android && firefox) return [['Tap the <b>⋮</b> menu.', 'Tap <b>Add app to Home screen</b> (or <b>Install</b>).'], ''];
+    if (android && samsung) return [['Tap the <b>install icon</b> in the address bar, or the <b>≡</b> menu → <b>Add page to</b> → <b>Home screen</b>.'], ''];
+    if (android && opera) return [['Tap the <b>⋮</b> menu.', 'Tap <b>Add to</b> → <b>Home screen</b>.'], ''];
+    if (android) return [['Tap the <b>⋮</b> menu at the top right.', 'Tap <b>Install app</b> (or <b>Add to Home screen</b>).', 'Tap <b>Install</b>.'], 'If you do not see it yet, wait a few seconds after the page loads and try again.'];
+    if (safari) return [['In the menu bar, choose <b>File → Add to Dock</b>.', 'Click <b>Add</b>. It opens in its own window from the Dock.'], 'Needs Safari 17 or newer on macOS Sonoma or later.'];
+    if (firefox && win) return [['Click the <b>web apps button</b> in the address bar.', 'Click <b>Yes</b> if Firefox asks to pin it to the taskbar.'], 'Needs Firefox 143 or newer on Windows. ' + 'If you do not see the button, open this page in Chrome or Edge instead.'];
+    if (firefox) return [['Firefox on Mac and Linux cannot install websites as apps.', 'Open this page in <b>Chrome</b>, <b>Edge</b> or <b>Brave</b> and press Install as app there.'], ''];
+    if (opera) return [['Opera and Opera GX cannot install websites as apps on a computer.', 'Open this page in <b>Chrome</b>, <b>Edge</b> or <b>Brave</b> and press Install as app there.', shortcut], ''];
+    if (edge) return [['Click the <b>App available</b> icon at the right of the address bar,', 'or open the <b>…</b> menu → <b>Apps</b> → <b>Install this site as an app</b>.', 'Click <b>Install</b>.'], 'The direct install button works once Edge has finished loading the page; if this appeared instead, use the steps above.'];
+    if (brave) return [['Click the <b>install icon</b> at the right of the address bar,', 'or open the <b>≡</b> menu and choose <b>Install Schrödinger’s Bullet Hell…</b> (in newer versions it is under <b>Save and share</b>).', 'Click <b>Install</b>.'], 'The direct install button works once Brave has finished loading the page; if this appeared instead, use the steps above.'];
+    return [['Click the <b>install icon</b> at the right end of the address bar (a screen with a down arrow),', 'or open the <b>⋮</b> menu → <b>Cast, save and share</b> → <b>Install page as app</b>.', 'Click <b>Install</b>.'], 'The direct install button works once the browser has finished loading the page; if this appeared instead, use the steps above.'];
   }
   b.addEventListener('click', async () => {
     if (ev) { ev.prompt(); try { const r = await ev.userChoice; if (r && r.outcome === 'accepted') b.hidden = true; } catch (e) {} ev = null; return; }
