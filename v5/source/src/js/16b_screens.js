@@ -19,22 +19,33 @@ const SETTINGS_UI = [
   ]],
   ['Music', box => Screens.musicPlayer(box)],
   ['Controls', box => Screens.controls(box)],
+  ['Touch', [
+    ['btn', 'btnLayout', 'Apparatus layout', 'Move, size and fade each touch button and each part of the HUD. Tap a part to pick it, drag it, pinch it.', { text: 'Arrange', fn: () => TouchLayout.open('scr-settings') }],
+    ['tog', 'lefty', 'Left-handed touch controls', 'Move with your right thumb. Split, fold and focus buttons swap sides.'],
+    ['tog', 'btnLabels', 'Button labels', 'Shows the word under each touch button (split, fold, focus, run).'],
+  ]],
   ['Display', [
     ['select', 'theme', 'Background colour', 'Each chapter has its own colour, and Endless shifts every wave. Or pin one.', { opts: () => [['auto', 'Changes as you play'], ...THEMES.map(t => [t.id, t.name])] }],
-    ['range', 'hudScale', 'HUD size', 'Scales the score, wavefunction panel and other readouts.', { min: 0.75, max: 1.5 }],
-    ['tog', 'highVis', 'High visibility', 'Bolder, brighter HUD text with dark outlines and dark bands behind it, and brighter cats.'],
     ['range', 'shots', 'Your shots', 'How bright your own bullets are. Lower makes enemy bullets easier to see.', { min: 0.2, max: 1 }],
     ['tog', 'calmBg', 'Calm background in fights', 'Dims the grid and the nebula while there are bullets on screen.'],
     ['tog', 'bossCam', 'Keep the boss in view', 'In boss fights the camera frames you and the boss, zooming out a little when you are far apart.'],
-    ['tog', 'hudMinimal', 'Minimal HUD', 'Hides the law explanation line and secondary readouts during play.'],
-    ['tog', 'odds', 'Death odds by your cats', 'Shows 1/N next to your cats when a bullet gets close.'],
-    ['tog', 'splits', 'Speedrun splits', 'Time per wave against your personal best, bottom right.'],
     ['range', 'fx', 'Glow and film effects', 'Bloom, chromatic fringing, grain and scanlines.'],
     ['seg', 'shake', 'Screen shake', null, { opts: [['off', 'Off'], ['low', 'Low'], ['full', 'Full']], get: () => !Settings.shake ? 'off' : (Settings.shakeAmt ?? 1) < 0.75 ? 'low' : 'full', set: v => { Settings.shake = v !== 'off'; Settings.shakeAmt = v === 'low' ? 0.5 : 1; Screens.applySetting('shake'); } }],
     ['tog', 'flashes', 'Screen flashes', 'Turn off to soften bright flashes, inversions and glitches.'],
     ['seg', 'quality', 'Quality', 'Auto lowers resolution when frames drop.', { opts: [['auto', 'Auto'], ['high', 'High'], ['medium', 'Med'], ['low', 'Low']], get: () => R.quality, set: v => { R.quality = v; R.dyn = 1; store('quality', v); resizeRenderer(); } }],
-    ['seg', 'ctext', 'Combat text', 'Words that float up in the arena, like “spaghettified” or what a physicist says.', { opts: [['full', 'Full'], ['min', 'Minimal'], ['off', 'Off']] }],
+  ]],
+  ['HUD', [
+    ['btn', 'btnLayout', 'Apparatus layout', 'Move, size and fade each part of the HUD and each touch button. Tap a part to pick it, drag it, pinch it.', { text: 'Arrange', fn: () => TouchLayout.open('scr-settings') }],
+    ['range', 'hudScale', 'HUD size', 'Scales the whole HUD. The three below change one part on top of this, and so does the apparatus layout.', { min: 0.75, max: 1.5 }],
+    ['range', 'hudPsi', 'Wavefunction panel size', 'The coherence panel in the bottom-left corner, and the power-ups above it.', { min: 0.6, max: 1.8 }],
+    ['range', 'hudStrip', 'Control strip and tray size', 'The keys along the bottom and the power-up tray.', { min: 0.6, max: 1.8 }],
+    ['range', 'hudFeed', 'Feed size', 'The messages in the bottom-right corner.', { min: 0.6, max: 1.8 }],
+    ['tog', 'highVis', 'High visibility', 'Bolder, brighter HUD text with dark outlines and dark bands behind it, and brighter cats.'],
+    ['tog', 'hudMinimal', 'Minimal HUD', 'Hides the law explanation line and secondary readouts during play.'],
     ['tog', 'strip', 'Control strip', 'Your four moves and their keys along the bottom, lit when ready.'],
+    ['tog', 'odds', 'Death odds by your cats', 'Shows 1/N next to your cats when a bullet gets close.'],
+    ['tog', 'splits', 'Speedrun splits', 'Time per wave against your personal best, bottom right.'],
+    ['seg', 'ctext', 'Combat text', 'Words that float up in the arena, like “spaghettified” or what a physicist says.', { opts: [['full', 'Full'], ['min', 'Minimal'], ['off', 'Off']] }],
     ['tog', 'popups', 'Score pop-ups'], ['tog', 'fps', 'Show frame rate'],
   ]],
   ['Accessibility', [
@@ -51,11 +62,17 @@ const SETTINGS_UI = [
     ['range', 'aimAssist', 'Auto-aim stickiness', 'How strongly auto-aim holds on to its current target.'],
     ['tog', 'vibrate', 'Vibration', 'Controller rumble and phone vibration on hits, folds and big moments.'],
     ['range', 'vibAmt', 'Vibration strength'],
-    ['tog', 'lefty', 'Left-handed touch controls', 'Move with your right thumb. Split, fold and focus buttons swap sides.'],
-    ['btn', 'btnLayout', 'Touch button layout', 'Drag the split, fold and focus buttons anywhere and resize them.', { text: 'Arrange', fn: () => TouchLayout.open('scr-settings') }],
     ['tog', 'hints', 'Hints', 'Shows the key for a move the first few times it would help, and rings new enemies.'],
   ]],
 ];
+// each settings tab is a page of the setup notebook: its colour and a note in the margin
+const SET_PAGE = {
+  Sound: ['#4cf2ff', 'the detector hums. turn it down if it bothers you'], Music: ['#c9a2ff', 'every chapter has its own track'],
+  Controls: ['#ffcf4a', 'two keys for each action, if you like'], Touch: ['#ff9ad8', 'your thumbs are part of the apparatus'],
+  Display: ['#4cf2ff', 'dim your own shots to see theirs'], HUD: ['#ffcf4a', 'move anything in the apparatus layout'],
+  Accessibility: ['#60ff9c', 'adjust the apparatus to the observer'], Play: ['#ff9ad8', 'auto-aim is allowed. the cat does not mind'],
+  Save: ['#c9a2ff', 'export before you change devices'],
+};
 // the controller diagram: [x, y, label, button index] on a 520×250 pad
 const PAD_MAP = [[118, 64, 'LB · LT focus', 4], [402, 64, 'RB fold · RT split', 5], [392, 150, 'A split', 0], [432, 112, 'B fold', 1], [278, 112, 'Start pause', 9], [140, 150, 'Left stick: move', 10], [330, 200, 'Right stick: aim', 11], [190, 205, 'D-pad: menus', 12]];
 const Screens = {
@@ -181,12 +198,13 @@ const Screens = {
   // ----- lab notebook -----
   notebook(from) { LabNotes.open(from); },
   // ----- settings -----
-  settings(from) { this.open('scr-settings', from); this.renderSettings(); $('b-set-back').focus(); },
+  settings(from) { this.open('scr-settings', from); this.renderSettings(); $('b-set-back').focus(); if (document.fonts) document.fonts.ready.then(() => this.snapPage()); },
   applySetting(k) {
     saveSettings();
     if (['vol', 'musicVol', 'sfxVol', 'sound', 'music', 'voice'].includes(k)) { Audio2.init(); Audio2.applySettings(); }
     if (k === 'theme') { const d = Director.def; if (Game.mode === 'arcade' && d) { if (Game.variant === 'endless') Theme.endless(Game.wave, 1); else Theme.chapter((d.chapter || 1) - 1, 1); } else Theme.chapter(0, 1); }
     if (k === 'lefty') { document.body.classList.toggle('lefty', !!Settings.lefty); TouchLayout.apply(); }
+    if (k === 'btnLabels') TouchLayout.apply();
     if (k === 'cb') { applyLook(); Guide.drawn = false; }
     if (k === 'bulletOutline') spriteCache.clear();
     if (k === 'voiceName') Audio2.voice = null;
@@ -194,7 +212,8 @@ const Screens = {
   },
   renderSettings() {
     const box = $('set-body'); box.innerHTML = '';
-    const row = (label, help, ctrl, extra) => { const r = el('div', 'srow'), l = el('div', 'lab', label); if (help) l.append(el('small', '', help)); const c = el('div', 'player'); c.append(ctrl); if (extra) c.append(extra); r.append(l, c); box.append(r); };
+    let rn = 0;
+    const row = (label, help, ctrl, extra) => { const r = el('div', 'srow'), l = el('div', 'lab', label); l.dataset.n = ++rn; if (help) l.append(el('small', '', help)); const c = el('div', 'player'); c.append(ctrl); if (extra) c.append(extra); r.append(l, c); box.append(r); };
     const make = {
       tog: (k, label) => { const b = el('button', 'tog'); b.setAttribute('role', 'switch'); b.setAttribute('aria-label', label); const sync = () => b.setAttribute('aria-checked', String(!!Settings[k])); sync(); b.addEventListener('click', () => { Settings[k] = !Settings[k]; sync(); this.applySetting(k); }); return b; },
       range: (k, label, o) => { const lo = o.min ?? 0, hi = o.max ?? 1, i = el('input'); Object.assign(i, { type: 'range', min: 0, max: 100, value: Math.round(((Settings[k] ?? 1) - lo) / (hi - lo) * 100) }); i.setAttribute('aria-label', label); i.addEventListener('input', () => { Settings[k] = lo + (hi - lo) * i.value / 100; this.applySetting(k); }); return i; },
@@ -202,12 +221,31 @@ const Screens = {
       btn: (k, label, o) => { const b = el('button', 'btn', o.text); b.setAttribute('aria-label', label); b.addEventListener('click', o.fn); return b; },
       select: (k, label, o) => { const sel = el('select'), opts = o.opts(); sel.setAttribute('aria-label', label); for (const [v, t] of opts) { const op = el('option', '', t); op.value = v; op.selected = v === (Settings[k] ?? opts[0][0]); sel.append(op); } sel.addEventListener('change', () => { Settings[k] = sel.value; this.applySetting(k); }); return sel; },
     };
-    for (const [head, rows] of SETTINGS_UI) {
-      box.append(el('h3', '', head));
-      if (typeof rows === 'function') { rows(box); continue; }
-      for (const [type, k, label, help, o = {}] of rows) row(label, help, make[type](k, label, o), o.extra && o.extra());
+    // one tab per kind of setting, so it is never one long scroll
+    const tabs = $('set-tabs'), names = [...SETTINGS_UI.map(t => t[0]), 'Save'];
+    if (!names.includes(this.setTab)) this.setTab = names[0];
+    tabs.innerHTML = '';
+    names.forEach((n, i) => {
+      const t = el('button', 'tab'); t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', String(n === this.setTab));
+      t.style.setProperty('--tc', (SET_PAGE[n] || [])[0] || '#4cf2ff'); t.append(el('span', 'tno', '6.' + (i + 1)), n);
+      t.addEventListener('click', () => { if (n === this.setTab) return; this.setTab = n; this.renderSettings(); box.scrollTop = 0; const on = tabs.querySelector('[aria-selected="true"]'); if (on) { on.focus(); on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
+      tabs.append(t);
+    });
+    // the page: its number and title, and a note in the margin
+    const pg = SET_PAGE[this.setTab] || [], idx = names.indexOf(this.setTab) + 1;
+    box.style.setProperty('--tc', pg[0] || '#4cf2ff');
+    const h = el('div', 'pg-h'); h.append(el('span', 'pg-no', '§6.' + idx), el('h3', 'pg-t', this.setTab === 'Save' ? 'Your data' : this.setTab)); box.append(h);
+    if (pg[1]) box.append(el('p', 'pg-note', pg[1]));
+    tabs.onkeydown = e => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; const i = names.indexOf(this.setTab), j = (i + (e.key === 'ArrowRight' ? 1 : names.length - 1)) % names.length; tabs.children[j].click(); e.preventDefault(); };
+    box.setAttribute('aria-label', this.setTab);
+    const cur = SETTINGS_UI.find(t => t[0] === this.setTab);
+    requestAnimationFrame(() => this.snapPage());
+    if (!this.snapObs && window.ResizeObserver) { this.snapObs = new ResizeObserver(() => this.snapPage()); this.snapObs.observe(box); }
+    if (cur) {
+      if (typeof cur[1] === 'function') cur[1](box);
+      else for (const [type, k, label, help, o = {}] of cur[1]) row(label, help, make[type](k, label, o), o.extra && o.extra());
+      return;
     }
-    box.append(el('h3', '', 'Your data'));
     box.append(el('p', '', 'Progress is saved in this browser automatically. To carry it to another device or browser, copy an export code and paste it into Import there.'));
     if (STORE.ok === false) box.append(el('p', 'warnline', 'This browser is blocking storage, so progress will be lost when the page closes. Export your save to keep it.'));
     const area = el('textarea', 'code'); area.hidden = true; area.setAttribute('aria-label', 'Save code'); area.spellcheck = false;
@@ -231,6 +269,13 @@ const Screens = {
       this.confirmT = 0; Save.reset(); UI.toast('All progress erased.'); UI.refreshTitle(); this.renderSettings();
     });
     box.append(btns, area);
+  },
+  // the settings page is ruled every 28px: each block is rounded up to whole lines, so every row starts on a line
+  snapPage() {
+    const box = $('set-body'), LH = 28; if (!box || $('scr-settings').hidden) return;
+    const kids = [...box.children];
+    for (const n of kids) n.style.minHeight = '';
+    for (const n of kids) { const h = n.getBoundingClientRect().height; if (h > 0) n.style.minHeight = Math.max(1, Math.ceil((h - 0.5) / LH)) * LH + 'px'; }
   },
   // ----- music player -----
   musicPlayer(box) {

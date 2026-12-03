@@ -99,14 +99,16 @@ const Hints = {
   },
   // bottom middle: the four moves (keyboard and pad), with the active power-ups just above
   drawStrip(c, Wc, B, at) {
-    if (Game.mode === 'attract') return B;
-    let top = B;
+    if (Game.mode === 'attract' && !TouchLayout.editing) return null;
+    let top = B; const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }, grow = (x0, y0, x1, y1) => { box.x0 = Math.min(box.x0, x0); box.y0 = Math.min(box.y0, y0); box.x1 = Math.max(box.x1, x1); box.y1 = Math.max(box.y1, y1); };
     if (!Input.touchMode && Settings.strip !== false) {
       const r = this.ready(), acts = ['split', 'fold', 'focus', 'dash'], h = 22, gap = 14;
       c.font = fontMono(10.5, 700);
       const widths = acts.map(a => { c.font = fontMono(11, 700); const kw = Math.max(h, c.measureText(actCap(a)).width + h * 0.7); c.font = fontMono(10.5, 700); return kw + 6 + c.measureText(ACT_VERB[a].toUpperCase()).width; });
-      let x = Wc / 2 - (widths.reduce((s, w) => s + w, 0) + gap * (acts.length - 1)) / 2;
+      const total = widths.reduce((s, w) => s + w, 0) + gap * (acts.length - 1);
+      let x = Wc / 2 - total / 2;
       const y = B - h / 2;
+      grow(x, B - h, x + total, B);
       acts.forEach((a, i) => {
         const on = a === 'focus' ? true : r[a], bad = this.flash[a] > 0, act = a === 'focus' ? Player.focusing : a === 'dash' ? Player.sprinting : false;
         const col = bad ? COLS.red : act ? COLS.cyan : on ? COLS.chalk : 'rgba(154,147,196,.45)';
@@ -117,13 +119,15 @@ const Hints = {
       });
       c.globalAlpha = 1; top = B - h - 10;
     }
-    // power-up tray
-    const P = Player, act = TRAY.filter(T => P[T.k] > 0 && P[T.k] < 1e6);
+    // power-up tray (while arranging an empty one, three stand-ins)
+    const P = Player; let act = TRAY.filter(T => P[T.k] > 0 && P[T.k] < 1e6);
+    const demo = !act.length && TouchLayout.editing; if (demo) act = TRAY.slice(0, 3);
     if (act.length) {
       const s = 34, g = 10; let x = at ? at[0] : Wc / 2 - (act.length * s + (act.length - 1) * g) / 2;
       if (at) top = at[1];
+      grow(x, top - s, x + act.length * s + (act.length - 1) * g, top + 6);
       for (const T of act) {
-        const max = this.trayMax[T.k] || P[T.k], f = clamp(P[T.k] / max, 0, 1), col = T.col(), low = P[T.k] < 2.5;
+        const max = this.trayMax[T.k] || P[T.k], f = demo ? 0.65 : clamp(P[T.k] / max, 0, 1), col = T.col(), low = !demo && P[T.k] < 2.5;
         c.globalAlpha = low && Math.sin(Game.rt * 14) < 0 ? 0.45 : 1;
         c.fillStyle = 'rgba(12,10,24,.85)'; c.fillRect(x, top - s, s, s); c.strokeStyle = col; c.lineWidth = 1.5; c.strokeRect(x + 0.5, top - s + 0.5, s - 1, s - 1);
         txt(c, T.glyph, x + s / 2, top - s / 2 + 6, fontSerif(17, 700), col, 'center');
@@ -132,7 +136,7 @@ const Hints = {
       }
       c.globalAlpha = 1; if (!at) top -= s + 12;
     }
-    return top;
+    return box.x1 > box.x0 ? { x: box.x0, y: box.y0, w: box.x1 - box.x0, h: box.y1 - box.y0 } : null;
   },
   // a power-up was picked up: remember its full length for the bar
   grant(k) { this.trayMax[k] = Player[k]; },

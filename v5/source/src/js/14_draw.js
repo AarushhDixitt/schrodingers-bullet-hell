@@ -188,19 +188,56 @@ Game.render = function () {
 // ---------- HUD ----------
 const COLS = { chalk: '#ece7ff', dim: '#9a93c4', gold: '#ffcf4a', cyan: '#4cf2ff', red: '#ff3b55', soft: '#d9d3f3' };
 const waveLabel = d => Game.mode === 'tutorial' ? 'ORIENTATION' : Game.variant === 'programme' ? (Programme.act > PROG_ACTS ? 'TENURE ' + (Programme.act - PROG_ACTS) : 'CYCLE ' + ROMAN[Programme.act]) + ' · ROOM ' + d.n : Game.variant === 'endless' ? (Game.daily ? 'DAILY · ' + Daily.short(Game.daily).toUpperCase() : 'ENDLESS') + ' · WAVE ' + d.n : Game.variant === 'rush' ? 'BOSS RUSH · ' + ((d.n - 1) % BOSS_ORDER.length + 1) + ' OF ' + BOSS_ORDER.length + (d.cycle ? ' · CYCLE ' + (d.cycle + 1) : '') : 'CH. ' + ROMAN[d.chapter || 1] + ' · WAVE ' + d.n + ' OF ' + CAMPAIGN.length;
+// one part of the HUD drawn at its own size, opacity and place (the experimental setup), scaled about the corner it is
+// anchored to. The part's draw function returns the rectangle it covered, so the setup can put a box over it.
+let HUD_S = 1;
+function hudPart(c, key, ax, ay, fn, base = 1) {
+  const k = clamp(Settings[key] || 1, 0.6, 1.8) * base, S = HUD_S, a = TouchLayout.alpha(key);
+  const [ox, oy] = TouchLayout.hudOffset(key, R.cssW / S, R.cssH / S, S);
+  c.save(); c.translate(ax + ox, ay + oy); c.scale(k, k); c.translate(-ax, -ay);
+  const r = withAlpha(c, a, () => fn(k));
+  c.restore();
+  if (r && r.w > 0) {
+    const bx = (ax + (r.x - ax) * k) * S, by = (ay + (r.y - ay) * k) * S;
+    HUDBASE[key] = { x: bx, y: by, w: r.w * k * S, h: r.h * k * S };
+    HUDBOX[key] = { x: bx + ox * S, y: by + oy * S, w: r.w * k * S, h: r.h * k * S };
+  } else HUDBOX[key] = null;
+  return r;
+}
+// draw with every alpha multiplied by a (the code inside sets globalAlpha freely, so the property is wrapped)
+const ALPHA_D = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha');
+function withAlpha(c, a, fn) {
+  if (a >= 0.999 || !ALPHA_D) return fn();
+  Object.defineProperty(c, 'globalAlpha', { configurable: true, get() { return ALPHA_D.get.call(this) / a; }, set(v) { ALPHA_D.set.call(this, v * a); } });
+  const was = ALPHA_D.get.call(c); ALPHA_D.set.call(c, was * a);
+  try { return fn(); } finally { delete c.globalAlpha; ALPHA_D.set.call(c, was); }
+}
+// the setup on the title screen: only the parts being arranged, with stand-in contents
+function drawSetupParts(c) {
+  const S = clamp(Settings.hudScale || 1, 0.6, 1.6); HUD_S = S; c.setTransform(R.hs * S, 0, 0, R.hs * S, 0, 0);
+  HUDX.on = Settings.highVis !== false;
+  const Wc = R.cssW / S, Hc = R.cssH / S, I = R.insets, narrow = Wc < 640, short = !narrow && Hc < 520;
+  const L = Math.max(16, I.l + 8) / S, Rr = Wc - Math.max(16, I.r + 8) / S, T = Math.max(14, I.t + 8) / S, B = Hc - Math.max(14, I.b + 8) / S;
+  hudPart(c, 'hudPsi', L, B, () => drawPsiPanel(c, L, B, narrow, short), !Input.touchMode && !narrow ? 0.85 : 1);
+  const at = narrow && Input.touchMode ? [L, T + 104] : null;
+  hudPart(c, 'hudStrip', at ? at[0] : Wc / 2, at ? at[1] : B, () => Hints.drawStrip(c, Wc, B, at));
+  const BR = Math.min(B, (TouchLayout.topRightOf((Rr - 250) * S) - 14) / S);
+  hudPart(c, 'hudFeed', Rr, BR, k => Feed.draw(c, Rr, BR, BR - (BR - T - 116) / k));
+}
 function drawHUD() {
   const c = R.hctx;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, R.hw, R.hh); c.setTransform(R.hs, 0, 0, R.hs, 0, 0);
   if (Photo.on) return; // photo mode: nothing but the picture
   if (Game.mode !== 'attract') { FX.drawTexts(c); drawSpeech(c); } // world-anchored text first (the title-screen demo stays wordless) (crisp, under the HUD chrome)
-  if (Game.state === 'title') { drawTouch(c); return; }
+  for (const k of HUD_KEYS) HUDBOX[k] = null;
+  if (Game.state === 'title') { drawTouch(c); if (TouchLayout.editing) drawSetupParts(c); return; }
   drawEliteBars(c); Holes.labels(c);
   if (Game.state === 'playing' && Settings.odds !== false) drawDanger(c);
   if (Player.meas) drawMeasurement(c, R.cssW, R.cssH);
   drawTouch(c);
   if (Game.state === 'playing' && Input.mouse.has && !Input.touchMode && !Settings.autoAim) drawReticle(c, Input.mouse.x, Input.mouse.y);
   // the chrome scales with the HUD-size setting
-  const S = clamp(Settings.hudScale || 1, 0.6, 1.6); c.setTransform(R.hs * S, 0, 0, R.hs * S, 0, 0);
+  const S = clamp(Settings.hudScale || 1, 0.6, 1.6); HUD_S = S; c.setTransform(R.hs * S, 0, 0, R.hs * S, 0, 0);
   HUDX.on = Settings.highVis !== false; if (HUDX.on) COLS.dim = '#c4bde8';
   const Wc = R.cssW / S, Hc = R.cssH / S, I = R.insets;
   // high visibility: dark scrims along the top and bottom edges, so the HUD never sits on bright grid or nebula
@@ -282,16 +319,19 @@ function drawHUD() {
   Anom.hud(c, Wc / 2, readY);
   if (boss && boss.bossDef.hud && Director.phase !== 'bossIntro' && !short) boss.bossDef.hud(boss, c, Wc / 2, readY + Anom.ids().filter(id => LAWS[id].hud).length * 24 + (narrow ? 4 : 0));
 
-  drawPsiPanel(c, L, B, narrow, short);
-  if (Game.state === 'playing' || Game.state === 'paused') { Hints.drawStrip(c, Wc, B, narrow && Input.touchMode ? [L, T + 104] : null); Hints.drawLaws(c, L, Hc, narrow); Hints.draw(c); }
+  hudPart(c, 'hudPsi', L, B, () => drawPsiPanel(c, L, B, narrow, short), !Input.touchMode && !narrow ? 0.85 : 1); // a little smaller on a computer
+  if (Game.state === 'playing' || Game.state === 'paused' || TouchLayout.editing) {
+    const at = narrow && Input.touchMode ? [L, T + 104] : null;
+    hudPart(c, 'hudStrip', at ? at[0] : Wc / 2, at ? at[1] : B, () => Hints.drawStrip(c, Wc, B, at));
+    Hints.drawLaws(c, L, Hc, narrow); Hints.draw(c);
+  }
   // bottom-right stack: splits, then the feed, both lifted above any touch button parked in that corner
-  const BR = Feed.L.length || Splits.shown() ? Math.min(B, (TouchLayout.topRightOf((Rr - 250) * S) - 14) / S) : B;
-  Splits.draw(c, Rr, BR);
-  Feed.draw(c, Rr, BR, T + (small ? 96 : 116));
+  const BR = Feed.L.length || Splits.shown() || TouchLayout.editing ? Math.min(B, (TouchLayout.topRightOf((Rr - 250) * S) - 14) / S) : B;
+  hudPart(c, 'hudFeed', Rr, BR, k => { const sp = Splits.draw(c, Rr, BR), f = Feed.draw(c, Rr, BR, BR - (BR - T - (small ? 96 : 116)) / k); return unionRect(sp, f); });
   if (Game.state === 'playing') drawOffscreen(c, Wc, Hc);
   if (document.body.classList.contains('touchplay') && Game.touchHintT > 0 && Game.state === 'playing' && !Game.card) drawTouchHint(c, Wc, Hc, L, Rr, short);
-  if (Announce.cur && Announce.cur.kind === 'banner') drawBanner(c, Announce.cur, Wc, Hc);
-  if (Game.card) drawCard(c, Game.card, Wc, Hc);
+  if (Announce.cur && Announce.cur.kind === 'banner' && !TouchLayout.editing) drawBanner(c, Announce.cur, Wc, Hc);
+  if (Game.card && !TouchLayout.editing) drawCard(c, Game.card, Wc, Hc);
   if (Game.mode === 'tutorial') Tutorial.hud(c, Wc, Hc, B);
   if (Player.dead && Game.state === 'playing' && Game.dyingT <= 0 && Game.mode !== 'attract') txt(c, 'RE-ENTERING SUPERPOSITION…', Wc / 2, Hc * 0.62, fontMono(12, 600), COLS.chalk, 'center', 2.5);
   HUDX.on = false; COLS.dim = HUDX.dim;
@@ -319,24 +359,38 @@ const Feed = {
   draw(c, Rr, B, ceil) {
     const dt = Game.realDt, lh = 25;
     for (let i = this.L.length - 1; i >= 0; i--) if ((this.L[i].t += dt) > 6) this.L.splice(i, 1);
-    if (!this.L.length) return;
+    const src = this.L.length ? this.L : TouchLayout.editing ? this.demo() : null;
+    if (!src) return null;
     // stack over the splits panel; if that leaves no room under the top HUD, sit beside the panel instead
     let base = Splits.top(B) - (Splits.shown() ? 12 : 0);
     if (Splits.shown() && base - ceil < lh * 3) { base = B; Rr -= 226; }
-    const fit = Math.max(1, Math.floor((base - ceil) / lh)), L = this.L.slice(-fit); // only what fits under the top HUD
+    const fit = Math.max(1, Math.floor((base - ceil) / lh)), L = src.slice(-fit), box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }; // only what fits under the top HUD
     c.font = fontSerif(14); c.textBaseline = 'middle';
     L.forEach((e, i) => {
       const target = base - (L.length - 1 - i) * lh - 10; e.y = e.y === null ? target : e.y + (target - e.y) * damp(12, dt);
       const a = Math.min(1, e.t / 0.2) * clamp((6 - e.t) / 1, 0, 1) * (0.55 + 0.45 * (i + 1) / L.length), slide = (1 - easeOutCubic(Math.min(1, e.t / 0.25))) * 30;
       const s = e.text + (e.n > 1 ? '  ×' + e.n : ''), w = c.measureText(s).width + (e.sub ? c.measureText(e.sub).width + 12 : 0) + 22, x = Rr + slide;
       c.globalAlpha = a * 0.8; c.fillStyle = 'rgba(12,10,24,.82)'; c.fillRect(x - w, e.y - 11, w, 22);
+      box.x0 = Math.min(box.x0, x - w); box.x1 = Math.max(box.x1, x); box.y0 = Math.min(box.y0, e.y - 11); box.y1 = Math.max(box.y1, e.y + 11);
       c.globalAlpha = a; c.fillStyle = e.col; c.fillRect(x - w, e.y - 11, 2, 22);
       if (e.sub) { c.fillStyle = COLS.dim; c.textAlign = 'right'; c.fillText(e.sub, x - 10, e.y + 1); }
       c.fillStyle = e.col; c.textAlign = 'right'; c.fillText(s, x - 10 - (e.sub ? c.measureText(e.sub).width + 12 : 0), e.y + 1);
     });
     c.globalAlpha = 1; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+    return { x: box.x0, y: box.y0, w: box.x1 - box.x0, h: box.y1 - box.y0 };
+  },
+  // stand-in messages while the feed is being arranged
+  demo() {
+    if (!this.D) this.D = [['Superposition · 4 cats', 'cyan'], ['Measured · you survived', 'chalk'], ['Power-up · no drain', 'gold']].map(([text, col]) => ({ text, col: COLS[col], n: 1, y: null, t: 1 }));
+    for (const e of this.D) e.t = 1;
+    return this.D;
   },
 };
+function unionRect(a, b) {
+  if (!a || !(a.w > 0)) return b; if (!b || !(b.w > 0)) return a;
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+}
 // Boss rush: one pip per boss, the beaten ones filled
 function drawRushStrip(c, x, y, d) {
   const N = BOSS_ORDER.length, k = (d.n - 1) % N, w = 15;
@@ -368,7 +422,7 @@ function drawTouchHint(c, Wc, Hc, L, Rr, short) {
 function rrect(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
 // bottom left: the state of the cat. Header (|ψ⟩, cats, the odds a hit kills you), the amplitudes, and coherence as a thick bar
 function drawPsiPanel(c, L, B, narrow, short) {
-  if (Game.mode === 'attract') return;
+  if (Game.mode === 'attract' && !TouchLayout.editing) return null;
   // laid out top to bottom with fixed gaps, so nothing touches: band · header · amplitudes · coherence
   const P = Player, cmp = short || (narrow && Input.touchMode), pw = narrow ? (Input.touchMode ? 164 : 196) : short ? 214 : 276, pad = cmp ? 10 : 12;
   const band = cmp ? 7 : 10, gHead = cmp ? 8 : 11, headH = cmp ? 31 : 34, gHist = cmp ? 7 : 10, histH = short ? 12 : cmp ? 16 : 30, gCoh = cmp ? 11 : 15, labH = 10, gBar = cmp ? 6 : 8, barH = cmp ? 8 : 11;
@@ -416,6 +470,8 @@ function drawPsiPanel(c, L, B, narrow, short) {
   if (P.shield) line('⊡ Zeno shield ready', COLS.cyan);
   if (P.foldCd > 0 && P.nq > 0) line('Ĥ† recharging', COLS.dim);
   // the power-ups themselves are in the tray (bottom middle), with their timers
+  const top = py < y - 12 ? py + 4 : Y0;
+  return { x: X0, y: top, w: cw, h: B - top };
 }
 
 function drawOffscreen(c, Wc, Hc) {

@@ -1,9 +1,10 @@
 // ---------- settings (defaults; the settings screen is generated from SETTINGS_UI) ----------
 const Settings = {
   sound: true, music: true, voice: true, shake: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), shakeAmt: 1, autoAim: false,
-  vol: 0.85, musicVol: 0.6, sfxVol: 0.9, fx: 1, flashes: true, theme: 'auto', slowmo: true, popups: true, bigDots: false, lefty: false, hints: true, fps: false, ctext: 'min', strip: true, bossCam: true, calmBg: true, highVis: true, shots: 0.55,
+  vol: 0.85, musicVol: 0.6, sfxVol: 0.9, fx: 1, flashes: true, theme: 'auto', slowmo: true, popups: true, bigDots: false, lefty: false, hints: true, fps: false, ctext: 'min', strip: true, bossCam: true, calmBg: true, hudPsi: 1, hudStrip: 1, hudFeed: 1, highVis: true, shots: 0.55,
   gridWarp: true, camRotate: true, pixelate: true, bulletOutline: 'dark', keys: null, cb: 'off', vibrate: true, vibAmt: 1,
   hudScale: 1, hudMinimal: false, odds: true, splits: false, announcer: 'some', voiceName: '', musicPick: 'auto', aimAssist: 0.6, btnPos: null, btnSize: 1,
+  btnLabels: false, hudPos: null, alpha: null, bePanel: null, beCollapsed: false, labPos: null,
 };
 (() => {
   const s = store('settings'); if (s) Object.assign(Settings, s);

@@ -21,7 +21,7 @@ const Splits = {
   // the top edge of the panel (the feed sits above it)
   top(B) { return this.shown() ? B - (Math.min(5, Game.stats.waveTimes.length) + 2) * 17 - 24 : B; },
   draw(c, Rr, B) {
-    if (!this.shown()) return;
+    if (!this.shown()) return null;
     const L = Game.stats.waveTimes.slice(-5), w = 200, lh = 17, now = Game.stats.time - (Director.t0 || 0), r = Game.counts() ? this.rec() : null;
     const rows = L.length + 2, y0 = B - rows * lh - 10, x0 = Rr - w;
     c.fillStyle = 'rgba(12,10,24,.6)'; c.fillRect(x0 - 8, y0 - 14, w + 16, rows * lh + 16);
@@ -32,5 +32,6 @@ const Splits = {
     const [t, col] = dd(pbAt === null || Director.phase === 'clear' ? null : cur - pbAt);
     row(L.length, '▸ WAVE ' + n, fmtSplit(now), t, col);
     row(L.length + 1, 'TOTAL', fmtSplit(Game.stats.time), r && r.total ? 'PB ' + fmtSplit(r.total) : '', COLS.dim);
+    return { x: x0 - 8, y: y0 - 14, w: w + 16, h: rows * lh + 16 };
   },
 };

@@ -222,7 +222,7 @@ const UI = {
     $('touch').hidden = !touchUI;
     document.body.classList.toggle('touchplay', touchUI);
     Game.touchHintT = touchUI && mode === 'arcade' && Game.wave <= 1 ? 6 : 0;
-    if (mode === 'lab') { const small = R.cssW < 760 || R.cssH < 560; $('lab').classList.toggle('min', small); $('lab-min').textContent = small ? 'Show' : 'Hide'; }
+    if (mode === 'lab') { const small = R.cssW < 760 || R.cssH < 560; this.labMin(small); this.placeLab(); }
     if (!playing) { $('scr-title').hidden = false; Audio2.music('title', 1); this.refreshTitle(); }
   },
   onTouchDetected() {
@@ -476,7 +476,29 @@ const UI = {
     for (const d of document.querySelectorAll('#lab .lab-sec')) { d.open = open.has(d.dataset.k); d.addEventListener('toggle', () => { if (d.open) open.add(d.dataset.k); else open.delete(d.dataset.k); store('labOpen', [...open]); }); }
     $('lab-clear').addEventListener('click', () => { Game.removeBoss(); Holes.clear(); Events.clear(); for (const e of Game.enemies) e.dead = true; Game.enemies = []; Game.triads = []; Game.spawns = []; EB.n = 0; });
     $('lab-exit').addEventListener('click', () => this.toTitle());
-    $('lab-min').addEventListener('click', () => { const l = $('lab'); l.classList.toggle('min'); $('lab-min').textContent = l.classList.contains('min') ? 'Show' : 'Hide'; });
+    $('lab-min').addEventListener('click', () => { this.labMin(!$('lab').classList.contains('min')); this.placeLab(); });
+    // the bench panel moves by its head, like the apparatus layout's
+    const head = $('lab-top'); let pd = null;
+    head.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      const r = $('lab').getBoundingClientRect(); pd = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top };
+      try { head.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault();
+    });
+    head.addEventListener('pointermove', e => { if (!pd || pd.id !== e.pointerId) return; Settings.labPos = [(e.clientX - pd.dx) / innerWidth, (e.clientY - pd.dy) / innerHeight]; this.placeLab(); });
+    const end = e => { if (pd && pd.id === e.pointerId) { pd = null; saveSettings(); } };
+    head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
+    window.addEventListener('resize', () => this.placeLab());
+  },
+  labMin(on) {
+    $('lab').classList.toggle('min', on); const b = $('lab-min');
+    b.textContent = on ? '+' : '–'; b.setAttribute('aria-expanded', String(!on)); b.setAttribute('aria-label', on ? 'Open the panel' : 'Fold the panel away');
+  },
+  placeLab() {
+    const L = $('lab'), q = Settings.labPos;
+    if (!q) { L.classList.remove('moved'); L.style.left = L.style.top = ''; return; }
+    L.classList.add('moved'); const r = L.getBoundingClientRect();
+    L.style.left = clamp(q[0] * innerWidth, 4, Math.max(4, innerWidth - r.width - 4)) + 'px';
+    L.style.top = clamp(q[1] * innerHeight, 4, Math.max(4, innerHeight - r.height - 4)) + 'px';
   },
   syncLab() {
     if (!this.labAnom) return;

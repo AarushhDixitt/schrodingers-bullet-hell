@@ -214,24 +214,69 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .guide{height:calc(100vh - 24px);height:calc(100dvh - 24px)}
 }
 
+/* ——— settings: the experimental setup, written up as a notebook (same binding as the lab notes) ——— */
+.nb.nb-set{width:min(980px,100%)}
+/* on a computer the notebook is a little shorter than the screen; on a phone it still fills it */
+@media (min-width:641px) and (min-height:521px){.nb.nb-set{height:min(700px, calc(100vh - 80px));height:min(700px, calc(100dvh - 80px))}}
+.nb-set .nb-head{padding-left:6px}
+.set-kick{margin:0 0 2px;font:600 10.5px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--faint)}
+.nb-pane.set-page{--lh:28px;padding:28px 18px 0 62px;overflow-y:auto;
+  background:linear-gradient(90deg,transparent 45px,rgba(255,63,180,.42) 45px,rgba(255,63,180,.42) 46px,transparent 46px),repeating-linear-gradient(180deg,transparent 0 27px,rgba(76,242,255,.075) 27px 28px);background-attachment:local}
+.set-page>*{margin-top:0!important;margin-bottom:0!important;box-sizing:border-box}
+.set-page .pg-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;line-height:56px;height:56px}
+.set-page .pg-no{font-family:var(--serif);font-style:italic;font-size:15px;color:var(--tc,var(--psi-0))}
+.set-page .pg-t{letter-spacing:0;text-transform:none;font-family:var(--serif);font-weight:700;font-size:clamp(22px,3vw,28px);line-height:56px;color:var(--chalk);margin:0}
+.set-page .pg-note{font-family:var(--scrawl);font-size:21px;line-height:28px;color:#ff9ad8;transform:rotate(-.8deg);transform-origin:left;max-width:none}
+.set-page .srow{padding:0;row-gap:0;align-items:center;border:none;position:relative}
+/* the rule under each entry is drawn over the page's own line, so it takes no height and the rows never drift off the lines */
+.set-page .srow::after{content:'';position:absolute;left:0;right:0;bottom:0;border-top:1px dashed rgba(255,63,180,.32);pointer-events:none}
+.set-page .srow .lab{font-size:15.5px;line-height:28px}
+.set-page .srow .lab small{font-size:13.5px;line-height:28px;margin:0}
+.set-page .player{min-height:28px}
+.set-page p,.set-page h3{line-height:28px}
+.set-page h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.set-page .keys{row-gap:0;grid-auto-rows:28px}
+.set-page .keys .kb{padding:2px 8px}
+.set-page .btnrow{padding:0 0 28px}
+.set-page{counter-reset:sr}
+.set-page .srow,.set-page .keys>span{counter-increment:sr}
+.set-page .keys>span{position:relative;line-height:28px}
+/* the entry numbers sit in the margin, left of the red line, like a notebook's */
+.set-page .srow .lab::before,.set-page .keys>span::before{content:counter(sr);position:absolute;right:calc(100% + 27px);top:3px;min-width:24px;text-align:right;font-family:var(--scrawl);font-size:24px;line-height:22px;color:#ff9ad8;transform:rotate(-3deg);pointer-events:none}
+.set-page .srow .lab::before{top:3px}
+.nb-set .nb-tabs .tab{display:flex;align-items:center;gap:6px;color:var(--dim)}
+@media (max-width:640px){
+  .nb-pane.set-page{padding:28px 8px 0 34px;background:linear-gradient(90deg,transparent 23px,rgba(255,63,180,.42) 23px,rgba(255,63,180,.42) 24px,transparent 24px),repeating-linear-gradient(180deg,transparent 0 27px,rgba(76,242,255,.075) 27px 28px);background-attachment:local}
+  .set-page .srow .lab::before,.set-page .keys>span::before{right:calc(100% + 15px);min-width:16px;font-size:17px}
+  .set-page .pg-note{font-size:19px;line-height:23px}
+  .nb-set .set-kick{display:none}
+}
+@media (max-height:520px){.set-page .pg-note{display:none}.nb-set .set-kick{display:none}}
+
 /* ——— laboratory ——— */
-#lab{position:fixed;z-index:15;top:max(62px, calc(env(safe-area-inset-top, 0px) + 54px));right:var(--gutter-r);width:min(300px,calc(100vw - 32px));max-height:calc(100% - 74px);overflow-y:auto;
-  background:rgba(14,11,28,.9);border:1px solid var(--rule);border-radius:3px;padding:14px 14px 16px;font-size:12px;cursor:default}
-#lab h3{font-family:var(--serif);font-size:20px;font-weight:700;margin:0 0 2px}
-#lab p{margin:0 0 12px;color:var(--dim);font-family:var(--serif);font-style:italic;font-size:14px}
-#lab .lab-h{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin:14px 0 8px}
-#lab .lab-sec{border-top:1px solid var(--rule)}
-#lab .lab-sec summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;margin:0;padding:11px 2px;color:var(--dim)}
+#lab{position:fixed;z-index:15;top:max(62px, calc(env(safe-area-inset-top, 0px) + 54px));right:var(--gutter-r);width:min(300px,calc(100vw - 24px));max-height:calc(100% - 74px);display:flex;flex-direction:column;
+  border:1px solid var(--rule);border-radius:4px;box-shadow:0 12px 40px rgba(0,0,0,.5);font-size:12px;cursor:default;overflow:hidden;
+  background:linear-gradient(90deg,transparent 33px,rgba(255,63,180,.4) 33px,rgba(255,63,180,.4) 34px,transparent 34px),repeating-linear-gradient(180deg,transparent 0 25px,rgba(76,242,255,.08) 25px 26px),rgba(11,9,24,.95)}
+#lab.moved{right:auto}
+#lab .lab-top{flex:none;display:flex;align-items:center;gap:8px;padding:7px 8px 6px 0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border-bottom:1px dashed var(--rule)}
+#lab .lab-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 12px 12px 44px;background-attachment:local}
+#lab .lab-sub{margin:0 0 4px;color:var(--dim);font-family:var(--serif);font-style:italic;font-size:13.5px}
+#lab .lab-h{font:600 9.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin:12px 0 8px}
+#lab .lab-body{counter-reset:ls}
+#lab .lab-sec{border-top:1px dashed rgba(95,88,144,.6);position:relative;counter-increment:ls}
+#lab .lab-sec summary::before{content:counter(ls);top:10px}
+#lab div.lab-h{position:relative;counter-increment:ls}
+#lab div.lab-h::before{content:counter(ls);top:-5px}
+#lab .lab-sec summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;margin:0;padding:10px 2px;font-family:var(--hand);font-size:17px;letter-spacing:0;text-transform:none;color:#dcf6ff}
 #lab .lab-sec summary::-webkit-details-marker{display:none}
-#lab .lab-sec summary::after{content:"+";font-size:15px;letter-spacing:0;color:var(--psi-0)}
+#lab .lab-sec summary::after{content:"+";font:700 14px var(--mono);color:var(--psi-0)}
 #lab .lab-sec[open] summary::after{content:"−"}
-#lab .lab-sec summary:hover{color:var(--chalk)}
+#lab .lab-sec summary:hover{color:#fff}
 #lab .lab-sec .chips{padding:0 0 12px}
 #lab .chips{display:flex;flex-wrap:wrap;gap:6px}
 #lab .chip{padding:6px 10px 6px 9px;font-size:10.5px;letter-spacing:.06em;text-transform:none}
-#lab.min{width:auto}
-#lab.min .lab-body,#lab.min .lab-top p{display:none}
-.lab-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#lab.min .lab-body{display:none}
+#lab.min .lab-top{border-bottom:none}
 .icon-btn{border:1px solid var(--rule);background:transparent;border-radius:3px;cursor:pointer;color:var(--dim);font-size:11px;padding:5px 8px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
 .icon-btn:hover{color:var(--chalk)}
 @media (pointer:coarse){#lab{top:max(64px, calc(env(safe-area-inset-top, 0px) + 56px))}}
@@ -241,8 +286,9 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 #touch .tbtn{pointer-events:auto;position:absolute;width:76px;height:76px;border-radius:50%;border:1.5px solid rgba(236,231,255,.35);background:rgba(12,10,24,.35);
   font-family:var(--serif);font-style:italic;font-size:26px;color:var(--chalk);display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
 #touch .tbtn:active{background:rgba(76,242,255,.18)}
-#touch .tbtn.t-off{opacity:.42}
-#touch .tbtn.t-pulse{border-color:var(--psi-1);box-shadow:0 0 0 0 rgba(255,207,74,.6);animation:tpulse 1s ease-out infinite;opacity:1}
+#touch .tbtn{opacity:var(--ba,1)}
+#touch .tbtn.t-off{opacity:calc(.42 * var(--ba,1))}
+#touch .tbtn.t-pulse{border-color:var(--psi-1);box-shadow:0 0 0 0 rgba(255,207,74,.6);animation:tpulse 1s ease-out infinite;opacity:max(.6, var(--ba,1))}
 @keyframes tpulse{0%{box-shadow:0 0 0 0 rgba(255,207,74,.65)}100%{box-shadow:0 0 0 18px rgba(255,207,74,0)}}
 #touch .tbtn small{position:absolute;bottom:-17px;font-family:var(--mono);font-style:normal;font-size:9px;letter-spacing:.14em;color:var(--dim)}
 #t-split{right:calc(var(--gutter-r) + 86px);bottom:max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px))}
@@ -255,17 +301,59 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   #t-fold{bottom:max(88px, calc(env(safe-area-inset-bottom, 0px) + 80px))}
   #t-dash{bottom:max(166px, calc(env(safe-area-inset-bottom, 0px) + 158px));width:50px!important;height:50px!important}
 }
-#btn-edit{position:fixed;inset:0;z-index:60;background:rgba(6,5,14,.74);touch-action:none}
-#btn-edit .be-panel{position:absolute;left:50%;top:max(14px, env(safe-area-inset-top, 0px));transform:translateX(-50%);width:min(400px, calc(100vw - 32px));background:rgba(21,17,40,.96);border:1px solid var(--rule);border-radius:14px;padding:12px 16px 14px;text-align:center}
-#btn-edit h3{margin:0 0 4px;font-family:var(--serif);font-style:italic;font-weight:400;font-size:19px}
-#btn-edit p{margin:0 0 10px;font-size:12.5px;color:var(--dim);line-height:1.4}
-#btn-edit .be-size{display:flex;align-items:center;gap:10px;justify-content:center;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
-#btn-edit .be-size input{width:min(220px, 50vw)}
-#btn-edit .btnrow{display:flex;gap:10px;justify-content:center}
-@media (max-height:460px){#btn-edit p{display:none}#btn-edit .be-panel{padding:8px 12px 10px}}
+/* ——— the experimental setup: arranging the HUD and the touch buttons on an optical table ——— */
+#btn-edit .be-bg{position:fixed;inset:0;z-index:60;touch-action:none;
+  background:radial-gradient(circle,rgba(154,147,196,.32) 1.3px,transparent 1.8px) 0 0/25px 25px,linear-gradient(rgba(6,5,14,.42),rgba(6,5,14,.42))}
+#btn-edit .be-hud{position:fixed;inset:0;z-index:60;pointer-events:none}
+.be-hp{position:absolute;pointer-events:auto;touch-action:none;cursor:grab;border:1.5px dashed rgba(76,242,255,.8);border-radius:6px;background:rgba(76,242,255,.05)}
+.be-hp span{position:absolute;left:-1px;bottom:100%;margin-bottom:3px;white-space:nowrap;font:700 9.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#bff8ff;background:rgba(8,6,18,.85);padding:2px 6px;border-radius:2px}
+.be-hp.top span{bottom:auto;top:100%;margin:3px 0 0}
+.be-hp.be-sel{border:2px solid var(--psi-1);background:rgba(255,207,74,.07)}
+.be-hp.be-sel span{color:var(--void);background:var(--psi-1)}
+#btn-edit .be-panel{position:fixed;z-index:62;left:50%;top:max(12px, env(safe-area-inset-top, 0px));width:min(320px, calc(100vw - 24px));transform:translateX(-50%);
+  border:1px solid var(--rule);border-radius:4px;box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden;
+  background:linear-gradient(90deg,transparent 33px,rgba(255,63,180,.4) 33px,rgba(255,63,180,.4) 34px,transparent 34px),repeating-linear-gradient(180deg,transparent 0 25px,rgba(76,242,255,.08) 25px 26px),rgba(11,9,24,.97)}
+#btn-edit .be-panel.moved{transform:none}
+.be-head{display:flex;align-items:center;gap:8px;padding:7px 8px 6px 0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border-bottom:1px dashed var(--rule)}
+.be-grip{flex:none;width:34px;align-self:stretch;background:radial-gradient(circle,rgba(154,147,196,.7) 1.2px,transparent 1.6px) center/6px 6px;background-clip:content-box;padding:6px 11px;box-sizing:border-box}
+.be-t{flex:1;min-width:0;line-height:1.05}
+.be-t small{display:block;font:600 9px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--faint)}
+.be-t b{font-family:var(--hand);font-weight:400;font-size:19px;color:#dcf6ff;text-shadow:0 0 9px rgba(76,242,255,.22);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.be-min{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--rule);background:transparent;color:var(--chalk);font:700 15px var(--mono);cursor:pointer}
+.be-ok{flex:none;transform:rotate(-4deg);font:700 11px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--psi-1);background:transparent;border:2px solid var(--psi-1);border-radius:3px;padding:5px 9px;cursor:pointer}
+.be-ok:hover{background:rgba(255,207,74,.12)}
+.be-body{padding:6px 12px 8px 44px}
+.be-name{margin:0;display:flex;align-items:baseline;gap:8px;min-height:26px}
+.be-fig{flex:none;font-family:var(--serif);font-style:italic;font-size:12px;color:var(--faint)}
+#be-name{font-family:var(--scrawl);font-size:22px;line-height:26px;color:#ff9ad8;transform:rotate(-1deg);transform-origin:left;display:inline-block}
+.be-tip{margin:0 0 4px;font-family:var(--serif);font-style:italic;font-size:12.5px;line-height:1.35;color:var(--dim)}
+.be-row{display:grid;grid-template-columns:62px minmax(0,1fr) 46px;align-items:center;gap:8px;height:30px}
+.be-body{counter-reset:br}
+.be-row{position:relative;counter-increment:br}
+.be-row::before,#lab .lab-sec summary::before,#lab div.lab-h::before{position:absolute;right:calc(100% + 17px);min-width:20px;text-align:right;font-family:var(--scrawl);font-size:19px;line-height:20px;color:#ff9ad8;transform:rotate(-3deg);pointer-events:none}
+.be-row::before{content:counter(br);top:5px}
+.be-row span{font:600 9.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.be-row input{width:100%;margin:0}
+.be-row output{font-family:var(--hand);font-size:17px;color:#dcf6ff;text-align:right}
+.be-foot{display:flex;justify-content:space-between;gap:10px;margin-top:4px}
+.be-link{background:none;border:none;padding:6px 0;font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);cursor:pointer;text-decoration:underline dashed;text-underline-offset:3px}
+.be-link:hover{color:var(--chalk)}
+.be-panel.collapsed .be-body{display:none}
+.be-t i{font-style:normal}.be-t .k2,.be-panel.collapsed .be-t .k1{display:none}.be-panel.collapsed .be-t .k2{display:inline;color:var(--psi-1)}
+#btn-edit .be-panel.mid{top:34%}
+.be-panel.collapsed .be-head{border-bottom:none}
+@media (max-height:460px), (max-width:420px){.be-tip{display:none}}
+@media (max-height:460px){.be-row{height:26px}.be-body{padding-top:3px;padding-bottom:5px}}
 body.btnedit #touch{z-index:61}
-body.btnedit #touch .tbtn{outline:1.5px dashed rgba(76,242,255,.75);outline-offset:5px;cursor:grab}
-body.btnedit #t-pause{display:none}
+body.btnedit #touch .tbtn{outline:1.5px dashed rgba(76,242,255,.8);outline-offset:5px;cursor:grab}
+body.btnedit #touch .tbtn.be-sel{outline:2.5px solid var(--psi-1);outline-offset:6px}
+body.btnedit #t-pause,body.btnedit #b-pausebtn,body.btnedit #toast{display:none!important}
+body.btnedit .screen{visibility:hidden}
+/* the word under each touch button: a setting, off by default */
+#touch .tbtn small{display:none}
+body.blabels #touch .tbtn small{display:block}
+body.btnedit #touch .tbtn small{color:#bff8ff}
+body.btnedit #touch .tbtn.be-sel small{color:var(--psi-1)}
 #toast{position:fixed;left:50%;bottom:max(24px, calc(env(safe-area-inset-bottom, 0px) + 12px));transform:translateX(-50%);z-index:40;pointer-events:none;font-size:12.5px;letter-spacing:.04em;color:var(--chalk);
   background:rgba(21,17,40,.95);border:1px solid var(--rule);padding:10px 16px;border-radius:16px;opacity:0;transition:opacity .25s;
   width:max-content;max-width:min(620px, calc(100vw - 32px));text-align:center;line-height:1.45}
@@ -542,7 +630,7 @@ body.lefty #t-focus{left:auto;right:var(--gutter-r)}
 .hand{font-family:var(--hand);font-size:calc(21px * var(--k,1));line-height:var(--lh,28px);color:#dcf6ff;text-shadow:0 0 9px rgba(76,242,255,.22);margin:0;max-width:none!important}
 .obs{list-style:none;margin:0;padding:0;counter-reset:o}
 .obs li{counter-increment:o;position:relative}
-.obs li::before{content:counter(o);position:absolute;left:-40px;width:28px;text-align:right;font-family:var(--scrawl);font-size:calc(20px * var(--k,1));color:#ff9ad8;line-height:var(--lh,28px)}
+.obs li::before{content:counter(o);position:absolute;left:-52px;width:28px;text-align:right;transform:rotate(-3deg);font-family:var(--scrawl);font-size:calc(22px * var(--k,1));color:#ff9ad8;line-height:var(--lh,28px)}
 .obs li.blank{font-family:var(--serif);font-style:italic;font-size:calc(14px * var(--k,1));color:var(--faint);text-shadow:none;display:flex;align-items:center;gap:8px}
 .obs li.blank::after{content:'';flex:1;min-width:30px;border-bottom:1px dashed rgba(95,88,144,.7)}
 .obs li.hard{color:#ffd9a8}
@@ -595,7 +683,7 @@ body.lefty #t-focus{left:auto;right:var(--gutter-r)}
   .stab[aria-current="true"]{margin-left:0;padding-left:6px;border-top-color:var(--tc);border-right:1px solid var(--rule)}
   .stab .nm,.stab .st{display:none}
   .npage,.spread .npage.rp{padding:10px 12px 12px 46px;background-position:-12px 0,0 0,0 0}
-  .obs li::before{left:-34px}
+  .obs li::before{left:-45px;width:26px}
   .npage figure canvas,.npage figure .gl{width:70px;height:70px}
 }
 
@@ -667,7 +755,7 @@ svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-wi
 @media (max-height:520px){.toc-i{padding:3px 0}}
 
 /* ——— the lab notebook: a closed-spine book with volume tabs down the left, section tabs along the top and entry tabs down the right ——— */
-#scr-notebook{padding:max(10px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px))}
+#scr-notebook,#scr-settings{padding:max(10px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px))}
 .nb{--vc:var(--psi-0);width:min(1200px,100%);height:min(880px,calc(100vh - 20px));height:min(880px,calc(100dvh - 20px));margin:auto;display:flex;flex-direction:column;gap:8px}
 .nb-head{flex:none;display:flex;justify-content:space-between;align-items:flex-end;gap:14px;padding:0 4px 0 46px}
 .nb-head h2{font-family:var(--serif);font-weight:700;font-size:clamp(26px,4vh,38px);line-height:1.05;margin:0}
@@ -715,7 +803,7 @@ svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-wi
 }
 /* phones: the notebook fills the screen; volumes become a switch, entry tabs a strip along the top of the page */
 @media (max-width:640px){
-  #scr-notebook{padding:0}
+  #scr-notebook,#scr-settings{padding:0}
   .nb{width:100%;height:100vh;height:100dvh;gap:6px;padding:max(10px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px))}
   .nb-head h2{font-size:24px}
   .nb-head .sub{font-size:13px}
@@ -733,7 +821,7 @@ svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-wi
 }
 /* short screens (phones on their side): squeeze the header, keep the spread */
 @media (max-height:520px){
-  #scr-notebook{padding:max(4px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(4px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px))}
+  #scr-notebook,#scr-settings{padding:max(4px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(4px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px))}
   .nb{height:100vh;height:100dvh;gap:4px}
   .nb-head{align-items:center}
   .nb-head h2{font-size:20px}
@@ -791,6 +879,7 @@ svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-wi
 /* the notebook spread fills the book: each page (and the entry tabs) scrolls on its own if it must, never the whole book */
 @media (min-width:901px){
   .nb-pane{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+  .nb-pane.set-page{display:block;overflow-y:auto}
   .nb-pane>.nbintro,.nb-pane>.master-note{flex:none}
   .nb .spread{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
   .nb .spread .npage{min-height:0;overflow-y:auto;scrollbar-width:none}
@@ -882,12 +971,23 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
   <button id="t-pause" aria-label="Pause">❚❚</button>
 </div>
 <button id="b-pausebtn" aria-label="Pause" title="Pause (Esc)">❚❚</button>
-<div id="btn-edit" hidden role="dialog" aria-label="Arrange touch buttons">
-  <div class="be-panel">
-    <h3>Arrange your buttons</h3>
-    <p>Drag Ĥ, Ĥ†, ◎ and » wherever your thumbs want them. Left-handed mode mirrors this layout.</p>
-    <label class="be-size">Size <input type="range" id="be-size" min="0" max="100" value="43" aria-label="Button size"></label>
-    <div class="btnrow"><button class="btn" id="be-reset">Reset</button><button class="btn btn-primary" id="be-done">Done</button></div>
+<div id="btn-edit" hidden role="dialog" aria-label="Apparatus layout: arrange the HUD and touch buttons">
+  <div class="be-bg" id="be-bg"></div>
+  <div class="be-hud" id="be-hud"></div>
+  <div class="be-panel" id="be-panel">
+    <div class="be-head" id="be-head">
+      <span class="be-grip" aria-hidden="true"></span>
+      <span class="be-t"><small><i class="k1">Experimental setup</i><i class="k2" id="be-kick2"></i></small><b>Apparatus layout</b></span>
+      <button class="be-min" id="be-min" aria-expanded="true" aria-label="Fold the panel away">–</button>
+      <button class="be-ok" id="be-done">Done</button>
+    </div>
+    <div class="be-body" id="be-body">
+      <p class="be-name"><span class="be-fig" id="be-fig">fig. 0</span><span id="be-name">Every button</span></p>
+      <p class="be-tip" id="be-tip">Tap a part to select it. Drag to move it, pinch to size it. Tap empty space for every button at once.</p>
+      <label class="be-row"><span>Size</span><input type="range" id="be-size" min="0" max="100" value="33"><output id="be-sv">×1.00</output></label>
+      <label class="be-row"><span>Opacity</span><input type="range" id="be-alpha" min="0" max="100" value="100"><output id="be-av">100%</output></label>
+      <div class="be-foot"><button class="be-link" id="be-reset1">Reset this</button><button class="be-link" id="be-reset">Reset all</button></div>
+    </div>
   </div>
 </div>
 
@@ -1099,15 +1199,21 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
 </section>
 
 <section id="scr-settings" class="screen scrim" hidden aria-label="Settings">
-  <div class="panel guide">
-    <div class="guide-head">
+  <div class="nb nb-set">
+    <header class="nb-head">
       <div>
-        <h2>Settings</h2>
-        <p class="sub">Everything here, and all your progress, is saved in this browser.</p>
+        <p class="set-kick">§6 · Settings</p>
+        <h2>Experimental setup</h2>
+        <p class="sub">How the apparatus is set up. Everything here, and all your progress, is saved in this browser.</p>
       </div>
       <button class="btn" id="b-set-back">Back</button>
+    </header>
+    <div class="nb-book">
+      <div class="nb-cover">
+        <div class="nb-tabs" id="set-tabs" role="tablist" aria-label="Settings"></div>
+        <div class="nb-pages"><div class="nb-pane set-page" id="set-body" role="tabpanel"></div></div>
+      </div>
     </div>
-    <div class="tp" id="set-body"></div>
   </div>
 </section>
 
@@ -1323,14 +1429,13 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
 </section>
 
 <aside id="lab" hidden aria-label="Laboratory controls">
-  <div class="lab-top">
-    <div>
-      <h3>Laboratory</h3>
-      <p>Break physics yourself. Infinite lives.</p>
-    </div>
-    <button class="icon-btn" id="lab-min">Hide</button>
+  <div class="lab-top" id="lab-top">
+    <span class="be-grip" aria-hidden="true"></span>
+    <span class="be-t"><small>Bench controls</small><b>Laboratory</b></span>
+    <button class="be-min" id="lab-min" aria-expanded="true" aria-label="Fold the panel away">–</button>
   </div>
   <div class="lab-body">
+    <p class="lab-sub">Break physics yourself. Infinite lives.</p>
     <details class="lab-sec" data-k="lab-anoms"><summary class="lab-h">Suspended laws</summary><div class="chips" id="lab-anoms"></div></details>
     <details class="lab-sec" data-k="lab-spawn"><summary class="lab-h">Summon</summary><div class="chips" id="lab-spawn"></div></details>
     <details class="lab-sec" data-k="lab-elite"><summary class="lab-h">Elites</summary><div class="chips" id="lab-elite"></div></details>
