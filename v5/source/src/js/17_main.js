@@ -13,6 +13,7 @@ const Wake = {
 };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Wake.want && !Wake.lock) Wake.set(true); });
 function loop(now) {
+  if (Boot.quiet()) { lastFrame = now; requestAnimationFrame(loop); return; }
   { const w = Game.state === 'playing' && Game.mode !== 'attract'; if (w !== Wake.want) Wake.set(w); }
   const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 1 / 60;
   lastFrame = now;
@@ -30,7 +31,7 @@ function loop(now) {
 // loading takes. Once the game is ready, and the box has had a moment to draw, the cats are measured: they snap into one, a
 // ring and a flash, and the title. A tap or a key skips the wait. The game's tests skip it (add ?boot to see it there).
 const Boot = {
-  t0: 0, ready: false, done: false, hurry: false,
+  t0: 0, ready: false, done: false, hurry: false, out: false, frames: 0,
   init() {
     const b = $('boot');
     requestAnimationFrame(() => { if (!this.t0) this.t0 = performance.now(); });
@@ -40,25 +41,30 @@ const Boot = {
   go() {
     const b = $("boot"); this.ready = true; this.tGo = performance.now();
     // only the game's own tests skip it: an automated browser on a local file (some apps' built-in browsers report automation too)
-    if (navigator.webdriver && location.protocol === 'file:' && !/[?&]boot\b/.test(location.search)) { b.hidden = true; this.done = true; return; }
+    if (navigator.webdriver && location.protocol === 'file:' && !/[?&]boot\b/.test(location.search)) { b.hidden = true; this.done = this.out = true; return; }
     if (!this.t0) this.t0 = performance.now();
-    const min = this.hurry ? 0 : /[?&]daily\b/.test(location.search) ? 1400 : 1850;
+    const min = this.hurry ? 0 : /[?&]daily\b/.test(location.search) ? 1300 : 1700;
     setTimeout(() => this.measure(), Math.max(0, this.t0 + min - performance.now()));
   },
   measure() {
     if (this.done) return; this.done = true; this.tM = performance.now();
     const b = $('boot'), still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     b.classList.toggle('soft', !Settings.flashes || still);
-    // take each cat from wherever its wobble has got to, and ease it to the centre (a slight overshoot, then still)
+    b.classList.toggle('early', this.tM - this.t0 < 1500); // a tap before the box had finished opening
+    // glide each cat from wherever its wobble has got to, to the centre: eased in and out, no overshoot
     const cats = [...b.querySelectorAll('.bt-cat')];
     for (const c of cats) { const m = getComputedStyle(c).transform; c.style.animation = 'none'; c.style.transform = m && m !== 'none' ? m : ''; }
     void b.offsetWidth;
-    for (const c of cats) { c.style.transition = still ? 'transform .2s ease-out' : 'transform .26s cubic-bezier(.22,.9,.3,1.18)'; c.style.transform = 'translate(0,0)'; }
+    for (const c of cats) { c.style.transition = still ? 'transform .3s ease-out' : 'transform .52s cubic-bezier(.65,0,.35,1)'; c.style.transform = 'translate(0,0)'; }
     b.classList.add('measured');
-    if (this.hurry) Haptics.ui('confirm'); // a tap has happened, so the phone lets it buzz
-    setTimeout(() => b.classList.add('out'), 460);
-    setTimeout(() => { b.hidden = true; }, 980);
+    // the buzz lands when the two meet (a phone only allows it after a tap)
+    setTimeout(() => { if (this.hurry || (navigator.userActivation && navigator.userActivation.hasBeenActive)) Haptics.ui('confirm'); }, 480);
+    setTimeout(() => b.classList.add('out'), 1000);
+    setTimeout(() => { b.hidden = true; this.out = true; }, 1700);
   },
+  // while the overlay is up, the demo behind it pauses after a few warm-up frames, so the animation has the machine to
+  // itself; it starts again once the overlay has gone
+  quiet() { return !this.out && ++this.frames > 10; },
 };
 
 async function boot() {
