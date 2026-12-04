@@ -69,6 +69,12 @@ const Boot = {
 
 async function boot() {
   Save.load(); Audio2.loadFiles(); Boot.init(); Haptics.init();
+  // Sound starts at once where the browser allows it: Chrome does for an installed app (or one added to a phone's home
+  // screen) and for sites you often play sound on. Everywhere else the browser keeps the page silent until the first touch,
+  // click or key press, and any one, anywhere, starts it.
+  Audio2.init();
+  { const unlock = () => { Audio2.init(); if (Audio2.ctx && Audio2.ctx.state === 'running') for (const ev of ['touchend', 'pointerup', 'click', 'keydown']) removeEventListener(ev, unlock, true); };
+    for (const ev of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(ev, unlock, true); }
   setupRenderer();
   initInput($('stage'));
   Game.init();

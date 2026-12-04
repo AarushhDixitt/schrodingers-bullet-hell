@@ -1,5 +1,6 @@
 // ---------- audio: synthesized sfx, ten procedural chapter tracks with boss variants, your own music, a meow, an announcer ----------
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const MIX_RUN = [0.5, 1.15], MIX_PAUSE = [0.8, 1], MIX_MENU = [1, 1]; // [music, sound effects] in a run, paused, elsewhere
 const DEMO_LVL = 0.07; // the title screen's demo run, relative to a real run (about -23 dB)
 const SCALES = { minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], harm: [0, 2, 3, 5, 7, 8, 11], lydian: [0, 2, 4, 6, 7, 9, 11] };
 // A track is data for one step sequencer. prog: chord roots as scale degrees, bars per chord.
@@ -101,21 +102,25 @@ const Audio2 = {
     this.comp.connect(this.master);
     this.crusher = c.createWaveShaper(); this.crusher.connect(this.comp);
     this.pre = c.createGain(); this.pre.connect(this.crusher);
-    this.sfxBus = c.createGain(); this.sfxBus.gain.value = Settings.sound ? (Settings.sfxVol ?? 0.9) : 0; this.sfxBus.connect(this.pre);
+    this.sfxBus = c.createGain(); this.sfxBus.gain.value = Settings.sound ? (Settings.sfxVol ?? 0.9) : 0;
+    // the mix: inside a run the game's sounds come forward and the music steps back (see update)
+    this.sfxMix = c.createGain(); this.sfxBus.connect(this.sfxMix); this.sfxMix.connect(this.pre);
     // the title screen's demo run plays quietly underneath (its echoes too)
     this.demoBus = c.createGain(); this.demoBus.gain.value = DEMO_LVL; this.demoBus.connect(this.sfxBus);
     this.musicBus = c.createGain(); this.musicBus.gain.value = Settings.music && Settings.sound ? 0.9 * (Settings.musicVol ?? 0.6) : 0;
     this.musicLP = c.createBiquadFilter(); this.musicLP.type = 'lowpass'; this.musicLP.frequency.value = 18000; this.musicLP.Q.value = 0.7;
     this.musicPan = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
-    this.damp = c.createGain(); this.musicBus.connect(this.musicLP); this.musicLP.connect(this.damp); this.damp.connect(this.musicPan); this.musicPan.connect(this.pre);
+    this.damp = c.createGain(); this.musicBus.connect(this.musicLP); this.musicLP.connect(this.damp); this.damp.connect(this.musicPan); this.musicMix = c.createGain(); this.musicPan.connect(this.musicMix); this.musicMix.connect(this.pre);
     // reverb
     this.reverb = c.createConvolver(); this.reverb.buffer = this.impulse(2.6, 2.4);
     this.revSend = c.createGain(); this.revSend.gain.value = 0.32; this.revSend.connect(this.reverb); this.reverb.connect(this.pre);
     this.demoRev = c.createGain(); this.demoRev.gain.value = DEMO_LVL; this.demoRev.connect(this.revSend);
+    this.musicRev = c.createGain(); this.musicRev.connect(this.revSend);
     // delay
     this.delay = c.createDelay(1.5); const fb = c.createGain(); fb.gain.value = 0.38; const dlp = c.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2600;
     this.delay.connect(dlp); dlp.connect(fb); fb.connect(this.delay); this.delSend = c.createGain(); this.delSend.gain.value = 0.3; this.delSend.connect(this.delay); dlp.connect(this.pre);
     this.demoDel = c.createGain(); this.demoDel.gain.value = DEMO_LVL; this.demoDel.connect(this.delSend);
+    this.musicDel = c.createGain(); this.musicDel.connect(this.delSend);
     // noise
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = nb.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -153,10 +158,10 @@ const Audio2 = {
     const g = c.createGain(); this.env(g, t, a, peak, dur);
     let node = o;
     if (opts.lp) { const f2 = c.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.setValueAtTime(opts.lp, t); if (opts.lpTo) f2.frequency.exponentialRampToValueAtTime(opts.lpTo, t + dur); f2.Q.value = opts.q || 1; o.connect(f2); node = f2; }
-    const out = dest || this.fx(), demo = out === this.demoBus;
+    const out = dest || this.fx(), demo = out === this.demoBus, mus = out === this.musicBus;
     node.connect(g); g.connect(out);
-    if (opts.rev) { const s = c.createGain(); s.gain.value = opts.rev; g.connect(s); s.connect(demo ? this.demoRev : this.revSend); }
-    if (opts.del) { const s = c.createGain(); s.gain.value = opts.del; g.connect(s); s.connect(demo ? this.demoDel : this.delSend); }
+    if (opts.rev) { const s = c.createGain(); s.gain.value = opts.rev; g.connect(s); s.connect(demo ? this.demoRev : mus ? this.musicRev : this.revSend); }
+    if (opts.del) { const s = c.createGain(); s.gain.value = opts.del; g.connect(s); s.connect(demo ? this.demoDel : mus ? this.musicDel : this.delSend); }
     o.start(t); o.stop(t + a + dur + 0.05);
     return o;
   },
@@ -331,6 +336,13 @@ const Audio2 = {
   },
   update(dt) {
     if (!this.ready) return;
+    // in a run the game's sounds come forward and the music steps back (still clearly there); paused, in between;
+    // on the title screen and in menus the music leads (and the demo behind the title is quiet, see DEMO_LVL)
+    const live = Game.state === 'playing' && Game.mode !== 'attract', mix = live ? MIX_RUN : Game.state === 'paused' ? MIX_PAUSE : MIX_MENU;
+    if (mix !== this.mix) {
+      this.mix = mix; const t = this.ctx.currentTime;
+      for (const [node, v] of [[this.musicMix, mix[0]], [this.musicRev, mix[0]], [this.musicDel, mix[0]], [this.sfxMix, mix[1]]]) { node.gain.cancelScheduledValues(t); node.gain.setTargetAtTime(v, t, 0.3); }
+    }
     const dip = Game.timeScale < 0.5; // dip the music during measurement slow motion
     if (dip !== !!this.dipped && !this.paused && Game.state === 'playing') {
       this.dipped = dip;
@@ -349,7 +361,7 @@ const Audio2 = {
     if (!this.ready || this.ctx.state !== 'running') return;
     const c = this.ctx;
     if (this.nextT < c.currentTime - 0.2) this.nextT = c.currentTime + 0.05;
-    while (this.nextT < c.currentTime + 0.13) {
+    while (this.nextT < c.currentTime + 0.35) { // 0.35 s ahead: a busy moment on the page (loading, a menu opening) can't leave a gap
       this.playStep(this.step, this.nextT);
       this.nextT += 60 / (this.bpm * this.bpmMul * this.phaseMul()) / 4; this.step++;
     }
