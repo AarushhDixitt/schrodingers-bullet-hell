@@ -198,7 +198,7 @@ const UI = {
     const items = [...scr.querySelectorAll('button:not([disabled]), input, select')].filter(b => b.offsetParent !== null);
     if (!items.length) return;
     let i = items.indexOf(document.activeElement);
-    if (E.has('padA')) { if (i >= 0) items[i].click(); else items[0].focus(); return; }
+    if (E.has('padA')) { if (i >= 0) { Haptics.pad = true; try { items[i].click(); } finally { Haptics.pad = false; } } else items[0].focus(); return; }
     i = i < 0 ? 0 : (i + (E.has('padDown') || E.has('padRight') ? 1 : -1) + items.length) % items.length;
     items[i].focus(); if (items[i].scrollIntoView) items[i].scrollIntoView({ block: 'nearest' });
   },

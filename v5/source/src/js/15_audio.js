@@ -184,6 +184,28 @@ const Audio2 = {
     if (name === 'death') this.duck(1.6);
   },
   // A synthesized meow: a sawtooth through three moving formant filters.
+  // ----- the menus: a short click for every control, a different one for each broad kind -----
+  // tick: a slider's notch · light: a button · select: a tab, chip or choice · on/off: a switch · confirm: a main button
+  // back: back or close · nope: something locked · press: a held touch button (focus, run)
+  ui(kind) {
+    if (Settings.uiSounds === false || !Settings.sound) return;
+    this.init(); if (!this.ready || !this.can('ui', kind === 'tick' ? 30 : 45)) return;
+    const t = this.ctx.currentTime + 0.004, O = (w, f, at, d, pk, a, o) => this.osc(w, f, t + at, d, null, pk, a, o || {});
+    const N = (at, d, pk, type, f, q) => this.noiseBurst(t + at, d, null, pk, type, f, null, q);
+    const m = n => mtof(n);
+    switch (kind) {
+      case 'tick': O('square', 3300, 0, 0.012, 0.018, 0.0006, { lp: 7000 }); break;
+      case 'light': N(0, 0.016, 0.05, 'bandpass', 3200, 1.4); O('sine', 1150, 0, 0.045, 0.06, 0.001, { to: 760 }); break;
+      case 'press': N(0, 0.012, 0.035, 'bandpass', 2400, 1.2); O('sine', 720, 0, 0.04, 0.045, 0.001, { to: 520 }); break;
+      case 'select': N(0, 0.01, 0.03, 'highpass', 6000); O('triangle', m(86), 0, 0.05, 0.055, 0.002); O('sine', m(98), 0.02, 0.07, 0.028, 0.002); break;
+      case 'on': N(0, 0.01, 0.03, 'highpass', 5000); O('sine', m(81), 0, 0.05, 0.06, 0.002); O('sine', m(88), 0.045, 0.09, 0.065, 0.002); break;
+      case 'off': N(0, 0.01, 0.025, 'highpass', 4000); O('sine', m(86), 0, 0.05, 0.05, 0.002); O('sine', m(79), 0.045, 0.09, 0.05, 0.002); break;
+      case 'confirm': N(0, 0.014, 0.04, 'bandpass', 3000, 1.2); [76, 83, 88].forEach((n, k) => O('triangle', m(n), k * 0.026, 0.22, 0.05, 0.003, { rev: 0.3 })); O('sine', m(100), 0.07, 0.25, 0.018, 0.004, { rev: 0.5 }); break;
+      case 'back': N(0, 0.012, 0.035, 'bandpass', 2200, 1.2); O('sine', m(83), 0, 0.05, 0.05, 0.002); O('sine', m(76), 0.04, 0.09, 0.045, 0.002); break;
+      case 'nope': O('square', 150, 0, 0.06, 0.05, 0.002, { lp: 700 }); O('square', 140, 0.085, 0.07, 0.05, 0.002, { lp: 650 }); break;
+      default: O('sine', 1000, 0, 0.04, 0.05, 0.001, { to: 700 });
+    }
+  },
   meow(kind = 'happy') {
     if (!this.ready || !Settings.sound || !this.can('meow', 350)) return;
     const c = this.ctx, t = c.currentTime + 0.01;

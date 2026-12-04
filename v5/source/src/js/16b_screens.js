@@ -13,6 +13,7 @@ function relDate(ms) {
 const SETTINGS_UI = [
   ['Sound', [
     ['tog', 'sound', 'Sound', 'Everything audible. M toggles it during play.'], ['range', 'vol', 'Master volume'], ['range', 'musicVol', 'Music volume'], ['range', 'sfxVol', 'Effects volume'],
+    ['tog', 'uiSounds', 'Menu clicks', 'A short click for every button, switch, tab and slider, a different one for each kind. Uses the effects volume.'],
     ['tog', 'music', 'Music'],
     ['seg', 'announcer', 'Announcer', 'How often the announcer speaks. It uses your device’s own speech voice.', { opts: [['off', 'Off'], ['some', 'Key moments'], ['all', 'Chatty']], set: v => { Settings.announcer = v; Settings.voice = v !== 'off'; Screens.applySetting('voice'); } }],
     ['select', 'voiceName', 'Announcer voice', 'Voices come from your device. Pick one and press Test.', { opts: () => [['', 'Best available'], ...Audio2.voices().map(v => [v.name, v.name + ' (' + v.lang + ')'])], extra: () => { const b = el('button', 'icon-btn', 'Test'); b.addEventListener('click', () => { Audio2.voice = null; Audio2.say('The cat is alive. In this timeline.', 3, true); }); return b; } }],
@@ -61,7 +62,7 @@ const SETTINGS_UI = [
     ['tog', 'autoAim', 'Auto-aim', 'Aim automatically. It leads moving targets and sticks to one until another is clearly better. Touch screens do this whenever you are not aiming.'],
     ['range', 'aimAssist', 'Auto-aim stickiness', 'How strongly auto-aim holds on to its current target.'],
     ['tog', 'vibrate', 'Vibration', 'Rumble on a controller and vibration on a phone: hits, splits, folds, power-ups, bosses and big moments.'],
-    ['tog', 'uiHaptics', 'Button feedback', 'A light tick under your finger for buttons, switches, tabs and sliders. Phones only: iPhones need iOS 18 or later, and iPads have no vibration motor.'],
+    ['tog', 'uiHaptics', 'Button feedback', 'A buzz under your finger for buttons, switches, tabs and sliders. Android phones; iPhones only up to iOS 26.4 (later versions stop websites vibrating), and iPads have no vibration motor.'],
     ['range', 'vibAmt', 'Vibration strength', 'How strong both of these feel.'],
     ['tog', 'hints', 'Hints', 'Shows the key for a move the first few times it would help, and rings new enemies.'],
   ]],
