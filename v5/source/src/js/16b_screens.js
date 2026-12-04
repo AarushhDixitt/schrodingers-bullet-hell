@@ -60,8 +60,9 @@ const SETTINGS_UI = [
   ['Play', [
     ['tog', 'autoAim', 'Auto-aim', 'Aim automatically. It leads moving targets and sticks to one until another is clearly better. Touch screens do this whenever you are not aiming.'],
     ['range', 'aimAssist', 'Auto-aim stickiness', 'How strongly auto-aim holds on to its current target.'],
-    ['tog', 'vibrate', 'Vibration', 'Controller rumble and phone vibration on hits, folds and big moments.'],
-    ['range', 'vibAmt', 'Vibration strength'],
+    ['tog', 'vibrate', 'Vibration', 'Rumble on a controller and vibration on a phone: hits, splits, folds, power-ups, bosses and big moments.'],
+    ['tog', 'uiHaptics', 'Button feedback', 'A light tick under your finger for buttons, switches, tabs and sliders. Phones only: iPhones need iOS 18 or later, and iPads have no vibration motor.'],
+    ['range', 'vibAmt', 'Vibration strength', 'How strong both of these feel.'],
     ['tog', 'hints', 'Hints', 'Shows the key for a move the first few times it would help, and rings new enemies.'],
   ]],
 ];

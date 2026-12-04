@@ -34,7 +34,7 @@ const TouchLayout = {
       p.addEventListener('pointercancel', e => this.up(e));
       $('be-hud').append(p); this.proxies[k] = p;
     }
-    $('be-bg').addEventListener('pointerdown', () => { if (this.pts.size < 2 && this.btns) this.pick('all'); });
+    $('be-bg').addEventListener('pointerdown', () => { if (this.pts.size < 2 && this.btns) { if (this.sel !== 'all') Haptics.ui('select'); this.pick('all'); } });
     $('be-done').addEventListener('click', () => this.close());
     $('be-reset').addEventListener('click', () => this.reset('everything'));
     $('be-reset1').addEventListener('click', () => this.reset(this.sel));
@@ -118,7 +118,9 @@ const TouchLayout = {
   doPinch() {
     const P = this.pinch; if (!P || this.pts.size < 2) return;
     const [a, b] = [...this.pts.values()];
+    const was = Math.round(this.size(P.id) * 10);
     this.setSize(P.id, P.s0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / P.d0); this.apply(); this.readout();
+    const now = Math.round(this.size(P.id) * 10); if (now !== was) Haptics.ui(now <= SMIN * 10 || now >= SMAX * 10 ? 'select' : 'tick'); // a detent every 0.1
     $('be-size').value = Math.round((this.size(P.id) - SMIN) / (SMAX - SMIN) * 100);
   },
   apply() {
@@ -193,6 +195,7 @@ const TouchLayout = {
     e.preventDefault(); e.stopImmediatePropagation();
     if (this.pts.size >= 2) return; // a second finger pinches; it does not grab
     try { node.setPointerCapture(e.pointerId); } catch (_) {}
+    Haptics.ui(this.sel !== key ? 'select' : 'tick');
     if (this.sel !== key) this.pick(key);
     if (this.isHud(key)) {
       const o = Settings.hudPos && Settings.hudPos[key] || [0, 0];

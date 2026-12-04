@@ -364,7 +364,73 @@ body.touchplay #toast{bottom:max(196px, calc(env(safe-area-inset-bottom, 0px) + 
 @media (max-height:520px){body.touchplay #toast{bottom:max(12px, env(safe-area-inset-bottom, 0px));max-width:calc(100vw - 580px);min-width:260px;font-size:12px;padding:8px 12px}}
 #probe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;
   padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
-#boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-style:italic;color:var(--dim);font-size:18px;z-index:50;background:var(--void)}
+/* ——— the boot: a gold box drops in and shakes, its flaps fold open, a cat in two states rises out of it, and then it is
+   measured. All CSS, so it runs before the game's script does. Everything that moves is an HTML box animated by transform or
+   opacity only, so the browser runs it off the main thread and it stays smooth while the game loads underneath ——— */
+#boot{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--void);transition:opacity .5s cubic-bezier(.4,0,.2,1);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#boot .bt-stage{position:relative;width:min(56vmin,280px);height:min(56vmin,280px)}
+#boot .bt-stage>*,#boot .bt-box>*{position:absolute}
+#boot .bt-box,#boot .bt-part{inset:0}
+#boot .bt-part svg{display:block;width:100%;height:100%;overflow:visible}
+/* the box: drops in, lands with a squash, then something inside shakes it */
+#boot .bt-box{transform-origin:50% 87%;opacity:0;will-change:transform;animation:btDrop .52s linear forwards,btShake .28s ease-in-out .52s}
+@keyframes btDrop{0%{opacity:0;transform:translateY(-38%) scale(.94);animation-timing-function:cubic-bezier(.55,0,1,.6)}
+  12%{opacity:1}
+  58%{transform:translateY(0) scale(1);animation-timing-function:cubic-bezier(0,.4,.4,1)}
+  72%{transform:translateY(0) scale(1.1,.86);animation-timing-function:cubic-bezier(.3,0,.3,1)}
+  87%{transform:translateY(-3%) scale(.97,1.05)}100%{opacity:1;transform:none}}
+@keyframes btShake{0%,100%{transform:none}18%{transform:rotate(-5deg) translateY(-2%)}40%{transform:rotate(4.5deg)}62%{transform:rotate(-3deg) translateY(-1%)}82%{transform:rotate(1.5deg)}}
+#boot .bt-flap{will-change:transform}
+#boot .bt-fl{transform-origin:37% 59.5%;transform:rotate(22.93deg) scaleY(1.000) skewX(-0.00deg) rotate(-22.93deg);animation:btFfl .36s linear 0.7s forwards}
+@keyframes btFfl{0%{transform:rotate(22.93deg) scaleY(1.000) skewX(-0.00deg) rotate(-22.93deg)}10%{transform:rotate(22.93deg) scaleY(1.407) skewX(53.66deg) rotate(-22.93deg)}20%{transform:rotate(22.93deg) scaleY(0.011) skewX(64.16deg) rotate(-22.93deg)}30%{transform:rotate(22.93deg) scaleY(-1.063) skewX(62.39deg) rotate(-22.93deg)}40%{transform:rotate(22.93deg) scaleY(-1.491) skewX(57.32deg) rotate(-22.93deg)}50%{transform:rotate(22.93deg) scaleY(-1.598) skewX(52.85deg) rotate(-22.93deg)}60%{transform:rotate(22.93deg) scaleY(-1.613) skewX(51.11deg) rotate(-22.93deg)}70%{transform:rotate(22.93deg) scaleY(-1.607) skewX(51.92deg) rotate(-22.93deg)}80%{transform:rotate(22.93deg) scaleY(-1.583) skewX(53.89deg) rotate(-22.93deg)}90%{transform:rotate(22.93deg) scaleY(-1.545) skewX(55.69deg) rotate(-22.93deg)}100%{transform:rotate(22.93deg) scaleY(-1.522) skewX(56.45deg) rotate(-22.93deg)}}
+#boot.measured .bt-fl{animation:none;transform:rotate(22.93deg) scaleY(-1.522) skewX(56.45deg) rotate(-22.93deg)}
+#boot .bt-fr{transform-origin:63% 59.5%;transform:rotate(-22.93deg) scaleY(1.000) skewX(-0.00deg) rotate(22.93deg);animation:btFfr .36s linear 0.75s forwards}
+@keyframes btFfr{0%{transform:rotate(-22.93deg) scaleY(1.000) skewX(-0.00deg) rotate(22.93deg)}10%{transform:rotate(-22.93deg) scaleY(1.407) skewX(-53.66deg) rotate(22.93deg)}20%{transform:rotate(-22.93deg) scaleY(0.011) skewX(-64.16deg) rotate(22.93deg)}30%{transform:rotate(-22.93deg) scaleY(-1.063) skewX(-62.39deg) rotate(22.93deg)}40%{transform:rotate(-22.93deg) scaleY(-1.491) skewX(-57.32deg) rotate(22.93deg)}50%{transform:rotate(-22.93deg) scaleY(-1.598) skewX(-52.85deg) rotate(22.93deg)}60%{transform:rotate(-22.93deg) scaleY(-1.613) skewX(-51.11deg) rotate(22.93deg)}70%{transform:rotate(-22.93deg) scaleY(-1.607) skewX(-51.92deg) rotate(22.93deg)}80%{transform:rotate(-22.93deg) scaleY(-1.583) skewX(-53.89deg) rotate(22.93deg)}90%{transform:rotate(-22.93deg) scaleY(-1.545) skewX(-55.69deg) rotate(22.93deg)}100%{transform:rotate(-22.93deg) scaleY(-1.522) skewX(-56.45deg) rotate(22.93deg)}}
+#boot.measured .bt-fr{animation:none;transform:rotate(-22.93deg) scaleY(-1.522) skewX(-56.45deg) rotate(22.93deg)}
+#boot .bt-bl{transform-origin:37% 48.5%;transform:rotate(-22.93deg) scaleY(1.000) skewX(0.00deg) rotate(22.93deg);animation:btFbl .36s linear 0.82s forwards}
+@keyframes btFbl{0%{transform:rotate(-22.93deg) scaleY(1.000) skewX(0.00deg) rotate(22.93deg)}10%{transform:rotate(-22.93deg) scaleY(-0.138) skewX(6.07deg) rotate(22.93deg)}20%{transform:rotate(-22.93deg) scaleY(-0.964) skewX(-11.05deg) rotate(22.93deg)}30%{transform:rotate(-22.93deg) scaleY(-1.380) skewX(-28.70deg) rotate(22.93deg)}40%{transform:rotate(-22.93deg) scaleY(-1.541) skewX(-38.78deg) rotate(22.93deg)}50%{transform:rotate(-22.93deg) scaleY(-1.591) skewX(-43.31deg) rotate(22.93deg)}60%{transform:rotate(-22.93deg) scaleY(-1.602) skewX(-44.62deg) rotate(22.93deg)}70%{transform:rotate(-22.93deg) scaleY(-1.597) skewX(-44.04deg) rotate(22.93deg)}80%{transform:rotate(-22.93deg) scaleY(-1.583) skewX(-42.43deg) rotate(22.93deg)}90%{transform:rotate(-22.93deg) scaleY(-1.564) skewX(-40.68deg) rotate(22.93deg)}100%{transform:rotate(-22.93deg) scaleY(-1.555) skewX(-39.84deg) rotate(22.93deg)}}
+#boot.measured .bt-bl{animation:none;transform:rotate(-22.93deg) scaleY(-1.555) skewX(-39.84deg) rotate(22.93deg)}
+#boot .bt-br{transform-origin:63% 48.5%;transform:rotate(22.93deg) scaleY(1.000) skewX(0.00deg) rotate(-22.93deg);animation:btFbr .36s linear 0.86s forwards}
+@keyframes btFbr{0%{transform:rotate(22.93deg) scaleY(1.000) skewX(0.00deg) rotate(-22.93deg)}10%{transform:rotate(22.93deg) scaleY(-0.138) skewX(-6.07deg) rotate(-22.93deg)}20%{transform:rotate(22.93deg) scaleY(-0.964) skewX(11.05deg) rotate(-22.93deg)}30%{transform:rotate(22.93deg) scaleY(-1.380) skewX(28.70deg) rotate(-22.93deg)}40%{transform:rotate(22.93deg) scaleY(-1.541) skewX(38.78deg) rotate(-22.93deg)}50%{transform:rotate(22.93deg) scaleY(-1.591) skewX(43.31deg) rotate(-22.93deg)}60%{transform:rotate(22.93deg) scaleY(-1.602) skewX(44.62deg) rotate(-22.93deg)}70%{transform:rotate(22.93deg) scaleY(-1.597) skewX(44.04deg) rotate(-22.93deg)}80%{transform:rotate(22.93deg) scaleY(-1.583) skewX(42.43deg) rotate(-22.93deg)}90%{transform:rotate(22.93deg) scaleY(-1.564) skewX(40.68deg) rotate(-22.93deg)}100%{transform:rotate(22.93deg) scaleY(-1.555) skewX(39.84deg) rotate(-22.93deg)}}
+#boot.measured .bt-br{animation:none;transform:rotate(22.93deg) scaleY(-1.555) skewX(39.84deg) rotate(-22.93deg)}
+/* light from inside once the flaps are open */
+#boot .bt-glow{left:22%;top:28%;width:56%;height:56%;border-radius:50%;background:radial-gradient(circle,rgba(255,207,74,.55),rgba(255,207,74,0) 64%);opacity:0;animation:btIn .5s ease-out .84s forwards}
+#boot .bt-beam{left:26%;top:6%;width:48%;height:50%;background:linear-gradient(to top,rgba(255,215,110,.38),rgba(255,215,110,0));clip-path:polygon(0 0,100% 0,72% 100%,28% 100%);transform-origin:50% 100%;opacity:0;transform:scaleY(.2);animation:btBeam .7s cubic-bezier(.2,.8,.3,1) .86s forwards}
+@keyframes btBeam{60%{opacity:1}100%{opacity:.6;transform:none}}
+/* the cats rise out of the box, then wobble, out of step with one another */
+#boot .bt-cat{left:38%;top:35%;width:24%;height:26.25%;will-change:transform}
+#boot .bt-cat svg{display:block;width:100%;height:100%;overflow:visible}
+#boot .bt-rise{width:100%;height:100%;opacity:0;transform:translateY(62%);animation:btRise .42s cubic-bezier(.2,1.25,.4,1) .94s forwards}
+#boot .bt-cyan .bt-rise{animation-delay:1.01s}
+@keyframes btRise{0%{opacity:0;transform:translateY(62%)}25%{opacity:1}100%{opacity:1;transform:none}}
+#boot .bt-pink{transform:translate(-13%,7%);animation:btWobP 1.9s ease-in-out 1s infinite}
+#boot .bt-cyan{transform:translate(10%,-4%);animation:btWobC 1.6s ease-in-out 1s infinite}
+@keyframes btWobP{0%,100%{transform:translate(-13%,7%)}30%{transform:translate(-9%,10%)}55%{transform:translate(-16%,5%)}80%{transform:translate(-11%,4%)}}
+@keyframes btWobC{0%,100%{transform:translate(10%,-4%)}25%{transform:translate(13%,-7%)}60%{transform:translate(7%,-3%)}85%{transform:translate(11%,-1%)}}
+#boot .bt-p{width:1.6%;height:1.6%;border-radius:50%;opacity:0;box-shadow:0 0 6px currentColor;animation:btMote 1.5s ease-out infinite}
+@keyframes btMote{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-70px) scale(1.1)}}
+#boot .bt-ring{left:40%;top:38%;width:20%;height:20%;border-radius:50%;border:2px solid #ece7ff;opacity:0;transform:scale(.3)}
+#boot .bt-cap{margin:0;font:600 11px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.24em;text-transform:uppercase;color:rgba(154,147,196,.75);opacity:0;animation:btIn .6s ease 2.6s forwards}
+#boot .bt-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+@keyframes btIn{to{opacity:1}}
+@keyframes btRing{0%{opacity:.85;transform:scale(.3)}100%{opacity:0;transform:scale(3.4)}}
+@keyframes btFlash{0%{opacity:0}30%{opacity:.34}100%{opacity:0}}
+@keyframes btGlow{0%{opacity:.6;transform:scale(.8)}35%{opacity:1;transform:scale(1.25)}100%{opacity:.7;transform:scale(1)}}
+/* measured (the script moves each cat from wherever its wobble has got to, to the centre): one cat, a ring, a flash, the title.
+   A tap can arrive before the box has opened, so everything jumps to its open state */
+#boot.measured{pointer-events:none}
+#boot.measured .bt-box{animation:none;opacity:1;transform:none}
+#boot.measured .bt-rise{animation:none;opacity:1;transform:none}
+#boot.measured .bt-pink .bt-rise{opacity:0;transition:opacity .26s ease .1s}
+#boot.measured .bt-beam{animation:none;opacity:.6;transform:none}
+#boot.measured .bt-glow{animation:btGlow .6s cubic-bezier(.2,.8,.3,1) forwards}
+#boot.measured .bt-p{animation:none;opacity:0;transition:opacity .2s}
+#boot.measured .bt-ring{animation:btRing .62s cubic-bezier(.15,.7,.35,1) .1s forwards}
+#boot.measured .bt-flash{animation:btFlash .42s ease-out .08s forwards}
+#boot.measured.soft .bt-flash{animation:none}
+#boot.measured .bt-cap{animation:none;opacity:0;transition:opacity .2s}
+#boot.out{opacity:0}
+@media (prefers-reduced-motion:reduce){#boot .bt-box,#boot .bt-flap,#boot .bt-rise,#boot .bt-glow,#boot .bt-beam{animation-duration:.01s!important;animation-delay:0s!important}#boot .bt-pink,#boot .bt-cyan,#boot .bt-p{animation:none}#boot.measured .bt-ring{animation:none}}
 
 @media (min-width:1180px){
   #scr-title{justify-content:flex-start;padding-left:max(5vw, env(safe-area-inset-left, 0px))}
@@ -986,7 +1052,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
       <p class="be-tip" id="be-tip">Tap a part to select it. Drag to move it, pinch to size it. Tap empty space for every button at once.</p>
       <label class="be-row"><span>Size</span><input type="range" id="be-size" min="0" max="100" value="33"><output id="be-sv">×1.00</output></label>
       <label class="be-row"><span>Opacity</span><input type="range" id="be-alpha" min="0" max="100" value="100"><output id="be-av">100%</output></label>
-      <div class="be-foot"><button class="be-link" id="be-reset1">Reset this</button><button class="be-link" id="be-reset">Reset all</button></div>
+      <div class="be-foot"><button class="be-link" id="be-reset1" data-hap="confirm">Reset this</button><button class="be-link" id="be-reset" data-hap="confirm">Reset all</button></div>
     </div>
   </div>
 </div>
@@ -1461,7 +1527,37 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
   <button class="icon-btn" id="ph-reset">Reset</button><button class="icon-btn" id="ph-hide">Hide</button><button class="icon-btn" id="ph-save">Save image</button><button class="icon-btn" id="ph-back">Back</button>
 </div>
 <div id="probe"></div>
-<div id="boot">Preparing the box…</div>
+<div id="boot" aria-hidden="true">
+  <div class="bt-stage">
+    <svg width="0" height="0" style="position:absolute"><defs>
+      <linearGradient id="btLeft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd866"/><stop offset="1" stop-color="#d9981f"/></linearGradient>
+      <linearGradient id="btRight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4921c"/><stop offset="1" stop-color="#94600f"/></linearGradient>
+      <linearGradient id="btFlap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe591"/><stop offset="1" stop-color="#e8ae35"/></linearGradient>
+    </defs></svg>
+    <div class="bt-box">
+      <div class="bt-part"><svg viewBox="0 0 200 200"><polygon points="48,108 100,86 152,108 100,130" fill="#1c1206"/><polygon points="48,108 100,86 100,130 48,152" fill="#3b2709" clip-path="url(#btOpen)"/><polygon points="100,86 152,108 152,152 100,130" fill="#2a1b07" clip-path="url(#btOpen)"/><clipPath id="btOpen"><polygon points="48,108 100,86 152,108 100,130"/></clipPath></svg></div>
+      <div class="bt-beam"></div>
+      <div class="bt-glow"></div>
+      <div class="bt-part bt-flap bt-bl"><svg viewBox="0 0 200 200"><polygon points="48,108 100,86 126,97 74,119" fill="url(#btFlap)" stroke="#9a6812" stroke-width="1" stroke-linejoin="round"/></svg></div>
+      <div class="bt-part bt-flap bt-br"><svg viewBox="0 0 200 200"><polygon points="100,86 152,108 126,119 74,97" fill="url(#btFlap)" stroke="#9a6812" stroke-width="1" stroke-linejoin="round"/></svg></div>
+      <div class="bt-cat bt-pink"><div class="bt-rise"><svg viewBox="18 12 64 70" preserveAspectRatio="none"><path d="M24 82Q18 82 18 74L18 40 24 12 40 30 60 30 76 12 82 40 82 74Q82 82 74 82Z" fill="#ff3fb4"/><rect x="34" y="46" width="10" height="10" rx="2" fill="#0c0a18"/><rect x="62" y="46" width="10" height="10" rx="2" fill="#0c0a18"/></svg></div></div>
+      <div class="bt-cat bt-cyan"><div class="bt-rise"><svg viewBox="18 12 64 70" preserveAspectRatio="none"><path d="M24 82Q18 82 18 74L18 40 24 12 40 30 60 30 76 12 82 40 82 74Q82 82 74 82Z" fill="#4cf2ff" fill-opacity="0.8"/><rect x="34" y="46" width="10" height="10" rx="2" fill="#0c0a18"/><rect x="62" y="46" width="10" height="10" rx="2" fill="#0c0a18"/></svg></div></div>
+      <div class="bt-part"><svg viewBox="0 0 200 200"><polygon points="48,108 100,130 100,174 48,152" fill="url(#btLeft)"/><polygon points="100,130 152,108 152,152 100,174" fill="url(#btRight)"/><polyline points="48,108 100,130 152,108" fill="none" stroke="#fff3c4" stroke-width="1.6" stroke-linejoin="round"/><line x1="100" y1="130" x2="100" y2="174" stroke="#fff0b0" stroke-opacity=".55" stroke-width="1"/><polygon points="48,108 100,130 100,174 48,152" fill="none" stroke="#8a5a0c" stroke-opacity=".5" stroke-width="1"/><polygon points="100,130 152,108 152,152 100,174" fill="none" stroke="#6b4408" stroke-opacity=".6" stroke-width="1"/><text x="0" y="0" transform="translate(60 146) skewY(22.93)" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="17" fill="#7a4d08" fill-opacity=".8">|ψ⟩</text><g transform="translate(120 140) skewY(-22.93)" fill="none" stroke="#5e3b06" stroke-opacity=".75" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 14V3M-2 7l4-4 4 4"/><path d="M12 14V3M8 7l4-4 4 4"/></g></svg></div>
+      <div class="bt-part bt-flap bt-fl"><svg viewBox="0 0 200 200"><polygon points="48,108 100,130 126,119 74,97" fill="url(#btFlap)" stroke="#9a6812" stroke-width="1" stroke-linejoin="round"/></svg></div>
+      <div class="bt-part bt-flap bt-fr"><svg viewBox="0 0 200 200"><polygon points="100,130 152,108 126,97 74,119" fill="url(#btFlap)" stroke="#9a6812" stroke-width="1" stroke-linejoin="round"/></svg></div>
+      <i class="bt-p" style="left:39%;top:52%;background:#ffcf4a;animation-delay:1.15s"></i>
+      <i class="bt-p" style="left:46%;top:50%;background:#4cf2ff;animation-delay:1.3s"></i>
+      <i class="bt-p" style="left:54%;top:51%;background:#ff3fb4;animation-delay:1.22s"></i>
+      <i class="bt-p" style="left:60.5%;top:52.5%;background:#ffcf4a;animation-delay:1.42s"></i>
+      <i class="bt-p" style="left:43%;top:54%;background:#ece7ff;animation-delay:1.55s"></i>
+      <i class="bt-p" style="left:57%;top:54%;background:#4cf2ff;animation-delay:1.62s"></i>
+      <i class="bt-p" style="left:50%;top:52%;background:#ffcf4a;animation-delay:1.38s"></i>
+    </div>
+    <div class="bt-ring"></div>
+  </div>
+  <p class="bt-cap">opening the box…</p>
+  <div class="bt-flash"></div>
+</div>
 
 <script>
 {{SCRIPT}}

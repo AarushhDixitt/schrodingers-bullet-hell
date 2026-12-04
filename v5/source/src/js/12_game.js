@@ -2,7 +2,7 @@
 const Settings = {
   sound: true, music: true, voice: true, shake: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), shakeAmt: 1, autoAim: false,
   vol: 0.85, musicVol: 0.6, sfxVol: 0.9, fx: 1, flashes: true, theme: 'auto', slowmo: true, popups: true, bigDots: false, lefty: false, hints: true, fps: false, ctext: 'min', strip: true, bossCam: true, calmBg: true, hudPsi: 1, hudStrip: 1, hudFeed: 1, highVis: true, shots: 0.55,
-  gridWarp: true, camRotate: true, pixelate: true, bulletOutline: 'dark', keys: null, cb: 'off', vibrate: true, vibAmt: 1,
+  gridWarp: true, camRotate: true, pixelate: true, bulletOutline: 'dark', keys: null, cb: 'off', vibrate: true, vibAmt: 1, uiHaptics: true,
   hudScale: 1, hudMinimal: false, odds: true, splits: false, announcer: 'some', voiceName: '', musicPick: 'auto', aimAssist: 0.6, btnPos: null, btnSize: 1,
   btnLabels: false, hudPos: null, alpha: null, bePanel: null, beCollapsed: false, labPos: null,
 };
@@ -715,7 +715,7 @@ const Game = {
   banner(title, sub, dur = 1.8, prio) { Announce.push({ kind: 'banner', title, sub, dur: Math.max(2, dur + 0.3), prio: prio ?? (this.boss && !this.boss.dead ? 4 : 2) }); },
   waveCard(n, name, eq, line, boss, how, tag, exp) { Announce.push({ kind: 'card', n, name, eq, line, boss, how, tag, exp, prio: 3, dur: exp ? (exp.epi ? 8 : 6.5) : 2.6 }); },
   toastOnce(key, msg) { if (this.toasts.has(key) || !Settings.hints || this.mode === 'attract') return; this.toasts.add(key); UI.note('', msg, 5200); },
-  buzz(p) { try { if (Input.touchMode && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* no haptics */ } },
+  buzz(p) { Haptics.pattern(p); },
   flashCoh() { this.cohFlash = 0.6; },
 
   updateCamera(dt) {

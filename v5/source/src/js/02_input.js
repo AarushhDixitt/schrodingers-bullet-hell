@@ -25,7 +25,7 @@ const Input = {
     if (!Settings.vibrate) return;
     const k = Settings.vibAmt ?? 1;
     try { const a = this.pad && this.pad.vibrationActuator; if (a && a.playEffect && this.padActive) a.playEffect('dual-rumble', { duration: ms, strongMagnitude: clamp(strong * k, 0, 1), weakMagnitude: clamp(strong * k * 0.6, 0, 1) }); } catch (e) { /* no rumble */ }
-    try { if (this.touchMode && navigator.vibrate) navigator.vibrate(Math.round(ms * Math.min(1, strong * k + 0.2))); } catch (e) { /* no haptics */ }
+    Haptics.rumble(strong, ms); // phones (and iPhones, as ticks)
   },
   setBinds(b) {
     this.binds = {}; for (const k in BINDS_DEFAULT) this.binds[k] = (b && b[k] ? b[k] : BINDS_DEFAULT[k]).slice();
@@ -84,12 +84,12 @@ function initInput(stage) {
   stage.addEventListener('pointercancel', up);
   stage.addEventListener('mouseleave', () => { Input.mouse.has = false; });
   for (const [id, edge] of [['t-split', 'split'], ['t-fold', 'fold'], ['t-dash', 'dash'], ['t-pause', 'pause'], ['b-pausebtn', 'pause']]) {
-    const b = $(id); if (b) b.addEventListener('pointerdown', e => { if (TouchLayout.editing) return; e.preventDefault(); e.stopPropagation(); if (e.pointerType !== 'mouse') Input.touchMode = true; Input.edges.add(edge); Input.edges.add('any'); });
+    const b = $(id); if (b) b.addEventListener('pointerdown', e => { if (TouchLayout.editing) return; e.preventDefault(); e.stopPropagation(); if (e.pointerType !== 'mouse') Input.touchMode = true; Input.edges.add(edge); Input.edges.add('any'); if (edge === 'pause') Haptics.ui('light'); });
   }
   const td = $('t-dash');
   if (td) { td.addEventListener('pointerdown', () => { if (!TouchLayout.editing) Input.touchSprint = true; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) td.addEventListener(ev, () => { Input.touchSprint = false; }); }
   const tf = $('t-focus');
-  if (tf) { tf.addEventListener('pointerdown', e => { if (TouchLayout.editing) return; e.preventDefault(); e.stopPropagation(); Input.touchFocus = true; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) tf.addEventListener(ev, () => { Input.touchFocus = false; }); }
+  if (tf) { tf.addEventListener('pointerdown', e => { if (TouchLayout.editing) return; e.preventDefault(); e.stopPropagation(); Input.touchFocus = true; Haptics.run(0.14); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) tf.addEventListener(ev, () => { Input.touchFocus = false; }); }
   window.addEventListener('gamepadconnected', e => { Input.padIndex = e.gamepad.index; });
   window.addEventListener('gamepaddisconnected', e => { if (Input.padIndex === e.gamepad.index) Input.padIndex = -1; });
 }

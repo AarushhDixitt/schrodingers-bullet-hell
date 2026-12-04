@@ -171,6 +171,7 @@ const Audio2 = {
     this.osc('sine', 110 + Math.random() * 30, t, 0.2 + big * 0.3, null, 0.25 * big + 0.08, 0.002, { to: 38 });
   },
   sfx(name, arg) {
+    Haptics.sfx(name, arg);
     if (!this.ready || !Settings.sound) return;
     let e = SFX[name]; if (!e) return;
     if (typeof e === 'function') e = e(arg);

@@ -25,8 +25,44 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+// ---------- the boot animation ----------
+// The overlay is part of the page, so the box draws and the two cats jitter (all in CSS) from the first frame, for as long as
+// loading takes. Once the game is ready, and the box has had a moment to draw, the cats are measured: they snap into one, a
+// ring and a flash, and the title. A tap or a key skips the wait. The game's tests skip it (add ?boot to see it there).
+const Boot = {
+  t0: 0, ready: false, done: false, hurry: false,
+  init() {
+    const b = $('boot');
+    requestAnimationFrame(() => { if (!this.t0) this.t0 = performance.now(); });
+    const skip = () => { this.hurry = true; if (this.ready) this.measure(); };
+    b.addEventListener('pointerdown', skip); window.addEventListener('keydown', skip, { once: true });
+  },
+  go() {
+    const b = $("boot"); this.ready = true; this.tGo = performance.now();
+    // only the game's own tests skip it: an automated browser on a local file (some apps' built-in browsers report automation too)
+    if (navigator.webdriver && location.protocol === 'file:' && !/[?&]boot\b/.test(location.search)) { b.hidden = true; this.done = true; return; }
+    if (!this.t0) this.t0 = performance.now();
+    const min = this.hurry ? 0 : /[?&]daily\b/.test(location.search) ? 1400 : 1850;
+    setTimeout(() => this.measure(), Math.max(0, this.t0 + min - performance.now()));
+  },
+  measure() {
+    if (this.done) return; this.done = true; this.tM = performance.now();
+    const b = $('boot'), still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    b.classList.toggle('soft', !Settings.flashes || still);
+    // take each cat from wherever its wobble has got to, and ease it to the centre (a slight overshoot, then still)
+    const cats = [...b.querySelectorAll('.bt-cat')];
+    for (const c of cats) { const m = getComputedStyle(c).transform; c.style.animation = 'none'; c.style.transform = m && m !== 'none' ? m : ''; }
+    void b.offsetWidth;
+    for (const c of cats) { c.style.transition = still ? 'transform .2s ease-out' : 'transform .26s cubic-bezier(.22,.9,.3,1.18)'; c.style.transform = 'translate(0,0)'; }
+    b.classList.add('measured');
+    if (this.hurry) Haptics.ui('confirm'); // a tap has happened, so the phone lets it buzz
+    setTimeout(() => b.classList.add('out'), 460);
+    setTimeout(() => { b.hidden = true; }, 980);
+  },
+};
+
 async function boot() {
-  Save.load(); Audio2.loadFiles();
+  Save.load(); Audio2.loadFiles(); Boot.init(); Haptics.init();
   setupRenderer();
   initInput($('stage'));
   Game.init();
@@ -49,14 +85,14 @@ async function boot() {
     }
   } catch (e) { /* fonts optional */ }
   Game.newRun('attract');
-  $('boot').hidden = true;
+  Boot.go();
   Daily.fromUrl();
   requestAnimationFrame(loop);
 }
 
 // test & debug handle
 window.QCAT = {
-  Game, Player, Bullets, Anom, Director, Bot, FX, Grid, R, cam, Audio2, UI, Settings, ANOMS: LAWS, LAWS, BOSS_DEFS, EB, PB, Fields, ET, Input, Save, Mods, Theme, Screens, PERKS, UPGRADES, ACH, GROUPS, Holes, Events, ELITE_IDS, EVENT_IDS, Calib, Splits, SCHOOLS, Tutorial, Guide, Feed, TouchLayout, NOTES, Notes, ATK_NAMES, HOLE_CLASS, holeProps, LabNotes, Programme, Lineage, Photo, Announce, Hints, Flavour, CAMPAIGN, Daily, Seeded,
+  Boot, Haptics, Game, Player, Bullets, Anom, Director, Bot, FX, Grid, R, cam, Audio2, UI, Settings, ANOMS: LAWS, LAWS, BOSS_DEFS, EB, PB, Fields, ET, Input, Save, Mods, Theme, Screens, PERKS, UPGRADES, ACH, GROUPS, Holes, Events, ELITE_IDS, EVENT_IDS, Calib, Splits, SCHOOLS, Tutorial, Guide, Feed, TouchLayout, NOTES, Notes, ATK_NAMES, HOLE_CLASS, holeProps, LabNotes, Programme, Lineage, Photo, Announce, Hints, Flavour, CAMPAIGN, Daily, Seeded,
   debug: {
     start(n = 1, mode = 'arcade', opts) { UI.start(n, mode, opts); },
     bot(on = true) { Bot.on = on; },
