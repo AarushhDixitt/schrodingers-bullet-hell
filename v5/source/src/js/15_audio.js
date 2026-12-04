@@ -1,6 +1,6 @@
 // ---------- audio: synthesized sfx, ten procedural chapter tracks with boss variants, your own music, a meow, an announcer ----------
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-const DEMO_LVL = 0.15; // the title screen's demo run, relative to a real run (about -16 dB)
+const DEMO_LVL = 0.07; // the title screen's demo run, relative to a real run (about -23 dB)
 const SCALES = { minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], harm: [0, 2, 3, 5, 7, 8, 11], lydian: [0, 2, 4, 6, 7, 9, 11] };
 // A track is data for one step sequencer. prog: chord roots as scale degrees, bars per chord.
 // bass/drum patterns are 16 steps: x root, o octave, 5 fifth, 3 third, = held, - rest | x hit, o open hat.
