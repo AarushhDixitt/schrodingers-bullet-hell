@@ -1,12 +1,22 @@
 // ---------- audio: synthesized sfx, ten procedural chapter tracks with boss variants, your own music, a meow, an announcer ----------
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const DEMO_LVL = 0.15; // the title screen's demo run, relative to a real run (about -16 dB)
 const SCALES = { minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], harm: [0, 2, 3, 5, 7, 8, 11], lydian: [0, 2, 4, 6, 7, 9, 11] };
 // A track is data for one step sequencer. prog: chord roots as scale degrees, bars per chord.
 // bass/drum patterns are 16 steps: x root, o octave, 5 fifth, 3 third, = held, - rest | x hit, o open hat.
 // arp p: chord tones (0-7 climb through octaves), - rest; div: steps per note; arp2 can have another length so the two phase.
 // perc: tick (measurement), clock (determinism), geiger (the box). fill: chance of a random extra hit each step.
 const TRACKS = {
-  menu: { name: 'Superposition (menu)', bpm: 92, root: 45, scale: 'minor', prog: [0, 5, 2, 6], bars: 2, pad: { w: 'sawtooth', lp: 1100, a: 0.04 }, bass: { p: '=-------x-------', w: 'triangle', lp: 400 }, arp: { p: '01231232', div: 2, w: 'triangle', o: 24, a: 0.048 }, arp2: { p: '0-2-1-3-2', div: 2, w: 'sine', o: 36, a: 0.02 } },
+  // the title theme. Sixteen bars: eight of soft texture (pad, a glassy arpeggio, a heartbeat of bass), then the tune. The tune
+  // is sung by two voices a third apart, the cat's two states, which close to one note as each phrase lands: the measurement.
+  menu: { name: 'Superposition (theme)', bpm: 84, root: 45, scale: 'minor', prog: [0, 5, 2, 6], bars: 2, idle: true,
+    pad: { w: 'triangle', lp: 1250, a: 0.034 }, bass: { p: 'x-----x---------', w: 'sine', lp: 260 },
+    arp: { p: '0-1-2-1-3-2-1-2-', div: 1, w: 'sine', o: 24, a: 0.03 }, arp2: { p: '4---2---', div: 2, w: 'triangle', o: 36, a: 0.012 },
+    // [step in the 8 bars, scale degree, length in 16ths, how far apart the two voices are (scale degrees)]
+    mel: [[0, 4, 6, 2], [6, 3, 2, 2], [8, 2, 4, 2], [12, 4, 4, 2], [16, 7, 8, 2], [24, 6, 4, 1], [28, 4, 4, 0],
+      [32, 5, 6, 2], [38, 4, 2, 2], [40, 2, 4, 2], [44, 0, 4, 1], [48, 2, 12, 0],
+      [64, 6, 6, 2], [70, 5, 2, 2], [72, 4, 4, 2], [76, 6, 4, 2], [80, 9, 8, 2], [88, 8, 4, 1], [92, 6, 4, 0],
+      [96, 8, 6, 2], [102, 7, 2, 2], [104, 6, 4, 1], [108, 3, 4, 1], [112, 3, 10, 0], [124, 1, 4, 0]] },
   ch1: { name: 'I · Measurement', bpm: 96, root: 40, scale: 'phrygian', prog: [0, 1, 0, 6], bars: 2, perc: 'tick', pad: { w: 'triangle', lp: 900, a: 0.03 }, bass: { p: 'x-------x--x----', w: 'triangle', lp: 420 }, arp: { p: '0--2--1-3--1-2--', div: 1, w: 'sine', o: 24, a: 0.045 }, drums: { k: 'x.......x.......', s: '....x.......x...' } },
   ch2: { name: 'II · Determinism', bpm: 120, root: 45, scale: 'harm', prog: [0, 3, 6, 4], bars: 1, perc: 'clock', pad: { w: 'square', lp: 800, a: 0.016 }, bass: { p: 'x---x---x---x---', w: 'square', lp: 520 }, arp: { p: '01210121', div: 1, w: 'square', o: 12, a: 0.026 }, drums: { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' } },
   ch3: { name: 'III · Thermodynamics', bpm: 76, root: 38, scale: 'dorian', prog: [0, 3, 0, 4], bars: 2, pad: { w: 'sawtooth', lp: 900, a: 0.034, sweep: true }, bass: { p: '=---------------', w: 'sine', lp: 300 }, arp: { p: '0---2---1---3---', div: 1, w: 'triangle', o: 24, a: 0.028 }, drums: { k: 'x...............', h: '..x...x...x...x.' } },
@@ -92,6 +102,8 @@ const Audio2 = {
     this.crusher = c.createWaveShaper(); this.crusher.connect(this.comp);
     this.pre = c.createGain(); this.pre.connect(this.crusher);
     this.sfxBus = c.createGain(); this.sfxBus.gain.value = Settings.sound ? (Settings.sfxVol ?? 0.9) : 0; this.sfxBus.connect(this.pre);
+    // the title screen's demo run plays quietly underneath (its echoes too)
+    this.demoBus = c.createGain(); this.demoBus.gain.value = DEMO_LVL; this.demoBus.connect(this.sfxBus);
     this.musicBus = c.createGain(); this.musicBus.gain.value = Settings.music && Settings.sound ? 0.9 * (Settings.musicVol ?? 0.6) : 0;
     this.musicLP = c.createBiquadFilter(); this.musicLP.type = 'lowpass'; this.musicLP.frequency.value = 18000; this.musicLP.Q.value = 0.7;
     this.musicPan = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
@@ -99,9 +111,11 @@ const Audio2 = {
     // reverb
     this.reverb = c.createConvolver(); this.reverb.buffer = this.impulse(2.6, 2.4);
     this.revSend = c.createGain(); this.revSend.gain.value = 0.32; this.revSend.connect(this.reverb); this.reverb.connect(this.pre);
+    this.demoRev = c.createGain(); this.demoRev.gain.value = DEMO_LVL; this.demoRev.connect(this.revSend);
     // delay
     this.delay = c.createDelay(1.5); const fb = c.createGain(); fb.gain.value = 0.38; const dlp = c.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2600;
     this.delay.connect(dlp); dlp.connect(fb); fb.connect(this.delay); this.delSend = c.createGain(); this.delSend.gain.value = 0.3; this.delSend.connect(this.delay); dlp.connect(this.pre);
+    this.demoDel = c.createGain(); this.demoDel.gain.value = DEMO_LVL; this.demoDel.connect(this.delSend);
     // noise
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = nb.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -130,6 +144,8 @@ const Audio2 = {
 
   // ----- building blocks -----
   env(g, t, a, peak, d, sus = 0) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(Math.max(0.0001, sus || 0.0001), t + a + d); },
+  // where a sound effect goes: the demo on the title screen is kept quiet
+  fx() { return this.demoBus && typeof Game !== 'undefined' && Game.mode === 'attract' ? this.demoBus : this.sfxBus; },
   osc(type, f, t, dur, dest, peak = 0.3, a = 0.005, opts = {}) {
     const c = this.ctx; const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
     if (opts.to) o.frequency.exponentialRampToValueAtTime(Math.max(1, opts.to), t + (opts.glide || dur));
@@ -137,9 +153,10 @@ const Audio2 = {
     const g = c.createGain(); this.env(g, t, a, peak, dur);
     let node = o;
     if (opts.lp) { const f2 = c.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.setValueAtTime(opts.lp, t); if (opts.lpTo) f2.frequency.exponentialRampToValueAtTime(opts.lpTo, t + dur); f2.Q.value = opts.q || 1; o.connect(f2); node = f2; }
-    node.connect(g); g.connect(dest || this.sfxBus);
-    if (opts.rev) { const s = c.createGain(); s.gain.value = opts.rev; g.connect(s); s.connect(this.revSend); }
-    if (opts.del) { const s = c.createGain(); s.gain.value = opts.del; g.connect(s); s.connect(this.delSend); }
+    const out = dest || this.fx(), demo = out === this.demoBus;
+    node.connect(g); g.connect(out);
+    if (opts.rev) { const s = c.createGain(); s.gain.value = opts.rev; g.connect(s); s.connect(demo ? this.demoRev : this.revSend); }
+    if (opts.del) { const s = c.createGain(); s.gain.value = opts.del; g.connect(s); s.connect(demo ? this.demoDel : this.delSend); }
     o.start(t); o.stop(t + a + dur + 0.05);
     return o;
   },
@@ -147,7 +164,7 @@ const Audio2 = {
     const c = this.ctx; const s = c.createBufferSource(); s.buffer = this.noise; s.loop = true;
     const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (fTo) fl.frequency.exponentialRampToValueAtTime(fTo, t + dur); fl.Q.value = q;
     const g = c.createGain(); this.env(g, t, 0.003, peak, dur);
-    s.connect(fl); fl.connect(g); g.connect(dest || this.sfxBus);
+    s.connect(fl); fl.connect(g); g.connect(dest || this.fx());
     s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
     return g;
   },
@@ -190,8 +207,8 @@ const Audio2 = {
   ui(kind) {
     if (Settings.uiSounds === false || !Settings.sound) return;
     this.init(); if (!this.ready || !this.can('ui', kind === 'tick' ? 30 : 45)) return;
-    const t = this.ctx.currentTime + 0.004, O = (w, f, at, d, pk, a, o) => this.osc(w, f, t + at, d, null, pk, a, o || {});
-    const N = (at, d, pk, type, f, q) => this.noiseBurst(t + at, d, null, pk, type, f, null, q);
+    const t = this.ctx.currentTime + 0.004, O = (w, f, at, d, pk, a, o) => this.osc(w, f, t + at, d, this.sfxBus, pk, a, o || {});
+    const N = (at, d, pk, type, f, q) => this.noiseBurst(t + at, d, this.sfxBus, pk, type, f, null, q);
     const m = n => mtof(n);
     switch (kind) {
       case 'tick': O('square', 3300, 0, 0.012, 0.018, 0.0006, { lp: 7000 }); break;
@@ -231,8 +248,8 @@ const Audio2 = {
       o.connect(bp); bp.connect(g); g.connect(out);
     });
     // the 'm': a nasal lowpass at the start
-    out.connect(this.sfxBus);
-    const rs = c.createGain(); rs.gain.value = 0.35; out.connect(rs); rs.connect(this.revSend);
+    const bus = this.fx(); out.connect(bus);
+    const rs = c.createGain(); rs.gain.value = 0.35; out.connect(rs); rs.connect(bus === this.demoBus ? this.demoRev : this.revSend);
     o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
   },
   duck(sec) {
@@ -252,7 +269,7 @@ const Audio2 = {
     if (!this.ready) return;
     const c = this.ctx, t = c.currentTime;
     if (on && !this.droneNodes) {
-      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 2); g.connect(this.sfxBus);
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 2); g.connect(this.fx());
       const o1 = c.createOscillator(); o1.frequency.value = 41; const o2 = c.createOscillator(); o2.frequency.value = 61.7; o2.type = 'triangle';
       const lfo = c.createOscillator(); lfo.frequency.value = 0.21; const lg = c.createGain(); lg.gain.value = 0.06; lfo.connect(lg); lg.connect(g.gain);
       o1.connect(g); o2.connect(g); o1.start(); o2.start(); lfo.start();
@@ -355,17 +372,32 @@ const Audio2 = {
     }
     // bass
     const bc = T.bass && T.bass.p[s];
-    if (bc && bc !== '-' && (I >= 1 || bc === '=')) {
+    if (bc && bc !== '-' && (I >= 1 || bc === '=' || T.idle)) {
       const m = bc === 'o' ? tone(0) + 12 : bc === '5' ? note(deg + 4) : bc === '3' ? tone(1) : tone(0);
-      this.osc(boss ? 'sawtooth' : T.bass.w, mtof(m), t, bc === '=' ? spb * 14 : spb * (boss || I >= 3 ? 0.9 : 1.6), bus, 0.12 * (bc === '=' && I === 0 ? 0.6 : 1), 0.004, { lp: T.bass.lp * (boss ? 1.8 : 1) + I * 60, lpTo: 140, q: 3 });
+      this.osc(boss ? 'sawtooth' : T.bass.w, mtof(m), t, bc === '=' ? spb * 14 : spb * (boss || I >= 3 ? 0.9 : 1.6), bus, 0.12 * (bc === '=' && I === 0 ? 0.6 : T.idle && I === 0 ? 0.75 : 1), 0.004, { lp: T.bass.lp * (boss ? 1.8 : 1) + I * 60, lpTo: 140, q: 3 });
     }
+    // the theme's tune plays every other pass of eight bars; under it the texture steps back and a soft pulse comes in
+    const tune = !!(T.mel && I <= 1 && Math.floor(step / 128) % 2);
+    if (tune && s % 4 === 2) this.hat(t, s % 8 === 2 ? 0.12 : 0.08, false);
     // arpeggios (two of different lengths drift in and out of phase)
     for (const A of [T.arp, T.arp2]) {
-      if (!A || s % (A.div || 1) || (A === T.arp2 && I < 2)) continue;
+      if (!A || s % (A.div || 1) || (A === T.arp2 && I < 2 && !T.idle)) continue;
       const k = Math.floor(step / (A.div || 1)) % A.p.length, ch = A.p[k]; if (ch === '-') continue;
       const r = A.rnd ? fnv(this.seed + ':' + step) / 4294967296 : 0, idx = A.rnd ? Math.floor(r * 6) : +ch;
       const m = tone(idx) + (A.o || 12) + (A.rnd && r > 0.8 ? 12 : 0) + (boss && ph >= 2 ? 12 : 0);
-      this.osc(A.w, mtof(m), t, spb * (A.div || 1) * 0.8, bus, A.a * (I === 0 ? 0.8 : 1), 0.002, { lp: Math.min(9000, bright * (A.w === 'sine' ? 2 : 1)), lpTo: 300, del: 0.32 });
+      this.osc(A.w, mtof(m), t, spb * (A.div || 1) * 0.8, bus, A.a * (I === 0 ? 0.8 : 1) * (tune ? 0.6 : 1), 0.002, { lp: Math.min(9000, bright * (A.w === 'sine' ? 2 : 1)), lpTo: 300, del: 0.32 });
+    }
+    // the theme's tune: two voices a third apart that close to one note as each phrase lands; every other pass of eight bars
+    if (T.mel && I <= 1) {
+      const pass = Math.floor(step / 128), k = step % 128;
+      if (!T._mel) { T._mel = {}; for (const n of T.mel) T._mel[n[0]] = n; }
+      const n = pass % 2 ? T._mel[k] : null;
+      if (n) {
+        const [, d, len, gap] = n, lift = pass % 4 === 3 ? 12 : 0, dur = spb * len * 0.94;
+        this.osc('triangle', mtof(note(d) + 24 + lift), t, dur, bus, 0.078, 0.012, { lp: 2800, rev: 0.45, del: 0.22 });
+        this.osc('sine', mtof(note(d) + 36 + lift), t, dur * 0.8, bus, 0.02, 0.01, { rev: 0.6 });
+        if (gap) this.osc('sine', mtof(note(d + gap) + 24 + lift), t + 0.012, dur, bus, 0.046, 0.02, { detune: 7, rev: 0.5, del: 0.3 });
+      }
     }
     // more qubits, more voices
     if (nq >= 2 && s % 4 === 2) this.osc('triangle', mtof(tone(s % 3) + 36), t, spb * 0.6, bus, 0.012, 0.002, { del: 0.4 });
