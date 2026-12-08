@@ -29,9 +29,9 @@ const Announce = {
     if (!this.cur && this.q.length) this.show(this.q.shift());
   },
 };
-// a long briefing (a new experiment) can be skipped with any key, click or tap once it has been up for a moment
+// a card holds the run still, so any card can be skipped with a key, click or tap once it has been up for a moment
 for (const ev of ['keydown', 'pointerdown']) window.addEventListener(ev, e => {
-  const c = Announce.cur; if (!c || c.kind !== 'card' || !c.exp || Game.state !== 'playing' || c.t < 0.8) return;
+  const c = Announce.cur; if (!c || c.kind !== 'card' || Game.state !== 'playing' || c.t < (c.exp ? 0.8 : 0.5)) return;
   if (ev === 'keydown' && (e.code === 'Escape' || e.repeat)) return;
   Announce.skip();
 }, true);

@@ -259,7 +259,7 @@ function drawHUD() {
   txt(c, '×' + Game.mult.toFixed(2), L + c.measureText(sc).width + 10, sy, fontMono(small ? 12 : 15, 600), COLS.gold);
   if (Game.mode === 'lab') txt(c, 'Laboratory · infinite lives', L, T + (small ? 54 : 62), fontSerif(14), COLS.dim);
   else if (Game.mode === 'tutorial') txt(c, 'Orientation', L, T + (small ? 54 : 62), fontSerif(14), COLS.dim);
-  else if (arcade && Game.variant === 'programme') { const yy = T + (small ? 54 : 62); canvasIcon(c, 'fund', L, yy - 12, 15, COLS.gold); txt(c, Programme.hudLine(), L + 20, yy, fontMono(11, 600), COLS.gold); }
+  else if (arcade && Game.variant === 'programme') { const yy = T + (narrow ? 76 : small ? 54 : 62); canvasIcon(c, 'fund', L, yy - 12, 15, COLS.gold); txt(c, Programme.hudLine(), L + 20, yy, fontMono(11, 600), COLS.gold); } // on a phone, below the lives
   else if (arcade && !narrow && !mini && !(short && Game.boss)) txt(c, D.name.toUpperCase() + (Game.daily ? ' · DAILY' : Game.variant === 'endless' ? ' · ENDLESS' : Game.variant === 'rush' ? ' · BOSS RUSH' : '') + (Mods.school ? ' · ' + SCHOOLS[Mods.school].name.toUpperCase() : ''), L, T + (short ? 52 : 60), fontMono(9.5, 600), PAL_CSS[PI_[D.col]], 'left', 1.4);
 
   // lives
@@ -276,7 +276,7 @@ function drawHUD() {
   // wave label
   const d = Director.def, boss = Game.boss && !Game.boss.dead ? Game.boss : null;
   if (d && arcade && !Game.card) {
-    if (narrow) { txt(c, waveLabel(d), Rr, T + 66, fontMono(10, 600), COLS.gold, 'right', 1.6); if (!d.boss) para(c, d.name, Rr, T + 84, Wc * 0.55, 16, fontSerif(13.5), COLS.chalk, 'right'); }
+    if (narrow) { txt(c, waveLabel(d), Rr, T + 66, fontMono(10, 600), COLS.gold, 'right', 1.6); if (!d.boss) para(c, d.name, Rr, T + 82, Wc * 0.5, 15, fontSerif(12.5), COLS.chalk, 'right'); }
     else { txt(c, waveLabel(d), Wc / 2, T + 10, fontMono(10.5, 600), COLS.gold, 'center', 2); if (!d.boss) txt(c, d.name, Wc / 2, T + (short ? 29 : 32), fontSerif(short ? 15 : 17), COLS.chalk, 'center'); }
     if (Game.variant === 'rush' && !narrow) drawRushStrip(c, Wc / 2, T + 18, d);
   }
@@ -290,7 +290,7 @@ function drawHUD() {
   let readY = narrow ? T + 140 : short ? T + 52 : T + 58;
   if (boss && Director.phase !== 'bossIntro') {
     const bw = Math.min(560, Wc - 2 * L - (narrow ? 0 : 260)), bx = Wc / 2 - bw / 2, by = bossY, win = Game.bossWindow(boss);
-    txt(c, boss.bossDef.name, Wc / 2, by - 8, fontSerif(narrow ? 16 : 20, 700), COLS.chalk, 'center');
+    txt(c, boss.bossDef.name, Wc / 2, by - 8, fontSerif(narrow ? 14.5 : 20, 700), COLS.chalk, 'center');
     c.fillStyle = 'rgba(236,231,255,.12)'; c.fillRect(bx, by, bw, 7);
     const g = c.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, '#ff3fb4'); g.addColorStop(0.5, '#ffcf4a'); g.addColorStop(1, '#4cf2ff');
     c.fillStyle = g; c.fillRect(bx, by, bw * clamp(boss.hp / boss.maxHp, 0, 1), 7);
@@ -299,7 +299,7 @@ function drawHUD() {
     txt(c, win ? '◆ WEAK · ' + win : 'ARMOURED', bx, by + 21, fontMono(10, 700), win ? '#60ff9c' : COLS.dim, 'left', 1.4);
     if (boss.atkName) { boss.atkNameT = (boss.atkNameT || 0) + Game.realDt; c.globalAlpha = boss.atkNameT < 2.5 ? 1 : 0.55; txt(c, boss.atkName.toUpperCase(), bx + bw, by + 21, fontMono(10, 700), boss.atkNameT < 2.5 ? COLS.gold : COLS.dim, 'right', 1.4); c.globalAlpha = 1; }
     let subOn = false;
-    if (Game.bossSub && !mini) { const a = clamp(3 - (Game.bossSub.t += Game.realDt), 0, 1); if (a > 0) { subOn = true; c.globalAlpha = a; const ls = para(c, Game.bossSub.text, Wc / 2, by + 40, Wc - 2 * L, 17, fontSerif(narrow ? 13.5 : 15), COLS.dim, 'center'); c.globalAlpha = 1; Game.bossSub.lines = ls.length; } }
+    if (Game.bossSub && !mini) { const a = clamp(3 - (Game.bossSub.t += Game.realDt), 0, 1); if (a > 0) { subOn = true; c.globalAlpha = a; const ls = para(c, Game.bossSub.text, Wc / 2, by + 40, Wc - 2 * L, narrow ? 15 : 17, fontSerif(narrow ? 12 : 15), COLS.dim, 'center'); c.globalAlpha = 1; Game.bossSub.lines = ls.length; } }
     readY = by + (subOn ? 45 + 17 * (Game.bossSub.lines || 1) : 42);
   }
   // what the suspended law does, in plain words
@@ -308,7 +308,7 @@ function drawHUD() {
     if (alpha > 0.01) {
       const w = boss ? Math.min(560, Wc - 2 * L) : narrow ? Wc - 2 * L : short ? Math.min(520, Wc - 2 * (L + 210)) : Wc >= 1100 ? 560 : Math.min(620, Wc - 2 * L);
       const y0 = boss ? readY : narrow ? T + 132 : short ? T + 48 : Wc >= 1100 ? T + 54 : T + 72;
-      c.font = fontSerif(small ? 13 : 14);
+      c.font = fontSerif(narrow ? 12 : small ? 13 : 14);
       const lines = wrapText(c, Director.how, w);
       c.globalAlpha = alpha * 0.85; c.fillStyle = 'rgba(12,10,24,.55)'; c.fillRect(Wc / 2 - w / 2 - 8, y0 - 14, w + 16, lines.length * 17 + 8);
       c.globalAlpha = alpha; c.fillStyle = '#d4ccf2'; c.textAlign = 'center'; lines.forEach((l, i) => c.fillText(l, Wc / 2, y0 + i * 17)); c.globalAlpha = 1;
@@ -525,24 +525,24 @@ function drawMeasurement(c, Wc, Hc) {
 
 // one message, held still on a dark plate so the bullets behind it never make it hard to read
 function drawBanner(c, bn, Wc, Hc) {
-  const narrow = Wc < 640, tf = fontMono(narrow ? 19 : 27, 700), sf = fontSerif(narrow ? 15 : 17.5), mw = Math.min(600, Wc - 48);
+  const narrow = Wc < 640, tf = fontMono(narrow ? 14.5 : 27, 700), sf = fontSerif(narrow ? 13 : 17.5), mw = Math.min(600, Wc - 48), lh = narrow ? 18 : 23;
   const a = bn.t < 0.15 ? bn.t / 0.15 : bn.t > bn.dur - 0.35 ? Math.max(0, (bn.dur - bn.t) / 0.35) : 1;
-  c.font = sf; const lines = bn.sub ? wrapText(c, bn.sub, mw).slice(0, 3) : [];
-  setLS(c, 3); c.font = tf; const tw = c.measureText(bn.title).width; setLS(c, 0);
+  c.font = sf; const lines = bn.sub ? wrapText(c, bn.sub, mw).slice(0, narrow ? 2 : 3) : [];
+  setLS(c, narrow ? 2 : 3); c.font = tf; const tw = c.measureText(bn.title).width; setLS(c, 0);
   c.font = sf; const sw = lines.reduce((m, l) => Math.max(m, c.measureText(l).width), 0);
-  const w = Math.min(Wc - 24, Math.max(tw, sw) + 48), h = 54 + lines.length * 23, y = Hc * (Hc < 520 && !narrow ? 0.46 : 0.34), x = Wc / 2 - w / 2;
+  const w = Math.min(Wc - 24, Math.max(tw, sw) + (narrow ? 32 : 48)), h = (narrow ? 44 : 54) + lines.length * lh, y = Hc * (Hc < 520 && !narrow ? 0.46 : 0.34), x = Wc / 2 - w / 2, top = narrow ? 28 : 34;
   const col = bn.prio >= 5 ? 'rgba(255,59,85,' : bn.prio >= 4 ? 'rgba(255,63,180,' : 'rgba(76,242,255,';
-  c.globalAlpha = a * 0.9; c.fillStyle = 'rgba(10,8,22,.86)'; c.fillRect(x, y - 34, w, h);
-  c.globalAlpha = a; c.fillStyle = col + '.9)'; c.fillRect(x, y - 34, w, 2);
-  c.shadowColor = col + '.55)'; c.shadowBlur = 14; txt(c, bn.title, Wc / 2, y, tf, COLS.chalk, 'center', 3); c.shadowBlur = 0;
-  c.textAlign = 'center'; c.font = sf; c.fillStyle = '#d6cff4'; lines.forEach((l, i) => c.fillText(l, Wc / 2, y + 28 + i * 23));
+  c.globalAlpha = a * 0.9; c.fillStyle = 'rgba(10,8,22,.86)'; c.fillRect(x, y - top, w, h);
+  c.globalAlpha = a; c.fillStyle = col + '.9)'; c.fillRect(x, y - top, w, 2);
+  c.shadowColor = col + '.55)'; c.shadowBlur = 14; txt(c, bn.title, Wc / 2, y, tf, COLS.chalk, 'center', narrow ? 2 : 3); c.shadowBlur = 0;
+  c.textAlign = 'center'; c.font = sf; c.fillStyle = '#d6cff4'; lines.forEach((l, i) => c.fillText(l, Wc / 2, y + (narrow ? 22 : 28) + i * lh));
   c.globalAlpha = 1;
 }
 
 function drawCard(c, cd, Wc, Hc) {
   const f = cd.t / cd.dur, a = f < 0.08 ? f / 0.08 : cd.t > cd.dur - 0.4 ? Math.max(0, (cd.dur - cd.t) / 0.4) : 1, narrow = Wc < 640, mw = Wc - 48;
   if (!cd.exp) { // a wave: three short lines on a plate, then out of the way
-    const y = Hc * (Hc < 520 ? 0.22 : 0.3), size = Math.min(narrow ? 28 : 46, Wc / 15, Hc / 10), lf = fontSerif(narrow ? 15 : 18);
+    const y = Hc * (Hc < 520 ? 0.22 : 0.3), size = Math.min(narrow ? 22 : 46, Wc / 15, Hc / 10), lf = fontSerif(narrow ? 13.5 : 18);
     c.font = fontSerif(size, 700); const nl = wrapText(c, cd.name, mw).slice(0, 2);
     c.font = lf; const ll = cd.line ? wrapText(c, cd.line, Math.min(620, mw)).slice(0, 2) : [];
     const w = Math.min(Wc - 24, Math.max(...nl.map(l => { c.font = fontSerif(size, 700); return c.measureText(l).width; }), ...ll.map(l => { c.font = lf; return c.measureText(l).width; }), 260) + 56);
@@ -561,19 +561,19 @@ function drawCard(c, cd, Wc, Hc) {
   c.globalAlpha = a; c.textAlign = 'center';
   setLS(c, 5); c.font = fontMono(narrow ? 11 : 13, 700); c.fillStyle = COLS.gold;
   const tl = wrapText(c, cd.tag || 'WAVE ' + cd.n, Wc - 40); tl.forEach((l, i) => c.fillText(l, Wc / 2, y - (tl.length - 1 - i) * 16)); setLS(c, 0);
-  const size = Math.min(narrow ? 30 : 56, Wc / 15, Hc / 9);
+  const size = Math.min(narrow ? 24 : 56, Wc / 15, Hc / 9);
   c.shadowColor = 'rgba(76,242,255,.45)'; c.shadowBlur = 24;
   const nl = para(c, cd.name, Wc / 2, y + size + 6, mw, size * 1.05, fontSerif(size, 700), COLS.chalk); c.shadowBlur = 0;
   let yy = y + size + 6 + (nl.length - 1) * size * 1.05;
-  if (cd.line) yy += 30 + (para(c, cd.line, Wc / 2, yy + 30, Math.min(640, mw), 23, fontSerif(narrow ? 15 : 17.5), COLS.soft).length - 1) * 23;
-  const w = Math.min(620, mw), lab = (k, txtS, yy0) => { txt(c, k, Wc / 2 - w / 2, yy0, fontMono(10.5, 700), COLS.gold, 'left', 1.6); return para(c, txtS, Wc / 2 - w / 2 + 78, yy0, w - 78, 21, fontSerif(narrow ? 14.5 : 16.5), COLS.chalk, 'left').length; };
-  c.font = fontSerif(narrow ? 14.5 : 16.5); const n1 = wrapText(c, cd.exp.aim, w - 78).length, n2 = wrapText(c, cd.exp.method, w - 78).length, hgt = (n1 + n2) * 21 + 34;
+  if (cd.line) yy += 28 + (para(c, cd.line, Wc / 2, yy + 28, Math.min(640, mw), narrow ? 19 : 23, fontSerif(narrow ? 13.5 : 17.5), COLS.soft).length - 1) * (narrow ? 19 : 23);
+  const w = Math.min(620, mw), lab = (k, txtS, yy0) => { txt(c, k, Wc / 2 - w / 2, yy0, fontMono(10.5, 700), COLS.gold, 'left', 1.6); return para(c, txtS, Wc / 2 - w / 2 + 78, yy0, w - 78, 21, fontSerif(narrow ? 13 : 16.5), COLS.chalk, 'left').length; };
+  c.font = fontSerif(narrow ? 13 : 16.5); const n1 = wrapText(c, cd.exp.aim, w - 78).length, n2 = wrapText(c, cd.exp.method, w - 78).length, hgt = (n1 + n2) * 21 + 34;
   c.globalAlpha = a * 0.9; c.fillStyle = 'rgba(12,10,24,.78)'; c.fillRect(Wc / 2 - w / 2 - 14, yy + 14, w + 28, hgt); c.strokeStyle = 'rgba(255,207,74,.35)'; c.lineWidth = 1; c.strokeRect(Wc / 2 - w / 2 - 13.5, yy + 14.5, w + 27, hgt - 1);
   c.globalAlpha = a; const k1 = lab('AIM', cd.exp.aim, yy + 36); lab('METHOD', cd.exp.method, yy + 36 + k1 * 21 + 6);
   let ey = yy + 14 + hgt + 30;
   if (cd.exp.epi && Hc >= 420) {
     const [q, who] = cd.exp.epi, ew = Math.min(560, mw);
-    c.globalAlpha = a * 0.92; const nq = para(c, '“' + q + '”', Wc / 2, ey, ew, 21, fontSerif(narrow ? 14 : 16, 400, true), COLS.soft).length;
+    c.globalAlpha = a * 0.92; const nq = para(c, '“' + q + '”', Wc / 2, ey, ew, 21, fontSerif(narrow ? 12.5 : 16, 400, true), COLS.soft).length;
     txt(c, '— ' + who, Wc / 2 + ew / 2, ey + nq * 21 + 4, fontSerif(narrow ? 12.5 : 14, 400, true), COLS.dim, 'right');
     ey += nq * 21 + 34;
   }

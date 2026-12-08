@@ -112,7 +112,10 @@ const Game = {
     if (this.slowT > 0) { this.slowT -= realDt; this.timeScale += (this.slowScale - this.timeScale) * damp(18, realDt); }
     else this.timeScale += (1 - this.timeScale) * damp(6, realDt);
     if (this.hitStop > 0) this.hitStop -= realDt;
-    const simDt = Math.min(realDt, 1 / 20) * (this.hitStop > 0 ? 0 : this.timeScale * (this.debugSpeed ?? 1));
+    // while a card (a new wave, boss or experiment) is up, the run holds still: nothing spawns, moves or shoots until it has
+    // been read or tapped away
+    const reading = !!(this.card && this.state === 'playing' && this.mode !== 'attract');
+    const simDt = reading ? 0 : Math.min(realDt, 1 / 20) * (this.hitStop > 0 ? 0 : this.timeScale * (this.debugSpeed ?? 1));
     const steps = Math.min(16, Math.max(1, Math.ceil(simDt / SIM_DT - 1e-6)));
     if (simDt > 0) for (let s = 0; s < steps; s++) this.step(simDt / steps, inp);
     else if (this.stepReq) this.step(1 / 60, inp);
