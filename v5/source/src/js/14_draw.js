@@ -525,12 +525,13 @@ function drawMeasurement(c, Wc, Hc) {
 
 // one message, held still on a dark plate so the bullets behind it never make it hard to read
 function drawBanner(c, bn, Wc, Hc) {
-  const narrow = Wc < 640, tf = fontMono(narrow ? 14.5 : 27, 700), sf = fontSerif(narrow ? 13 : 17.5), mw = Math.min(600, Wc - 48), lh = narrow ? 18 : 23;
+  // 'narrow' here means any phone, upright (narrow) or on its side (short)
+  const narrow = Wc < 640 || Hc < 520, tf = fontMono(narrow ? 14.5 : 27, 700), sf = fontSerif(narrow ? 13 : 17.5), mw = Math.min(600, Wc - 48), lh = narrow ? 18 : 23;
   const a = bn.t < 0.15 ? bn.t / 0.15 : bn.t > bn.dur - 0.35 ? Math.max(0, (bn.dur - bn.t) / 0.35) : 1;
   c.font = sf; const lines = bn.sub ? wrapText(c, bn.sub, mw).slice(0, narrow ? 2 : 3) : [];
   setLS(c, narrow ? 2 : 3); c.font = tf; const tw = c.measureText(bn.title).width; setLS(c, 0);
   c.font = sf; const sw = lines.reduce((m, l) => Math.max(m, c.measureText(l).width), 0);
-  const w = Math.min(Wc - 24, Math.max(tw, sw) + (narrow ? 32 : 48)), h = (narrow ? 44 : 54) + lines.length * lh, y = Hc * (Hc < 520 && !narrow ? 0.46 : 0.34), x = Wc / 2 - w / 2, top = narrow ? 28 : 34;
+  const w = Math.min(Wc - 24, Math.max(tw, sw) + (narrow ? 32 : 48)), h = (narrow ? 44 : 54) + lines.length * lh, y = Hc * (Hc < 520 ? 0.4 : 0.34), x = Wc / 2 - w / 2, top = narrow ? 28 : 34;
   const col = bn.prio >= 5 ? 'rgba(255,59,85,' : bn.prio >= 4 ? 'rgba(255,63,180,' : 'rgba(76,242,255,';
   c.globalAlpha = a * 0.9; c.fillStyle = 'rgba(10,8,22,.86)'; c.fillRect(x, y - top, w, h);
   c.globalAlpha = a; c.fillStyle = col + '.9)'; c.fillRect(x, y - top, w, 2);
@@ -540,7 +541,7 @@ function drawBanner(c, bn, Wc, Hc) {
 }
 
 function drawCard(c, cd, Wc, Hc) {
-  const f = cd.t / cd.dur, a = f < 0.08 ? f / 0.08 : cd.t > cd.dur - 0.4 ? Math.max(0, (cd.dur - cd.t) / 0.4) : 1, narrow = Wc < 640, mw = Wc - 48;
+  const f = cd.t / cd.dur, a = f < 0.08 ? f / 0.08 : cd.t > cd.dur - 0.4 ? Math.max(0, (cd.dur - cd.t) / 0.4) : 1, narrow = Wc < 640 || Hc < 520, mw = Wc - 48;
   if (!cd.exp) { // a wave: three short lines on a plate, then out of the way
     const y = Hc * (Hc < 520 ? 0.22 : 0.3), size = Math.min(narrow ? 22 : 46, Wc / 15, Hc / 10), lf = fontSerif(narrow ? 13.5 : 18);
     c.font = fontSerif(size, 700); const nl = wrapText(c, cd.name, mw).slice(0, 2);
