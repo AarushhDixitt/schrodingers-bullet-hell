@@ -79,6 +79,7 @@ const UI = {
     for (const k of ['sound', 'music', 'voice', 'aim']) for (const pre of ['s-', 'p-']) on(pre + k, () => this.toggleSetting(k === 'aim' ? 'autoAim' : k));
     on('s-full', () => this.fullscreen());
     if (!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen) $('s-full').hidden = true;
+    document.addEventListener('fullscreenchange', () => { const k = navigator.keyboard; if (!k || !k.lock) return; if (document.fullscreenElement) k.lock(['Escape']).catch(() => {}); else k.unlock(); });
     this.syncSettings();
     this.buildLab();
     Screens.init();
@@ -137,7 +138,7 @@ const UI = {
   // word still pushes something out, make the unit a little smaller
   fitPaper(p) {
     p.style.removeProperty('--tk');
-    const wide = '.pp-tog,.pp-gear,.pp-back,.pp-dates,h1>span,.ket,.toc-i .tx,.pp-mode,.pp-link,.pp-go .ct,.pp-new', tall = '.abstract,.pp-meta,.pp-play,.toc,.pp-foot,.rp-refs,.rp-hist';
+    const wide = '.pp-tog,.pp-gear,.pp-back,.pp-dates,h1>span,.ket,.toc-i,.toc-i .tx,.pp-mode,.pp-link,.pp-go .ct,.pp-new', tall = '.abstract,.pp-meta,.pp-play,.toc,.pp-foot,.rp-refs,.rp-hist';
     const over = () => {
       const b = p.getBoundingClientRect(), cs = getComputedStyle(p), x = b.right - parseFloat(cs.paddingRight) + 1;
       return p.scrollHeight > p.clientHeight + 1 || [...p.querySelectorAll(wide)].some(e => e.offsetParent && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline-block' || e.getBoundingClientRect().right > x))
@@ -212,7 +213,7 @@ const UI = {
     st.innerHTML = cleared ? '<b>ACCEPTED</b><span>Phys. Rev. Cats ' + d.getFullYear() + '</span>' : done ? '<b>UNDER REVIEW</b><span>' + done + ' of ' + CHAPTERS.length + ' experiments</span>' : '<b>PREPRINT</b><span>not peer reviewed</span>';
     $('cited').textContent = S.life.citesEarned > 0 ? 'Cited by ' + fmtInt(S.life.citesEarned) : '';
     for (const [id, name, ic, v] of [['b-endless', 'Endless', 'infinity', 'endless'], ['b-programme', 'Programme', 'flow', 'programme']]) { const b = $(id), open = Save.unlocked(v); b.classList.toggle('locked', !open); b.textContent = name; b.setAttribute('aria-label', (v === 'programme' ? 'Research programme' : name) + (open ? '' : ', locked')); withIcon(b, open ? ic : 'lock'); }
-    const pill = (id, n) => { $(id).textContent = n > 0 ? fmtInt(n) : ''; };
+    const pill = (id, n) => { $(id).textContent = n >= 1e4 ? Math.floor(n / 1000) + 'k' : n > 0 ? fmtInt(n) : ''; }; // the grant office has the exact number
     pill('cites-pill', S.cites); pill('medal-pill', S.medals);
     $('b-tutorial').classList.toggle('fresh', !S.tut);
     Calib.titleButton();
@@ -449,11 +450,13 @@ const UI = {
       btn.disabled = false;
     }
   },
+  // in fullscreen a tap of Escape belongs to the game (close a menu, pause) and holding it leaves. Safari and Firefox take that as an
+  // option here; Chrome and Edge want the key asked for once fullscreen is on, and refuse inside a frame such as the claude.ai viewer
   fullscreen() {
     const d = document, el = d.documentElement;
     try {
       if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
-      else { const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (p && p.catch) p.catch(() => this.toast('Fullscreen is not available here.')); }
+      else { const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { keyboardLock: 'browser' }); if (p && p.catch) p.catch(() => this.toast('Fullscreen is not available here.')); }
     } catch (e) { this.toast('Fullscreen is not available here.'); }
   },
   copyResult(win) {

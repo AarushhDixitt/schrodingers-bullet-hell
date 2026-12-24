@@ -83,6 +83,17 @@ await pb(1).click(); await press(9); r = await pads(); check('taking Start swaps
 await pb(9).click(); await press(2); r = await pads(); check('the only sprint button is refused', r.dash[0] === 2 && r.pause.length === 1, r);
 await open(); r = await pads(); check('it is remembered', r.split[0] === 1, r);
 
+// ----- elites and QBism's reroll, planned at the start of each wave -----
+r = await ev(() => {
+  const Q = QCAT, D = Q.Director, out = {}, plan = (variant, diff, waves) => { Q.UI.start(1, 'arcade', { variant, diff }); return waves.map(n => { D.start(n); return D.def.boss ? 'boss' : D.def.elites; }); };
+  out.endless = plan('endless', 'graduate', [1, 2, 3, 16, 31]); out.easy = plan('campaign', 'undergrad', [6, 10]); out.campaign = plan('campaign', 'graduate', [2, 6]);
+  out.rolls = ['campaign', 'endless', 'programme'].map(variant => { Q.UI.start(1, 'arcade', { variant, diff: 'graduate' }); Q.Mods.rerolls = 1; Q.Player.rerolls = 0; D.start(2, variant === 'programme' ? { n: 2, anom: [], name: '', chapter: 1, level: 2, elites: 0 } : undefined); return Q.Player.rerolls; });
+  Q.UI.toTitle(); return out;
+});
+check('Endless plans its elites', r.endless[0] === 0 && r.endless[1] === 0 && r.endless[2] === 1 && r.endless[3] === 2 && r.endless[4] === 3, r.endless);
+check('the campaign keeps its own, none below Graduate', r.campaign[0] === 0 && r.campaign[1] >= 1 && r.easy.every(e => e === 0), [r.campaign, r.easy]);
+check('the reroll comes back every wave', r.rolls.every(x => x === 1), r.rolls);
+
 // ----- a daily run and a programme come back too -----
 r = await ev(() => { const Q = QCAT, day = Q.Daily ? Q.Daily.today() : '2026-12-24'; Q.UI.start(1, 'arcade', { variant: 'endless', diff: 'graduate', daily: day }); for (let k = 0; k < 7; k++) Q.Seeded.r('meas'); Q.Director.start(2); const a = Q.Director.def.anom.join(), next = []; Q.UI.toTitle(); Q.UI.continueRun(); for (let k = 0; k < 1; k++) next.push(Q.Seeded.r('meas')); Q.Seeded.start('qcat-daily-' + day); for (let k = 0; k < 7; k++) Q.Seeded.r('meas'); return { wave: Q.Game.wave, daily: Q.Game.daily === day, same: Q.Director.def.anom.join() === a, roll: next[0] === Q.Seeded.r('meas') }; });
 check('daily: same wave, same luck', r.wave === 2 && r.daily && r.same && r.roll, r);

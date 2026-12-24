@@ -86,7 +86,8 @@ const Director = {
     this.budget = Math.round(budget * (d.anom.includes('vacuum') ? 0.7 : 1));
     this.spawnT = 0.4; this.groups = 0; this.t0 = Game.stats.time;
     const er = Seeded.fresh('elites:' + n);
-    d.elites = d.boss || !hardEnough() ? 0 : V === 'programme' ? (d.elites || 0) : V === 'campaign' ? (n >= 6 && n % 4 === 2 ? 1 : n >= 7 && chance(0.25, er) ? 1 : 0) + (n >= 22 && chance(0.3, er) ? 1 : 0) : // one in the second wave of every chapter from II, sometimes more n >= 3 ? 1 + (n >= 15 ? 1 : 0) + (n >= 30 ? 1 : 0) : 0;
+    // campaign: one in the second wave of every chapter from II, sometimes more; Endless and the daily run: one from wave 3, two from 15, three from 30
+    d.elites = d.boss || !hardEnough() ? 0 : V === 'programme' ? (d.elites || 0) : V === 'campaign' ? (n >= 6 && n % 4 === 2 ? 1 : n >= 7 && chance(0.25, er) ? 1 : 0) + (n >= 22 && chance(0.3, er) ? 1 : 0) : n >= 3 ? 1 + (n >= 15 ? 1 : 0) + (n >= 30 ? 1 : 0) : 0;
     Player.rerolls = Mods.rerolls;
     Anom.set(d.anom);
     // the room changes colour with each chapter (every wave in Endless)
