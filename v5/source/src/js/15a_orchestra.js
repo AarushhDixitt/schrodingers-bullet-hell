@@ -13,7 +13,7 @@ const SEATS = { // where each one sits: [left to right, how much of the hall you
 // the laboratory, made on the spot: a readout that blips, a soft sequencer, a Geiger counter and a theremin
 const GADGETS = ['blip', 'pulse', 'tick', 'theremin'];
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-const CHORDS = { '': [0, 4, 7], m: [0, 3, 7], dim: [0, 3, 6], sus4: [0, 5, 7], maj7: [0, 4, 7, 11], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], '7sus4': [0, 5, 7, 10], add9: [0, 4, 7, 14], m6: [0, 3, 7, 9] };
+const CHORDS = { '': [0, 4, 7], m: [0, 3, 7], dim: [0, 3, 6], sus4: [0, 5, 7], maj7: [0, 4, 7, 11], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], '7sus4': [0, 5, 7, 10], add9: [0, 4, 7, 14], m6: [0, 3, 7, 9], 6: [0, 4, 7, 9], 5: [0, 7], sus2: [0, 2, 7], aug: [0, 4, 8], dim7: [0, 3, 6, 9], m7b5: [0, 3, 6, 10], madd9: [0, 3, 7, 14] };
 const pitchOf = s => { const m = /^([A-G])([#b]?)(-?\d)?$/.exec(s); if (!m) throw new Error('not a note: ' + s); return NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (m[3] === undefined ? 0 : 12 * (+m[3] + 1)); };
 
 // ----- scores -----
@@ -39,7 +39,7 @@ function compileScore(S) {
       cs.forEach((c, i) => {
         const len = S.bar / cs.length, at = b * S.bar + i * len;
         if (c === '%') { spans[spans.length - 1].len += len; return; }
-        const m = /^([A-G][#b]?)(maj7|m7|m6|7sus4|sus4|add9|dim|m|7)?(?:\/([A-G][#b]?))?$/.exec(c); if (!m) throw new Error(where + ': chord ' + c);
+        const m = /^([A-G][#b]?)(maj7|madd9|m7b5|m7|m6|7sus4|sus4|sus2|add9|aug|dim7|dim|m|7|6|5)?(?:\/([A-G][#b]?))?$/.exec(c); if (!m) throw new Error(where + ': chord ' + c);
         const r = pitchOf(m[1]); spans.push({ at, len, root: (r + 12) % 12, tones: CHORDS[m[2] || ''], bass: (pitchOf(m[3] || m[1]) + 12) % 12 });
       });
     });
@@ -86,7 +86,7 @@ function compileScore(S) {
           });
         }
       } else if (kind === 'ost' || kind === 'bass' || kind === 'dice') {
-        const p = what.replace(/ /g, '');
+        const p = what.replace(/[ |]/g, '');
         for (let k = 0; k < len; k++) {
           const ch = p[k % p.length]; if (ch === '.' || ch === undefined) continue;
           const c = chordAt(k); let l = o.len || (kind === 'bass' ? 3 : 1);
