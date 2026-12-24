@@ -8,17 +8,19 @@ contributors), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), ta
 violins, violas, celli, basses, violinsPizz, celliPizz, harp, flute, oboe, clarinet, bassoon, horn, trumpet, trombone, tuba,
 glockenspiel, marimba, timpani, timpaniRoll, cymbal, bassdrum, snare, snareRoll, triangle, woodblock.
 
-`organ` is made from scratch: seven ranks of pipes, built out of sine waves.
+The upright `piano` is VSCO 2 CE too, from the npm package @minicut/music-samples 1.0.0.
 
-The rest comes from recordings Lord collected on [Freesound](https://freesound.org). `women` and `men` are choirs built from
-two of them: how loud each overtone of the voices is and how much breath is between them was measured, and then sung again at
-the pitches the music needs, by many slightly different voices. The game's Credits tab is made from this table and the one in
-`sounds/README.md`. The build stops if an instrument isn't named here, or a recording here isn't CC0 or CC BY.
+`choir`, `oohs`, `organ`, `celesta` and `vibes` are cut from [Fluid (R3) GM](https://packages.ubuntu.com/noble/fluid-soundfont-gm), a
+SoundFont by Frank Wen, under the MIT licence: Copyright (c) 2000-2002, 2008 Frank Wen (the whole text is in `LICENSE-Fluid.txt`).
+
+Every held note was evened out, so that it doesn't surge or go dull while it lasts, and loops without a seam.
+
+The drums and the gong come from recordings Lord collected on [Freesound](https://freesound.org). The game's Credits tab is made
+from this table and the one in `sounds/README.md`. The build stops if an instrument isn't named here, or a recording from
+Freesound isn't CC0 or CC BY.
 
 | Files | Instrument | Made from | Licence |
 |---|---|---|---|
-| `women-*.mp3` | women of the choir | [Redemption Choir.wav](https://freesound.org/people/AaronGNP/sounds/54622/) by AaronGNP, rebuilt note by note | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| `men-*.mp3` | men of the choir | [Men Choir.wav](https://freesound.org/people/liezen3/sounds/479941/) by liezen3, rebuilt note by note | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `taiko-big-*.mp3` | big war drum | [TAIKO DRUM 001.wav](https://freesound.org/people/sandyrb/sounds/82712/) by sandyrb | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `taiko-hit-*.mp3` | small war drum | [detuned frame drum bass.WAV](https://freesound.org/people/HarpDave/sounds/518943/) by HarpDave, pitch lowered | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `gong-big-*.mp3` | gong | [French gong 2](https://freesound.org/people/Logicogonist/sounds/735855/) by Logicogonist | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |

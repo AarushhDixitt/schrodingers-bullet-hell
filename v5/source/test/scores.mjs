@@ -29,7 +29,10 @@ const r = await p.evaluate(async () => {
   return out;
 });
 for (const o of r) { ok(o.waits, o.id + ': did not wait for its instruments'); ok(o.ready && !o.broken, o.id + ': a recording failed to decode'); ok(!o.late && o.takesOver, o.id + ': took over at the wrong moment'); ok(o.all && o.pass >= 1, o.id + ': did not play its whole form: ' + o.seen); ok(!o.nan, o.id + ': a note without a pitch'); ok(o.ph2 === o.want2 && o.ph3 === o.want3, o.id + ': phases ' + o.ph2 + ' ' + o.ph3); console.log(o.id.padEnd(12), o.insts + ' instruments, ' + o.notes + ' notes, ' + o.seen.join(' ')); }
-ok(r.length, 'no scores'); await p.close();
+ok(r.length, 'no scores');
+// slow motion and the title's demo dying don't muffle the music; dying in a run does, for a moment
+const lp = await p.evaluate(async () => { const A = QCAT.Audio2, G = QCAT.Game, out = []; for (const [mode, slow, what] of [['attract', 0.2, 'death'], ['arcade', 0.2, ''], ['arcade', 1, 'death']]) { const oc = new OfflineAudioContext(1, 22050, 22050); A.ctx = null; A.ready = false; A.init(oc); clearInterval(A.seqTimer); G.mode = mode; G.state = 'playing'; G.timeScale = slow; A.update(0.016); if (what) A.sfx(what); let f = 0; oc.suspend(0.2).then(() => { f = A.musicLP.frequency.value; oc.resume(); }); await oc.startRendering(); out.push(Math.round(f)); } G.timeScale = 1; return out; });
+ok(lp[0] > 10000 && lp[1] > 10000 && lp[2] < 5000, 'music filter: ' + lp); await p.close();
 // a page whose recordings never arrive keeps its old music
 const cut = path.join(root, 'noorch.html'); fs.writeFileSync(cut, fs.readFileSync(path.join(root, 'harness.html'), 'utf8').replace(/<script type="text\/plain" id="orch">[\s\S]*?<\/script>/, ''));
 const q = await open('noorch.html'); await q.evaluate(setup); const old = await q.evaluate(async () => { const A = QCAT.Audio2; fresh('menu', 3); let t = 0.05; for (let s = 0; t < 2.5; s++) { A.playStep(s, t); t += 60 / A.bpm / 4; } const d = (await A.ctx.startRendering()).getChannelData(0); let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); return { pk, place: !!A.place }; });

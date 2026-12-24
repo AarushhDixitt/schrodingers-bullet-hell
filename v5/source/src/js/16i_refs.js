@@ -79,7 +79,8 @@ const OFL = 'https://openfontlicense.org';
 const CREDITS = [
   ['Idea, design and playtesting', 'AarushhDixitt', 'https://github.com/AarushhDixitt/schrodingers-bullet-hell'],
   ['Code, art, music and writing', 'Claude, by Anthropic', 'https://www.anthropic.com/claude'],
-  ['Orchestra', 'VSCO 2 Community Edition, by Versilian Studios', 'https://github.com/sgossner/VSCO-2-CE'],
+  ['Orchestra and piano', 'VSCO 2 Community Edition, by Versilian Studios', 'https://github.com/sgossner/VSCO-2-CE'],
+  ['Choir, organ and chimes', 'Fluid (R3) GM, by Frank Wen', 'https://opensource.org/license/mit', 'MIT License'],
   ['Typefaces', 'STIX Two, Playfair Display, Chakra Petch, Martian Mono, Caveat and Reenie Beanie', OFL, 'SIL Open Font License'],
   ['Physics', 'the people and papers under References'],
 ];

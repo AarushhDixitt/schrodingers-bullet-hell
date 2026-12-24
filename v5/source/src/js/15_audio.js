@@ -215,7 +215,7 @@ const Audio2 = {
       if (p[0] === 'o') this.osc(p[1], f(p[2]), t + p[3], p[4], null, p[5], p[6], p[7] ? { ...p[7], to: p[7].to && f(p[7].to) } : {});
       else this.noiseBurst(t + p[1], p[2], null, p[3], p[4], p[5], p[6], p[7]);
     }
-    if (name === 'death') this.duck(1.6);
+    if (name === 'death' && Game.mode !== 'attract') this.duck(1.6); // the demo behind the title dies often, and its music goes on
   },
   // ----- the menus: a short click for every control, a different one for each broad kind -----
   // tick: a slider's notch · light: a button · select: a tab, chip or choice · on/off: a switch · confirm: a main button
@@ -380,19 +380,13 @@ const Audio2 = {
       this.mix = mix; const t = this.ctx.currentTime;
       for (const [node, v] of [[this.musicMix, mix[0]], [this.musicRev, mix[0]], [this.musicDel, mix[0]], [this.sfxMix, mix[1]]]) { node.gain.cancelScheduledValues(t); node.gain.setTargetAtTime(v, t, 0.3); }
     }
-    const dip = Game.timeScale < 0.5; // dip the music during measurement slow motion
-    if (dip !== !!this.dipped && !this.paused && Game.state === 'playing') {
-      this.dipped = dip;
-      const f = this.musicLP.frequency, t = this.ctx.currentTime;
-      f.cancelScheduledValues(t); f.setValueAtTime(Math.max(200, f.value), t); f.setTargetAtTime(dip ? 700 : 18000, t, dip ? 0.05 : 0.25);
-    }
   },
   // pausing muffles and lowers the music
   setPaused(on) {
     this.paused = on; if (!this.ready) return;
     const t = this.ctx.currentTime, f = this.musicLP.frequency, g = this.damp.gain;
     for (const p of [f, g]) { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); } // a death duck or slow-motion dip still queued would undo this
-    f.setTargetAtTime(on ? 520 : 18000, t, 0.12); g.setTargetAtTime(on ? 0.3 : 1, t, 0.12); this.dipped = false;
+    f.setTargetAtTime(on ? 520 : 18000, t, 0.12); g.setTargetAtTime(on ? 0.3 : 1, t, 0.12);
   },
   schedule() {
     if (!this.ready || this.ctx.state !== 'running') return;

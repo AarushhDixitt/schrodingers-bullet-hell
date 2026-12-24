@@ -143,7 +143,7 @@ if (process.env.MIN !== '0') {
   js = esbuild.transformSync(js, { minify: true, target: 'es2020', legalComments: 'none' }).code;
   html = html.replace(/<style>([\s\S]*?)<\/style>/, (m, css) => '<style>' + esbuild.transformSync(css, { loader: 'css', minify: true }).code + '</style>');
 }
-html = html.split('{{SCRIPT}}').join(js).split('{{ORCH}}').join(orch);
+html = html.split('{{SCRIPT}}').join(js).split('{{ORCH}}').join(orch).replace('<script type="text/plain" id="orch">', m => '<!-- Some of the recordings below:\n' + fs.readFileSync(path.join(orchDir, 'LICENSE-Fluid.txt'), 'utf8') + '-->\n' + m); // the MIT licence wants its text to travel along
 
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist', 'schrodinger.html'), html);
