@@ -10,7 +10,8 @@ glockenspiel, marimba, timpani, timpaniRoll, cymbal, bassdrum, snare, snareRoll,
 
 The upright `piano` is VSCO 2 CE too, from the npm package @minicut/music-samples 1.0.0.
 
-`choir`, `oohs`, `organ`, `celesta` and `vibes` are cut from [Fluid (R3) GM](https://packages.ubuntu.com/noble/fluid-soundfont-gm), a
+`choir`, `oohs`, `organ`, `celesta`, `vibes`, `harpsichord`, `upright` (bass), `epiano`, `musicbox`, `tubular` (bells), `tremolo` (strings),
+`muted` (trumpet) and `perc` (brushes, ride, congas and other small ones) are cut from [Fluid (R3) GM](https://packages.ubuntu.com/noble/fluid-soundfont-gm), a
 SoundFont by Frank Wen, under the MIT licence: Copyright (c) 2000-2002, 2008 Frank Wen (the whole text is in `LICENSE-Fluid.txt`).
 
 Every held note was evened out, so that it doesn't surge or go dull while it lasts, and loops without a seam.

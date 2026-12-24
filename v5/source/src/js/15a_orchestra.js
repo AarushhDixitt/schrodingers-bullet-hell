@@ -8,6 +8,7 @@ const SEATS = { // where each one sits: [left to right, how much of the hall you
   flute: [-0.12, 0.6], oboe: [0.12, 0.55], clarinet: [-0.2, 0.55], bassoon: [0.2, 0.5], horn: [-0.35, 0.75], trumpet: [0.3, 0.6], trombone: [0.48, 0.6], tuba: [0.55, 0.5],
   glockenspiel: [-0.55, 0.7], marimba: [0.5, 0.45], timpani: [0.08, 0.6], timpaniRoll: [0.08, 0.6], cymbal: [0.15, 0.5], bassdrum: [-0.05, 0.5], snare: [-0.15, 0.4], snareRoll: [-0.15, 0.45], triangle: [-0.3, 0.6], woodblock: [0.35, 0.45],
   piano: [-0.1, 0.45], choir: [0, 0.8], oohs: [0.1, 0.9], organ: [0, 0.7], celesta: [-0.35, 0.65], vibes: [0.35, 0.6], taiko: [0, 0.5], gong: [0.1, 0.6],
+  harpsichord: [0.12, 0.45], upright: [0.15, 0.25], epiano: [-0.22, 0.45], musicbox: [-0.25, 0.75], tubular: [0.4, 0.8], tremolo: [-0.2, 0.6], muted: [0.25, 0.6], perc: [0.3, 0.35],
   blip: [0.4, 0.6], pulse: [-0.05, 0.25], tick: [-0.5, 0.35], theremin: [0.05, 0.85],
 };
 // the laboratory, made on the spot: a readout that blips, a soft sequencer, a Geiger counter and a theremin
@@ -20,12 +21,15 @@ const pitchOf = s => { const m = /^([A-G])([#b]?)(-?\d)?$/.exec(s); if (!m) thro
 // A score is data: { bpm, div: steps in a beat, bar: steps in a bar, form: [section names], loop: where it goes back to,
 // jump: { boss phase: section }, lift: { boss phase: semitones up }, sec: { name: { ch: chords, p: parts } } }.
 // ch: bars split by |, a bar's chords share it evenly, % holds the last one.  A part is [kind, instruments, what, options]:
-//   mel   notes, 'E5:6 r:2 G5+B5:8' (length in steps, ! for an accent)
+//   mel   notes, 'E5:6 r:2 G5+B5:8' (length in steps, ! for an accent). A bare number is a note of the score's scale, 1 its root; plus: -2 adds a voice
+//         that many scale notes away, late: steps behind (a canon)
 //   theme the title's tune in the score's own key and scale: o semitones up, second: its other voice, late: steps behind (a canon)
 //   pad   the chords, held: 'violins:2 violas:1' says how many notes each takes; lo, hi the range
+//   comp  the chords, struck together at every x, like pad otherwise
 //   ost   chord tones by number, 0 the root, climbing through the octaves; lo the lowest root, n: 4 with the seventh too
 //   bass  the chord's bass note wherever there is an x; = holds it to the next one
 //   hit   unpitched: 'cymbal.crash', or k s h for the synthesised kick, snare and hat; x or 1 to 9 is how hard, for tick how likely
+// swing: how much later (in steps) every second step comes
 //   dice  a random one of six chord tones at every x
 // options: x left out on phones, which get a smaller orchestra, v how hard (0 to 1), at / to the lowest and highest level it plays at, q cats in superposition needed, len, a attack
 function compileScore(S) {
@@ -53,8 +57,9 @@ function compileScore(S) {
         for (const tok of what.trim().split(/\s+/)) {
           if (tok === '|') { if (k % S.bar) throw new Error(where + ', ' + who + ': bar ends at step ' + k); continue; }
           const m = /^([^:]+):(\d+)(!?)$/.exec(tok); if (!m) throw new Error(where + ': ' + tok);
-          if (m[1] !== 'r') for (const n of m[1].split('+')) for (const [i] of list) put(k, i, pitchOf(n) + (o.o || 0), +m[2] * (o.len || 1), { from: was, ...(m[3] ? { v: Math.min(1, base.v * 1.25) } : {}) });
-          was = m[1] === 'r' ? 0 : pitchOf(m[1].split('+')[0]) + (o.o || 0); k += +m[2];
+          const ns = m[1] === 'r' ? [] : m[1].split('+').flatMap(n => /^-?\d+$/.test(n) ? [deg(n - 1), ...(o.plus ? [deg(n - 1 + o.plus)] : [])] : [pitchOf(n)]).map(n => n + (o.o || 0));
+          for (const n of ns) for (const [i] of list) put(k + (o.late || 0), i, n, +m[2] * (o.len || 1), { from: was, ...(m[3] ? { v: Math.min(1, base.v * 1.25) } : {}) });
+          was = ns[0] || 0; k += +m[2];
         }
         if (k % S.bar || k > len) throw new Error(where + ', ' + who + ': ' + k + ' steps');
       } else if (kind === 'theme') {
@@ -62,7 +67,7 @@ function compileScore(S) {
           let n = d; if (o.second) { if (!gap) continue; n += gap + (deg(d + gap) - deg(d) === 1 ? 1 : 0); } // the two voices are never a semitone apart
           for (const [i] of list) if (k + (o.late || 0) < len) put(k + (o.late || 0), i, deg(n) + (o.o || 0), l);
         }
-      } else if (kind === 'pad') {
+      } else if (kind === 'pad' || kind === 'comp') {
         let last = null; const held = [], seats = list.flatMap(([n, k]) => Array(k).fill(n)), lo = o.lo || 48, hi = o.hi || 76;
         for (const c of spans) {
           // the voicing that moves least from the chord before, has every note of the chord, and isn't muddy at the bottom
@@ -80,6 +85,7 @@ function compileScore(S) {
           };
           go(0, []); if (!best) throw new Error(where + ': no room for a chord in ' + who);
           last = best;
+          if (kind === 'comp') { const p = what.replace(/[ |]/g, ''); for (let k = c.at; k < c.at + c.len; k++) { const ch = p[k % p.length]; if (ch !== '.') seats.forEach((n, j) => put(k, n, best[best.length - 1 - j], o.len || 1, { v: base.v * (ch === 'x' ? 1 : ch / 9) })); } continue; }
           seats.forEach((n, j) => {
             const m = best[best.length - 1 - j], h = held[j]; if (!o.len && h && h.m === m && h.len + c.len <= 2 * S.bar) { h.len += c.len; return; } // the same note goes on
             put(c.at, n, m, c.len * (o.len || 1)); held[j] = at[c.at][at[c.at].length - 1];
@@ -207,7 +213,7 @@ Object.assign(Audio2, {
         if (first || !P.k) P.lift = (S.lift && S.lift[ph]) || 0;
       }
     }
-    const sec = S.sec[S.form[P.i]];
+    const sec = S.sec[S.form[P.i]]; if (S.swing && P.k % 2) t += spb * S.swing;
     for (const e of sec.at[P.k]) {
       if (P.lv < e.at || P.lv > e.to || nq < e.q || e.x && this.small) continue;
       const v = clamp(e.v * rand(0.92, 1.06), 0.02, 1);

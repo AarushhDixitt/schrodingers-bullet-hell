@@ -4,7 +4,7 @@ const root = path.dirname(new URL(import.meta.url).pathname), b = await chromium
 const errors = [], bad = [], ok = (v, m) => { if (!v) bad.push(m); };
 const open = async (file = 'harness.html') => { const p = await b.newPage({ viewport: { width: 640, height: 360 } }); p.on('pageerror', e => errors.push(e.message)); await p.goto('file://' + path.join(root, file)); await p.waitForFunction("typeof QCAT !== 'undefined'"); return p; };
 const setup = () => {
-  const A = QCAT.Audio2, S = QCAT.Save.d, G = QCAT.Game; for (const k of Object.keys(S.reached)) S.reached[k] = 9; S.reached.graduate = 9; for (const t of ['bell', 'observer', 'laplace', 'die', 'maxwell', 'slit', 'threebody', 'oscillator', 'cyclotron', 'apparatus']) S.tracks[t] = true;
+  const A = QCAT.Audio2, S = QCAT.Save.d, G = QCAT.Game; for (const k of Object.keys(S.reached)) S.reached[k] = 9; S.reached.graduate = 99; for (const t of ['bell', 'observer', 'laplace', 'die', 'maxwell', 'slit', 'threebody', 'oscillator', 'cyclotron', 'apparatus']) S.tracks[t] = true;
   QCAT.Settings.sound = QCAT.Settings.music = true; clearInterval(A.seqTimer); G.update = () => {}; G.mode = 'arcade'; G.state = 'playing'; QCAT.Player.nq = 3;
   window.fresh = (id, secs = 1) => { A.ctx = null; A.ready = false; A.init(new OfflineAudioContext(2, 22050 * secs, 22050)); clearInterval(A.seqTimer); QCAT.Settings.musicPick = id; A.trackId = null; A.music('wave', 1, true); };
 };
