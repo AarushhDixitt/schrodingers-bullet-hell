@@ -3,6 +3,7 @@
 // Priority: 5 death/ending · 4 boss · 3 new wave or experiment · 2 laws, weather, elites · 1 small news (wave clear, shapes).
 // A message stays at least 2 s and fades in place. A higher priority cuts in once the current one has been readable for a moment;
 // a cut wave card goes back in the queue. Low-priority messages that wait too long are dropped, so nothing arrives stale.
+const CARD_FADE = 0.4; // a card's last moments: it fades and the run is already moving
 const ANN_STALE = [0, 3, 5, 12, 12, 12];
 const Announce = {
   cur: null, q: [],
@@ -22,7 +23,7 @@ const Announce = {
     if (this.q.length > 6) this.q.length = 6;
   },
   show(a) { this.cur = a; Game.card = a.kind === 'card' ? a : null; if (a.kind === 'card') Game.howT = 0; },
-  skip() { if (this.cur) this.cur.t = Math.max(this.cur.t, this.cur.dur - 0.35); },
+  skip() { if (this.cur) this.cur.t = Math.max(this.cur.t, this.cur.dur - CARD_FADE); },
   tick(dt) {
     for (let i = this.q.length - 1; i >= 0; i--) { const a = this.q[i]; if ((a.age += dt) > ANN_STALE[a.prio]) this.q.splice(i, 1); }
     if (this.cur && (this.cur.t += dt) >= this.cur.dur) { this.cur = null; Game.card = null; }

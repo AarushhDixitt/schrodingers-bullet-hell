@@ -113,8 +113,8 @@ const Game = {
     else this.timeScale += (1 - this.timeScale) * damp(6, realDt);
     if (this.hitStop > 0) this.hitStop -= realDt;
     // while a card (a new wave, boss or experiment) is up, the run holds still: nothing spawns, moves or shoots until it has
-    // been read or tapped away
-    const reading = !!(this.card && this.state === 'playing' && this.mode !== 'attract');
+    // been read or tapped away; it moves again as the card starts to fade (CARD_FADE)
+    const reading = !!(this.card && this.card.t < this.card.dur - CARD_FADE && this.state === 'playing' && this.mode !== 'attract');
     const simDt = reading ? 0 : Math.min(realDt, 1 / 20) * (this.hitStop > 0 ? 0 : this.timeScale * (this.debugSpeed ?? 1));
     const steps = Math.min(16, Math.max(1, Math.ceil(simDt / SIM_DT - 1e-6)));
     if (simDt > 0) for (let s = 0; s < steps; s++) this.step(simDt / steps, inp);
@@ -716,7 +716,7 @@ const Game = {
   bossLine(b, text) { this.bossSub = { text, t: 0 }; },
   // a message in the middle of the screen, through the announcer (one at a time). prio: see 12e_announce.js
   banner(title, sub, dur = 1.8, prio) { Announce.push({ kind: 'banner', title, sub, dur: Math.max(2, dur + 0.3), prio: prio ?? (this.boss && !this.boss.dead ? 4 : 2) }); },
-  waveCard(n, name, eq, line, boss, how, tag, exp) { Announce.push({ kind: 'card', n, name, eq, line, boss, how, tag, exp, prio: 3, dur: exp ? (exp.epi ? 8 : 6.5) : 2.6 }); },
+  waveCard(n, name, eq, line, boss, how, tag, exp) { Announce.push({ kind: 'card', n, name, eq, line, boss, how, tag, exp, prio: 3, dur: exp ? (exp.epi ? 8 : 6.5) : boss ? 3 : 2 }); }, // less CARD_FADE, that is a 1.6 s pause, or 2.6 s for a boss and its hint
   toastOnce(key, msg) { if (this.toasts.has(key) || !Settings.hints || this.mode === 'attract') return; this.toasts.add(key); UI.note('', msg, 5200); },
   buzz(p) { Haptics.pattern(p); },
   flashCoh() { this.cohFlash = 0.6; },

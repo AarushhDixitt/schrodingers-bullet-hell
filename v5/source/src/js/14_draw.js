@@ -15,6 +15,18 @@ function wrapText(ctx, text, maxW) {
   for (const w of text.split(' ')) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur); return lines;
 }
+// a tag such as 'GRANT CYCLE I · EXPERIMENT · ROOM 1' breaks at its dots, so no number is left alone on a line
+// (only a part too long by itself wraps by words). Set the font and letter-spacing first.
+function wrapTag(ctx, text, maxW) {
+  const lines = []; let cur = '';
+  for (const p of text.split(' · ')) {
+    const t = cur ? cur + ' · ' + p : p;
+    if (ctx.measureText(t).width <= maxW) { cur = t; continue; }
+    if (cur) lines.push(cur);
+    const w = wrapText(ctx, p, maxW); cur = w.pop() || ''; lines.push(...w);
+  }
+  if (cur) lines.push(cur); return lines;
+}
 // several wrapped lines, top line at y; returns the lines
 function para(c, s, x, y, maxW, lh, font, col, align = 'center') { c.font = font; c.fillStyle = col; c.textAlign = align; const L = wrapText(c, s, maxW); L.forEach((l, i) => { hudStroke(c, l, x, y + i * lh); c.fillText(l, x, y + i * lh); }); return L; }
 
@@ -541,16 +553,18 @@ function drawBanner(c, bn, Wc, Hc) {
 }
 
 function drawCard(c, cd, Wc, Hc) {
-  const f = cd.t / cd.dur, a = f < 0.08 ? f / 0.08 : cd.t > cd.dur - 0.4 ? Math.max(0, (cd.dur - cd.t) / 0.4) : 1, narrow = Wc < 640 || Hc < 520, mw = Wc - 48;
-  if (!cd.exp) { // a wave: three short lines on a plate, then out of the way
-    const y = Hc * (Hc < 520 ? 0.22 : 0.3), size = Math.min(narrow ? 22 : 46, Wc / 15, Hc / 10), lf = fontSerif(narrow ? 13.5 : 18);
+  const f = cd.t / cd.dur, a = f < 0.08 ? f / 0.08 : cd.t > cd.dur - CARD_FADE ? Math.max(0, (cd.dur - cd.t) / CARD_FADE) : 1, narrow = Wc < 640 || Hc < 520, mw = Wc - 48;
+  if (!cd.exp) { // a wave: three short lines on a plate, then out of the way (sideways, the plate stays clear of the score and the pause button)
+    const y0 = Hc * (Hc < 520 ? 0.22 : 0.3), size = Math.min(narrow ? 22 : 46, Wc / 15, Hc / 10), room = Wc - (Hc < 520 ? 256 : 80), lf = fontSerif(narrow ? 13.5 : 18), gf = fontMono(narrow ? 10.5 : 12, 700);
+    c.font = gf; setLS(c, 3); const gl = wrapTag(c, cd.tag || 'WAVE ' + cd.n, room), gw = Math.max(...gl.map(l => c.measureText(l).width)); setLS(c, 0);
+    const y = y0 + (gl.length - 1) * 16; // the name's place: extra tag lines push it down, and the plate grows with them
     c.font = fontSerif(size, 700); const nl = wrapText(c, cd.name, mw).slice(0, 2);
-    c.font = lf; const ll = cd.line ? wrapText(c, cd.line, Math.min(620, mw)).slice(0, 2) : [];
-    const w = Math.min(Wc - 24, Math.max(...nl.map(l => { c.font = fontSerif(size, 700); return c.measureText(l).width; }), ...ll.map(l => { c.font = lf; return c.measureText(l).width; }), 260) + 56);
-    const h = 40 + nl.length * size * 1.05 + ll.length * 24 + 12;
-    c.globalAlpha = a * 0.88; c.fillStyle = 'rgba(10,8,22,.86)'; c.fillRect(Wc / 2 - w / 2, y - 30, w, h);
-    c.globalAlpha = a; c.fillStyle = cd.boss ? '#ff3fb4' : COLS.gold; c.fillRect(Wc / 2 - w / 2, y - 30, w, 2);
-    txt(c, cd.tag || 'WAVE ' + cd.n, Wc / 2, y - 6, fontMono(narrow ? 10.5 : 12, 700), cd.boss ? '#ff3fb4' : COLS.gold, 'center', 3);
+    c.font = lf; const ll = cd.line ? wrapText(c, cd.line, Math.min(620, room)).slice(0, 4) : [];
+    const w = Math.min(Wc - 24, Math.max(...nl.map(l => { c.font = fontSerif(size, 700); return c.measureText(l).width; }), ...ll.map(l => { c.font = lf; return c.measureText(l).width; }), gw, 260) + 56);
+    const h = 40 + (gl.length - 1) * 16 + nl.length * size * 1.05 + ll.length * 24 + 12;
+    c.globalAlpha = a * 0.88; c.fillStyle = 'rgba(10,8,22,.86)'; c.fillRect(Wc / 2 - w / 2, y0 - 30, w, h);
+    c.globalAlpha = a; c.fillStyle = cd.boss ? '#ff3fb4' : COLS.gold; c.fillRect(Wc / 2 - w / 2, y0 - 30, w, 2);
+    gl.forEach((l, i) => txt(c, l, Wc / 2, y0 - 6 + i * 16, gf, cd.boss ? '#ff3fb4' : COLS.gold, 'center', 3));
     c.shadowColor = cd.boss ? 'rgba(255,63,180,.55)' : 'rgba(76,242,255,.45)'; c.shadowBlur = 20;
     c.textAlign = 'center'; c.font = fontSerif(size, 700); c.fillStyle = COLS.chalk; nl.forEach((l, i) => c.fillText(l, Wc / 2, y + size * 0.95 + i * size * 1.05)); c.shadowBlur = 0;
     const ly = y + size * 0.95 + (nl.length - 1) * size * 1.05 + 30;
@@ -561,7 +575,7 @@ function drawCard(c, cd, Wc, Hc) {
   const y = Hc * (Hc < 520 ? 0.16 : 0.24);
   c.globalAlpha = a; c.textAlign = 'center';
   setLS(c, 5); c.font = fontMono(narrow ? 11 : 13, 700); c.fillStyle = COLS.gold;
-  const tl = wrapText(c, cd.tag || 'WAVE ' + cd.n, Wc - 40); tl.forEach((l, i) => c.fillText(l, Wc / 2, y - (tl.length - 1 - i) * 16)); setLS(c, 0);
+  const tl = wrapTag(c, cd.tag || 'WAVE ' + cd.n, Wc - 40); tl.forEach((l, i) => c.fillText(l, Wc / 2, y - (tl.length - 1 - i) * 16)); setLS(c, 0);
   const size = Math.min(narrow ? 24 : 56, Wc / 15, Hc / 9);
   c.shadowColor = 'rgba(76,242,255,.45)'; c.shadowBlur = 24;
   const nl = para(c, cd.name, Wc / 2, y + size + 6, mw, size * 1.05, fontSerif(size, 700), COLS.chalk); c.shadowBlur = 0;
