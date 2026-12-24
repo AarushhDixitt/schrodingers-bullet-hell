@@ -36,7 +36,7 @@ await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
   ok(name + ': it splits, folds and gets hit', r.S.splits > 3 && r.S.folds > 0 && r.S.hits > 0, JSON.stringify(r.S));
   ok(name + ': there are enemies in the window', r.near > 0.5, r.near.toFixed(1) + ' on average');
   ok(name + ': the caption changes and is never cut off', r.said >= 6 && !r.cut.length, r.said + ' lines' + (r.cut.length ? ' CUT: ' + r.cut.join(' | ') : ''));
-  ok(name + ': its cats move 5% slower, a real run does not', r.speed[0] === 0.95 && r.speed[1] === 1, r.speed.join(' then '));
+  ok(name + ': its cats move 10% slower, a real run does not', r.speed[0] === 0.9 && r.speed[1] === 1, r.speed.join(' then '));
   ok(name + ': nothing is saved, no errors', r.same && !errs.length, errs.join());
 }));
 await b.close();
