@@ -117,7 +117,7 @@ function drawEnemies(ctx, vr) {
       ctx.globalAlpha = 0.32;
       for (let k = 0; k < 4; k++) e.def.draw(e, ctx, x + (k ? j(k, 1, 43758.5453) : 0), y + (k ? j(k, 3, 12543.123) : 0));
       ctx.globalAlpha = 1;
-    } else e.def.draw(e, ctx, x, y);
+    } else Mass.stretched(ctx, x, y, e.x, e.y, () => e.def.draw(e, ctx, x, y));
     if (e.flash > 0) halo(ctx, PI_.white, x, y, e.r * 1.6, Math.min(1, e.flash * 14), glowSprite);
     const mark = (c, w, r, dash) => { ctx.strokeStyle = c; ctx.lineWidth = w; if (dash) ctx.setLineDash(dash); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); if (dash) ctx.setLineDash([]); };
     if (e.frozen) mark('rgba(76,242,255,.75)', 1.5, e.r + 7, [3, 4]);
@@ -154,7 +154,7 @@ function buildPost() {
   const out = { time: Game.rt, thresh: 0.3, bloom: 1.35, ca: 0.0012 + P.ca, glitch: P.glitch, pixel: 0, posterize: 0, invert: P.invert, vignette: 0.6, grain: 0.03, scan: 0.035, sat: 1, rewind: P.rewind, flash: P.flash, lenses: [], ripples: [] };
   for (const r of P.ripples) { const [sx, sy] = worldToScene(ix(r.x), iy(r.y)); out.ripples.push({ x: sx, y: sy, r: r.r * cam.zoom, a: r.a * (1 - r.t / r.life) }); }
   Anom.each('post', out); Holes.post(out); Events.post(out);
-  for (const e of Game.enemies) if (e.def.lens && !e.dead) { const [sx, sy] = worldToScene(ix(e.x), iy(e.y)); out.lenses.push({ x: sx, y: sy, e: e.def.lens * cam.zoom, hz: 0 }); }
+  out.lenses = Mass.lenses(out.lenses);
   out.bloom *= 0.35 + 0.65 * fx; out.ca *= fx; out.grain *= fx; out.scan *= fx; out.vignette *= 0.5 + 0.5 * fx;
   if (!Settings.flashes) { out.flash = [P.flash[0], P.flash[1], P.flash[2], Math.min(0.18, P.flash[3])]; out.glitch = Math.min(out.glitch, 0.2); out.invert = Math.min(out.invert, 0.25); }
   out.sat = Game.state === 'over' || Game.dyingT > 0 ? 0.35 : Game.state === 'paused' ? 0.45 : Player.meas && Player.meas.kind !== 'region' ? 0.7 : 1;

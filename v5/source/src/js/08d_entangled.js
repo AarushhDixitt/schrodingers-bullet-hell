@@ -26,7 +26,7 @@ const SPECIAL = {
   '@triad': (x, y) => spawnTriad(x, y),
   '@twins': (x, y) => { const a = Math.random() * TAU, c = Math.cos(a) * 55, s = Math.sin(a) * 55; linkPair(Game.addEnemy('twin', x - c, y - s, { side: 1 }), Game.addEnemy('twin', x + c, y + s, { side: -1 })); },
   '@shade': (x, y) => { const sh = Game.addEnemy('shade', x, y), p = Game.farPoint(520, 120); linkPair(sh, Game.addEnemy('anchor', p.x, p.y)); },
-  '@mirror': (x, y) => { const M = { x, y, vx: 0, vy: 0, a: Math.random() * TAU }; linkPair(Game.addEnemy('mirror', x + 150, y, { M, slot: 0 }), Game.addEnemy('mirror', x - 150, y, { M, slot: 1 })); },
+  '@mirror': (x, y) => { const M = { x, y, vx: 0, vy: 0, a: Math.random() * TAU, crew: 2 }; linkPair(Game.addEnemy('mirror', x + 150, y, { M, slot: 0 }), Game.addEnemy('mirror', x - 150, y, { M, slot: 1 })); },
   '@bell': (x, y) => { const a = Math.atan2(y - Game.ty, x - Game.tx), R = 420, mk = (k) => Game.addEnemy('bellpair', Game.tx + Math.cos(a + k * PI) * R, Game.ty + Math.sin(a + k * PI) * R, { slot: k, ang: a + k * PI }); linkPair(mk(0), mk(1)); },
 };
 // one shared pattern for a Bell pair: the setting (fan or ring) and the twist are the same for both, mirrored
@@ -86,12 +86,12 @@ Object.assign(ET, {
   },
   mirror: {
     r: 14, hp: 7, score: 300, col: 'cyan', mass: 1, linkKind: 'mirror', info: ['Mirror pair', 'Two particles that always sit exactly opposite each other around a drifting centre: a perfectly anti-correlated pair. Hit one and its partner freezes for a moment.', '7 hits each'],
-    init(e, o) { e.M = o.M; e.slot = o.slot || 0; e.fire = rand(1.2, 2) + e.slot * 0.9; },
+    init(e, o) { e.M = e.rides = o.M; e.slot = o.slot || 0; e.fire = rand(1.2, 2) + e.slot * 0.9; },
     update(e, dt) {
       if (e.stunT > 0) { e.stunT -= dt; e.vx = e.vy = 0; return; }
       const M = e.M, p = e.link;
       if (!M || !p || p.dead) { // decorrelated: alone, it is just a fast chaser
-        if (!e.free) { e.free = true; FX.text(e.x, e.y - 22, 'decorrelated', PI_.cyan, { size: 12, font: 'serif' }); Notes.obs('enemy:mirror', 'alone'); }
+        if (!e.free) { e.free = true; e.rides = null; FX.text(e.x, e.y - 22, 'decorrelated', PI_.cyan, { size: 12, font: 'serif' }); Notes.obs('enemy:mirror', 'alone'); }
         MOVES.chase(e, { chase: 165, acc: 2 }, dt);
       } else {
         if (e.slot === 0 || p.stunT > 0) { steer(M, Game.tx, Game.ty, 72 * espd(e), 1.2, dt); M.x = clamp(M.x + M.vx * dt, 160, W - 160); M.y = clamp(M.y + M.vy * dt, 160, H - 160); M.a += dt * 1.1; }

@@ -1,29 +1,34 @@
 // ---------- fields: everything that pushes, bends, slows or swallows things ----------
 // Laws of physics, black holes, dark matter, magnetars, the Higgs field and boss fields all plug in here,
-// and act on cats, enemies and both kinds of bullet through the same four optional methods:
-//   acc(s, x, y, k, o)  add an acceleration into o      rot(s, x, y, k)  turn the velocity (rad/s)
-//   slow(s, x, y, k, e) time multiplier (0 freezes)      sink(s, x, y, k) true if it swallows the thing
+// and act on cats, enemies and both kinds of bullet through the same five optional methods:
+//   acc(s, x, y, k, o, w) add an acceleration into o (gravity multiplies its pull by the weight w, see Mass)
+//   rot(s, x, y, k)       turn the velocity (rad/s)
+//   slow(s, x, y, k, e)   time multiplier (0 freezes)
+//   sink(s, x, y, k)      what swallows the thing, if anything does
+//   heft(s, x, y)         weight multiplier
 const K_CAT = 0, K_EN = 1, K_PB = 2, K_EB = 3, K_PICK = 4;
+const FIELD_KINDS = ['acc', 'rot', 'slow', 'sink', 'heft'];
 const Fields = {
-  acc: [], rot: [], slow: [], sink: [], o: [0, 0],
+  acc: [], rot: [], slow: [], sink: [], heft: [], o: [0, 0],
   begin() {
-    for (const k of ['acc', 'rot', 'slow', 'sink']) this[k].length = 0;
+    for (const k of FIELD_KINDS) this[k].length = 0;
     for (const id in Anom.on) this.add(LAWS[id], Anom.on[id]);
     for (const e of Game.enemies) if (!e.dead && !e.spawning && e.def.field) this.add(e.def.field, e, e.boss);
     if (Holes.list.length) this.add(Holes, Holes);
     for (const v of Events.list) if (v.def.field) this.add(v.def.field, v);
     if (Mods.nonlocal && !Player.dead) this.add(NONLOCAL, Player);
   },
-  add(d, s, boss) { for (const k of ['acc', 'rot', 'slow', 'sink']) if (d[k]) this[k].push(d, s, boss); },
-  // neutral bullets (photons) ignore boss fields
-  accel(x, y, k, neutral) {
-    const o = this.o, A = this.acc; o[0] = o[1] = 0;
-    for (let i = 0; i < A.length; i += 3) if (!(neutral && A[i + 2])) A[i].acc(A[i + 1], x, y, k, o);
+  add(d, s, boss) { for (const k of FIELD_KINDS) if (d[k]) this[k].push(d, s, boss); },
+  // w is the thing's weight. Neutral bullets (photons) ignore boss fields, and light has no mass for the Higgs field to add to
+  accel(x, y, k, w = 1, neutral) {
+    const o = this.o, A = this.acc, F = this.heft; o[0] = o[1] = 0;
+    if (!neutral && k !== K_PB) for (let i = 0; i < F.length; i += 3) w *= F[i].heft(F[i + 1], x, y);
+    for (let i = 0; i < A.length; i += 3) if (!(neutral && A[i + 2])) A[i].acc(A[i + 1], x, y, k, o, w);
     return o;
   },
   spin(x, y, k, neutral) { let w = 0; const A = this.rot; for (let i = 0; i < A.length; i += 3) if (!(neutral && A[i + 2])) w += A[i].rot(A[i + 1], x, y, k); return w; },
   time(x, y, k, e) { let m = 1; const A = this.slow; for (let i = 0; i < A.length; i += 3) m *= A[i].slow(A[i + 1], x, y, k, e); return m; },
-  swallow(x, y, k) { const A = this.sink; for (let i = 0; i < A.length; i += 3) if (A[i].sink(A[i + 1], x, y, k)) return A[i + 1]; return null; },
+  swallow(x, y, k) { const A = this.sink; for (let i = 0; i < A.length; i += 3) { const by = A[i].sink(A[i + 1], x, y, k); if (by) return by; } return null; },
   // a plain moving body (enemy, cat, pick-up): velocity in place, returns the time multiplier
   push(b, k, dt) {
     if (this.acc.length) { const o = this.accel(b.x, b.y, k); b.vx += o[0] * dt; b.vy += o[1] * dt; }
@@ -103,7 +108,7 @@ const Bullets = {
           if (P.acc[i]) { const sp = Math.hypot(vx, vy) || 1, ns = clamp(sp + P.acc[i] * dt, P.min[i], P.max[i]); vx *= ns / sp; vy *= ns / sp; }
           vx += P.gx[i] * dt; vy += P.gy[i] * dt;
         } else if (Mods.homing && P.age[i] > 0.04) [vx, vy] = this.home(ox, oy, vx, vy, dt);
-        if (fa) { const o = Fields.accel(ox, oy, k, neutral); vx += o[0] * dt; vy += o[1] * dt; }
+        if (fa) { const o = Fields.accel(ox, oy, k, en ? Mass.bullet(P.r[i]) : 1, neutral); vx += o[0] * dt; vy += o[1] * dt; }
         if (fr) { const a = Fields.spin(ox, oy, k, neutral) * dt; if (a) { const c = Math.cos(a), s = Math.sin(a), nx = vx * c - vy * s; vy = vx * s + vy * c; vx = nx; } }
         P.vx[i] = vx; P.vy[i] = vy;
         for (let h = 0; h < hooks.length; h += 2) hooks[h].bullet(hooks[h + 1], P, i, dt, k);

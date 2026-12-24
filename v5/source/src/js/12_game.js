@@ -4,7 +4,7 @@ const Settings = {
   vol: 0.85, musicVol: 0.6, sfxVol: 0.9, fx: 1, flashes: true, theme: 'auto', slowmo: true, popups: true, bigDots: false, lefty: false, hints: true, fps: false, ctext: 'min', strip: true, bossCam: true, calmBg: true, hudPsi: 1, hudStrip: 1, hudFeed: 1, highVis: true, shots: 0.55,
   gridWarp: true, camRotate: true, pixelate: true, bulletOutline: 'dark', keys: null, cb: 'off', vibrate: true, vibAmt: 1, uiHaptics: true, uiSounds: true,
   hudScale: 1, hudMinimal: false, odds: true, splits: false, announcer: 'some', voiceName: '', musicPick: 'auto', aimAssist: 0.6, btnPos: null, btnSize: 1,
-  btnLabels: false, hudPos: null, alpha: null, bePanel: null, beCollapsed: false, labPos: null, countdown: true, focusMode: 'hold', sprintMode: 'hold', pad: null,
+  btnLabels: false, hudPos: null, alpha: null, bePanel: null, beCollapsed: false, labPos: null, countdown: true, focusMode: 'hold', sprintMode: 'hold', pad: null, bend: 'all',
 };
 (() => {
   const s = store('settings'); if (s) Object.assign(Settings, s);
@@ -197,16 +197,13 @@ const Game = {
           else { e.lx = sx; e.ly = sy; }
         }
         if (!e.dead && !e.boss) {
-          if (Fields.acc.length) { const o = Fields.accel(e.x, e.y, K_EN); e.vx += o[0] * et; e.vy += o[1] * et; }
-          if (Fields.sink.length && Fields.swallow(e.x, e.y, K_EN)) {
-            if (!e.elite) { FX.text(e.x, e.y - 14, 'spaghettified', PI_.orange, { size: 12, font: 'serif' }); this.killEnemy(e, 'blackhole'); }
-            else { // an elite is heavy enough to fight it: tidal forces tear it down over a few seconds
-              e.hp -= (e.maxHp || 100) * 0.28 * et; e.flash = Math.max(e.flash || 0, 0.06);
-              if (Math.random() < et * 6) FX.spawn(e.x + rand(-e.r, e.r), e.y + rand(-e.r, e.r), 0, 0, 0.4, 4, PI_.orange);
-              if ((e.tideT = (e.tideT || 0) - et) <= 0) { e.tideT = 1.2; FX.text(e.x, e.y - e.r - 12, 'tidal stress', PI_.orange, { size: 12, font: 'serif' }); }
-              if (e.hp <= 0) { FX.text(e.x, e.y - 14, 'spaghettified', PI_.orange, { size: 14, font: 'serif' }); this.killEnemy(e, 'blackhole'); }
-            }
+          if (Fields.acc.length) { // quarks and mirror pairs ride on a shared body: it takes the average of the pulls on its riders
+            const b = e.rides || e, o = Fields.accel(e.x, e.y, K_EN, Mass.enemy(e, b.drag)), f = et / (b.crew || 1); b.vx += o[0] * f; b.vy += o[1] * f;
           }
+          if (e.loose > 0) e.loose -= et;
+          const h = Fields.sink.length && !(e.loose > 0) && Fields.swallow(e.x, e.y, K_EN);
+          if (h && e.elite) Holes.tear(h, e, et);
+          else if (h) { FX.text(e.x, e.y - 14, 'spaghettified', PI_.orange, { size: 12, font: 'serif' }); Holes.feed(h, e); this.killEnemy(e, 'blackhole'); }
         }
       }
       if (e.boss && e.phase < 3 && !e.dead && e.hp <= e.maxHp * (e.bossDef.phases || [0.5, 0.25])[e.phase - 1]) this.bossPhase(e);

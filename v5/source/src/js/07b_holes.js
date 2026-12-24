@@ -41,7 +41,7 @@ const Holes = {
     M = clamp(M, 0.3, HOLE_MAX);
     const h = { x, y, vx: 0, vy: 0, tvx: 0, tvy: 0, M, L: holeProps(M), disk: [], hawk: 1, born: 0, arrive: o.arrive ?? 1.6, life: o.life ?? Infinity, tag: o.tag, kickT: 0, jetT: rand(4, 8), jetA: Math.random() * PI, jet: 0, id: uid(), fade: 0 };
     this.list.push(h); Audio2.drone(true);
-    Game.toastOnce('hint-hole', 'Black holes pull everything. Bigger ones pull harder. Steer away.');
+    Game.toastOnce('hint-hole', 'Black holes pull heavy things hardest. Many cats are heavy.');
     return h;
   },
   setMass(h, M) { const c0 = h.L.cls; h.M = clamp(M, 0.05, HOLE_MAX); h.L = holeProps(h.M); return h.L.cls !== c0; },
@@ -49,17 +49,33 @@ const Holes = {
   spawn(o = {}) { const p = Game.farPoint(460, 280); return this.add(p.x, p.y, o.M || sampleMass(Game.level, o.cls), o); },
   evaporate(tag) { for (const h of this.list) if (!tag || h.tag === tag) h.life = Math.min(h.life, 0.8); },
   K_of: (h, k) => Holes.K[k] * h.L.GM * h.born * (1 - h.fade) * (k === K_CAT && Game.mode === 'arcade' ? clamp(0.55 + 0.45 * Game.D.bspd, 0.8, 1.1) : 1),
-  acc(s, x, y, k, o) { for (const h of this.list) if (h.born > 0) pullTo(o, x, y, h.x, h.y, this.K_of(h, k), (h.L.rh * 1.5) ** 2); },
-  // swallowing feeds the hole (accretion): an enemy adds a little mass, a bullet much less
+  acc(s, x, y, k, o, w) { for (const h of this.list) if (h.born > 0) pullTo(o, x, y, h.x, h.y, w * this.K_of(h, k), (h.L.rh * 1.5) ** 2); },
+  // the hole that swallows whatever is at (x, y). Bullets feed it a little right away; an enemy does when it dies in there (feed)
   sink(s, x, y, k) {
     const extra = k === K_CAT ? 6 : k === K_EN ? 4 : 0;
     for (const h of this.list) {
       if (h.born <= 0.5 || h.fade > 0.3 || wdx(h.x - x) ** 2 + wdy(h.y - y) ** 2 >= (h.L.rh + extra) ** 2) continue;
-      const dm = k === K_EN ? 0.6 : k === K_EB ? 0.025 : k === K_PB ? 0.01 : 0;
-      if (dm) { h.fed = (h.fed || 0) + dm; if (k === K_EN) Notes.obs('hole:' + HOLE_CLASS[h.L.cls].id, 'feed'); }
-      return true;
+      if (k === K_EB || k === K_PB) h.fed = (h.fed || 0) + (k === K_EB ? 0.025 : 0.01);
+      return h;
     }
-    return false;
+    return null;
+  },
+  // an enemy torn apart in a hole adds its mass to it
+  feed(h, e, share = 1) {
+    const dm = e.mass * share * Mass.MEAL; h.fed = (h.fed || 0) + dm; Notes.obs('hole:' + HOLE_CLASS[h.L.cls].id, 'feed');
+    FX.ring(h.x, h.y, h.L.rh * (e.elite ? 5 : 2.6), h.L.rh, 0.4, PI_.orange, e.elite ? 5 : 2.5);
+    if (e.elite) FX.text(h.x, h.y - h.L.rh * 1.6, '+' + Math.round(dm) + ' M☉', PI_.gold, { size: 16, font: 'serif', life: 1.4 });
+  },
+  // an elite is heavy enough to fight it: the tide tears off a good part of its health (Mass.BITE), then it wrenches itself free for a few seconds
+  tear(h, e, dt) {
+    const bite = (e.maxHp || 100) * 0.28 * dt; e.hp -= bite; e.torn = (e.torn || 0) + bite; e.flash = Math.max(e.flash || 0, 0.06);
+    if (Math.random() < dt * 6) FX.spawn(e.x + rand(-e.r, e.r), e.y + rand(-e.r, e.r), 0, 0, 0.4, 4, PI_.orange);
+    if ((e.tideT = (e.tideT || 0) - dt) <= 0) { e.tideT = 1.2; FX.text(e.x, e.y - e.r - 12, 'tidal stress', PI_.orange, { size: 12, font: 'serif' }); }
+    const dead = e.hp <= 0; if (!dead && e.torn < e.maxHp * Mass.BITE) return;
+    this.feed(h, e, Mass.BITE); e.torn = 0;
+    if (dead) { FX.text(e.x, e.y - 14, 'spaghettified', PI_.orange, { size: 14, font: 'serif' }); Game.killEnemy(e, 'blackhole'); return; }
+    const [ux, uy] = toCat(e), side = chance(0.5) ? 340 : -340; e.loose = Mass.LOOSE; e.vx = -uy * side; e.vy = ux * side; // sideways, never at the cats
+    FX.text(e.x, e.y + e.r + 24, 'tore free', PI_.white, { size: 14, font: 'serif' });
   },
   threat(P, pad) { // for perfect folds: a wave front or a horizon right on top of a cat
     return this.waves.some(w => w.hurts && P.branches.some(b => Math.abs(Math.hypot(wdx(b.px - w.x), wdy(b.py - w.y)) - w.r) < w.w + w.speed * 0.15 + pad)) || this.list.some(h => P.branches.some(b => Math.hypot(wdx(b.px - h.x), wdy(b.py - h.y)) < h.L.rh + pad + 10));

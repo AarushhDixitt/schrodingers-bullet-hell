@@ -14,9 +14,11 @@ float br=max(c.r,max(c.g,c.b));float s=clamp(br-th+kn,0.,2.*kn);s=s*s/(4.*kn+1e-
 const FS_BLUR = `precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec2 d;
 void main(){vec3 c=texture2D(t,v).rgb*.2270270270;c+=texture2D(t,v+d*1.3846153846).rgb*.3162162162;c+=texture2D(t,v-d*1.3846153846).rgb*.3162162162;
 c+=texture2D(t,v+d*3.2307692308).rgb*.0702702703;c+=texture2D(t,v-d*3.2307692308).rgb*.0702702703;gl_FragColor=vec4(c,1.);}`;
+// lens = (x, y, strength, body): body > 0 is a horizon (black), < 0 a solid body, which is not bent itself and stops bending things a few radii out
+const LENSES = 8;
 const FS_COMP = `precision highp float;varying vec2 v;
 uniform sampler2D sc,b1,b2;uniform vec2 res;uniform float asp,time,bloom,ca,glitch,pix,post,inv,vig,grain,scan,sat,rew,flashA;uniform vec3 flashC;
-uniform vec4 lens[4];uniform vec4 rip[4];
+uniform vec4 lens[${LENSES}];uniform float nl;uniform vec4 rip[4];
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
  vec2 uv=v;
@@ -24,7 +26,9 @@ void main(){
  if(glitch>0.){float sl=floor(uv.y*26.);float n=h(vec2(sl,floor(time*20.)));if(n<glitch*.55)uv.x+=(h(vec2(sl,floor(time*37.)))-.5)*.14*glitch;}
  if(pix>1.){vec2 b=pix/res;uv=(floor(uv/b)+.5)*b;}
  vec2 p=vec2(uv.x*asp,uv.y);float hole=0.;
- for(int i=0;i<4;i++){vec4 L=lens[i];if(L.z>0.){vec2 c=vec2(L.x*asp,L.y);vec2 d=p-c;float r2=dot(d,d)+1e-6;if(r2<L.w*L.w)hole=1.;p-=L.z*L.z*d/r2;}}
+ for(int i=0;i<${LENSES};i++){if(float(i)>=nl)break;vec4 L=lens[i];vec2 d=p-vec2(L.x*asp,L.y);float r2=dot(d,d)+1e-6;float f=1.;
+  if(L.w>0.){if(r2<L.w*L.w)hole=1.;}else if(L.w<0.){float r=sqrt(r2)/-L.w;f=smoothstep(1.2,2.2,r)*(1.-smoothstep(2.6,6.,r));}
+  p-=L.z*L.z*d/r2*f;}
  for(int i=0;i<4;i++){vec4 Q=rip[i];if(Q.w!=0.){vec2 c=vec2(Q.x*asp,Q.y);vec2 d=p-c;float r=length(d)+1e-5;float x=(r-Q.z)/.055;if(abs(x)<1.)p-=d/r*Q.w*sin(x*3.14159)*(1.-abs(x));}}
  vec2 du=vec2(p.x/asp,p.y);
  vec2 cd=du-.5;float cam=ca+glitch*.01;
@@ -61,7 +65,7 @@ class PostFX {
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.sceneTex = this.tex();
     this.t = {};
-    this.lensArr = new Float32Array(16); this.ripArr = new Float32Array(16);
+    this.lensArr = new Float32Array(LENSES * 4); this.ripArr = new Float32Array(16);
     this.w = 0; this.h = 0;
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }, false);
   }
@@ -115,7 +119,7 @@ class PostFX {
     down(this.sceneTex, T.half, sw, sh, P.thresh); down(T.half.tex, T.qa, T.half.w, T.half.h, 0); blur(T.qa, T.qb, 1);
     down(T.qa.tex, T.ea, T.qa.w, T.qa.h, 0); blur(T.ea, T.eb, 1.5);
     // composite
-    const pack = (arr, list, f) => { arr.fill(0); list.slice(0, 4).forEach((o, i) => arr.set(f(o), i * 4)); return arr; };
+    const pack = (arr, list, f) => { arr.fill(0); list.slice(0, arr.length / 4).forEach((o, i) => arr.set(f(o), i * 4)); return arr; };
     const L = pack(this.lensArr, P.lenses, l => [l.x / sw, 1 - l.y / sh, l.e / sh, l.hz / sh]), Q = pack(this.ripArr, P.ripples, r => [r.x / sw, 1 - r.y / sh, r.r / sh, r.a]);
     const c = this.comp;
     gl.useProgram(c.p);
@@ -131,7 +135,7 @@ class PostFX {
     for (const k of ['bloom', 'ca', 'glitch', 'invert:inv', 'vignette:vig', 'grain', 'scan', 'sat', 'rewind:rew']) { const [a, b = a] = k.split(':'); gl.uniform1f(c.u[b], P[a]); }
     gl.uniform1f(c.u.pix, P.pixel * (gl.drawingBufferWidth / sw)); gl.uniform1f(c.u.post, P.posterize);
     gl.uniform1f(c.u.flashA, P.flash[3]); gl.uniform3f(c.u.flashC, P.flash[0], P.flash[1], P.flash[2]);
-    gl.uniform4fv(c.u.lens, L); gl.uniform4fv(c.u.rip, Q);
+    gl.uniform4fv(c.u.lens, L); gl.uniform1f(c.u.nl, P.lenses.length); gl.uniform4fv(c.u.rip, Q);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }

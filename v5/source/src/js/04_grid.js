@@ -48,11 +48,10 @@ const Grid = {
   impulse(cx, cy, force, r) { this.near(cx, cy, r, (k, dx, dy, d) => { const f = force * (1 - d / r) ** 2 / d; this.vx[k] += dx * f; this.vy[k] += dy * f; }); },
   attract(cx, cy, strength, r, dt) { this.near(cx, cy, r, (k, dx, dy, d) => { const f = strength * (1 - d / r) / (1 + d * 0.02) * dt / (d + 1); this.vx[k] -= dx * f; this.vy[k] -= dy * f; }, true); },
   wake(cx, cy, vx, vy, r) { this.near(cx, cy, r, (k, dx, dy, d) => { const f = 1 - d / r; this.vx[k] += vx * f; this.vy[k] += vy * f; }); },
-  // gravity wells: spacetime is stretched toward every black hole, the more the heavier it is. Drawn on top of the springs.
+  // gravity wells: spacetime is stretched toward every black hole and every heavy thing (Mass.wells), the more the heavier it is. Drawn on top of the springs.
   // Each node moves in by A·L²·d / (d² + L²): nothing at the centre or far away, most at one well-radius L.
   wells(i0, i1, j0, j1) {
-    const { cols, x, y, dx: X, dy: Y, wq } = this, W_ = [];
-    if (Settings.gridWarp !== false) for (const h of Holes.list) { const k = h.arrive > 0 ? 0 : h.born * (1 - h.fade); if (k > 0.01) W_.push([h.x, h.y, h.L.rh * (4.2 + 0.9 * h.L.cls), 0.82 * k]); }
+    const { cols, x, y, dx: X, dy: Y, wq } = this, W_ = Mass.wells([]);
     const edge = !World.wrap, rows = this.rows; // the arena's own edge stays put: spacetime stretches inside it, never away from it
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const k = j * cols + i; let px = x[k], py = y[k], q = 0;
@@ -61,7 +60,8 @@ const Grid = {
         const A = A0 * ef;
         const ddx = wdx(x[k] - hx), ddy = wdy(y[k] - hy), d2 = ddx * ddx + ddy * ddy;
         if (d2 > 36 * L * L) continue;
-        const f = A * L * L / (d2 + L * L); px -= ddx * f; py -= ddy * f; q = Math.max(q, f * f * d2);
+        const t = 1 - d2 / (36 * L * L), f = A * L * L / (d2 + L * L) * t * t; // eased to nothing at 6 L, so the edge of a well never shows
+        px -= ddx * f; py -= ddy * f; q = Math.max(q, f * f * d2);
       }
       X[k] = px; Y[k] = py; wq[k] = q;
     }

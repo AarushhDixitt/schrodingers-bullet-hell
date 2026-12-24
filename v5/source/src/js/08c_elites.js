@@ -40,8 +40,7 @@ Object.assign(ET, {
       if ((e.pulse -= dt) <= 0) { e.pulse = 2.6 / Game.fireRateMul; Bullets.ring(e.x, e.y, Math.round(18 / Game.D.gap), 170, { col: PI_.ice, r: 6.5 }, Math.random() * TAU); FX.ring(e.x, e.y, 20, 120, 0.3, PI_.ice, 3); Audio2.sfx('eshot'); }
       Grid.attract(e.x, e.y, 6000, 420, dt);
     },
-    field: { acc(s, x, y, k, o) { if (k === K_CAT || k === K_PB) pullTo(o, x, y, s.x, s.y, k === K_CAT ? 2.4e7 : 6e7, 2500, 760); } },
-    lens: 40,
+    field: { acc(s, x, y, k, o, w) { if (k === K_CAT || k === K_PB) pullTo(o, x, y, s.x, s.y, w * (k === K_CAT ? 2.4e7 : 6e7), 2500, 760); } },
     draw(e, ctx, x, y) {
       if (e.beamState) for (const s of [0, PI]) Tele.beam(ctx, x, y, e.beamA + s, 1500, 8, COL.ice, e.beamState, e.t);
       Tele.ring(ctx, x, y, 760, COL.ice, 0.1, [3, 12]);

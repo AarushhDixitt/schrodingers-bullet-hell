@@ -34,6 +34,7 @@ const SETTINGS_UI = [
     ['tog', 'bossCam', 'Keep the boss in view', 'In boss fights the camera frames you and the boss, zooming out a little when you are far apart.'],
     ['range', 'fx', 'Glow and film effects', 'Bloom, chromatic fringing, grain and scanlines.'],
     ['seg', 'shake', 'Screen shake', null, { opts: [['off', 'Off'], ['low', 'Low'], ['full', 'Full']], get: () => !Settings.shake ? 'off' : (Settings.shakeAmt ?? 1) < 0.75 ? 'low' : 'full', set: v => { Settings.shake = v !== 'off'; Settings.shakeAmt = v === 'low' ? 0.5 : 1; Screens.applySetting('shake'); } }],
+    ['seg', 'bend', 'Space bending', 'Black holes and other heavy things bend the space around them, more the heavier they are. If the game runs slowly, choose Black holes or Off.', { opts: [['all', 'Everything heavy'], ['holes', 'Black holes'], ['off', 'Off']] }],
     ['tog', 'flashes', 'Screen flashes', 'Turn off to soften bright flashes, inversions and glitches.'],
     ['seg', 'quality', 'Quality', 'Auto lowers resolution when frames drop.', { opts: [['auto', 'Auto'], ['high', 'High'], ['medium', 'Med'], ['low', 'Low']], get: () => R.quality, set: v => { R.quality = v; R.dyn = 1; store('quality', v); resizeRenderer(); } }],
   ]],

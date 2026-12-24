@@ -12,7 +12,7 @@ const espd = e => Game.enemySpeedMul * Anom.mul('espd', e);
 const toCat = e => { const dx = wdx(Game.tx - e.x), dy = wdy(Game.ty - e.y), d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d, d]; };
 function steer(e, tx, ty, speed, accel, dt) {
   const dx = wdx(tx - e.x), dy = wdy(ty - e.y), d = Math.hypot(dx, dy) || 1, k = Math.min(1, accel * dt);
-  e.vx += (dx / d * speed - e.vx) * k; e.vy += (dy / d * speed - e.vy) * k;
+  e.vx += (dx / d * speed - e.vx) * k; e.vy += (dy / d * speed - e.vy) * k; e.drag = accel;
 }
 function moveEnemy(e, dt, bounce = true) {
   e.x += e.vx * dt; e.y += e.vy * dt;
@@ -29,7 +29,7 @@ const MOVES = {
   },
   keep(e, m, dt) { // hold a distance band and circle
     const [ux, uy, d] = toCat(e), want = d > m.keep[0] ? 1 : d < m.keep[1] ? -1 : 0, sp = m.speed * espd(e), st = m.strafe * (e.orb || 1);
-    e.vx += ((ux * want - uy * st) * sp - e.vx) * Math.min(1, m.acc * dt); e.vy += ((uy * want + ux * st) * sp - e.vy) * Math.min(1, m.acc * dt);
+    e.vx += ((ux * want - uy * st) * sp - e.vx) * Math.min(1, m.acc * dt); e.vy += ((uy * want + ux * st) * sp - e.vy) * Math.min(1, m.acc * dt); e.drag = m.acc;
     moveEnemy(e, dt);
   },
 };
@@ -169,7 +169,7 @@ const ET = {
   },
   quark: {
     r: 10, hp: 3, score: 100, col: 'red', mass: 0.7, info: ['Quark triad', 'Three quarks on gluon strings. Kill all three within about three seconds, or the dead ones grow back.', '3 hits each'],
-    init(e, o) { e.triad = o.triad; e.slot = o.slot; e.col = [PI_.red, PI_.green, PI_.blue][o.slot]; },
+    init(e, o) { e.triad = e.rides = o.triad; e.slot = o.slot; e.col = [PI_.red, PI_.green, PI_.blue][o.slot]; },
     update(e, dt) {
       const T = e.triad; if (!T) { moveEnemy(e, dt); return; }
       const a = T.a + e.slot * TAU / 3, rr = 34 + 6 * Math.sin(Game.t * 3 + e.slot), nx = T.x + Math.cos(a) * rr, ny = T.y + Math.sin(a) * rr;
@@ -370,7 +370,7 @@ const ET = {
   },
   // the Higgs boson: everything inside its field gets heavy (slower, and half damage)
   higgs: {
-    r: 15, hp: 7, score: 420, col: 'yellow', mass: 5, info: ['Higgs boson', 'Gives mass to everything in its golden field: enemies inside are slower but take half damage, and bullets inside slow down. Decays into two photons after about twenty seconds.'],
+    r: 15, hp: 7, score: 420, col: 'yellow', mass: 5, info: ['Higgs boson', 'Gives mass to everything in its golden field: enemies inside are slower but take half damage, and bullets inside slow down. Gravity pulls harder on anything in it. Decays into two photons after about twenty seconds.'],
     init(e) { e.life = rand(18, 22); e.aura = 230; e.orb = chance(0.5) ? 1 : -1; },
     move: { keep: [420, 330], speed: 60, strafe: 0.5, acc: 1 },
     tick(e, dt) {
@@ -387,6 +387,7 @@ const ET = {
         if (e.boss || e.type === 'higgs') return 1;
         e.heavy = true; return 0.6;
       },
+      heft: (s, x, y) => wdx(x - s.x) ** 2 + wdy(y - s.y) ** 2 > s.aura * s.aura ? 1 : Mass.HIGGS,
     },
     draw(e, ctx, x, y) {
       const A = e.aura || 230;
@@ -404,7 +405,7 @@ const ET = {
     r: 20, hp: 22, score: 520, col: 'blue', mass: 12, hideArrow: true, info: ['Dark matter', 'Invisible. You only see it by how it bends light, the grid and bullets around it. It shows faintly when your cats get close.'],
     move: { chase: 46, acc: 0.6 },
     tick(e, dt) { Grid.attract(e.x, e.y, 2600, 260, dt); },
-    field: { acc(s, x, y, k, o) { if (k === K_PB || k === K_EB) pullTo(o, x, y, s.x, s.y, k === K_PB ? 4.4e6 : 2.2e6, 3600, 300); } },
+    field: { acc(s, x, y, k, o, w) { if (k === K_PB || k === K_EB) pullTo(o, x, y, s.x, s.y, w * (k === K_PB ? 4.4e6 : 2.2e6), 3600, 300); } },
     lens: 34,
     draw(e, ctx, x, y) {
       let near = 1e9;
@@ -480,7 +481,7 @@ function spawnTriad(x, y) {
   return T;
 }
 function updateTriad(T, dt) {
-  const live = T.members.filter(Boolean).length;
+  const live = T.members.filter(Boolean).length; T.crew = live;
   steer(T, Game.tx, Game.ty, (95 + (3 - live) * 25) * Game.enemySpeedMul, 1.5, dt);
   const m = Fields.time(T.x, T.y, K_EN, T);
   T.x += T.vx * dt * m; T.y += T.vy * dt * m;

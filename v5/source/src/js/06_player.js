@@ -336,7 +336,7 @@ const Player = {
     this.vx += (mx * sp - this.vx) * k; this.vy += (my * sp - this.vy) * k;
     if (this.dashT > 0) { const ds = pc.speed * Mods.speed * (this.dashMul || CFG.dash.mul); this.vx = this.dashDir[0] * ds; this.vy = this.dashDir[1] * ds; this.dashT -= dt; if (this.dashT <= 0) { this.vx *= 0.45; this.vy *= 0.45; } }
     // every field acting on the cat, capped below what the cat can run against: you can always crawl out of a pull
-    if (Fields.acc.length) { const o = Fields.accel(this.x, this.y, K_CAT), a = Math.hypot(o[0], o[1]), cap = sp * 10.5, f = a > cap ? cap / a : 1; this.vx += o[0] * f * dt; this.vy += o[1] * f * dt; }
+    if (Fields.acc.length) { const o = Fields.accel(this.x, this.y, K_CAT, Mass.cats(this.n)), a = Math.hypot(o[0], o[1]), cap = sp * 10.5, f = a > cap ? cap / a : 1; this.vx += o[0] * f * dt; this.vy += o[1] * f * dt; }
     if (Fields.rot.length) { const w = Fields.spin(this.x, this.y, K_CAT) * dt; if (w) rotV(this, w); }
     this.x += this.vx * dt; this.y += this.vy * dt;
     contain(this, 18);
@@ -460,7 +460,7 @@ const Player = {
       let x = ix(b.px), y = iy(b.py);
       if (deco > 0) { x += (Math.random() - 0.5) * 6 * deco; y += (Math.random() - 0.5) * 6 * deco; }
       ctx.globalAlpha = flick * (b.grace > 0 ? 0.45 : 1) * (this.n === 1 ? 1 : Settings.highVis !== false ? clamp(0.62 + 0.38 * Math.sqrt(this.prob(b) * this.n) * (0.7 + 0.3 * b.sc), 0.5, 1) : clamp(0.42 + 0.58 * Math.sqrt(this.prob(b) * this.n) * (0.7 + 0.3 * b.sc), 0.25, 1)) * (deco > 0 && Math.random() < deco * 0.25 ? 0.4 : 1);
-      ctx.drawImage(catSprite(this.ci(b), variant), x - s / 2, y - s * 0.52, s, s);
+      Mass.stretched(ctx, x, y, b.px, b.py, () => ctx.drawImage(catSprite(this.ci(b), variant), x - s / 2, y - s * 0.52, s, s));
       if (!many && Lineage.vets.has(b.name)) { // a veteran of earlier runs: a small gold halo
         ctx.strokeStyle = PAL_CSS[PI_.gold]; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.ellipse(x, y - s * 0.62, s * 0.24, s * 0.07, 0, 0, TAU); ctx.stroke();
