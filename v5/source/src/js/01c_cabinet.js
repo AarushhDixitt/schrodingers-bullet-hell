@@ -542,27 +542,55 @@ const CAT_SKINS = (() => {
 const SKIN_COST = Object.fromEntries(Object.entries(CAT_SKINS).map(([k, v]) => [k, v.cost || 0]));
 
 // ----- colour palettes -----
-//   stops   the colours round the wavefunction's phase wheel, two or more: the cats, their shots and the bonds between them
+//   stops   the colours round the wavefunction's phase wheel, four of them (Newton's prism has its seven): the cats, their shots and the bonds between them
 //           a cat on its own wears the first one, so never start with a red: it would look like an enemy
 //   flat    each colour keeps its own slice of the wheel instead of blending into the next   group the heading it sits under in the cabinet
 //   fx superposition effects and coherence drops   mark halos and rings on special cats   focus the focus ring and hit dot
 //   hud, hud2 the HUD's accents: all is well, and take care (red, for danger, never changes)   power power-ups   back the background's grid
 // Enemies, their bullets and every warning keep their colours, so a palette never hides danger.
 // No two may look alike: test/cabinet.mjs measures how far apart they are.
+// a palette's icon, 192 across: a cat in each of its colours, side by side in front of its background. In a blended palette the cats melt together lower down
+function palIcon(c, P) {
+  const T = P.back ? backTheme(P) : THEMES[0], stops = P.stops || PHASE_DEFAULT, n = stops.length, w = 176 / n, fit = Math.sqrt(w / 44), tops = [84, 58, 96, 70, 88, 60, 78], faces = [0, 3, 0, 1, 0, 3, 0], ink = (col, k) => rgbStr(mixRGB(col, [14, 10, 26], k));
+  c.save(); c.beginPath(); c.roundRect(8, 8, 176, 176, 26); c.clip(); c.fillStyle = rgbStr(mixRGB(T.bg, T.grid, 0.45)); c.fillRect(0, 0, 192, 192); c.lineJoin = c.lineCap = 'round';
+  stops.forEach((col, j) => { // the box cat's head on a long body
+    c.save(); c.translate(8 + j * w, tops[j]); c.beginPath(); for (const [x, y] of [[0, 9], [0, 0.16], [0.1, -0.27], [0.35, 0], [0.65, 0], [0.9, -0.27], [1.02, 0.16], [1.02, 9]]) c.lineTo(x * w, y * w); c.fillStyle = rgbStr(col); c.fill(); c.restore();
+  });
+  if (!P.flat) {
+    const m = makeCanvas(192, 192), x = m.getContext('2d'), g = x.createLinearGradient(8 + w / 2, 0, 184 - w / 2, 0), f = x.createLinearGradient(0, 130, 0, 162);
+    for (let i = 0; i <= 24; i++) g.addColorStop(i / 24, rgbStr(wheelRGB(stops, false, i / 24 * (n - 1) / n))); x.fillStyle = g; x.fillRect(0, 0, 192, 192);
+    f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, '#000'); x.globalCompositeOperation = 'destination-in'; x.fillStyle = f; x.fillRect(0, 0, 192, 192); c.drawImage(m, 0, 0);
+  }
+  stops.forEach((col, j) => { // ears, eyes (open with a sparkle, smiling or closed) and a mouth
+    const v = faces[j], ey = 0.38 * w; c.save(); c.translate(8 + j * w, tops[j]);
+    c.fillStyle = ink(col, 0.28); for (const q of [0, 1]) { c.beginPath(); for (const [x, y] of [[0.14, -0.11], [0.12, 0.07], [0.27, 0.01]]) c.lineTo((q ? 1 - x : x) * w, y * w); c.fill(); }
+    c.fillStyle = c.strokeStyle = ink(col, 0.86);
+    for (const e of [0.27, 0.73]) {
+      const x = e * w, r = 0.116 * w / fit ** 0.5; c.beginPath();
+      if (!v) { c.ellipse(x, ey, r, r * 1.24, 0, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + r * 0.29, ey - r * 0.37, r * 0.38, 0, TAU); c.fill(); c.fillStyle = c.strokeStyle; continue; }
+      if (v === 3) { c.moveTo(x - 0.1 * w, ey + 0.05 * w); c.lineTo(x, ey - 0.07 * w); c.lineTo(x + 0.1 * w, ey + 0.05 * w); } else { c.moveTo(x - 0.1 * w, ey); c.quadraticCurveTo(x, ey + 0.1 * w, x + 0.1 * w, ey); }
+      c.lineWidth = 3.4 * fit; c.stroke();
+    }
+    c.lineWidth = 2.2 * fit; c.beginPath(); c.moveTo(0.4 * w, 0.62 * w); c.quadraticCurveTo(0.45 * w, 0.69 * w, 0.5 * w, 0.62 * w); c.quadraticCurveTo(0.55 * w, 0.69 * w, 0.6 * w, 0.62 * w); c.stroke(); c.restore();
+  });
+  c.restore();
+}
 const PAL_GROUPS = { Festivals: ['Festivals', 'They are here all year.'], Flat: ['Flat colours', 'One colour jumps to the next instead of blending into it.'] };
 const PALETTES = {
   default: { name: 'Domain colouring', stops: null, cost: 0 },
-  mono: { name: 'Chalk', cost: 3, stops: [[246, 246, 240], [172, 180, 174], [255, 255, 255], [126, 136, 132]],
-    fx: [234, 242, 234], mark: [255, 255, 255], focus: [255, 255, 255], hud: [206, 220, 208], hud2: [255, 236, 160], power: [250, 244, 220], back: [82, 122, 98] },
-  viridis: { name: 'Viridis', cost: 4, stops: [[142, 62, 164], [84, 112, 196], [42, 170, 158], [114, 214, 96], [253, 231, 50]],
+  mono: { name: 'Chalk', cost: 3, stops: [[246, 248, 238], [82, 164, 110], [250, 226, 138], [150, 204, 240]],
+    fx: [190, 238, 202], mark: [255, 255, 255], focus: [250, 255, 236], hud: [220, 242, 224], hud2: [255, 228, 134], power: [170, 230, 180], back: [44, 158, 88] },
+  grey: { name: 'Greyscale', cost: 3, stops: [[255, 255, 255], [102, 102, 102], [212, 212, 212], [156, 156, 156]],
+    fx: [214, 214, 214], mark: [255, 255, 255], focus: [255, 255, 255], hud: [250, 250, 250], hud2: [170, 170, 170], power: [226, 226, 226], back: [40, 40, 40] },
+  viridis: { name: 'Viridis', cost: 4, stops: [[142, 62, 164], [60, 122, 192], [50, 188, 128], [253, 231, 50]],
     fx: [120, 226, 130], mark: [253, 231, 60], focus: [244, 255, 120], hud: [112, 220, 112], hud2: [253, 231, 60], power: [190, 236, 80], back: [112, 50, 156] },
   sunset: { name: 'Sunset', cost: 4, stops: [[255, 198, 112], [246, 128, 150], [122, 112, 214], [255, 128, 84]],
     fx: [255, 188, 150], mark: [255, 214, 140], focus: [255, 240, 180], hud: [255, 166, 146], hud2: [255, 226, 120], power: [255, 200, 120], back: [140, 80, 150] },
   ice: { name: 'Ice', cost: 4, stops: [[214, 246, 255], [130, 214, 255], [255, 255, 255], [110, 164, 255]],
     fx: [170, 230, 255], mark: [255, 255, 255], focus: [255, 255, 255], hud: [120, 206, 255], hud2: [232, 250, 255], power: [190, 240, 255], back: [104, 164, 214] },
-  phosphor: { name: 'Old terminal', cost: 4, stops: [[60, 255, 110], [24, 176, 80], [206, 255, 196], [20, 214, 120]],
-    fx: [140, 255, 160], mark: [206, 255, 196], focus: [230, 255, 210], hud: [60, 255, 110], hud2: [214, 255, 130], power: [170, 255, 120], back: [30, 170, 84] },
-  peppermint: { name: 'Peppermint', cost: 4, group: 'Flat', flat: true, stops: [[255, 250, 250], [255, 72, 92], [255, 250, 250], [110, 236, 190], [255, 250, 250], [255, 72, 92]],
+  phosphor: { name: 'Old terminal', cost: 4, stops: [[36, 206, 82], [14, 136, 58], [150, 224, 138], [14, 168, 84]],
+    fx: [92, 212, 116], mark: [168, 230, 156], focus: [196, 238, 176], hud: [44, 208, 88], hud2: [184, 226, 104], power: [138, 218, 94], back: [12, 92, 40] },
+  peppermint: { name: 'Peppermint', cost: 4, group: 'Flat', flat: true, stops: [[255, 250, 250], [255, 72, 92], [110, 236, 190], [206, 252, 232]],
     fx: [150, 246, 210], mark: [255, 255, 255], focus: [255, 255, 255], hud: [130, 244, 204], hud2: [255, 216, 224], power: [255, 184, 196], back: [186, 62, 84] },
   ember: { name: 'Ember', cost: 5, stops: [[255, 190, 84], [138, 126, 130], [196, 66, 44], [255, 104, 20]],
     fx: [255, 176, 90], mark: [255, 206, 120], focus: [255, 240, 170], hud: [255, 168, 72], hud2: [226, 218, 216], power: [255, 198, 100], back: [136, 66, 46] },
@@ -580,46 +608,48 @@ const PALETTES = {
     fx: [255, 200, 220], mark: [255, 236, 242], focus: [255, 246, 250], hud: [255, 188, 212], hud2: [196, 228, 150], power: [200, 234, 160], back: [150, 92, 104] },
   aurora: { name: 'Aurora', cost: 6, stops: [[56, 255, 146], [30, 206, 190], [186, 92, 255], [130, 255, 96]],
     fx: [90, 255, 196], mark: [206, 160, 255], focus: [214, 255, 220], hud: [70, 250, 160], hud2: [206, 160, 255], power: [150, 255, 130], back: [16, 112, 104] },
-  neon: { name: 'Neon', cost: 6, stops: [[196, 255, 0], [255, 24, 160], [0, 246, 214], [255, 24, 160]],
+  neon: { name: 'Neon', cost: 6, stops: [[196, 255, 0], [255, 24, 160], [0, 246, 214], [70, 96, 255]],
     fx: [0, 246, 214], mark: [196, 255, 0], focus: [230, 255, 90], hud: [196, 255, 40], hud2: [255, 130, 222], power: [110, 255, 220], back: [170, 10, 140] },
-  quark: { name: 'Colour charge', cost: 6, group: 'Flat', flat: true, stops: [[76, 120, 255], [255, 66, 66], [64, 226, 96]],
+  quark: { name: 'Colour charge', cost: 6, group: 'Flat', flat: true, stops: [[76, 120, 255], [255, 66, 66], [64, 226, 96], [245, 245, 255]],
     fx: [245, 245, 255], mark: [255, 255, 255], focus: [255, 255, 255], hud: [226, 230, 245], hud2: [255, 236, 130], power: [255, 255, 255], back: [104, 106, 128] },
-  synth: { name: 'Synthwave', cost: 6, stops: [[255, 44, 176], [80, 96, 255]],
+  synth: { name: 'Synthwave', cost: 6, stops: [[255, 44, 176], [146, 54, 244], [52, 120, 255], [255, 132, 120]],
     fx: [255, 130, 220], mark: [255, 176, 90], focus: [255, 226, 130], hud: [255, 140, 226], hud2: [255, 184, 90], power: [130, 190, 255], back: [96, 30, 190] },
   infrared: { name: 'Infrared', cost: 7, stops: [[126, 50, 206], [236, 44, 112], [255, 146, 20], [255, 250, 180]],
     fx: [255, 170, 60], mark: [255, 250, 180], focus: [255, 255, 220], hud: [255, 162, 50], hud2: [255, 246, 170], power: [255, 220, 110], back: [116, 34, 160] },
   hubble: { name: 'Hubble', cost: 7, stops: [[22, 156, 170], [255, 176, 56], [104, 214, 204], [196, 104, 40]],
     fx: [80, 220, 214], mark: [255, 200, 110], focus: [255, 240, 200], hud: [72, 204, 204], hud2: [255, 190, 90], power: [255, 206, 124], back: [18, 92, 108] },
-  cmb: { name: 'Microwave sky', cost: 7, stops: [[40, 84, 226], [110, 190, 250], [250, 236, 180], [250, 134, 36], [206, 46, 36]],
+  cmb: { name: 'Microwave sky', cost: 7, stops: [[40, 84, 226], [130, 204, 250], [250, 206, 120], [226, 72, 36]],
     fx: [130, 200, 255], mark: [255, 230, 120], focus: [255, 244, 170], hud: [112, 180, 255], hud2: [255, 190, 90], power: [255, 206, 120], back: [40, 72, 214] },
   nobel: { name: 'Gold medal', cost: 10, stops: [[255, 210, 84], [255, 246, 206], [204, 142, 40], [255, 190, 50]],
     fx: [255, 224, 130], mark: [255, 246, 206], focus: [255, 252, 220], hud: [255, 204, 70], hud2: [255, 248, 206], power: [255, 232, 150], back: [168, 124, 36] },
   // festivals
   christmas: { name: 'Christmas', cost: 3, group: 'Festivals', stops: [[255, 206, 84], [232, 40, 48], [255, 250, 244], [36, 164, 78]],
     fx: [236, 248, 255], mark: [255, 214, 100], focus: [255, 250, 230], hud: [116, 226, 130], hud2: [255, 214, 100], power: [255, 220, 120], back: [22, 112, 58] },
-  fairy: { name: 'Fairy lights', cost: 4, group: 'Festivals', flat: true, stops: [[255, 184, 44], [56, 214, 92], [64, 134, 255], [255, 112, 206], [255, 64, 60]],
+  fairy: { name: 'Fairy lights', cost: 4, group: 'Festivals', flat: true, stops: [[255, 184, 44], [56, 214, 92], [64, 134, 255], [255, 84, 84]],
     fx: [255, 226, 160], mark: [255, 200, 80], focus: [255, 246, 200], hud: [255, 206, 110], hud2: [130, 240, 150], power: [255, 170, 226], back: [24, 70, 62] },
   newyear: { name: 'New Year’s Eve', cost: 4, group: 'Festivals', stops: [[248, 226, 164], [84, 102, 210], [208, 214, 230], [214, 176, 104]],
     fx: [226, 230, 246], mark: [250, 230, 170], focus: [255, 250, 224], hud: [248, 226, 164], hud2: [190, 204, 255], power: [240, 210, 140], back: [28, 38, 120] },
-  holi: { name: 'Holi', cost: 5, group: 'Festivals', flat: true, stops: [[255, 226, 40], [40, 214, 206], [255, 140, 40], [160, 96, 244], [130, 220, 60], [255, 60, 150]],
-    fx: [255, 170, 214], mark: [255, 232, 70], focus: [255, 250, 180], hud: [255, 150, 206], hud2: [255, 230, 70], power: [120, 236, 220], back: [196, 70, 130] },
-  diwali: { name: 'Diwali', cost: 5, group: 'Festivals', stops: [[255, 164, 24], [226, 32, 124], [255, 226, 124], [0, 156, 160]],
-    fx: [255, 206, 110], mark: [255, 226, 130], focus: [255, 246, 190], hud: [255, 184, 56], hud2: [110, 226, 214], power: [255, 226, 130], back: [120, 18, 96] },
+  holi: { name: 'Holi', cost: 5, group: 'Festivals', stops: [[255, 222, 20], [40, 210, 80], [140, 70, 240], [255, 40, 150]],
+    fx: [255, 190, 224], mark: [255, 255, 255], focus: [255, 255, 236], hud: [255, 132, 200], hud2: [255, 224, 50], power: [130, 240, 140], back: [206, 40, 130] },
+  diwali: { name: 'Diwali', cost: 5, group: 'Festivals', stops: [[255, 208, 88], [186, 72, 40], [255, 128, 12], [128, 76, 206]],
+    fx: [255, 214, 130], mark: [255, 224, 140], focus: [255, 246, 206], hud: [255, 206, 92], hud2: [208, 182, 255], power: [255, 186, 90], back: [72, 44, 190] },
   eid: { name: 'Eid', cost: 5, group: 'Festivals', stops: [[18, 160, 108], [250, 244, 222], [226, 184, 88], [96, 200, 160]],
     fx: [150, 236, 196], mark: [244, 214, 130], focus: [255, 250, 224], hud: [236, 204, 116], hud2: [150, 236, 196], power: [250, 236, 190], back: [12, 96, 84] },
-  lunar: { name: 'Lunar New Year', cost: 5, group: 'Festivals', stops: [[255, 204, 64], [232, 32, 36]],
+  lunar: { name: 'Lunar New Year', cost: 5, group: 'Festivals', stops: [[255, 204, 64], [232, 32, 36], [255, 238, 196], [255, 116, 36]],
     fx: [255, 214, 110], mark: [255, 220, 110], focus: [255, 246, 190], hud: [255, 206, 84], hud2: [130, 226, 170], power: [255, 226, 130], back: [176, 22, 28] },
-  halloween: { name: 'Halloween', cost: 5, group: 'Festivals', stops: [[255, 124, 12], [136, 72, 214], [156, 240, 44], [136, 72, 214]],
-    fx: [180, 250, 100], mark: [240, 232, 206], focus: [250, 250, 200], hud: [255, 162, 44], hud2: [180, 250, 90], power: [240, 232, 206], back: [76, 30, 116] },
+  halloween: { name: 'Halloween', cost: 5, group: 'Festivals', stops: [[255, 124, 12], [136, 72, 214], [156, 240, 44], [216, 226, 250]],
+    fx: [180, 250, 100], mark: [240, 232, 206], focus: [250, 250, 200], hud: [180, 250, 90], hud2: [255, 162, 44], power: [240, 232, 206], back: [76, 30, 116] },
   valentine: { name: 'Valentine', cost: 4, group: 'Festivals', stops: [[255, 190, 198], [196, 34, 84], [255, 236, 232], [255, 58, 108]],
     fx: [255, 176, 196], mark: [255, 226, 226], focus: [255, 240, 240], hud: [255, 160, 184], hud2: [255, 232, 206], power: [255, 200, 206], back: [168, 34, 78] },
   // more flat ones
-  prism: { name: 'Newton’s prism', cost: 5, group: 'Flat', flat: true, stops: [[60, 150, 255], [92, 84, 230], [178, 84, 240], [255, 60, 50], [255, 146, 30], [255, 232, 50], [70, 214, 80]],
+  prism: { name: 'Newton’s prism', cost: 5, group: 'Flat', flat: true, stops: [[178, 84, 240], [92, 84, 230], [60, 150, 255], [70, 214, 80], [255, 232, 50], [255, 146, 30], [255, 60, 50]],
     fx: [255, 255, 255], mark: [255, 255, 255], focus: [255, 255, 255], hud: [150, 214, 255], hud2: [255, 232, 90], power: [255, 190, 110], back: [84, 84, 104] },
   hydrogen: { name: 'Hydrogen lines', cost: 6, group: 'Flat', flat: true, stops: [[60, 216, 255], [96, 92, 255], [150, 70, 236], [255, 48, 56]],
     fx: [130, 226, 255], mark: [255, 200, 200], focus: [220, 246, 255], hud: [96, 220, 255], hud2: [255, 176, 160], power: [170, 200, 255], back: [36, 30, 70] },
-  handheld: { name: 'Pocket console', cost: 5, group: 'Flat', flat: true, stops: [[232, 236, 130], [176, 188, 40], [104, 120, 44], [176, 188, 40]],
+  handheld: { name: 'Pocket console', cost: 5, group: 'Flat', flat: true, stops: [[232, 236, 140], [186, 198, 52], [140, 154, 44], [96, 112, 50]],
     fx: [216, 228, 120], mark: [236, 244, 170], focus: [240, 248, 180], hud: [206, 212, 60], hud2: [246, 248, 190], power: [226, 232, 120], back: [128, 134, 20] },
+  primary: { name: 'Primary colours', cost: 4, group: 'Flat', flat: true, stops: [[0, 206, 60], [24, 96, 255], [255, 226, 0], [255, 34, 34]],
+    fx: [255, 244, 150], mark: [255, 255, 255], focus: [255, 255, 255], hud: [255, 226, 0], hud2: [110, 170, 255], power: [120, 240, 140], back: [24, 60, 190] },
   bauhaus: { name: 'Bauhaus', cost: 5, group: 'Flat', flat: true, stops: [[246, 196, 34], [48, 104, 200], [240, 230, 208], [224, 58, 44]],
     fx: [240, 230, 208], mark: [246, 206, 70], focus: [255, 246, 220], hud: [240, 226, 196], hud2: [246, 200, 50], power: [140, 190, 255], back: [122, 106, 84] },
   // more blended ones

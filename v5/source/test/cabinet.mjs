@@ -63,6 +63,8 @@ r = await ev(() => {
   return bad;
 });
 check('every palette colours all six, readably', !r.length, r);
+r = await ev(() => Object.entries(QCAT.PALETTES).filter(([k, P]) => P.stops && new Set(P.stops.map(String)).size !== (k === 'prism' ? 7 : 4)).map(([k]) => k)); check('every palette has four colours, and Newton\'s prism has seven', !r.length, r);
+r = await ev(() => { const Q = QCAT, S = Q.Save.d.cos, was = S.pal; S.pal = 'grey'; Q.applyLook(); const T = Q.Theme.pick(3), o = [T.bg, T.grid, T.hot, T.arena, ...T.neb]; S.pal = was; Q.applyLook(); return o.filter(c => Math.max(...c) - Math.min(...c) > 0.5); }); check('Greyscale has no colour in its background', !r.length, r);
 // no two palettes look alike: how far apart they are to the eye (OKLab), from the 32 colours round the wheel, the HUD's two accents and the background
 r = await ev(() => {
   const Q = QCAT, C = Q.Save.d.cos, lin = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, L = {}, pairs = [];
@@ -102,7 +104,7 @@ r = await ev(() => {
   return { n, G, line, lines, PG, focus, all: Object.keys(Q.CAT_SKINS).length + Object.keys(Q.TRAILS).length + Object.keys(Q.PALETTES).length, m, left: Q.Save.d.medals, skin: C.skin, trail: C.trail, pal: C.pal };
 });
 check('buying takes medals and puts it on', r.skin === 'superpos' && r.trail === 'paw' && r.m === 2 && r.left === 2 && r.pal === 'default', r);
-check('three tabs hold everything, the boss cats below a line in the first', r.n.reduce((a, b) => a + b) === r.all && r.line === 1 && r.G.join() === '32,10' && r.lines.join() === 'Festivals,Flat colours' && r.PG.join() === '24,9,6', [r.n, r.G, r.lines, r.PG]); check('buying keeps the focus on the card', r.focus, r.focus);
+check('three tabs hold everything, the boss cats below a line in the first', r.n.reduce((a, b) => a + b) === r.all && r.line === 1 && r.G.join() === '32,10' && r.lines.join() === 'Festivals,Flat colours' && r.PG.join() === '25,9,7', [r.n, r.G, r.lines, r.PG]); check('buying keeps the focus on the card', r.focus, r.focus);
 
 // the cards move while they are on screen, and stop when the cabinet closes
 r = await ev(async () => {

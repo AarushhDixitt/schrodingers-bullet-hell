@@ -38,9 +38,10 @@ function rotateTheme(t, deg) {
 }
 
 // the background that goes with a palette, from the colour of its grid lines
+const greyBack = P => P.back.every(v => v === P.back[0]); // a palette with a grey background gets no other tint at all
 function backTheme(P) {
-  const a = P.back;
-  return { id: 'pal', bg: a.map((v, i) => v * 0.065 + [5, 4, 9][i]), grid: a.map(v => v * 0.5), hot: mixRGB(a, [255, 255, 255], 0.35), arena: mixRGB(a, [255, 255, 255], 0.12), neb: [P.stops[P.stops.length >> 1].slice(), a.slice(), P.stops[0].slice()] };
+  const a = P.back, low = greyBack(P) ? [5, 5, 5] : [5, 4, 9];
+  return { id: 'pal', bg: a.map((v, i) => v * 0.065 + low[i]), grid: a.map(v => v * 0.5), hot: mixRGB(a, [255, 255, 255], 0.35), arena: mixRGB(a, [255, 255, 255], 0.12), neb: [P.stops[P.stops.length >> 1].slice(), a.slice(), P.stops[0].slice()] };
 }
 function mixTheme(a, b, k) {
   const o = cloneTheme(a);
@@ -61,7 +62,7 @@ const Theme = {
     const pin = Settings.theme && Settings.theme !== 'auto' ? THEME_BY[Settings.theme] : null;
     if (pin) return cloneTheme(pin);
     const t = rotateTheme(THEMES[((i % THEMES.length) + THEMES.length) % THEMES.length], deg);
-    return this.back && Settings.theme !== 'chapter' ? mixTheme(backTheme(PALETTES[Save.d.cos.pal]), t, 0.2) : t; // a palette's own background, with a touch of the chapter's
+    return this.back && Settings.theme !== 'chapter' ? mixTheme(backTheme(PALETTES[Save.d.cos.pal]), t, greyBack(PALETTES[Save.d.cos.pal]) ? 0 : 0.2) : t; // a palette's own background, with a touch of the chapter's
   },
   chapter(i, dur = 3.5) { this.set(this.pick(i), dur); },
   endless(n, dur = 3) { this.set(this.pick(n - 1, Math.floor((n - 1) / THEMES.length) * 41), dur); },

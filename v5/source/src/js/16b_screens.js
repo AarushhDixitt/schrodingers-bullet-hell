@@ -450,17 +450,7 @@ const Screens = {
       { id: 'trail', name: 'Trails', col: '#ffcf4a', list: items('trail', TRAILS).sort(byCost), draw(c, k) { // the real shots, three of them, enlarged
         c.scale(2.7, 2.7); const mid = 35.5 + TRAILS[k].len / 2; [[mid - 3, 13, 0], [mid + 4, 35.5, 8], [mid - 1, 58, 16]].forEach(([x, y, col], i) => (TRAILS[k].sprite ? drawTrail : trailPath)(c, TRAILS[k], col, 1, f => f(x, y, 1, 0, 59, 0.31 + i * 0.07, i)));
       } },
-      { id: 'pal', name: 'Palettes', col: '#7dff8a', note: Settings.cb && Settings.cb !== 'off' ? 'A colour-blind mode is on, so palettes are paused until you switch it off in Settings.' : 'A palette colours your cats and shots, superposition effects, the background, the HUD and power-ups. Enemies, warnings, the coherence bar and its snowflakes never change.', list: ['', ...Object.keys(PAL_GROUPS)].flatMap(g => items('pal', PALETTES, v => (v.group || '') === g).sort(byCost)), draw(c, k) { // the ring of colours your cats and shots take, four cats in them, and the palette's background
-        const P = PALETTES[k], at = f => wheelRGB(P.stops || PHASE_DEFAULT, P.flat, f), T = P.back ? backTheme(P) : THEMES[0];
-        c.beginPath(); c.arc(96, 96, 80, 0, TAU); c.fillStyle = rgbStr(mixRGB(T.bg, T.grid, 0.45)); c.fill();
-        for (let a = 0; a < 96; a++) { c.strokeStyle = rgbStr(at(a / 96)); c.lineWidth = 14; c.beginPath(); c.arc(96, 96, 82, a / 96 * TAU, (a + 1.4) / 96 * TAU); c.stroke(); }
-        c.lineJoin = 'round';
-        for (let j = 0; j < 4; j++) {
-          const q = j / 4 * TAU, col = at(j / 4); c.save(); c.translate(96 + Math.cos(q) * 43, 97 + Math.sin(q) * 43); c.scale(0.6, 0.6); c.translate(-50, -50);
-          catOutline(c); c.fillStyle = rgba(col, 0.24); c.fill(); c.strokeStyle = rgbStr(col); c.lineWidth = 6.5; c.stroke();
-          c.fillStyle = '#fff'; for (const e of [37, 63]) { c.beginPath(); c.ellipse(e, 53, 6, 8.5, 0, 0, TAU); c.fill(); } c.restore();
-        }
-      } },
+      { id: 'pal', name: 'Palettes', col: '#7dff8a', note: Settings.cb && Settings.cb !== 'off' ? 'A colour-blind mode is on, so palettes are paused until you switch it off in Settings.' : 'A palette colours your cats and shots, superposition effects, the background, the HUD and power-ups. Enemies, warnings, the coherence bar and its snowflakes never change.', list: ['', ...Object.keys(PAL_GROUPS)].flatMap(g => items('pal', PALETTES, v => (v.group || '') === g).sort(byCost)), draw(c, k) { palIcon(c, PALETTES[k]); } },
     ];
     const now = TABS.find(t => t.id === this.cabTab) || TABS[0], go = (t, focus) => { this.cabTab = t.id; this.renderCabinet(); box.scrollTop = 0; if (focus) { const on = $('cab-tabs').querySelector('[aria-selected="true"]'); on.focus(); on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } };
     tabs.innerHTML = '';
