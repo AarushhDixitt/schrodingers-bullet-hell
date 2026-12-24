@@ -163,8 +163,9 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .preprint #b-continue{padding:0 calc(14 * var(--u))}
 .pp-go .ct b{font-weight:inherit;font-size:calc(13.5 * var(--u));letter-spacing:.04em}
 .pp-go .ct small{font-size:calc(10 * var(--u));font-weight:500;letter-spacing:.02em;color:#c9c2ea}
-.preprint .pp-new{height:auto;border:1px solid rgba(255,207,74,.5);border-radius:999px;color:var(--psi-1);font-family:var(--mono);font-size:calc(12 * var(--u));white-space:nowrap}
-.preprint .pp-new:hover{border-color:var(--psi-1);background:rgba(255,207,74,.07)}
+/* beside Continue: the big button's colours, so it isn't mistaken for the gold modes below */
+.preprint .pp-new{position:relative;isolation:isolate;height:auto;border:0;border-radius:999px;background:var(--void);color:var(--chalk);font-family:var(--mono);font-weight:600;font-size:calc(12 * var(--u));white-space:nowrap}
+.pp-new>span{display:block}
 .pp-modes{display:grid;grid-template-columns:.98fr .87fr 1.29fr;gap:calc(8 * var(--u))}
 .preprint .pp-mode{display:flex;align-items:center;justify-content:center;gap:calc(6 * var(--u));height:calc(42 * var(--u));border:1px solid rgba(255,207,74,.5);border-radius:999px;color:var(--psi-1);font-family:var(--mono);font-size:calc(10.5 * var(--u));white-space:nowrap}
 .pp-mode svg.ico{width:calc(15 * var(--u));height:calc(15 * var(--u))}
@@ -373,10 +374,10 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 clamp(10px,2vh,16px)}
 .btn-primary{position:relative;border:0;padding:14px 24px;border-radius:999px;background:var(--void);cursor:pointer;
   font-family:var(--mono);font-weight:700;font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:var(--chalk);isolation:isolate}
-.btn-primary::before{content:"";position:absolute;inset:-2px;border-radius:inherit;z-index:-2;
+.btn-primary::before,.pp-new::before{content:"";position:absolute;inset:-2px;border-radius:inherit;z-index:-2;
   background:conic-gradient(from var(--spin,0deg),var(--psi-0),var(--psi-1),var(--psi-2),var(--psi-3),var(--psi-0));animation:spin 4s linear infinite}
-.btn-primary::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--void);z-index:-1}
-.btn-primary:hover::after{background:var(--void-3)}
+.btn-primary::after,.pp-new::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--void);z-index:-1}
+.btn-primary:hover::after,.pp-new:hover::after{background:var(--void-3)}
 @property --spin{syntax:"<angle>";inherits:false;initial-value:0deg}
 @keyframes spin{to{--spin:360deg}}
 .btn{border:1px solid var(--rule);background:transparent;padding:12px 15px;border-radius:999px;cursor:pointer;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
@@ -882,7 +883,7 @@ body.lefty #t-fold{right:auto;left:var(--gutter-l)}
 body.lefty #t-dash{right:auto;left:calc(var(--gutter-l) + 9px)}
 @media (max-height:460px){body.lefty #t-split{left:calc(var(--gutter-l) + 74px)}}
 @media (prefers-reduced-motion: reduce){
-  .btn-primary::before{animation:none}
+  .btn-primary::before,.pp-new::before{animation:none}
 }
 
 /* ——— added: pause button, focus button, bench, cabinet, reports ——— */

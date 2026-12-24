@@ -138,7 +138,7 @@ const UI = {
   // word still pushes something out, make the unit a little smaller
   fitPaper(p) {
     p.style.removeProperty('--tk');
-    const wide = '.pp-tog,.pp-gear,.pp-back,.pp-dates,h1>span,.ket,.toc-i,.toc-i .tx,.pp-mode,.pp-link,.pp-go .ct,.pp-new', tall = '.abstract,.pp-meta,.pp-play,.toc,.pp-foot,.rp-refs,.rp-hist';
+    const wide = '.pp-tog,.pp-gear,.pp-back,.pp-dates,h1>span,.ket,.toc-i,.toc-i .tx,.pp-mode,.pp-link,.pp-go .ct,.pp-new>span', tall = '.abstract,.pp-meta,.pp-play,.toc,.pp-foot,.rp-refs,.rp-hist';
     const over = () => {
       const b = p.getBoundingClientRect(), cs = getComputedStyle(p), x = b.right - parseFloat(cs.paddingRight) + 1;
       return p.scrollHeight > p.clientHeight + 1 || [...p.querySelectorAll(wide)].some(e => e.offsetParent && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline-block' || e.getBoundingClientRect().right > x))
@@ -174,7 +174,7 @@ const UI = {
   refreshContinue() {
     const s = RunSave.load(), b = $('b-continue'), n = $('b-start');
     b.hidden = !s; $('pp-go').classList.toggle('two', !!s); b.classList.toggle('btn-primary', !!s); n.classList.toggle('btn-primary', !s); n.classList.toggle('pp-new', !!s);
-    n.textContent = s ? 'New run' : 'Open the box'; if (!s) withIcon(n, 'gate');
+    n.replaceChildren(s ? el('span', '', 'New run') : 'Open the box'); if (!s) withIcon(n, 'gate'); // in a span, so fitPaper measures the words and not the ring around them
     if (!s) return;
     const t = el('span', 'ct'); t.append(el('b', '', 'Continue · ' + RunSave.where(s)), el('small', '', RunSave.what(s)));
     b.replaceChildren(t); withIcon(b, 'play'); b.setAttribute('aria-label', 'Continue your run: ' + VARIANT_NAME[s.variant] + ', ' + DIFFS[s.diff].name + ', ' + RunSave.where(s) + ', ' + s.lives + (s.lives === 1 ? ' life' : ' lives'));
