@@ -318,7 +318,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   #cited{font-size:calc(14.5 * var(--u))}
   .pp-side{font-size:calc(15 * var(--u))}
 }
-/* the references page: the same bar, two lists. Upright and sideways they are tabs, on a desktop they sit side by side */
+/* the references page: the same bar, three lists. Upright and sideways they are tabs; on a desktop the references stay on the left and the tabs change the right side */
 .preprint.rp{grid-template:"bar" auto "tabs" auto "body" minmax(0,1fr) "foot" auto / minmax(0,1fr);row-gap:0}
 .preprint .pp-back{margin-left:auto;display:flex;align-items:center;gap:calc(7 * var(--u));height:calc(32 * var(--u));padding:0 calc(13 * var(--u));border:1px solid rgba(76,242,255,.55);border-radius:99px;color:var(--psi-0);font-size:calc(14 * var(--u))}
 .pp-back::before{content:"";width:calc(6 * var(--u));height:calc(6 * var(--u));border-left:1.6px solid;border-bottom:1.6px solid;transform:rotate(45deg)}
@@ -334,8 +334,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .rp-nav span{min-width:calc(46 * var(--u));text-align:center;font-size:.9em;color:var(--dim)}
 .preprint .rp-nav button{display:grid;place-items:center;width:calc(44 * var(--u));height:calc(42 * var(--u));transition:opacity .2s}
 .rp-nav button::before{content:"";width:calc(9 * var(--u));height:calc(9 * var(--u));border-left:2px solid var(--psi-0);border-bottom:2px solid var(--psi-0);transform:rotate(45deg)}
-.rp-nav #rp-next::before{transform:rotate(-135deg)}
-.preprint .rp-nav #rp-next{margin-right:calc(-12 * var(--u))}
+.rp-nav .next::before{transform:rotate(-135deg)}
+.preprint .rp-nav .next{margin-right:calc(-12 * var(--u))}
 .rp-nav button:disabled{opacity:.25;cursor:default}
 /* the pages lie on top of each other, so all of them fit at one size and turning one is a fade */
 .rp-list{display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);min-height:0}
@@ -354,12 +354,14 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .rp-hist .on button::after{transform:rotate(45deg)}
 .rp-hist p{display:none;margin:0 0 calc(12 * var(--u));font-size:calc(14.5 * var(--u));line-height:1.42}
 .rp-hist .on p{display:block}
-.rp[data-tab="refs"] .rp-hist,.rp[data-tab="hist"] .rp-body{display:none}
+.rp-cred .rp-refs{justify-content:flex-start;gap:calc(13 * var(--u))}
+.rp:not([data-tab="refs"]) .rp-body:not(.rp-cred),.rp:not([data-tab="hist"]) .rp-hist,.rp:not([data-tab="cred"]) .rp-cred{display:none}
 .rp-foot{grid-area:foot;padding-top:calc(8 * var(--u));font-size:calc(12 * var(--u));color:var(--faint)}
 @media (orientation:landscape){
   .preprint .rp-tabs button{height:calc(38 * var(--u))}
   .rp-nav{height:calc(32 * var(--u))}.preprint .rp-nav button{height:calc(32 * var(--u))}
   .rp-refs{display:grid;grid-template:repeat(4,auto) / 1fr 1fr;grid-auto-flow:column;gap:calc(4 * var(--u)) calc(34 * var(--u));align-content:space-between;font-size:calc(13.2 * var(--u));line-height:1.28}
+  .rp-cred .rp-refs{align-content:start;gap:calc(10 * var(--u)) calc(34 * var(--u))}
   .rp-hist{padding-right:52%}
   .preprint .rp-hist button{height:calc(34 * var(--u));font-size:calc(14.5 * var(--u))}
   .rp-hist .on button::after{transform:rotate(-45deg)}
@@ -371,12 +373,18 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 @media (orientation:landscape) and (min-width:1000px) and (min-height:521px) and (pointer:fine){
   .preprint.rp{grid-template:"bar bar" auto "tabs tabs" auto "body hist" minmax(0,1fr) "foot foot" auto / minmax(0,1fr) minmax(0,1fr);column-gap:calc(64 * var(--u))}
   .preprint .pp-back{height:calc(36 * var(--u));font-size:calc(16 * var(--u));padding:0 calc(18 * var(--u))}
-  .rp-tabs{display:grid;grid-template-columns:1fr 1fr;gap:calc(64 * var(--u));padding-top:calc(20 * var(--u));border:0}
-  .preprint .rp-tabs button{height:calc(50 * var(--u));text-align:left;font-size:calc(20 * var(--u));font-weight:700;color:var(--chalk);border-bottom:1px solid var(--rule);pointer-events:none}
-  .rp[data-tab] .rp-body{display:grid}
+  .rp-tabs{gap:0;padding-top:calc(20 * var(--u));border:0}
+  .preprint .rp-tabs button{height:calc(50 * var(--u));text-align:left;font-size:calc(20 * var(--u));font-weight:700;border-bottom:1px solid var(--rule);padding-right:calc(30 * var(--u))}
+  .preprint .rp-tabs #rt-refs{width:calc(50% - 32 * var(--u));margin-right:calc(64 * var(--u));padding:0;color:var(--chalk);border-bottom:1px solid var(--rule);pointer-events:none}
+  .preprint .rp-tabs #rt-cred{padding:0}
+  .rp-tabs::after{content:"";flex:1;margin-bottom:-1px;border-bottom:1px solid var(--rule)}
+  .preprint.rp[data-tab="refs"] #rt-hist{color:var(--chalk);border-color:var(--psi-2)}
+  .rp[data-tab] .rp-body:not(.rp-cred){display:grid}
+  .rp-cred{grid-area:hist}
   .rp-nav{height:calc(50 * var(--u));font-size:calc(17 * var(--u))}
   .rp-refs{display:flex;font-size:calc(15.6 * var(--u));line-height:1.36}
-  .rp[data-tab] .rp-hist{grid-area:hist;display:block;padding-right:0}
+  .rp-hist{grid-area:hist;padding-right:0}
+  .rp[data-tab] .rp-hist{display:block}.rp[data-tab="cred"] .rp-hist{visibility:hidden} /* still measured, so the type keeps its size when the tab changes */
   .preprint .rp-hist button{height:calc(48 * var(--u));font-size:calc(17 * var(--u))}
   .rp-hist .on button::after{transform:rotate(45deg)}
   .rp-hist .on p{position:static;width:auto;font-size:calc(15.5 * var(--u));line-height:1.45}
@@ -1471,21 +1479,26 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
       <button class="toc-i" id="b-grants"><span class="ic" data-ico="seal"></span><span class="tx"><span class="nm">Grant office</span><small><em>§5</em> Funding<span class="pill" id="cites-pill"></span></small></span></button>
       <button class="toc-i" id="b-cabinet"><span class="ic" data-ico="catbox"></span><span class="tx"><span class="nm">Cabinet</span><small><em>A</em> Appendix<span class="pill" id="medal-pill"></span></small></span></button>
     </nav>
-    <footer class="pp-foot"><button class="pp-link" id="b-refs">References · Revision history</button><span class="pg" aria-hidden="true">1</span><span id="cited"></span></footer>
+    <footer class="pp-foot"><button class="pp-link" id="b-refs">References · Revision history · Credits</button><span class="pg" aria-hidden="true">1</span><span id="cited"></span></footer>
     <p class="pp-side" id="stamp" aria-hidden="true">arXiv:2611.20415v1  [quant-ph]  28 Nov 2026</p>
   </article>
 </section>
 
-<section id="scr-refs" class="screen" hidden aria-label="References and revision history">
+<section id="scr-refs" class="screen" hidden aria-label="References, revision history and credits">
   <article class="preprint rp" data-tab="refs">
     <header class="pp-bar"><b>arXiv</b><i aria-hidden="true">›</i><span>quant-ph</span><i aria-hidden="true">›</i><span>2611.20415</span><button class="pp-back" id="b-refs-back">Back to paper</button></header>
     <div class="rp-tabs" role="tablist">
       <button role="tab" id="rt-refs" aria-selected="true">References <small id="rp-count"></small></button>
       <button role="tab" id="rt-hist" aria-selected="false">Revision history <small>[v5.4]</small></button>
+      <button role="tab" id="rt-cred" aria-selected="false">Credits</button>
     </div>
     <div class="rp-body">
-      <div class="rp-nav"><b id="rp-topic" aria-live="polite"></b><button id="rp-prev" aria-label="Previous page of references"></button><span id="rp-page"></span><button id="rp-next" aria-label="Next page of references"></button></div>
+      <div class="rp-nav"><b id="rp-topic" aria-live="polite"></b><button class="prev" id="rp-prev" aria-label="Previous page of references"></button><span id="rp-page"></span><button class="next" id="rp-next" aria-label="Next page of references"></button></div>
       <div class="rp-list" id="rp-list"></div>
+    </div>
+    <div class="rp-body rp-cred">
+      <div class="rp-nav"><b id="rc-topic" aria-live="polite"></b><button class="prev" id="rc-prev" aria-label="Previous page of credits"></button><span id="rc-page"></span><button class="next" id="rc-next" aria-label="Next page of credits"></button></div>
+      <div class="rp-list" id="rc-list"></div>
     </div>
     <div class="rp-hist" id="rp-hist">
       <div class="v on"><button aria-expanded="true"><b>[v5.4]</b><span>Pick up where you left off</span></button><p>A run is saved at the start of every wave, and Continue on the title page picks it up again. A 3, 2, 1 before the run moves after a pause. Restart and Quit ask for a second press. Focus and sprint can be held or toggled. Controller buttons can be changed, and the game pauses if the controller disconnects. Everything has a mass: black holes pull heavy things hardest, grow by what they swallow and stretch whatever comes close, and anything heavy enough bends the space around it. The bigger the hole, the fewer cats can outrun it; one always can. Neutron stars, quasars and magnetars pull a little too, but never hold you. The settings are grouped by what you would look for, and each one says what its current choice does. The cabinet has 16 new cats, 12 new bullet trails and 10 new palettes, each in its own tab, a cat for every boss you beat, and the old cats fit their clothes.</p></div>

@@ -20,10 +20,26 @@ html = html.replace(/<style>([\s\S]*?)<\/style>/, (m, css) => '<style>' + css.re
     .replace(/font-size:calc\(([^;]*var\(--u\)[^;]*)\)(?=[;}]|$)/g, (x, e) => v ? `font-size:calc((${e}) * var(${v}))` : x) + '}';
 }) + '</style>');
 
+// The Credits tab: who recorded the sounds, read from the table in sounds/README.md. A sound without a row there, or with a
+// licence other than CC0 or CC BY, stops the build, so nothing ships uncredited.
+const sounds = path.join(root, 'sounds'), clips = fs.readdirSync(sounds).filter(f => f.endsWith('.mp3')).sort();
+const credits = new Map();
+{
+  const rows = new Map(fs.readFileSync(path.join(sounds, 'README.md'), 'utf8').split('\n').map(l => l.split('|').map(c => c.trim())).filter(c => /^`.+\.mp3`$/.test(c[1])).map(c => [c[1].slice(1, -1), c]));
+  for (const f of clips) {
+    const [, , , from = '', licence = ''] = rows.get(f) || [];
+    const a = /^\[(.+)\]\((https:\/\/freesound\.org\/people\/([^/]+)\/sounds\/\d+\/)\) by [^,]+(?:, (.+))?$/.exec(from), b = /^\[(.+)\]\((https:\/\/creativecommons\.org\/(?:publicdomain\/zero|licenses\/by)\/.+)\)$/.exec(licence);
+    if (!a || !b) throw new Error('sounds/README.md needs a row with a Freesound link and a CC0 or CC BY licence for ' + f);
+    const had = credits.get(a[2]), edit = [...new Set([...(had ? had[3].split(', ') : []), a[4] || ''])].filter(Boolean).join(', ');
+    credits.set(a[2], [a[1], decodeURIComponent(a[3]), a[2], edit, b[1], b[2]]);
+  }
+}
+const creditsJS = 'const SOUND_CREDITS = ' + JSON.stringify([...credits.values()]) + ';\n';
+
 // Subset fonts to exactly the glyphs the game uses.
 import { execFileSync } from 'node:child_process';
 {
-  const jsAll = fs.readdirSync(src('js')).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(src('js'), f), 'utf8')).join('');
+  const jsAll = fs.readdirSync(src('js')).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(src('js'), f), 'utf8')).join('') + creditsJS;
   const used = new Set([...(jsAll + html)].filter(ch => ch.codePointAt(0) > 126));
   let base = '';
   for (let c = 0x20; c < 0x7f; c++) base += String.fromCharCode(c);
@@ -83,8 +99,8 @@ const jsDir = src('js');
 const files = fs.readdirSync(jsDir).filter(f => f.endsWith('.js')).sort();
 let js = '(function(){\n"use strict";\n';
 // the recordings in sounds/, packed in as base64: CLIPS['meow-happy-1']
-const sounds = path.join(root, 'sounds');
-js += 'const CLIPS = ' + JSON.stringify(Object.fromEntries(fs.readdirSync(sounds).filter(f => f.endsWith('.mp3')).sort().map(f => [f.slice(0, -4), fs.readFileSync(path.join(sounds, f)).toString('base64')]))) + ';\n';
+js += creditsJS;
+js += 'const CLIPS = ' + JSON.stringify(Object.fromEntries(clips.map(f => [f.slice(0, -4), fs.readFileSync(path.join(sounds, f)).toString('base64')]))) + ';\n';
 for (const f of files) {
   const code = fs.readFileSync(path.join(jsDir, f), 'utf8');
   js += `\n// ===== ${f} =====\n` + code + '\n';

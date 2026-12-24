@@ -1,4 +1,4 @@
-// ---------- the References page: the papers behind the game, by topic, one page at a time ----------
+// ---------- the References page: the papers behind the game, by topic, one page at a time, and the credits ----------
 // Every entry was checked against its Crossref record (Carrington against ADS). [authors, title, journal, volume, 'page (year)', link, in the game]
 // The last page is about the later bosses, so it says nothing about where they turn up.
 const DOI = 'https://doi.org/';
@@ -74,39 +74,67 @@ const REFS = [
     ['D. Frauchiger and R. Renner', 'Quantum theory cannot consistently describe the use of itself', 'Nat. Commun.', 9, '3711 (2018)', DOI + '10.1038/s41467-018-05739-8'],
   ]],
 ];
-const RefPages = {
-  k: 0, built: false,
+// the people behind the game: [what, who, link, the licence to link instead of the name]. The sounds come after them, from sounds/README.md (see build.mjs)
+const OFL = 'https://openfontlicense.org';
+const CREDITS = [
+  ['Idea, design and playtesting', 'AarushhDixitt', 'https://github.com/AarushhDixitt/schrodingers-bullet-hell'],
+  ['Code, art, music and writing', 'Claude, by Anthropic', 'https://www.anthropic.com/claude'],
+  ['Typefaces', 'STIX Two, Martian Mono, Caveat and Reenie Beanie', OFL, 'SIL Open Font License'],
+  ['Physics', 'the people and papers under References'],
+];
+
+// a list of pages with arrows: the references and the credits are one each. ids start with `id`: rp-list, rp-prev and so on
+const Pages = (id, tab, build) => ({
+  k: 0, topics: null,
   init() {
-    $('rp-prev').addEventListener('click', () => this.go(this.k - 1)); $('rp-next').addEventListener('click', () => this.go(this.k + 1));
-    const showing = () => !$('scr-refs').hidden && $('rp-list').offsetParent;
-    window.addEventListener('keydown', e => { if (showing() && (e.code === 'ArrowLeft' || e.code === 'ArrowRight') && !e.target.closest('[role=tablist]')) { e.preventDefault(); this.go(this.k + (e.code === 'ArrowRight' ? 1 : -1)); } });
+    const by = d => this.go(this.k + d), box = $(id + '-list');
+    $(id + '-prev').addEventListener('click', () => by(-1)); $(id + '-next').addEventListener('click', () => by(1));
+    // on a desktop two lists can show at once, and the arrow keys turn the credits only while their tab is open
+    const showing = () => !$('scr-refs').hidden && box.offsetParent && (tab === 'cred') === (document.querySelector('.rp').dataset.tab === 'cred');
+    window.addEventListener('keydown', e => { if (showing() && (e.code === 'ArrowLeft' || e.code === 'ArrowRight') && !e.target.closest('[role=tablist]')) { e.preventDefault(); by(e.code === 'ArrowRight' ? 1 : -1); } });
     // a sideways swipe turns the page too
-    let x = 0, y = 0; const box = $('rp-list');
+    let x = 0, y = 0;
     box.addEventListener('touchstart', e => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
-    box.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y; if (Math.abs(dx) > 45 && Math.abs(dx) > 2 * Math.abs(dy)) this.go(this.k + (dx < 0 ? 1 : -1)); }, { passive: true });
+    box.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y; if (Math.abs(dx) > 45 && Math.abs(dx) > 2 * Math.abs(dy)) by(dx < 0 ? 1 : -1); }, { passive: true });
   },
   // all the pages lie on top of each other and only one is visible, so the type is the same size on each (see UI.fitPaper)
-  build() {
-    if (this.built) return; this.built = true;
-    const withEtAl = (p, s) => s.split('*').forEach((t, i) => p.append(i % 2 ? el('i', '', t) : t));
-    let n = 0;
-    for (const [, list] of REFS) {
-      const ol = el('ol', 'rp-refs');
-      for (const [who, title, journal, vol, where, href, game] of list) {
-        const li = el('li'), d = el('div'), a = el('a', '', title);
-        a.href = href; a.target = '_blank'; a.rel = 'noopener';
-        withEtAl(d, who + ', '); d.append(a, title.endsWith('?') ? ' ' : ', ', el('i', '', journal), ' ', el('b', '', String(vol)), ', ' + where + '.');
-        if (game) d.append(el('small', '', 'In the game: ' + game));
-        li.append(el('span', 'n', '[' + ++n + ']'), d); ol.append(li);
-      }
-      $('rp-list').append(ol);
-    }
-    $('rp-count').textContent = '[' + n + ']';
-  },
   go(k) {
-    this.build(); this.k = clamp(k, 0, REFS.length - 1);
-    [...$('rp-list').children].forEach((o, i) => o.classList.toggle('on', i === this.k));
-    $('rp-topic').textContent = REFS[this.k][0]; $('rp-page').textContent = this.k + 1 + ' of ' + REFS.length;
-    $('rp-prev').disabled = !this.k; $('rp-next').disabled = this.k === REFS.length - 1;
+    const box = $(id + '-list'); if (!this.topics) this.topics = build(box);
+    const n = this.topics.length; this.k = clamp(k, 0, n - 1);
+    [...box.children].forEach((o, i) => o.classList.toggle('on', i === this.k));
+    $(id + '-topic').textContent = this.topics[this.k]; $(id + '-page').textContent = this.k + 1 + ' of ' + n;
+    $(id + '-prev').disabled = !this.k; $(id + '-next').disabled = this.k === n - 1;
   },
-};
+});
+const outLink = (text, href) => { const a = el('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; };
+
+const RefPages = Pages('rp', 'refs', box => {
+  const withEtAl = (p, s) => s.split('*').forEach((t, i) => p.append(i % 2 ? el('i', '', t) : t));
+  let n = 0;
+  for (const [, list] of REFS) {
+    const ol = el('ol', 'rp-refs');
+    for (const [who, title, journal, vol, where, href, game] of list) {
+      const li = el('li'), d = el('div');
+      withEtAl(d, who + ', '); d.append(outLink(title, href), title.endsWith('?') ? ' ' : ', ', el('i', '', journal), ' ', el('b', '', String(vol)), ', ' + where + '.');
+      if (game) d.append(el('small', '', 'In the game: ' + game));
+      li.append(el('span', 'n', '[' + ++n + ']'), d); ol.append(li);
+    }
+    box.append(ol);
+  }
+  $('rp-count').textContent = '[' + n + ']';
+  return REFS.map(r => r[0]);
+});
+
+const CreditPages = Pages('rc', 'cred', box => {
+  const topics = ['The game'], EACH = 7; // sounds to a page, after the line that says they were edited
+  const page = () => { const ul = el('ul', 'rp-refs'); box.append(ul); return ul; };
+  const row = (ul, ...kids) => { const li = el('li'), d = el('div'); d.append(...kids); li.append(d); ul.append(li); };
+  const game = page();
+  for (const [what, who, href, licence] of CREDITS) row(game, el('small', '', what), ...(licence ? [who + ', ', outLink(licence, href)] : [href ? outLink(who, href) : who]));
+  for (let i = 0; i < SOUND_CREDITS.length; i += EACH) {
+    const ul = page(); topics.push('Sounds, from Freesound');
+    row(ul, 'Recorded by these people. Each one was trimmed, cleaned and matched in loudness for the game.');
+    for (const [title, who, href, edit, licence, deed] of SOUND_CREDITS.slice(i, i + EACH)) row(ul, outLink(title, href), ' by ' + who + ', ', outLink(licence, deed), edit ? ', ' + edit : '');
+  }
+  return topics;
+});
