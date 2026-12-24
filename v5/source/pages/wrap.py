@@ -1,6 +1,6 @@
 # Wraps the built game (dist/schrodinger.html) for GitHub Pages: doctype, link previews, the app manifest and the offline worker.
 # usage: python3 pages/wrap.py dist/schrodinger.html out/v5/index.html ../
-import sys
+import os, sys
 src, out, up = sys.argv[1], sys.argv[2], sys.argv[3]   # up: path from the page to the site root ('../' for v5/, '' for the root)
 SITE = 'https://aarushhdixitt.github.io/schrodingers-bullet-hell/'
 DESC = 'A bullet hell where you are a cat in quantum superposition. Split into many copies, fold back into one, and survive being measured.'
@@ -36,7 +36,7 @@ REG = lambda up: f'''<script>if ('serviceWorker' in navigator && (location.proto
 mode = sys.argv[4] if len(sys.argv) > 4 else 'game'
 s = open(src, encoding='utf-8').read()
 if mode == 'game':
-    page = head(out.split('/')[-2] + '/' if '/' in out else '', "Schrödinger's Bullet Hell") + s + '\n' + REG(up) + '\n</html>\n'
+    page = head(os.path.basename(os.path.dirname(os.path.abspath(out))) + '/', "Schrödinger's Bullet Hell") + s + '\n' + REG(up) + '\n</html>\n'
 else:  # the version picker: it already has its own doctype and head; add the extra tags after <title>
     i = s.index('</title>') + len('</title>')
     extra = head('', "Schrödinger's Bullet Hell").split('<meta name="description"', 1)[1]
