@@ -24,6 +24,19 @@ let r = await ev(() => {
 });
 check('no cat is cut off by its sprite', !r.bad.cut.length, r.bad.cut); check('every cat can blink, die and smile', !r.bad.faces.length, r.bad.faces); check('every cat has a price and a line', !r.bad.odd.length, r.n);
 
+// they move: every cat blinks and breathes, each boss cat has parts of its own that move, and none of it is cut off by a card
+r = await ev(() => {
+  const Q = QCAT, S = 240, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), stiff = [], cut = [], own = [], leak = []; c.width = c.height = S;
+  const at = (k, t, look) => { x.clearRect(0, 0, S, S); Q.drawCat(x, 0, 0, 120, 123.68, 184, t, 1, look, k); return x.getImageData(0, 0, S, S).data; }, diff = (a, b) => { let n = 0; for (let i = 3; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i - 1] - b[i - 1]) + Math.abs(a[i - 2] - b[i - 2]) + Math.abs(a[i - 3] - b[i - 3]) > 60) n++; return n; };
+  for (const k in Q.CAT_SKINS) {
+    const boss = Q.CAT_SKINS[k].boss, still = at(k, null); let most = 0, edge = 0; if (!!boss !== !!Q.CAT_SKINS[k].live) own.push(k);
+    for (let i = 0; i < (boss ? 40 : 12); i++) { const d = at(k, i * 0.37 + 0.05); most = Math.max(most, diff(still, d)); for (let j = 0; j < S; j++) for (const p of [j, (S - 1) * S + j, j * S, j * S + S - 1]) edge = Math.max(edge, d[p * 4 + 3]); }
+    if (most < 60) stiff.push(k + ' ' + most); if (edge > 60) cut.push(k + ' ' + edge); if (diff(still, at(k, null)) || x.globalAlpha !== 1 || x.getTransform().e) leak.push(k);
+  }
+  return { stiff, cut, own, leak, eye: diff(at('observer', 1, [1, 0]), at('observer', 1, [-1, 0])) };
+});
+check('every cat moves', !r.stiff.length, r.stiff); check('and stays on its card', !r.cut.length, r.cut); check('only the boss cats have moving parts', !r.own.length, r.own); check('moving leaves the still picture alone', !r.leak.length, r.leak); check('the Observer looks where you aim', r.eye > 200, r.eye);
+
 r = await ev(() => {
   const Q = QCAT, P = Q.PB, c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d', { willReadFrequently: true }), out = {}, none = [];
   for (const k in Q.TRAILS) {
@@ -78,6 +91,13 @@ r = await ev(() => {
 });
 check('buying takes medals and puts it on', r.skin === 'superpos' && r.trail === 'paw' && r.m === 2 && r.left === 2 && r.pal === 'default', r);
 check('three tabs hold everything, the boss cats below a line in the first', r.n.reduce((a, b) => a + b) === r.all && r.line === 1 && r.G.join() === '32,10', [r.n, r.G]); check('buying keeps the focus on the card', r.focus, r.focus);
+
+// the cards move while they are on screen, and stop when the cabinet closes
+r = await ev(async () => {
+  const Q = QCAT, wait = ms => new Promise(f => setTimeout(f, ms)), snap = () => [...document.querySelectorAll('#cab-body .mv')].map(c => c.toDataURL()), moved = (a, b) => a.map((v, i) => v === b[i] ? '' : i).filter(v => v !== ''); document.querySelectorAll('#cab-tabs .tab')[0].click(); const sc = document.getElementById('cab-body'); sc.scrollTop = 0;
+  await wait(200); const a = snap(); await wait(400); const b = snap(), top = moved(a, b); sc.scrollTop = 1e6; await wait(200); const d = snap(); await wait(400); const e = snap(), end = moved(d, e), scr = document.getElementById('scr-cabinet'); scr.hidden = true; await wait(200); const g = snap(); await wait(300); const shut = moved(g, snap()); Q.Screens.cabinet('scr-title'); return { n: a.length, top, end, shut };
+});
+check('the cats on the cards that show move, the others rest', r.n === 42 && r.top.includes(0) && !r.top.includes(41) && r.end.includes(41) && !r.end.includes(0) && !r.shut.length, r);
 
 // a boss cat: locked, still locked after a win on Graduate, then earned on Postdoc and worn. Medals are never touched.
 r = await ev(() => {

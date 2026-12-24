@@ -455,14 +455,16 @@ const Player = {
     for (const g of this.ghosts) { ctx.globalAlpha = (g.drone ? 0.4 : 0.28) * Math.min(1, g.life / 1.2); ctx.drawImage(catSprite(g.ci, 1), ix(this.x + g.ox) - s0 * 0.45, iy(this.y + g.oy) - s0 * 0.45, s0 * 0.9, s0 * 0.9); }
     ctx.globalAlpha = 1;
     // cats, far to near
-    const base = s0 * CATSCALE[this.nq], variant = this.happyT > 0 ? 3 : this.blinkT < 0 ? 1 : 0;
+    if (Game.state !== 'paused') this.liveT = (this.liveT || 0) + Game.realDt;
+    const T = many || CALM || (bs.length > 32 && CAT_SKINS[CAT_SKIN].live) ? null : this.liveT, look = [Math.cos(this.aimA), Math.sin(this.aimA)]; // each cat blinks and breathes in its own time, a boss cat's parts move and its eye follows your aim. A big crowd stands still, to save time
+    const base = s0 * CATSCALE[this.nq], variant = this.happyT > 0 ? 3 : T === null && this.blinkT < 0 ? 1 : 0;
     const flick = this.invuln > 0 && !this.meas && this.folding <= 0 ? (Math.sin(Game.rt * 40) > 0 ? 0.45 : 1) : 1, deco = this.nq > 0 ? clamp(1 - this.coh / 35, 0, 1) : 0;
     for (const b of many ? bs : bs.slice().sort((a, c) => a.depth - c.depth)) {
       const s = base * b.sc * (1 + b.flash * 0.6);
       let x = ix(b.px), y = iy(b.py);
       if (deco > 0) { x += (Math.random() - 0.5) * 6 * deco; y += (Math.random() - 0.5) * 6 * deco; }
       ctx.globalAlpha = flick * (b.grace > 0 ? 0.45 : 1) * (this.n === 1 ? 1 : Settings.highVis !== false ? clamp(0.62 + 0.38 * Math.sqrt(this.prob(b) * this.n) * (0.7 + 0.3 * b.sc), 0.5, 1) : clamp(0.42 + 0.58 * Math.sqrt(this.prob(b) * this.n) * (0.7 + 0.3 * b.sc), 0.25, 1)) * (deco > 0 && Math.random() < deco * 0.25 ? 0.4 : 1);
-      Mass.stretched(ctx, x, y, b.px, b.py, () => ctx.drawImage(catSprite(this.ci(b), variant), x - s / 2, y - s * 0.52, s, s));
+      Mass.stretched(ctx, x, y, b.px, b.py, () => drawCat(ctx, this.ci(b), variant, x, y, s, T, b.bits, look));
       if (!many && Lineage.vets.has(b.name)) { // a veteran of earlier runs: a small halo
         ctx.strokeStyle = PAL_CSS[PI_.mark]; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.ellipse(x, y - s * 0.62, s * 0.24, s * 0.07, 0, 0, TAU); ctx.stroke();

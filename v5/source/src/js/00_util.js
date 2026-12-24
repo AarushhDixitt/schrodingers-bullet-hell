@@ -207,15 +207,15 @@ function bulletSprite(ci, kind) {
 // ---------- the cat (original design: a box-headed cat) ----------
 // variant: 0 open eyes, 1 blink, 2 dead (×× eyes), 3 happy (^^). The designs are in 01c_cabinet, with what each of their parts means.
 let CAT_SKIN = 'classic';
-function catSprite(ci, variant, skin = CAT_SKIN) {
-  return cached('cat' + ci + ':' + variant + ':' + skin, 192, 192, (x, S) => {
-    const rgb = PAL[ci], K = CAT_SKINS[skin] || CAT_SKINS.classic, part = f => { if (f) { x.save(); f(x, rgb, variant); x.restore(); } };
+function catSprite(ci, variant, skin = CAT_SKIN, bare = false) { // bare: without the parts that drawCat moves
+  return cached('cat' + ci + ':' + variant + ':' + skin + (bare ? ':bare' : ''), 192, 192, (x, S) => {
+    const rgb = PAL[ci], K = CAT_SKINS[skin] || CAT_SKINS.classic, L = !bare && K.live || {}, part = f => { if (f) { x.save(); f(x, rgb, variant, null, 0, null); x.restore(); } };
     x.translate(S / 2, S / 2); x.scale(S / 100, S / 100); x.translate(-50, -52);
     x.lineJoin = 'round'; x.lineCap = 'round';
     if (K.custom) { K.custom(x, rgb, variant, ci); return; }
-    part(K.back);
+    part(L.back); part(K.back);
     x.save(); if (K.fit) { const [k, cx, cy] = K.fit; x.translate(cx, cy); x.scale(k, k); x.translate(-cx, -cy); }
-    part(K.behind);
+    part(L.behind); part(K.behind);
     const outline = K.outline || catOutline;
     // the glow stays outside the outline, so the inside is one clean shape
     x.save(); outline(x); x.rect(-40, -40, 180, 190); x.clip('evenodd'); for (const [w, a] of [[19, 0.06], [13, 0.09], [8, 0.12]]) { outline(x); x.strokeStyle = rgba(rgb, a); x.lineWidth = w; x.stroke(); } x.restore();
@@ -230,8 +230,28 @@ function catSprite(ci, variant, skin = CAT_SKIN) {
       x.moveTo(70, 64); x.lineTo(96, 59); x.moveTo(70, 67); x.lineTo(96, 68); x.moveTo(69, 70); x.lineTo(93, 77);
       x.strokeStyle = rgba(rgb, 0.7); x.lineWidth = 1.6; x.stroke();
     }
-    part(K.over); x.restore(); part(K.front);
+    part(K.over); part(L.over); x.restore(); part(K.front);
   });
+}
+const luck = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7 + 7.3) * 43758.5453; return s - Math.floor(s); }; // chance, but the same for the same two numbers
+// the small things every cat does, each in its own time: [does it blink, how far its head tilts, how deep it breathes]
+function catIdle(t, id) {
+  const T = 3.6 + luck(id, 1) * 1.8, u = t + luck(id, 2) * T, k = Math.floor(u / T), f = u - k * T, l = luck(id + 9, k), q = (f - 1.5) / 0.9;
+  return [f < 0.13 || (l < 0.3 && f > 0.27 && f < 0.4), l > 0.6 && q > 0 && q < 1 ? (l > 0.8 ? 0.17 : -0.17) * Math.min(1, 4 * q, 4 * (1 - q)) : 0, 0.022 * Math.sin(t * 2.4 + id * 1.7)];
+}
+// a cat, s across, centred on (cx, cy). At time t it blinks, breathes and tilts its head, and the boss cats' moving parts move. Without a time it is the still picture.
+// id tells the cats apart, so that chance falls differently for each one. look: where its eye turns, if it follows anything
+const CALM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+function drawCat(x, ci, variant, cx, cy, s, t = null, id = 0, look = null, skin = CAT_SKIN) {
+  const K = CAT_SKINS[skin] || CAT_SKINS.classic, L = K.live;
+  if (t === null || CALM) { x.drawImage(catSprite(ci, variant, skin), cx - s / 2, cy - s * 0.52, s, s); return; }
+  const [blink, tilt, breath] = catIdle(t, id); if (blink && !variant) variant = 1;
+  if (!L) { x.save(); x.translate(cx, cy + s * 0.3); x.rotate(tilt); x.scale(1 - breath * 0.6, 1 + breath); x.drawImage(catSprite(ci, variant, skin), -s / 2, -s * 0.82, s, s); x.restore(); return; } // it stands on its feet
+  const rgb = PAL[ci], part = f => { if (f) { x.save(); if (K.fit) fit(); f(x, rgb, variant, t, id, look); x.restore(); } }, fit = () => { const [k, a, b] = K.fit; x.translate(a, b); x.scale(k, k); x.translate(-a, -b); };
+  x.save(); x.translate(cx, cy - s * 0.02); x.scale(s / 100, s / 100); x.translate(-50, -52); x.lineJoin = x.lineCap = 'round';
+  if (L.back) { x.save(); L.back(x, rgb, variant, t, id, look); x.restore(); }
+  const w = L.sway && L.sway(t, id); if (w) { x.translate(50 + w[0], 54 + w[1]); x.rotate(w[2]); x.translate(-50, -54); }
+  part(L.behind); x.drawImage(catSprite(ci, variant, skin, true), 0, 2, 100, 100); part(L.over); x.restore();
 }
 function catFace(x, rgb, variant) {
   x.fillStyle = '#fff'; x.strokeStyle = '#fff'; x.lineWidth = 3.4;

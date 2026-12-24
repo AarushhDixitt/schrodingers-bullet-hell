@@ -112,7 +112,7 @@ async function boot() {
 
 // test & debug handle
 window.QCAT = {
-  CAT_SKINS, TRAILS, PALETTES, catSprite, applyLook, ACH_BY, COL, COLS, PAL, PI_, ROLES,
+  CAT_SKINS, TRAILS, PALETTES, catSprite, drawCat, applyLook, ACH_BY, COL, COLS, PAL, PI_, ROLES,
   RunSave,
   Boot, Haptics, Game, Player, Caption, Bullets, Anom, Director, Bot, FX, Grid, R, cam, Audio2, UI, Settings, ANOMS: LAWS, LAWS, BOSS_DEFS, EB, PB, Fields, Mass, ET, Input, Save, Mods, Theme, Screens, PERKS, UPGRADES, ACH, GROUPS, Holes, Events, ELITE_IDS, EVENT_IDS, Calib, Splits, SCHOOLS, Tutorial, Guide, Feed, TouchLayout, NOTES, Notes, ATK_NAMES, HOLE_CLASS, holeProps, LabNotes, Programme, Lineage, Photo, Announce, Hints, Flavour, CAMPAIGN, Daily, Seeded,
   debug: {

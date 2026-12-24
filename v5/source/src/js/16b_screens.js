@@ -472,11 +472,12 @@ const Screens = {
     tabs.onkeydown = e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { go(TABS[(TABS.indexOf(now) + d + TABS.length) % TABS.length], true); e.preventDefault(); } };
     // the open tab's cards
     box.innerHTML = ''; box.setAttribute('aria-label', now.name); if (now.note) box.append(el('p', 'cab-note', now.note));
-    let w = el('div', 'cosm'); box.append(w);
+    let w = el('div', 'cosm'); box.append(w); const moving = []; // the cats move on their cards too
     now.list.forEach((it, i) => {
       if (it.boss && !now.list[i - 1].boss) { const h = el('div', 'cab-line'); h.append(el('h3', '', 'Boss cats'), el('p', '', `Beat a boss on ${DIFFS[BOSS_CAT_DIFF].name} or harder and its cat is yours. No medals needed.`)); w = el('div', 'cosm'); box.append(h, w); }
       const b = el('button', 'cos' + (it.have ? '' : ' locked')), cv = el('canvas'), used = C[it.g] === it.k;
-      if (it.desc) b.title = it.desc; cv.width = cv.height = 192; now.draw(cv.getContext('2d'), it.k); b.setAttribute('aria-pressed', String(used));
+      if (it.desc) b.title = it.desc; const c2 = cv.getContext('2d'), cat = it.g === 'skin'; cv.width = cv.height = cat ? 240 : 192; if (cat) { c2.translate(24, 24); cv.className = 'mv'; moving.push([cv, it.k, i]); } now.draw(c2, it.k); c2.setTransform(1, 0, 0, 1, 0, 0); // a cat gets a margin, for what swings out
+      b.setAttribute('aria-pressed', String(used));
       const sm = el('small', '', it.have ? (used ? 'In use' : 'Owned') : it.boss ? 'Beat on ' + DIFFS[BOSS_CAT_DIFF].name : it.cost + ' medal' + (it.cost === 1 ? '' : 's')); if (!it.have && !it.boss) sm.prepend(icon('medal'));
       b.append(cv, el('span', '', it.name), sm);
       b.addEventListener('click', () => {
@@ -490,6 +491,23 @@ const Screens = {
       });
       w.append(b);
     });
+    if (moving.length && !CALM) this.moveCards(moving, box);
+  },
+  // redraws the cats that can be seen, thirty times a second, until their cards are gone. They smile under the mouse, and an eye follows it
+  moveCards(cards, box) {
+    let last = 0; const M = { x: 0, y: 0, has: false }, scr = $('scr-cabinet'); // the game's own mouse only counts over the play field
+    scr.onpointermove = scr.onpointerleave = e => { M.x = e.clientX; M.y = e.clientY; M.has = e.type === 'pointermove' && e.pointerType === 'mouse'; };
+    const draw = now => {
+      if (!cards[0][0].isConnected || scr.hidden) return;
+      requestAnimationFrame(draw); if (now - last < 30) return; last = now;
+      const B = box.getBoundingClientRect();
+      for (const [cv, k, i] of cards) {
+        const r = cv.getBoundingClientRect(); if (r.bottom < Math.max(0, B.top) || r.top > Math.min(innerHeight, B.bottom)) continue;
+        const c = cv.getContext('2d'), dx = M.x - (r.left + r.width / 2), dy = M.y - (r.top + r.height / 2), on = M.has && !CAT_SKINS[k].live && cv.parentNode.matches(':hover'), d = Math.hypot(dx, dy) || 1, f = Math.min(1, d / 60) / d;
+        c.clearRect(0, 0, 240, 240); drawCat(c, 0, on ? 3 : 0, 120, 123.68, 184, now / 1000, i, M.has ? [dx * f, dy * f] : null, k);
+      }
+    };
+    requestAnimationFrame(draw);
   },
   // ----- discoveries (and the paper that earned them) -----
   paper(p) {
