@@ -79,7 +79,7 @@ function drawSpawns(ctx) {
 const PICKUP_GLYPH = { H: 'Ĥ⁺', T: 'T', F: 'mK', E: '∅', S: 'π', C: '+1' };
 function drawPickupGlyph(ctx, kind, x, y, t) {
   if (kind === 'cool') {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(t * 0.8); ctx.strokeStyle = PAL_CSS[PI_.cool]; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath();
+    ctx.save(); ctx.translate(x, y); ctx.rotate(t * 0.8); ctx.strokeStyle = PAL_CSS[PI_.ice]; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath();
     for (let k = 0; k < 6; k++) { const a = k * TAU / 6, bx = Math.cos(a) * 6, by = Math.sin(a) * 6; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 10, Math.sin(a) * 10); for (const d of [0.9, -0.9]) { ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a + d) * 4, by + Math.sin(a + d) * 4); } }
     ctx.stroke(); ctx.restore(); return;
   }

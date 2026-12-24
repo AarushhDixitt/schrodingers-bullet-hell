@@ -134,9 +134,9 @@ const COL_DEFAULT = {
 };
 // Jobs that a palette from the cabinet may recolour. Without one, each is the named colour it always was:
 //   fx superposition effects (perfect fold, respawn, shield)   mark halos and rings on special cats   focus, dot the focus ring and hit dot
-//   hud, hud2 the HUD's two accents (fine, careful; red stays red)   power, cool power-ups and coherence drops
-const ROLES = { fx: 'cyan', mark: 'gold', focus: 'cyan', dot: [255, 243, 107], hud: COL_DEFAULT.cyan, hud2: COL_DEFAULT.gold, power: 'gold', cool: 'ice' };
-const roleRGB = (look, k, named = COL_DEFAULT) => (look && (look[k] || look[{ dot: 'focus', cool: 'fx' }[k]])) || (typeof ROLES[k] === 'string' ? named[ROLES[k]] : ROLES[k]);
+//   hud, hud2 the HUD's two accents (fine, careful; red stays red)   power     power-ups (the coherence snowflake is always ice)
+const ROLES = { fx: 'cyan', mark: 'gold', focus: 'cyan', dot: [255, 243, 107], hud: COL_DEFAULT.cyan, hud2: COL_DEFAULT.gold, power: 'gold' };
+const roleRGB = (look, k, named = COL_DEFAULT) => (look && (look[k] || k === 'dot' && look.focus)) || (typeof ROLES[k] === 'string' ? named[ROLES[k]] : ROLES[k]);
 const COL = {}; for (const k in COL_DEFAULT) COL[k] = COL_DEFAULT[k].slice();
 // Colour-vision modes remap the named hazards and the phase wheel. Shapes and outlines carry meaning too.
 const CB_MODES = {

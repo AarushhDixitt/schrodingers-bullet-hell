@@ -54,9 +54,9 @@ r = await ev(() => {
   const Q = QCAT, C = Q.Save.d.cos, S = Q.Settings, snap = () => ({ hud: Q.COLS.cyan, hud2: Q.COLS.gold, power: Q.PAL[Q.PI_.power].join(), fx: Q.COL.fx.join(), back: Q.Theme.pick(0).grid.map(Math.round).join() }), foes = () => ['red', 'orange', 'pink', 'violet', 'green', 'coral', 'cyan', 'gold', 'ice'].map(k => Q.COL[k].join()).join(' ');
   const wear = k => { C.pal = k; Q.applyLook(); }; wear('default'); const base = snap(), enemies = foes(); wear('ember'); const on = snap(), same = foes() === enemies;
   S.theme = 'chapter'; const chapter = Q.Theme.pick(0).grid.map(Math.round).join(); S.theme = 'auto'; S.cb = 'deutan'; Q.applyLook(); const cb = snap(); S.cb = 'off'; wear('default'); const back = snap();
-  return { base, on, same, chapter, cb, back };
+  return { flake: !('cool' in Q.ROLES), base, on, same, chapter, cb, back };
 });
-check('wearing one changes the HUD, power-ups, effects, background', Object.keys(r.base).every(k => r.base[k] !== r.on[k]) && r.on.hud === '#ffac40', r.on); check('enemies keep their colours', r.same, r.same);
+check('wearing one changes the HUD, power-ups, effects, background', Object.keys(r.base).every(k => r.base[k] !== r.on[k]) && r.on.hud === '#ffac40', r.on); check('enemies and the coherence snowflake keep their colours', r.same && r.flake, [r.same, r.flake]);
 check('taking it off puts everything back', JSON.stringify(r.base) === JSON.stringify(r.back) && r.base.hud === '#4cf2ff' && r.base.hud2 === '#ffcf4a', r.back); check('"Chapters only" and colour-blind modes ignore it', r.chapter === r.base.back && r.cb.hud === r.base.hud && r.cb.back === r.base.back, [r.chapter, r.cb]);
 
 // coherence running out is a warning: the strip and the bar are blue, gold, then red in every palette

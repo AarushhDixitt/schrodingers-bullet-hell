@@ -570,7 +570,7 @@ const Game = {
     this.stats.pickups++;
     // a few words beside the cat, then an icon in the tray at the bottom (nothing in the middle of the screen)
     const POWER = {
-      cool: () => { P.coh = Math.min(CFG.coh.max, P.coh + 14); Hints.say('+14 coherence', Save.d.cos.pal === 'default' ? '#bfe9ff' : PAL_CSS[PI_.cool], 0.8); return 'pickup'; },
+      cool: () => { P.coh = Math.min(CFG.coh.max, P.coh + 14); Hints.say('+14 coherence', '#bfe9ff', 0.8); return 'pickup'; },
       H: () => { // stacks: every Ĥ⁺ adds a qubit (up to 256 cats) and refreshes the timer
         const was = P.boost > 0 ? P.boostQ : 0; P.boostQ = Math.min(4, was + 1); P.boost = 14 * du; Hints.grant('boost');
         Hints.say('Ĥ⁺ · up to ' + (1 << P.maxQ()) + ' cats', COLS.gold);
@@ -583,7 +583,7 @@ const Game = {
       C: () => { this.lives = Math.min(99, this.lives + 1); Hints.say('+1 life', COLS.gold); return 'life'; },
     };
     Audio2.sfx(POWER[p.kind]() || 'power');
-    FX.burst(p.x, p.y, 16, 200, p.kind === 'cool' ? PI_.cool : PI_.power, { life: 0.5 });
+    FX.burst(p.x, p.y, 16, 200, p.kind === 'cool' ? PI_.ice : PI_.power, { life: 0.5 });
   },
 
   // ----- scoring & outcomes -----
