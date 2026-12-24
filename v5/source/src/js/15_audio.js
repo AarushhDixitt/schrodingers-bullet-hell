@@ -55,9 +55,13 @@ const SFX = {
   bossPhase: [['o', 'square', 55, 0, 0.9, 0.2, 0.002, { lp: 1200, lpTo: 200 }], ['n', 0, 0.6, 0.25, 'lowpass', 4000, 100]],
   bossDeath: [['n', 0, 2.4, 0.4, 'lowpass', 5000, 50], ['o', 'sine', 70, 0, 2.2, 0.6, 0.002, { to: 20 }], ...arp('triangle', [69, 73, 76, 81, 85, 88], 0.07, 1.8, 0.07, { rev: 0.8 }).map(p => (p[3] += 0.4, p))],
   rewind: [['o', 'sawtooth', 200, 0, 2.0, 0.07, 0.05, { to: 1400, lp: 2600 }], ['n', 0, 2.0, 0.05, 'bandpass', 1200, 4000, 4]],
-  dice: () => Array.from({ length: 7 }, (_, k) => ['n', k * 0.045 + Math.random() * 0.02, 0.025, 0.16, 'bandpass', 1800 + Math.random() * 1500, null, 2]),
+  // the Celestial Die: a knock for every face that goes by, a swell into the landing, and the landing
+  dice: [45, ['o', 'sine', 130, 0, 0.2, 0.3, 0.002, { to: 60 }], ['n', 0, 0.05, 0.2, 'bandpass', 900, null, 1.5]],
+  diceSwell: [['o', 'sawtooth', 'm45', 0, 0.04, 0.1, 0.4, { lp: 400, lpTo: 3000 }]],
+  diceLand: [['o', 'sine', 150, 0, 0.9, 0.5, 0.002, { to: 36, rev: 0.5 }], ['n', 0, 0.5, 0.3, 'lowpass', 3500, 120]],
   gate: () => [...Array.from({ length: 6 }, (_, k) => ['o', 'square', 200 + Math.random() * 1600, k * 0.035, 0.04, 0.06, 0.001, { lp: 5000 }]), ['n', 0, 0.2, 0.1, 'highpass', 1500]],
-  roll: n => [['o', 'sine', 160, 0, 0.25, 0.35, 0.002, { to: 60 }], ['o', 'triangle', 'm' + (64 + (n || 1)), 0.04, 0.5, 0.08, 0.004, { rev: 0.6 }]],
+  // the number it rolled, as a bell: one note per attack, higher for a higher face (the d20 repeats them), and a natural 20 gets a whole peal
+  roll: n => { const m = [57, 64, 69, 71, 74, 76][(n - 1) % 6]; return [...[[0, 1.8, 0.1], [12, 1.4, 0.06], [19, 0.9, 0.035], [24, 0.7, 0.025]].map(([d, sec, pk]) => ['o', 'sine', 'm' + (m + d), 0.03, sec, pk, 0.004, { rev: 0.7 }]), ...(n === 20 ? arp('triangle', [69, 76, 81, 88, 93], 0.08, 1.4, 0.07, { rev: 0.8 }) : [])]; },
   thud: [90, ['o', 'sine', 120, 0, 0.3, 0.4, 0.002, { to: 40 }], ['n', 0, 0.1, 0.12, 'lowpass', 800]],
   tachyonAim: [120, ['o', 'sine', 1800, 0, 0.8, 0.025, 0.2, { to: 3200 }]],
   tachyonDash: [80, ['n', 0, 0.25, 0.1, 'bandpass', 4000, 600, 1.5]],
@@ -89,7 +93,7 @@ const SFX = {
 };
 
 // effects with a recording (sounds/*.mp3), and how much of it goes to the reverb; until it has loaded, the entry above plays
-const SFX_CLIPS = { shutter: ['shutter', 0.1], glass: ['glass-small', 0.25], glassBig: ['glass-big', 0.35], dice: ['dice', 0.15] };
+const SFX_CLIPS = { shutter: ['shutter', 0.1], glass: ['glass-small', 0.25], glassBig: ['glass-big', 0.35], dice: ['dice', 0.3], diceSwell: ['dice-swell', 0.3], diceLand: ['dice-land', 0.6] };
 
 const Audio2 = {
   ctx: null, ready: false, paused: false,

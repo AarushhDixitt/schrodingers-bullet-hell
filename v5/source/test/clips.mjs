@@ -1,5 +1,6 @@
 // The recordings of real things: each effect plays its recording, at a sensible loudness next to an explosion, still heard at
-// ħ = 1, with the synthesised version standing in; and the box in the opening animation is heard as it lands and opens.
+// ħ = 1, with the synthesised version standing in; the Celestial Die's sounds follow its tumble and landing; and the box in the
+// opening animation is heard as it lands and opens.
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -22,13 +23,26 @@ const open = async (q = '') => { const p = await b.newPage(); p.on('pageerror', 
       return +(10 * Math.log10(top / n + 1e-12)).toFixed(1);
     };
     out.boom = await level(() => A.explode(30), C, false); out.fx = {};
-    for (const [k, file] of [['shutter', 'shutter'], ['glass', 'glass-small'], ['glassBig', 'glass-big'], ['dice', 'dice']]) {
+    for (const [k, file] of [['shutter', 'shutter'], ['glass', 'glass-small'], ['glassBig', 'glass-big'], ['dice', 'dice'], ['diceSwell', 'dice-swell'], ['diceLand', 'dice-land']]) {
       const one = { [file]: C[file].slice(0, 1) }; A.lastTake = {}; const real = await level(() => A.sfx(k), one, false); out.fx[k] = { real, played: !!A.lastTake[file], planck: await level(() => A.sfx(k), one, true), standIn: await level(() => A.sfx(k), {}, false) };
     }
     return out;
   });
-  ok('every recording loads', JSON.stringify(r.takes) === JSON.stringify({ 'box-open': 1, 'box-thud': 1, dice: 2, 'glass-big': 1, 'glass-small': 2, 'meow-big': 2, 'meow-happy': 3, 'meow-sad': 2, shutter: 2 }), JSON.stringify(r.takes));
-  for (const [k, v] of Object.entries(r.fx)) ok(k + ': the recording plays, about as loud as an explosion or quieter, heard at ħ = 1, and has a stand-in', v.played && v.real < r.boom + 3 && v.real > r.boom - 20 && Math.abs(v.planck - v.real) < 4 && v.standIn > -50, JSON.stringify(v) + ' explosion ' + r.boom);
+  ok('every recording loads', JSON.stringify(r.takes) === JSON.stringify({ 'box-open': 1, 'box-thud': 1, dice: 3, 'dice-land': 2, 'dice-swell': 1, 'glass-big': 1, 'glass-small': 2, 'meow-big': 2, 'meow-happy': 3, 'meow-sad': 2, shutter: 2 }), JSON.stringify(r.takes));
+  for (const [k, v] of Object.entries(r.fx)) ok(k + ': the recording plays, ' + (k === 'diceLand' ? 'far louder than an explosion' : /^dice/.test(k) ? 'a little louder than an explosion' : 'about as loud as an explosion or quieter') + ', heard at ħ = 1, and has a stand-in', v.played && (k === 'diceLand' ? v.real > r.boom + 8 && v.real < r.boom + 18 : v.real < r.boom + (/^dice/.test(k) ? 9 : 3)) && v.real > r.boom - 20 && Math.abs(v.planck - v.real) < 4 && v.standIn > -50, JSON.stringify(v) + ' explosion ' + r.boom);
+  await p.close();
+}
+{ // the Celestial Die: a knock for each face while it tumbles, a swell, three slower knocks, the landing and its number
+  const p = await open(); await p.waitForTimeout(800);
+  const r = await p.evaluate(() => {
+    const Q = QCAT, G = Q.Game, A = Q.Audio2, sfx = A.sfx, ev = []; Q.debug.start(1, 'arcade'); Q.debug.god(true); Q.debug.boss('die'); const b = G.boss;
+    let t = 0; A.sfx = function (n, a) { if (/^dice|^roll$/.test(n)) ev.push([n, +t.toFixed(3), b.state, a]); return sfx.call(this, n, a); };
+    while (t < 14 && !ev.some(e => e[0] === 'roll')) { b.hp = b.maxHp; G.frame(1 / 60); t += 1 / 60; }
+    A.sfx = sfx; return { ev, result: b.result };
+  });
+  const n = r.ev.map(e => e[0]), sw = n.indexOf('diceSwell'), end = r.ev.slice(sw), gaps = end.slice(1, -1).map((e, i) => e[1] - end[i][1]);
+  ok('the die knocks while it tumbles', sw >= 5 && n.slice(0, sw).every(x => x === 'dice'), sw + ' knocks');
+  ok('slows down, then lands and rings its number', end.map(e => e[0]).join() === 'diceSwell,dice,dice,dice,diceLand,roll' && gaps[1] < gaps[2] && gaps[2] < gaps[3] && end[5][3] === r.result, JSON.stringify(end));
   await p.close();
 }
 const watch = p => p.waitForFunction(() => window.QCAT && QCAT.Boot.done, null, { timeout: 15000 }).then(() => p.evaluate(() => ({ heard: QCAT.Boot.heard, state: QCAT.Audio2.ctx.state })));

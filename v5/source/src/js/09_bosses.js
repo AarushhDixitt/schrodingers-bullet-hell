@@ -292,15 +292,17 @@ const BOSS_DEFS = {
         const hit = (b.x < 120 || b.x > W - 120) ? 'x' : (b.y < 120 || b.y > H - 120) ? 'y' : null;
         if (hit) { b['v' + hit] *= -1; b.x = clamp(b.x, 120, W - 120); b.y = clamp(b.y, 120, H - 120); addTrauma(0.2); Grid.impulse(b.x, b.y, 500, 220); Audio2.sfx('thud'); }
         b.q = Qn.norm(Qn.mul(Qn.axis(...b.spinAx, b.spin * dt), b.q));
+        b.turn = (b.turn || 0) + b.spin * dt; if (hit || b.turn > Math.PI / 2) { b.turn = 0; Audio2.sfx('dice'); } // a knock for every face that goes by
         if (b.st <= 0) {
           b.result = 1 + Math.floor(Math.random() * (b.shape === 'd20' ? 20 : 6));
           const f = (b.shape === 'd20' ? D20.F : D6).find(g => g.v === b.result);
           b.qFrom = b.q; b.qTo = Qn.norm(Qn.mul(Qn.fromTo(Qn.rot(b.q, f.n), [0, 0, 1]), b.q));
-          b.state = 'land'; b.st = 0.45; Audio2.sfx('dice'); // the rattle ends as it lands
+          b.state = 'land'; b.st = 0.45; b.taps = 0; Audio2.sfx('diceSwell');
         }
       } else if (b.state === 'land') {
         b.vx *= Math.exp(-6 * dt); b.vy *= Math.exp(-6 * dt); b.x += b.vx * dt; b.y += b.vy * dt;
-        b.q = Qn.slerp(b.qFrom, b.qTo, easeOutCubic(1 - b.st / 0.45));
+        const p = easeOutCubic(1 - b.st / 0.45), taps = Math.floor(p * 3.3); b.q = Qn.slerp(b.qFrom, b.qTo, p);
+        if (taps > b.taps) { b.taps = taps; Audio2.sfx('dice'); } // three more, slower and slower
         if (b.st <= 0) this.land(b);
       } else {
         b.at += dt; b.fire -= dt;
@@ -317,7 +319,7 @@ const BOSS_DEFS = {
       Object.assign(b, { q: b.qTo, state: 'act', at: 0, fire: 0.2, one: false, oneBurst: false, mines: false, dur: crit ? (n === 1 ? 3 : 5) : 3.6, pattern: d20 ? (n === 20 ? 'crit' : n === 1 ? 'fumble' : ((n - 1) % 6) + 1) : n });
       b.rolls.push(n); Game.stats.dieRolls = b.rolls.slice(-12); BK.announce(b, b.pattern); Audio2.sfx('window');
       Game.banner(crit ? (n === 20 ? 'NATURAL 20' : 'NATURAL 1') : 'ROLLED ' + n, crit ? (n === 20 ? 'Critical hit.' : 'Critical fumble. It hurt itself.') : '', 1.2);
-      Audio2.sfx('roll', n); FX.ring(b.x, b.y, 40, 200, 0.5, PI_.white, 4);
+      Audio2.sfx('diceLand'); Audio2.sfx('roll', n); FX.ring(b.x, b.y, 40, 200, 0.5, PI_.white, 4);
       if (b.pattern === 'fumble') { b.hp -= b.maxHp * 0.08; b.stun = 3; b.flash = 0.5; addTrauma(0.5); FX.burst(b.x, b.y, 60, 400, [PI_.white, PI_.gold], { life: 0.9 }); }
     },
     // one attack per face (the d20 maps its faces onto these, plus a crit and a fumble)
