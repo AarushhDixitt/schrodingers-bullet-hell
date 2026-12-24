@@ -133,13 +133,14 @@ const Bot = {
     if (cam.rot) { const c = Math.cos(cam.rot), s = Math.sin(cam.rot); const x = ox * c - oy * s; oy = ox * s + oy * c; ox = x; }
     let near = 0;
     for (const e of Game.enemies) { if (e.dead) continue; const dx = wdx(e.x - P.x), dy = wdy(e.y - P.y); if (dx * dx + dy * dy < 270 * 270) near++; }
+    const held = P.nq >= 1 && Holes.holding(P, CFG.player.speed * Mods.speed * 0.9);
     if (show) { // on the title it plays like a person: it splits to a plan, folds to hit back, and sees only some hits coming
       const hit = P.nq >= 1 && P.threatened(); if (hit && !this.sawHit) this.dodge = Math.random() < 0.5; this.sawHit = hit;
       const plan = P.nq >= Attract.want && near >= 4 && Math.random() < dt * 0.6;
-      return { mx: ox, my: oy, aim: { mode: 'auto' }, split: P.nq < Attract.want && P.coh > 35 && P.splitCd <= 0 && Math.random() < dt * 2.2, fold: P.nq >= 1 && P.foldCd <= 0 && (hit && this.dodge || plan || P.coh < 10 && Math.random() < dt * 3), focus: false };
+      return { mx: ox, my: oy, aim: { mode: 'auto' }, split: P.nq < Attract.want && P.coh > 35 && P.splitCd <= 0 && Math.random() < dt * 2.2, fold: P.nq >= 1 && P.foldCd <= 0 && (held || hit && this.dodge || plan || P.coh < 10 && Math.random() < dt * 3), focus: false };
     }
     const split = P.nq < 3 && P.coh > 55 && P.splitCd <= 0 && Math.random() < dt * 1.6;
-    const fold = P.nq >= 1 && P.foldCd <= 0 && (P.nq >= 2 && (near >= 6 || P.coh < 14) || P.threatened()); // fold-dodge when something is about to hit
+    const fold = P.nq >= 1 && P.foldCd <= 0 && (held || P.nq >= 2 && (near >= 6 || P.coh < 14) || P.threatened()); // fold-dodge when something is about to hit
     return { mx: ox, my: oy, aim: { mode: 'auto' }, split, fold, focus: false };
   },
 };

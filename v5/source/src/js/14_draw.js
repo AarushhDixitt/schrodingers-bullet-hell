@@ -443,13 +443,13 @@ function drawTouchHint(c, Wc, Hc, L, Rr, short) {
 }
 
 function rrect(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
-// bottom left: the state of the cat. Header (|ψ⟩, cats, the odds a hit kills you), the amplitudes, and coherence as a thick bar
+// bottom left: the state of the cat. Header (|ψ⟩, cats, the odds a hit kills you), the amplitudes, coherence as a thick bar, and mass
 function drawPsiPanel(c, L, B, narrow, short) {
   if (Game.mode === 'attract' && !TouchLayout.editing) return null;
-  // laid out top to bottom with fixed gaps, so nothing touches: band · header · amplitudes · coherence
+  // laid out top to bottom with fixed gaps, so nothing touches: band · header · amplitudes · coherence · mass
   const P = Player, cmp = short || (narrow && Input.touchMode), pw = narrow ? (Input.touchMode ? 164 : 196) : short ? 214 : 276, pad = cmp ? 10 : 12;
-  const band = cmp ? 7 : 10, gHead = cmp ? 8 : 11, headH = cmp ? 31 : 34, gHist = cmp ? 7 : 10, histH = short ? 12 : cmp ? 16 : 30, gCoh = cmp ? 11 : 15, labH = 10, gBar = cmp ? 6 : 8, barH = cmp ? 8 : 11;
-  const cardH = band + gHead + headH + gHist + histH + gCoh + labH + gBar + barH + pad, X0 = L - 6, Y0 = B - cardH, cw = pw + 2 * pad, x = X0 + pad;
+  const band = cmp ? 7 : 10, gHead = cmp ? 8 : 11, headH = cmp ? 31 : 34, gHist = cmp ? 7 : 10, histH = short ? 12 : cmp ? 16 : 30, gCoh = cmp ? 11 : 15, labH = 10, gBar = cmp ? 6 : 8, barH = cmp ? 8 : 11, massH = cmp ? 17 : 21;
+  const cardH = band + gHead + headH + gHist + histH + gCoh + labH + gBar + barH + massH + pad, X0 = L - 6, Y0 = B - cardH, cw = pw + 2 * pad, x = X0 + pad;
   const f = clamp(P.coh / CFG.coh.max, 0, 1), flash = Game.cohFlash > 0 && Math.sin(Game.rt * 40) > 0, low = f < 0.22 && P.fridge <= 0;
   const cc = flash ? COLS.red : P.fridge > 0 ? '#bfe9ff' : f > 0.5 ? COLS.cyan : f > 0.22 ? COLS.gold : COLS.red;
   // card: dark glass with a thick band across the top in the coherence colour (cyan fine, gold fold soon, red about to collapse)
@@ -485,6 +485,10 @@ function drawPsiPanel(c, L, B, narrow, short) {
   c.fillStyle = 'rgba(236,231,255,.1)'; rrect(c, x, by, pw, barH, barH / 2); c.fill();
   if (f > 0) { c.save(); c.shadowColor = cc; c.shadowBlur = low ? 10 + 6 * Math.sin(Game.rt * 10) : 7; c.fillStyle = cc; rrect(c, x, by, Math.max(barH, pw * f), barH, barH / 2); c.fill(); c.restore(); }
   c.fillStyle = 'rgba(10,8,22,.55)'; for (const q of [0.25, 0.5, 0.75]) c.fillRect(x + pw * q - 0.75, by + 2, 1.5, barH - 4);
+  // mass, and while a black hole is about, how heavy a hole you can still outrun
+  const my = by + barH + massH, lim = Mass.outruns(n), kg = Math.max(1, n) * Mass.KG + ' kg';
+  txt(c, pw >= 200 ? 'MASS ' + kg : kg, x, my, fontMono(10, 700), COLS.chalk);
+  if (n && Holes.list.length) txt(c, (pw >= 250 ? 'outruns ' : '') + (lim === Infinity ? 'any hole' : lim < 0.3 ? 'no hole' : '< ' + fmtMass(+lim.toPrecision(2)) + ' M☉'), x + pw, my, fontMono(10, 700), P.held ? COLS.red : COLS.dim, 'right');
   const y = Y0;
   let py = y - 12; // power-ups (and insurance left)
   const line = (s, col) => { txt(c, s, x, py, fontMono(10.5, 600), col); py -= 16; };

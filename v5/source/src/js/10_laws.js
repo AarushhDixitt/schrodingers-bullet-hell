@@ -12,7 +12,7 @@ const LAWS = {
   },
   blackhole: {
     name: 'Gravitational Singularity', eq: 'rₛ = 2GM / c²', line: 'Something very heavy has arrived. Do not go near it.',
-    how: 'Black holes pull everything in, and heavy things fall fastest: elites, and you when you are many cats. Folding makes you light. Touching a dark centre counts as a hit. Enemies that fall in die and add their mass to the hole; an elite loses part of its health, then tears itself free. Small holes are hot and evaporate, heavy ones are slow and fire jets from their poles. Two that drift together merge and send out a gravitational wave: fold as it reaches you.', short: 'Heavy things fall fastest, and many cats are heavy. Fold through waves.',
+    how: 'Black holes pull everything in, and heavy things fall fastest: elites, and you when you are many cats. The bigger the hole, the fewer cats can outrun it: 20 suns hold 16, a supermassive one holds 2. One cat always gets away, so fold. Touching a dark centre counts as a hit. Enemies that fall in die and add their mass to the hole; an elite loses part of its health, then tears itself free. Small holes are hot and evaporate, heavy ones are slow and fire jets from their poles. Two that drift together merge and send out a gravitational wave: fold as it reaches you.', short: 'Bigger hole, fewer cats can outrun it. Fold to escape, and through waves.',
     // early on, one stellar hole; later, more of them and heavier ones
     start() {
       const w = Game.mode === 'lab' ? 10 : Game.wave, ms = w < 12 ? [10 ** rand(0.9, 1.8)] : w < 24 ? [10 ** rand(2.3, 3.6), 10 ** rand(0.25, 0.42)] : [10 ** rand(3.8, 4.9), 10 ** rand(1, 1.9), 10 ** rand(0.25, 0.42)];

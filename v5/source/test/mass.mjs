@@ -1,4 +1,4 @@
-// Mass: heavy things fall into black holes fastest, a cat can always climb out, an elite tears free, and the
+// Mass: heavy things fall into black holes fastest, the bigger a hole the fewer cats can outrun it, an elite tears free, and the
 // space-bending setting does what it says. Everything runs in the laboratory, without drawing.
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -28,21 +28,29 @@ const r = await p.evaluate(() => {
   // pairs and triads ride on a shared body: with the hole gone they come at the cats, with it they fall
   const group = type => { const run = M => { stage(M, 700); G.spawns.push({ type, x: X + 260, y: Y, t: 0, dur: 0.01, delay: 0, opts: {}, by: null }); step(); const c = G.enemies[0].rides, x0 = c.x; for (let i = 0; i < 70; i++) step(); return c.x - x0; }; return [run(0), run(60)].map(Math.round); };
   out.triad = group('@triad'); out.mirror = group('@mirror');
-  // cats: more of them, more pull; and full speed always gets them out, from any distance
+  // cats: more of them, more pull
   stage(1e5, 300); const pull = (n, x) => { Fields.begin(); return Math.abs(Fields.accel(x, Y, 0, Mass.cats(n))[0]); };
   out.cats = [1, 4, 16, 256].map(n => +(pull(n, X + 300) / pull(1, X + 300)).toFixed(2));
-  out.escape = [80, 110, 160, 260].map(d => { stage(1e5, d); while (P.nq < 4) { P.splitCd = 0; P.coh = 100; if (!P.split()) break; } P.invuln = 1e9; const inp = QCAT.Input, real = inp.poll; const v0 = P.x; let gone = 0;
-    for (let i = 0; i < 60; i++) { Object.assign(hole, { x: X, y: Y, vx: 0, vy: 0 }); Holes.update(0); Fields.begin(); P.update(1 / 60, { mx: 1, my: 0, aim: { mode: 'point', x: 0, y: 0 } }); } gone = P.x - v0; return Math.round(gone); });
-  // an elite in a hole: part of its health, then free, and the hole is heavier by what it lost
-  stage(20, 900); const el = G.addEnemy('titan', X, Y, {}); let n = 0; while (!(el.loose > 0) && n++ < 400) step();
+  // running away from a hole, `inside` px within the circle in which it holds 16 cats: how far they get before a cat is swallowed (null: one was)
+  const flee = (M, nq, inside, foldAt, dash) => {
+    stage(M, 1000); while (P.nq < nq) { P.splitCd = 0; P.coh = 100; if (!P.split()) break; }
+    P.x = X + Math.max(150, Holes.reach(hole, 16, 425)) - inside; P.vx = P.vy = 0; if (dash) { P.steer = [1, 0]; P.dashCd = 0; P.coh = 60; P.dash(); } const x0 = P.x, hit = P.hit; let eaten = false; P.hit = () => { eaten = true; };
+    for (const b of P.branches) { b.px = P.x + b.ox; b.py = P.y + b.oy; b.grace = 0; }
+    for (let i = 0; i < 150 && !eaten; i++) { Object.assign(hole, { x: X, y: Y, vx: 0, vy: 0 }); Fields.begin(); if (i === foldAt) P.fold(); P.coh = 60; P.update(1 / 60, { mx: 1, my: 0, aim: { mode: 'point', x: 0, y: 0 } }); }
+    P.hit = hit; return eaten ? null : Math.round(P.x - x0);
+  };
+  out.holds = [1.2, 20, 343, 5870, 1e5, 4e6].map(M => Math.round(Mass.holds(M)));
+  out.one = [20, 1000, 1e5, 4e6].map(M => flee(M, 0, 60)); out.few = [flee(8, 4, 20), flee(200, 3, 20), flee(4000, 2, 20), flee(5e4, 1, 20)]; out.held = [flee(25, 4, 10), flee(400, 3, 40), flee(7000, 2, 80), flee(2e5, 1, 130)]; out.dash = [flee(400, 3, 12, -1, true), flee(400, 3, 90, -1, true)]; out.fold = [20, 100, 1e5, 4e6].map(M => flee(M, 4, 10, 30));
+  // an elite in a hole (a Titan without its Anchor, which could fall in first and end it): part of its health, then free, and the hole is heavier by what it lost
+  stage(20, 900); const el = G.addEnemy('titan', X, Y, {}); el.made = true; let n = 0; while (!(el.loose > 0) && n++ < 400) step();
   out.elite = { lost: +(1 - el.hp / el.maxHp).toFixed(2), sec: +(n / 60).toFixed(1) }; const d1 = dist(el); for (let i = 0; i < 40; i++) step(); out.elite.away = Math.round(dist(el) - d1); out.elite.M = Math.round(hole.M);
   // the Higgs field makes everything with mass heavier, light it leaves alone
   stage(20, 900); const hg = G.addEnemy('higgs', X + 500, Y, {}); hg.t = 1; Fields.begin(); const a = (k, neutral) => Math.hypot(...Fields.accel(X + 450, Y, k, 1, neutral)); const inside = [a(0), a(1), a(2), a(3), a(3, true)]; hg.dead = true; Fields.begin(); const plain = [a(0), a(1), a(2), a(3), a(3, true)];
   out.higgs = inside.map((v, i) => +(v / plain[i]).toFixed(2));
   // the setting
-  stage(60, 500); for (const [t, x] of [['titan', 700], ['turret', 300], ['electron', 520], ['darkmatter', 600]]) G.addEnemy(t, X + x, Y + 90, {}).t = 5; P.x = X + 500; G.frame(1 / 60);
+  stage(60, 500); for (const [t, x] of [['titan', 700], ['turret', 300], ['electron', 520], ['darkmatter', 600], ['neutronstar', 640]]) G.addEnemy(t, X + x, Y + 90, {}).t = 5; P.x = X + 500; G.frame(1 / 60);
   const lens = bend => { Settings.bend = bend; const P_ = []; const o = { lenses: P_ }; Holes.post(o); return [Mass.lenses(o.lenses).length, Mass.wells([]).length]; };
-  out.bend = { all: lens('all'), holes: lens('holes'), off: lens('off') }; Settings.bend = 'all';
+  out.bend = { all: lens('all'), dense: lens('dense'), holes: lens('holes'), off: lens('off') }; Settings.bend = 'all';
   const near = Mass.tide(X + 45, Y), far = Mass.tide(X + 900, Y); out.tide = [near && +near[0].toFixed(2), far];
   return out;
 });
@@ -50,10 +58,15 @@ const f = r.fall;
 ok('heavier things fall faster', f.electron < f.proton && f.proton < f.professor && f.professor < f.titan, JSON.stringify(f));
 ok('quark triads and mirror pairs are pulled too', r.triad[1] < r.triad[0] - 40 && r.mirror[1] < r.mirror[0] - 40, JSON.stringify([r.triad, r.mirror]));
 ok('more cats are pulled harder, up to a limit', r.cats[1] > 1.3 && r.cats[2] > r.cats[1] && r.cats[3] < 3, r.cats.join(' '));
-ok('16 cats can always run away from the heaviest holes', r.escape.every(d => d > 30), r.escape.join(' '));
+ok('the bigger the hole, the fewer cats can outrun it', r.holds.join() === '32,16,8,4,2,2', r.holds.join(' '));
+ok('one cat can run away from any hole', r.one.every(d => d > 60), JSON.stringify(r.one));
+ok('16, 8, 4 and 2 cats can run away from a hole that is small enough', r.few.every(d => d > 60), JSON.stringify(r.few));
+ok('... and not from one that is too big', r.held.every(d => d === null), JSON.stringify(r.held));
+ok('a dash gets them out near the edge, but not from deep inside', r.dash[0] > 60 && r.dash[1] === null, JSON.stringify(r.dash));
+ok('folding half a second after a hole takes hold gets them out', r.fold.every(d => d > 0), JSON.stringify(r.fold));
 ok('a hole takes a bite out of an elite, which then tears free', Math.abs(r.elite.lost - 0.4) < 0.04 && r.elite.away > 60 && r.elite.M === 34, JSON.stringify(r.elite));
 ok('the Higgs field adds mass, but not to light', r.higgs.join() === '1.6,1.6,1,1.6,1', r.higgs.join(' '));
-ok('space bending: everything heavy, black holes only (dark matter keeps its lens), off', JSON.stringify(r.bend) === '{"all":[4,4],"holes":[2,1],"off":[1,0]}', JSON.stringify(r.bend));
+ok('space bending: everything heavy, neutron stars too, black holes only (dark matter keeps its lens), off', JSON.stringify(r.bend) === '{"all":[5,5],"dense":[3,2],"holes":[2,1],"off":[1,0]}', JSON.stringify(r.bend));
 ok('things stretch near a hole and not far away', r.tide[0] > 1.3 && r.tide[1] === null, JSON.stringify(r.tide));
 ok('no errors', !errs.length, errs.join(' | '));
 await b.close(); console.log(bad ? bad + ' failed' : 'mass: all passed'); process.exit(bad ? 1 : 0);

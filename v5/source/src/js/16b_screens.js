@@ -9,74 +9,102 @@ function relDate(ms) {
   if (s < 90) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago';
   const d = new Date(ms); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
-// the settings screen, as data: [section, [[control, key, label, help, options]]] or [section, render(box)]
+// the settings screen, as data. A tab is [name, rows], or [name, () => rows]. A row is one of
+//   'Heading'                              a heading inside the tab
+//   render(box)                            draws its own rows
+//   [control, key, label, help, options]   help is what the setting is, if its name doesn't say it
+// Under each choice the page says what the current one does: a switch has says: [when on, when off],
+// and an option in a list is [value, label, what it does].
+const layoutBtn = (label, help) => ['btn', 'btnLayout', label, help, { text: 'Arrange', fn: () => TouchLayout.open('scr-settings') }];
+const PINNED = 'Every chapter and wave keeps this colour.';
+const CONTROL_ROWS = {
+  press: ['Focus and sprint',
+    ['seg', 'focusMode', 'Focus button', null, { opts: [['hold', 'Hold', 'You focus for as long as you hold it.'], ['toggle', 'Toggle', 'Press once to focus, and again to stop.']] }],
+    ['seg', 'sprintMode', 'Sprint button', null, { opts: [['hold', 'Hold', 'Tap to dash, hold to sprint.'], ['toggle', 'Toggle', 'Press once to sprint, and again to stop. There is no quick dash.']] }]],
+  touch: ['Touch screen',
+    layoutBtn('Touch button layout', 'Tap a button to pick it, drag it to move it, pinch it to resize it.'),
+    ['tog', 'lefty', 'Left-handed', null, { says: ['Your right thumb moves. Split, fold and focus are on the left.', 'Your left thumb moves. Split, fold and focus are on the right.'] }],
+    ['tog', 'btnLabels', 'Button labels', null, { says: ['Each button has its name under it.', 'The buttons only show their symbols.'] }]],
+  buzz: ['Vibration',
+    ['tog', 'vibrate', 'Vibration in play', null, { says: ['Your phone or controller shakes on hits, splits, folds, power-ups and bosses.', 'Nothing shakes while you play.'] }],
+    ['tog', 'uiHaptics', 'Button feedback', 'Android phones, and iPhones up to iOS 26.4. Later iPhones and iPads can’t.', { says: ['Buttons, switches and sliders buzz under your finger.', 'Buttons don’t buzz.'] }],
+    ['range', 'vibAmt', 'Vibration strength', 'For both of these.']],
+  keys: ['Keyboard', box => Screens.keyRows(box), 'Controller', box => Screens.padRows(box)],
+};
 const SETTINGS_UI = [
-  ['Sound', [
-    ['tog', 'sound', 'Sound', 'Everything audible. M toggles it during play.'], ['range', 'vol', 'Master volume'], ['range', 'musicVol', 'Music volume'], ['range', 'sfxVol', 'Effects volume'],
-    ['tog', 'uiSounds', 'Menu clicks', 'A short click for every button, switch, tab and slider, a different one for each kind. Uses the effects volume.'],
-    ['tog', 'music', 'Music'],
-    ['seg', 'announcer', 'Announcer', 'How often the announcer speaks. It uses your device’s own speech voice.', { opts: [['off', 'Off'], ['some', 'Key moments'], ['all', 'Chatty']], set: v => { Settings.announcer = v; Settings.voice = v !== 'off'; Screens.applySetting('voice'); } }],
-    ['select', 'voiceName', 'Announcer voice', 'Voices come from your device. Pick one and press Test.', { opts: () => [['', 'Best available'], ...Audio2.voices().map(v => [v.name, v.name + ' (' + v.lang + ')'])], extra: () => { const b = el('button', 'icon-btn', 'Test'); b.addEventListener('click', () => { Audio2.voice = null; Audio2.say('The cat is alive. In this timeline.', 3, true); }); return b; } }],
+  ['Gameplay', [
+    'Aiming',
+    ['tog', 'autoAim', 'Auto-aim', null, { says: ['The game aims for you and leads moving targets.', 'You aim. A touch screen still aims for you when you don’t.'] }],
+    ['range', 'aimAssist', 'Auto-aim stickiness', 'Higher stays on one target for longer.'],
+    'During a run',
+    ['tog', 'bossCam', 'Keep the boss in view', null, { says: ['The camera frames you and the boss, and zooms out when you are far apart.', 'The camera follows only you.'] }],
+    ['tog', 'slowmo', 'Slow motion', null, { says: ['Time slows down while a hit is being decided.', 'Time hardly slows when you are hit.'] }],
+    ['tog', 'countdown', 'Countdown after a pause', null, { says: ['Counts 3, 2, 1 before the run moves again.', 'The run moves again at once.'] }],
+    ['tog', 'hints', 'Hints', null, { says: ['Shows the key for a move the first few times it would help, and rings new enemies.', 'No hints while you play.'], extra: () => { const b = el('button', 'icon-btn', 'Show again'); b.setAttribute('aria-label', 'Show first-time hints again'); b.addEventListener('click', () => { Guide.seen = new Set(); store('seen', []); Game.toasts.clear(); UI.toast('First-time hints will show again.'); }); return b; } }],
   ]],
-  ['Music', box => Screens.musicPlayer(box)],
-  ['Controls', box => Screens.controls(box)],
-  ['Touch', [
-    ['btn', 'btnLayout', 'Apparatus layout', 'Move, size and fade each touch button and each part of the HUD. Tap a part to pick it, drag it, pinch it.', { text: 'Arrange', fn: () => TouchLayout.open('scr-settings') }],
-    ['tog', 'lefty', 'Left-handed touch controls', 'Move with your right thumb. Split, fold and focus buttons swap sides.'],
-    ['seg', 'focusMode', 'Focus button', 'Hold it down, or press once to switch it on and again to switch it off.', { opts: [['hold', 'Hold'], ['toggle', 'Toggle']] }],
-    ['seg', 'sprintMode', 'Sprint button', 'With Toggle, one press starts a sprint and the next one stops it, so there is no quick dash.', { opts: [['hold', 'Hold'], ['toggle', 'Toggle']] }],
-    ['tog', 'btnLabels', 'Button labels', 'Shows the word under each touch button (split, fold, focus, run).'],
-  ]],
+  ['Controls', () => { const C = CONTROL_ROWS; return Input.touchMode || matchMedia('(pointer:coarse)').matches ? [...C.press, ...C.touch, ...C.buzz, ...C.keys] : [...C.press, ...C.keys, ...C.buzz, ...C.touch]; }],
   ['Display', [
-    ['select', 'theme', 'Background colour', 'Each chapter has its own colour, and Endless shifts every wave. Or pin one.', { opts: () => [['auto', 'Changes as you play'], ...THEMES.map(t => [t.id, t.name])] }],
+    'Speed',
+    ['seg', 'quality', 'Quality', null, { opts: [['auto', 'Auto', 'Sharp, and lowers the resolution by itself if the game slows down.'], ['high', 'High', 'Always sharp, even if the game slows down.'], ['medium', 'Med', 'A little softer, and lighter on your device.'], ['low', 'Low', 'The softest picture, and the fastest.']], get: () => R.quality, set: v => { R.quality = v; R.dyn = 1; store('quality', v); resizeRenderer(); } }],
+    ['tog', 'fps', 'Show frame rate', null, { says: ['Frames per second are in the bottom corner.', 'No frame rate on screen.'] }],
+    'Space',
+    ['seg', 'bend', 'Space bending', 'Only the look: gravity pulls just as hard. Dark matter always bends light, or you could never find it.', { opts: [
+      ['off', 'Off', 'Space stays flat. The fastest choice.'],
+      ['holes', 'Black holes', 'Only black holes visibly bend space.'],
+      ['dense', '+ Neutron stars', 'Only the most extreme things visibly bend space: black holes, neutron stars, magnetars, quasars and wormholes.'],
+      ['all', 'All', 'Everything heavy visibly bends space: also elites, bosses, and you when you have many cats.']] }],
+    ['tog', 'gridWarp', 'Moving grid', null, { says: ['The background grid ripples from blasts and sags under heavy things.', 'The background grid stays flat and still.'] }],
+    'Picture',
+    ['select', 'theme', 'Background colour', null, { opts: () => [['auto', 'Changes as you play', 'Each chapter has its own colour, and Endless shifts every wave.'], ...THEMES.map(t => [t.id, t.name, PINNED])] }],
+    ['tog', 'calmBg', 'Calm background', null, { says: ['The grid and the nebula dim when there are many bullets or a boss.', 'The background stays bright during fights.'] }],
     ['range', 'shots', 'Your shots', 'How bright your own bullets are. Lower makes enemy bullets easier to see.', { min: 0.2, max: 1 }],
-    ['tog', 'calmBg', 'Calm background in fights', 'Dims the grid and the nebula while there are bullets on screen.'],
-    ['tog', 'bossCam', 'Keep the boss in view', 'In boss fights the camera frames you and the boss, zooming out a little when you are far apart.'],
-    ['range', 'fx', 'Glow and film effects', 'Bloom, chromatic fringing, grain and scanlines.'],
-    ['seg', 'shake', 'Screen shake', null, { opts: [['off', 'Off'], ['low', 'Low'], ['full', 'Full']], get: () => !Settings.shake ? 'off' : (Settings.shakeAmt ?? 1) < 0.75 ? 'low' : 'full', set: v => { Settings.shake = v !== 'off'; Settings.shakeAmt = v === 'low' ? 0.5 : 1; Screens.applySetting('shake'); } }],
-    ['seg', 'bend', 'Space bending', 'Black holes and other heavy things bend the space around them, more the heavier they are. If the game runs slowly, choose Black holes or Off.', { opts: [['all', 'Everything heavy'], ['holes', 'Black holes'], ['off', 'Off']] }],
-    ['tog', 'flashes', 'Screen flashes', 'Turn off to soften bright flashes, inversions and glitches.'],
-    ['seg', 'quality', 'Quality', 'Auto lowers resolution when frames drop.', { opts: [['auto', 'Auto'], ['high', 'High'], ['medium', 'Med'], ['low', 'Low']], get: () => R.quality, set: v => { R.quality = v; R.dyn = 1; store('quality', v); resizeRenderer(); } }],
+    ['range', 'fx', 'Glow and film effects', 'Bloom, colour fringes, grain and scanlines.'],
   ]],
   ['HUD', [
-    ['btn', 'btnLayout', 'Apparatus layout', 'Move, size and fade each part of the HUD and each touch button. Tap a part to pick it, drag it, pinch it.', { text: 'Arrange', fn: () => TouchLayout.open('scr-settings') }],
-    ['range', 'hudScale', 'HUD size', 'Scales the whole HUD. The three below change one part on top of this, and so does the apparatus layout.', { min: 0.75, max: 1.5 }],
-    ['range', 'hudPsi', 'Wavefunction panel size', 'The coherence panel in the bottom-left corner, and the power-ups above it.', { min: 0.6, max: 1.8 }],
-    ['range', 'hudStrip', 'Control strip and tray size', 'The keys along the bottom and the power-up tray.', { min: 0.6, max: 1.8 }],
-    ['range', 'hudFeed', 'Feed size', 'The messages in the bottom-right corner.', { min: 0.6, max: 1.8 }],
-    ['tog', 'highVis', 'High visibility', 'Bolder, brighter HUD text with dark outlines and dark bands behind it, and brighter cats.'],
-    ['tog', 'hudMinimal', 'Minimal HUD', 'Hides the law explanation line and secondary readouts during play.'],
-    ['tog', 'strip', 'Control strip', 'Your four moves and their keys along the bottom, lit when ready.'],
-    ['tog', 'odds', 'Death odds by your cats', 'Shows 1/N next to your cats when a bullet gets close.'],
-    ['tog', 'splits', 'Speedrun splits', 'Time per wave against your personal best, bottom right.'],
-    ['seg', 'ctext', 'Combat text', 'Words that float up in the arena, like “spaghettified” or what a physicist says.', { opts: [['full', 'Full'], ['min', 'Minimal'], ['off', 'Off']] }],
-    ['tog', 'popups', 'Score pop-ups'], ['tog', 'fps', 'Show frame rate'],
+    'Layout',
+    layoutBtn('HUD layout', 'Tap a part to pick it, drag it to move it, pinch it to resize it.'),
+    ['range', 'hudScale', 'HUD size', 'Everything at once. The three below change one part on top of this.', { min: 0.75, max: 1.5 }],
+    ['range', 'hudPsi', 'Wavefunction panel', 'Bottom left, with the power-ups above it.', { min: 0.6, max: 1.8 }],
+    ['range', 'hudStrip', 'Control strip and tray', 'The keys along the bottom, and the power-up tray.', { min: 0.6, max: 1.8 }],
+    ['range', 'hudFeed', 'Message feed', 'Bottom right.', { min: 0.6, max: 1.8 }],
+    'What it shows',
+    ['tog', 'hudMinimal', 'Minimal HUD', null, { says: ['The law explanation and the smaller readouts are hidden.', 'The law explanation and all readouts are shown.'] }],
+    ['tog', 'strip', 'Control strip', 'Not on touch screens.', { says: ['Your four moves and their keys are along the bottom, lit when ready.', 'Your moves are not shown along the bottom.'] }],
+    ['tog', 'odds', 'Death odds', null, { says: ['Shows 1/N next to your cats when a bullet gets close.', 'No odds next to your cats.'] }],
+    ['tog', 'popups', 'Score pop-ups', null, { says: ['Points float up from everything you hit.', 'Only bonuses float up.'] }],
+    ['seg', 'ctext', 'Combat text', null, { opts: [['off', 'Off', 'No words in the arena.'], ['min', 'Minimal', 'A few words at a time, like “spaghettified”.'], ['full', 'Full', 'Every word, and everything the physicists say.']] }],
+    ['tog', 'splits', 'Speedrun splits', null, { says: ['Your time per wave against your best, bottom right.', 'No wave times on screen.'] }],
+  ]],
+  ['Sound', [
+    'Volume',
+    ['tog', 'sound', 'Sound', 'M switches it during play.', { says: ['You hear everything below.', 'The whole game is silent.'] }],
+    ['range', 'vol', 'Master volume'], ['range', 'musicVol', 'Music volume'], ['range', 'sfxVol', 'Effects volume'],
+    ['tog', 'uiSounds', 'Menu clicks', null, { says: ['Buttons, switches and sliders click, at the effects volume.', 'Menus are silent.'] }],
+    'Music',
+    ['tog', 'music', 'Music', null, { says: ['Music plays in menus and runs.', 'No music.'] }],
+    box => Screens.musicPlayer(box),
+    'Announcer',
+    ['seg', 'announcer', 'Announcer', null, { opts: [['off', 'Off', 'The announcer never speaks.'], ['some', 'Key moments', 'Speaks for waves, bosses, hits and big moments.'], ['all', 'Chatty', 'Speaks more often, about small things too.']], set: v => { Settings.announcer = v; Settings.voice = v !== 'off'; Screens.applySetting('voice'); } }],
+    ['select', 'voiceName', 'Announcer voice', 'The voices come from your device.', { opts: () => [['', 'Best available'], ...Audio2.voices().map(v => [v.name, v.name + ' (' + v.lang + ')'])], extra: () => { const b = el('button', 'icon-btn', 'Test'); b.addEventListener('click', () => { Audio2.voice = null; Audio2.say('The cat is alive. In this timeline.', 3, true); }); return b; } }],
   ]],
   ['Accessibility', [
-    ['select', 'cb', 'Colour-blind mode', 'Changes the phase colours and the danger colours so they stay apart.', { opts: () => [['off', 'Off'], ['deutan', 'Deuteranopia (red–green)'], ['protan', 'Protanopia (red–green)'], ['tritan', 'Tritanopia (blue–yellow)'], ['contrast', 'High contrast']] }],
-    ['seg', 'bulletOutline', 'Bullet outlines', 'A dark or light rim around every enemy bullet, for contrast.', { opts: [['off', 'Off'], ['dark', 'Dark'], ['light', 'Light']] }],
-    ['tog', 'gridWarp', 'Grid warping', 'The background grid bends around things. Off keeps it flat.'],
-    ['tog', 'camRotate', 'Camera rotation', 'The Gödel universe rotates the screen. Off keeps it upright (bullets still curve).'],
-    ['tog', 'pixelate', 'Pixelation', 'ℏ = 1 makes everything chunky. Off keeps it sharp.'],
-    ['tog', 'slowmo', 'Slow motion on measurements', 'Time slows while a hit is being decided. Off makes it brief.'],
-    ['tog', 'bigDots', 'Large hitbox markers', 'Bigger yellow dots on each cat’s real hitbox (focus always shows them).'],
-  ]],
-  ['Play', [
-    ['tog', 'autoAim', 'Auto-aim', 'Aim automatically. It leads moving targets and sticks to one until another is clearly better. Touch screens do this whenever you are not aiming.'],
-    ['range', 'aimAssist', 'Auto-aim stickiness', 'How strongly auto-aim holds on to its current target.'],
-    ['tog', 'vibrate', 'Vibration', 'Rumble on a controller and vibration on a phone: hits, splits, folds, power-ups, bosses and big moments.'],
-    ['tog', 'uiHaptics', 'Button feedback', 'A buzz under your finger for buttons, switches, tabs and sliders. Android phones; iPhones only up to iOS 26.4 (later versions stop websites vibrating), and iPads have no vibration motor.'],
-    ['range', 'vibAmt', 'Vibration strength', 'How strong both of these feel.'],
-    ['tog', 'countdown', 'Countdown after a pause', 'Counts 3, 2, 1 before the run moves again.'],
-    ['tog', 'hints', 'Hints', 'Shows the key for a move the first few times it would help, and rings new enemies.'],
+    'Easier to see',
+    ['select', 'cb', 'Colour-blind mode', null, { opts: () => [['off', 'Off', 'The game’s own colours.'], ['deutan', 'Deuteranopia (red–green)', 'Reds turn orange and greens turn blue, so they never look alike.'], ['protan', 'Protanopia (red–green)', 'Reds turn amber and greens turn blue, so they never look alike.'], ['tritan', 'Tritanopia (blue–yellow)', 'Yellows turn pink and blues turn teal, so they never look alike.'], ['contrast', 'High contrast', 'Purer colours, white text and a darker grid.']] }],
+    ['tog', 'highVis', 'High visibility', null, { says: ['Bold, bright HUD text with dark bands behind it, and brighter cats.', 'Thinner and dimmer HUD text.'] }],
+    ['seg', 'bulletOutline', 'Bullet outlines', null, { opts: [['off', 'Off', 'Enemy bullets have no rim.'], ['dark', 'Dark', 'A dark rim sets enemy bullets apart from the glow.'], ['light', 'Light', 'A light rim sets enemy bullets apart from the dark.']] }],
+    ['tog', 'bigDots', 'Large hitbox markers', null, { says: ['The yellow dot on each cat is as big as its real hitbox.', 'The yellow dot is smaller than the real hitbox, except while you focus.'] }],
+    'Motion and flashes',
+    ['seg', 'shake', 'Screen shake', null, { opts: [['off', 'Off', 'The screen never shakes.'], ['low', 'Low', 'Hits and blasts shake the screen half as much.'], ['full', 'Full', 'Hits and blasts shake the screen.']], get: () => !Settings.shake ? 'off' : (Settings.shakeAmt ?? 1) < 0.75 ? 'low' : 'full', set: v => { Settings.shake = v !== 'off'; Settings.shakeAmt = v === 'low' ? 0.5 : 1; Screens.applySetting('shake'); } }],
+    ['tog', 'flashes', 'Screen flashes', null, { says: ['Flashes, inversions and glitches at full strength.', 'Flashes, inversions and glitches are softened.'] }],
+    ['tog', 'camRotate', 'Camera rotation', null, { says: ['The Gödel universe turns the whole screen.', 'The screen stays upright. Bullets still curve.'] }],
+    ['tog', 'pixelate', 'Pixelation', null, { says: ['The law ℏ = 1 draws the world in big pixels.', 'The world stays sharp under every law.'] }],
   ]],
 ];
 // each settings tab is a page of the setup notebook: its colour and a note in the margin
 const SET_PAGE = {
-  Sound: ['#4cf2ff', 'the detector hums. turn it down if it bothers you'], Music: ['#c9a2ff', 'every chapter has its own track'],
-  Controls: ['#ffcf4a', 'two keys for each action, if you like'], Touch: ['#ff9ad8', 'your thumbs are part of the apparatus'],
-  Display: ['#4cf2ff', 'dim your own shots to see theirs'], HUD: ['#ffcf4a', 'move anything in the apparatus layout'],
-  Accessibility: ['#60ff9c', 'adjust the apparatus to the observer'], Play: ['#ff9ad8', 'auto-aim is allowed. the cat does not mind'],
+  Gameplay: ['#ff9ad8', 'auto-aim is allowed. the cat does not mind'], Controls: ['#ffcf4a', 'two keys for each action, if you like'],
+  Display: ['#4cf2ff', 'dim your own shots to see theirs'], HUD: ['#ffcf4a', 'you can move any part of it'],
+  Sound: ['#4cf2ff', 'the detector hums. turn it down if it bothers you'], Accessibility: ['#60ff9c', 'adjust the apparatus to the observer'],
   Save: ['#c9a2ff', 'export before you change devices'],
 };
 // the controller diagram: [x, y, label, button index] on a 520×250 pad
@@ -228,18 +256,24 @@ const Screens = {
     if (k === 'cb') { applyLook(); Guide.drawn = false; }
     if (k === 'bulletOutline') spriteCache.clear();
     if (k === 'voiceName') Audio2.voice = null;
+    if (k === 'focusMode' || k === 'sprintMode') Input.focusOn = Input.sprintOn = false;
     UI.syncSettings();
   },
   renderSettings() {
     const box = $('set-body'); box.innerHTML = '';
     let rn = 0;
-    const row = (label, help, ctrl, extra) => { const r = el('div', 'srow'), l = el('div', 'lab', label); l.dataset.n = ++rn; if (help) l.append(el('small', '', help)); const c = el('div', 'player'); c.append(ctrl); if (extra) c.append(extra); r.append(l, c); box.append(r); };
+    const row = (label, help, ctrl, extra, now) => { const r = el('div', ctrl.className === 'tog' && !extra ? 'srow sw' : 'srow'), l = el('div', 'lab', label); l.dataset.n = ++rn; if (help) l.append(el('small', '', help)); if (now) { now.id = 'set-now-' + rn; ctrl.setAttribute('aria-describedby', now.id); l.append(now); } const c = el('div', 'player'); c.append(ctrl); if (extra) c.append(extra); r.append(l, c); box.append(r); };
+    // each control calls say(value) when it is drawn and whenever it changes
     const make = {
-      tog: (k, label) => { const b = el('button', 'tog'); b.setAttribute('role', 'switch'); b.setAttribute('aria-label', label); const sync = () => b.setAttribute('aria-checked', String(!!Settings[k])); sync(); b.addEventListener('click', () => { Settings[k] = !Settings[k]; sync(); this.applySetting(k); }); return b; },
-      range: (k, label, o) => { const lo = o.min ?? 0, hi = o.max ?? 1, i = el('input'); Object.assign(i, { type: 'range', min: 0, max: 100, value: Math.round(((Settings[k] ?? 1) - lo) / (hi - lo) * 100) }); i.setAttribute('aria-label', label); i.addEventListener('input', () => { Settings[k] = lo + (hi - lo) * i.value / 100; this.applySetting(k); }); return i; },
-      seg: (k, label, o) => { const s = el('div', 'seg'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', label); for (const [v, t] of o.opts) { const b = el('button', '', t); b.setAttribute('aria-pressed', String(v === (o.get ? o.get() : Settings[k]))); b.addEventListener('click', () => { if (o.set) o.set(v); else { Settings[k] = v; this.applySetting(k); } for (const x of s.children) x.setAttribute('aria-pressed', String(x === b)); }); s.append(b); } return s; },
+      tog: (k, label, o, say) => { const b = el('button', 'tog'); b.setAttribute('role', 'switch'); b.setAttribute('aria-label', label); const sync = () => { b.setAttribute('aria-checked', String(!!Settings[k])); say(!!Settings[k]); }; sync(); b.addEventListener('click', () => { Settings[k] = !Settings[k]; sync(); this.applySetting(k); }); return b; },
+      range: (k, label, o) => {
+        const lo = o.min ?? 0, hi = o.max ?? 1, w = el('div', 'rng'), i = el('input'), n = el('output'), pc = () => Math.round((Settings[k] ?? 1) * 100) + '%', sync = () => { n.textContent = pc(); i.setAttribute('aria-valuetext', pc()); };
+        Object.assign(i, { type: 'range', min: 0, max: 100, value: Math.round(((Settings[k] ?? 1) - lo) / (hi - lo) * 100) }); i.setAttribute('aria-label', label); sync();
+        i.addEventListener('input', () => { Settings[k] = lo + (hi - lo) * i.value / 100; sync(); this.applySetting(k); }); w.append(i, n); return w;
+      },
+      seg: (k, label, o, say) => { const s = el('div', 'seg'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', label); const cur = o.get ? o.get() : Settings[k]; for (const [v, t] of o.opts) { const b = el('button', '', t); b.setAttribute('aria-pressed', String(v === cur)); b.addEventListener('click', () => { if (o.set) o.set(v); else { Settings[k] = v; this.applySetting(k); } say(v); for (const x of s.children) x.setAttribute('aria-pressed', String(x === b)); }); s.append(b); } say(cur); return s; },
       btn: (k, label, o) => { const b = el('button', 'btn', o.text); b.setAttribute('aria-label', label); b.addEventListener('click', o.fn); return b; },
-      select: (k, label, o) => { const sel = el('select'), opts = o.opts(); sel.setAttribute('aria-label', label); for (const [v, t] of opts) { const op = el('option', '', t); op.value = v; op.selected = v === (Settings[k] ?? opts[0][0]); sel.append(op); } sel.addEventListener('change', () => { Settings[k] = sel.value; this.applySetting(k); }); return sel; },
+      select: (k, label, o, say) => { const sel = el('select'), opts = o.opts(); sel.setAttribute('aria-label', label); for (const [v, t] of opts) { const op = el('option', '', t); op.value = v; op.selected = v === (Settings[k] ?? opts[0][0]); sel.append(op); } sel.addEventListener('change', () => { Settings[k] = sel.value; this.applySetting(k); say(sel.value); }); say(sel.value); return sel; },
     };
     // one tab per kind of setting, so it is never one long scroll
     const tabs = $('set-tabs'), names = [...SETTINGS_UI.map(t => t[0]), 'Save'];
@@ -262,8 +296,12 @@ const Screens = {
     requestAnimationFrame(() => this.snapPage());
     if (!this.snapObs && window.ResizeObserver) { this.snapObs = new ResizeObserver(() => this.snapPage()); this.snapObs.observe(box); }
     if (cur) {
-      if (typeof cur[1] === 'function') cur[1](box);
-      else for (const [type, k, label, help, o = {}] of cur[1]) row(label, help, make[type](k, label, o), o.extra && o.extra());
+      for (const it of typeof cur[1] === 'function' ? cur[1]() : cur[1]) {
+        if (typeof it === 'string') { box.append(el('h3', 'set-h', it)); continue; }
+        if (typeof it === 'function') { it(box); continue; }
+        const [type, k, label, help, o = {}] = it, opts = o.says ? [[true, '', o.says[0]], [false, '', o.says[1]]] : typeof o.opts === 'function' ? o.opts() : o.opts || [], now = this.nowLine(opts);
+        row(label, help, make[type](k, label, o, now.say), o.extra && o.extra(), now.line);
+      }
       return;
     }
     box.append(el('p', '', 'Progress is saved in this browser automatically. To carry it to another device or browser, copy an export code and paste it into Import there.'));
@@ -282,13 +320,19 @@ const Screens = {
       else UI.toast(r.why || 'That code did not work.');
     });
     if (Save.hasBackup()) mk('Undo import', () => { if (Save.undoImport()) { UI.toast('Your previous save is back.'); UI.refreshTitle(); this.renderSettings(); } else UI.toast('There is no earlier save to go back to.'); });
-    mk('Show first-time hints again', () => { Guide.seen = new Set(); store('seen', []); Game.toasts.clear(); UI.toast('First-time hints will show again.'); });
     mk('Erase all progress', b => {
       const now = performance.now();
       if (now - this.confirmT > 4000) { this.confirmT = now; b.textContent = 'Click again to erase everything'; return; }
       this.confirmT = 0; Save.reset(); UI.toast('All progress erased.'); UI.refreshTitle(); this.renderSettings();
     });
     box.append(btns, area);
+  },
+  // the line under a setting that says what the current choice does. The sentences for all its choices lie on top of each other
+  // and one shows, so the row is as tall as the longest and nothing moves when you pick another
+  nowLine(opts) {
+    const line = el('small', 'now'), of = new Map(), spans = new Map();
+    for (const [v, , does] of opts) if (does) { if (!spans.has(does)) { const n = el('span', '', does); spans.set(does, n); line.append(n); } of.set(v, spans.get(does)); }
+    return { line: of.size ? line : null, say: v => { const on = of.get(v); for (const n of spans.values()) n.classList.toggle('on', n === on); } };
   },
   // the settings page is ruled every 28px: each block is rounded up to whole lines, so every row starts on a line
   snapPage() {
@@ -299,15 +343,16 @@ const Screens = {
   },
   // ----- music player -----
   musicPlayer(box) {
-    const wrap = el('div', 'srow'), lab = el('div', 'lab', 'Music player');
-    lab.append(el('small', '', 'Every chapter has its own track and every boss its own theme (beat a boss to unlock it). Let the game choose, pick one, shuffle, or play your own files.'));
-    const ctl = el('div', 'player'), sel = el('select'); sel.setAttribute('aria-label', 'Music player');
+    const wrap = el('div', 'srow'), lab = el('div', 'lab', 'What plays');
+    const now = this.nowLine([['auto', '', 'Each chapter plays its own track, and each boss its own theme.'], ['shuffle', '', 'Plays everything you have unlocked, in a random order.'], ['one', '', 'Plays this track all the time. Beat a boss to unlock its theme.'], ['file', '', 'Plays your own file, again and again.']]);
+    const say = () => { const p = Settings.musicPick || 'auto'; now.say(p === 'auto' || p === 'shuffle' ? p : p.startsWith('file:') ? 'file' : 'one'); }; say(); lab.append(now.line);
+    const ctl = el('div', 'player'), sel = el('select'); sel.setAttribute('aria-label', 'What plays');
     const add = (v, t) => { const o = el('option', '', t); o.value = v; o.selected = v === Settings.musicPick; sel.append(o); };
     add('auto', 'Let the game choose'); add('shuffle', 'Shuffle everything unlocked');
     for (const t of Audio2.tracks()) add(t.id, t.name + (t.locked ? ' (locked)' : ''));
     for (const t of Audio2.custom) add('file:' + t.id, '♪ ' + t.name);
     for (const o of sel.options) if (o.textContent.endsWith('(locked)')) o.disabled = true;
-    sel.addEventListener('change', () => { Settings.musicPick = sel.value; saveSettings(); Audio2.init(); Audio2.music(Audio2.mode, Audio2.wave, true); });
+    sel.addEventListener('change', () => { Settings.musicPick = sel.value; say(); saveSettings(); Audio2.init(); Audio2.music(Audio2.mode, Audio2.wave, true); });
     const file = el('input'); Object.assign(file, { type: 'file', accept: 'audio/*', multiple: true }); file.hidden = true;
     file.addEventListener('change', async () => { const n = await Audio2.addFiles(file.files); UI.toast(n ? `Added ${n} track${n === 1 ? '' : 's'}. They are saved in this browser.` : 'Those files could not be read.'); this.renderSettings(); });
     const load = el('button', 'icon-btn', 'Add your own…'); load.addEventListener('click', () => file.click());
@@ -316,13 +361,7 @@ const Screens = {
     wrap.append(lab, ctl); box.append(wrap);
   },
   // ----- controls: rebindable keys and the controller diagram -----
-  controls(box) {
-    // hold or toggle, for keys, touch buttons and controller alike
-    for (const [k, name, help] of [['focusMode', 'Focus button', 'Hold it down, or press once to switch it on and again to switch it off.'], ['sprintMode', 'Sprint button', 'With Toggle, one press starts a sprint and the next one stops it, so there is no quick dash.']]) {
-      const r = el('div', 'srow'), l = el('div', 'lab', name), c = el('div', 'player'), s = el('div', 'seg'); l.append(el('small', '', help)); s.setAttribute('role', 'group'); s.setAttribute('aria-label', name);
-      for (const [v, t] of [['hold', 'Hold'], ['toggle', 'Toggle']]) { const b = el('button', '', t); b.setAttribute('aria-pressed', String(Settings[k] === v)); b.addEventListener('click', () => { Settings[k] = v; Input.focusOn = Input.sprintOn = false; saveSettings(); for (const x of s.children) x.setAttribute('aria-pressed', String(x === b)); }); s.append(b); }
-      c.append(s); r.append(l, c); box.append(r);
-    }
+  keyRows(box) {
     const intro = el('p', '', 'Click a key to rebind it, then press the new key (Esc cancels). Each action can have two keys. The mouse always splits (left button) and folds (right button).');
     const grid = el('div', 'keys'), binds = Input.binds;
     for (const act of Object.keys(BINDS_DEFAULT)) {
@@ -333,15 +372,17 @@ const Screens = {
       }
     }
     const reset = el('button', 'icon-btn', 'Reset keys'); reset.addEventListener('click', () => { Settings.keys = null; saveSettings(); Input.setBinds(null); this.renderSettings(); });
+    const r = el('div', 'btnrow one'); r.append(reset); box.append(intro, grid, r);
+  },
+  padRows(box) {
     const pad = el('canvas', 'pad'), st = el('p', 'pad-state');
-    const rowOf = b => { const r = el('div', 'btnrow one'); r.append(b); return r; };
     const pgrid = el('div', 'keys'), pintro = el('p', '', 'Click a button to change it, then press the new one on your controller. If another action was using it, the two swap.');
     for (const act of Object.keys(PAD_DEFAULT)) {
       pgrid.append(el('span', '', ACTION_NAMES[act]));
       for (let k = 0; k < 2; k++) { const i = Input.pads[act][k], b = el('button', 'kb', i === undefined ? '—' : PAD_NAMES[i]); b.addEventListener('click', () => this.rebindPad(b, act, k)); pgrid.append(b); }
     }
     const preset = el('button', 'icon-btn', 'Reset controller'); preset.addEventListener('click', () => { Settings.pad = null; saveSettings(); Input.setPad(null); this.renderSettings(); });
-    box.append(intro, grid, rowOf(reset), el('h3', '', 'Controller'), st, pintro, pgrid, rowOf(preset), pad);
+    const r = el('div', 'btnrow one'); r.append(preset); box.append(st, pintro, pgrid, r, pad);
     this.padDiagram(pad, st);
   },
   rebind(b, act, k) {

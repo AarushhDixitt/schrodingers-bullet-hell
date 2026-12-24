@@ -332,11 +332,13 @@ const Player = {
     const zeno = this.zenoT > 0 ? 0.4 : 1; this.zenoT = Math.max(0, (this.zenoT || 0) - dt);
     if (!this.dead) this.sprintTick(!!inp.sprint, dt);
     this.sprintK = (this.sprintK || 0) + ((this.sprinting && !this.focusing ? 1 : 0) - (this.sprintK || 0)) * damp(10, dt);
-    const sp = pc.speed * Mods.speed * lerp(1, pc.focusMul, this.focusK) * lerp(1, CFG.dash.sprintMul, this.sprintK) * (this.kick > 0 ? 1.05 : 1) * zeno, k = damp((mx || my ? 13 : 9) * Anom.mul('grip'), dt);
+    const sp = pc.speed * Mods.speed * lerp(1, pc.focusMul, this.focusK) * lerp(1, CFG.dash.sprintMul, this.sprintK) * (this.kick > 0 ? 1.05 : 1) * zeno, grip = Anom.mul('grip'), k = damp((mx || my ? pc.grip : 9) * grip, dt);
     this.vx += (mx * sp - this.vx) * k; this.vy += (my * sp - this.vy) * k;
-    if (this.dashT > 0) { const ds = pc.speed * Mods.speed * (this.dashMul || CFG.dash.mul); this.vx = this.dashDir[0] * ds; this.vy = this.dashDir[1] * ds; this.dashT -= dt; if (this.dashT <= 0) { this.vx *= 0.45; this.vy *= 0.45; } }
-    // every field acting on the cat, capped below what the cat can run against: you can always crawl out of a pull
-    if (Fields.acc.length) { const o = Fields.accel(this.x, this.y, K_CAT, Mass.cats(this.n)), a = Math.hypot(o[0], o[1]), cap = sp * 10.5, f = a > cap ? cap / a : 1; this.vx += o[0] * f * dt; this.vy += o[1] * f * dt; }
+    const held = this.held = Holes.list.length ? Holes.holding(this, sp * grip * 0.81) : null;
+    if (this.dashT > 0) { const ds = pc.speed * Mods.speed * (this.dashMul || CFG.dash.mul) * (held ? Mass.HELD[3] : 1); this.vx = this.dashDir[0] * ds; this.vy = this.dashDir[1] * ds; this.dashT -= dt; if (this.dashT <= 0) { this.vx *= 0.45; this.vy *= 0.45; } }
+    // every field acting on the cat, capped below what the cat can run against, so you can always crawl out of a pull. The one
+    // exception: a big black hole holds many cats faster than they run, the bigger the faster, and they have to fold to get away
+    if (Fields.acc.length) { const o = Fields.accel(this.x, this.y, K_CAT, Mass.cats(this.n)), a = Math.hypot(o[0], o[1]), cap = sp * pc.grip * grip * (held ? Mass.HELD[1] + held.L.rh / Mass.HELD[2] : 0.81), f = a > cap ? cap / a : 1; if (held && !(this.folding > 0)) { Notes.obs('hole:' + HOLE_CLASS[held.L.cls].id, 'hold'); Hints.say('Too heavy · fold', COLS.red, 0.4); } this.vx += o[0] * f * dt; this.vy += o[1] * f * dt; }
     if (Fields.rot.length) { const w = Fields.spin(this.x, this.y, K_CAT) * dt; if (w) rotV(this, w); }
     this.x += this.vx * dt; this.y += this.vy * dt;
     contain(this, 18);

@@ -41,7 +41,7 @@ const Holes = {
     M = clamp(M, 0.3, HOLE_MAX);
     const h = { x, y, vx: 0, vy: 0, tvx: 0, tvy: 0, M, L: holeProps(M), disk: [], hawk: 1, born: 0, arrive: o.arrive ?? 1.6, life: o.life ?? Infinity, tag: o.tag, kickT: 0, jetT: rand(4, 8), jetA: Math.random() * PI, jet: 0, id: uid(), fade: 0 };
     this.list.push(h); Audio2.drone(true);
-    Game.toastOnce('hint-hole', 'Black holes pull heavy things hardest. Many cats are heavy.');
+    Game.toastOnce('hint-hole', 'Bigger hole, fewer cats can outrun it. One always can.');
     return h;
   },
   setMass(h, M) { const c0 = h.L.cls; h.M = clamp(M, 0.05, HOLE_MAX); h.L = holeProps(h.M); return h.L.cls !== c0; },
@@ -49,7 +49,14 @@ const Holes = {
   spawn(o = {}) { const p = Game.farPoint(460, 280); return this.add(p.x, p.y, o.M || sampleMass(Game.level, o.cls), o); },
   evaporate(tag) { for (const h of this.list) if (!tag || h.tag === tag) h.life = Math.min(h.life, 0.8); },
   K_of: (h, k) => Holes.K[k] * h.L.GM * h.born * (1 - h.fade) * (k === K_CAT && Game.mode === 'arcade' ? clamp(0.55 + 0.45 * Game.D.bspd, 0.8, 1.1) : 1),
-  acc(s, x, y, k, o, w) { for (const h of this.list) if (h.born > 0) pullTo(o, x, y, h.x, h.y, w * this.K_of(h, k), (h.L.rh * 1.5) ** 2); },
+  acc(s, x, y, k, o, w) { for (const h of this.list) if (h.born > 0) pullTo(o, x, y, h.x, h.y, w * (k === K_CAT ? Mass.grab(h, Player.n) : 1) * this.K_of(h, k), (h.L.rh * 1.5) ** 2); },
+  // how far out a hole holds n cats that run at this speed: closer than that they lose ground however they run, until they fold.
+  // 0 if it can't hold that many
+  reach(h, n, run) {
+    if (h.arrive > 0 || n < Mass.holds(h.M)) return 0;
+    return Math.sqrt(Math.max(0, Mass.HELD[0] * Mass.cats(n) * this.K_of(h, K_CAT) / (CFG.player.grip * run) - (h.L.rh * 1.5) ** 2));
+  },
+  holding(P, run) { for (const h of this.list) { const r = this.reach(h, P.n, run); if (r && wdx(h.x - P.x) ** 2 + wdy(h.y - P.y) ** 2 < r * r) return h; } return null; },
   // the hole that swallows whatever is at (x, y). Bullets feed it a little right away; an enemy does when it dies in there (feed)
   sink(s, x, y, k) {
     const extra = k === K_CAT ? 6 : k === K_EN ? 4 : 0;
@@ -75,7 +82,7 @@ const Holes = {
     this.feed(h, e, Mass.BITE); e.torn = 0;
     if (dead) { FX.text(e.x, e.y - 14, 'spaghettified', PI_.orange, { size: 14, font: 'serif' }); Game.killEnemy(e, 'blackhole'); return; }
     const [ux, uy] = toCat(e), side = chance(0.5) ? 340 : -340; e.loose = Mass.LOOSE; e.vx = -uy * side; e.vy = ux * side; // sideways, never at the cats
-    FX.text(e.x, e.y + e.r + 24, 'tore free', PI_.white, { size: 14, font: 'serif' });
+    Notes.obs('hole:' + HOLE_CLASS[h.L.cls].id, 'tear'); FX.text(e.x, e.y + e.r + 24, 'tore free', PI_.white, { size: 14, font: 'serif' });
   },
   threat(P, pad) { // for perfect folds: a wave front or a horizon right on top of a cat
     return this.waves.some(w => w.hurts && P.branches.some(b => Math.abs(Math.hypot(wdx(b.px - w.x), wdy(b.py - w.y)) - w.r) < w.w + w.speed * 0.15 + pad)) || this.list.some(h => P.branches.some(b => Math.hypot(wdx(b.px - h.x), wdy(b.py - h.y)) < h.L.rh + pad + 10));
@@ -109,7 +116,7 @@ const Holes = {
       h.vx += (h.tvx - h.vx) * damp(grip, dt); h.vy += (h.tvy - h.vy) * damp(grip, dt); // heavy holes are slow to change course
       h.x += h.vx * dt; h.y += h.vy * dt;
       if (!World.wrap) { if (h.x < 60 || h.x > W - 60) h.vx *= -0.5; if (h.y < 60 || h.y > H - 60) h.vy *= -0.5; h.x = clamp(h.x, 60, W - 60); h.y = clamp(h.y, 60, H - 60); }
-      Grid.attract(h.x, h.y, 5000 + D.GM / 6000 * h.born, 260 + D.rh * 7, dt);
+      if (Mass.shows('holes')) Grid.attract(h.x, h.y, 5000 + D.GM / 6000 * h.born, 260 + D.rh * 7, dt);
       if (h.disk.length < 50 + D.rh * 2 && Math.random() < 0.9) h.disk.push({ r: rand(D.rh * 1.5, D.rh * 4.2), a: Math.random() * TAU, life: rand(1.5, 4), t: 0, c: pick(h.M < 3 ? [PI_.white, PI_.ice, PI_.cyan] : [PI_.orange, PI_.amber, PI_.white, PI_.gold]) }); // accretion disk
       for (let j = h.disk.length - 1; j >= 0; j--) { const d = h.disk[j]; d.t += dt; d.a += dt * 380 / d.r; d.r -= dt * 9; if (d.t > d.life || d.r < D.rh) h.disk.splice(j, 1); }
       if ((h.hawk -= dt) <= 0) {
@@ -256,11 +263,16 @@ const Holes = {
   },
   // the mass under each hole, on the HUD so the lensing never bends it
   labels(c) {
+    const P = Player, run = CFG.player.speed * Mods.speed * Anom.mul('grip');
     for (const h of this.list) {
       const k = h.born * (1 - h.fade); if (h.arrive > 0 || k < 0.4) continue;
       const [x, y] = worldToCss(ix(h.x), iy(h.y)), dy = h.L.rh * 1.9 * cam.zoom / R.rs + 16;
       if (x < -60 || x > R.cssW + 60 || y < -60 || y > R.cssH + 60) continue;
       c.globalAlpha = 0.7 * k; txt(c, fmtMass(h.M) + ' M☉', x, y + dy, fontMono(10, 600), h.M < 3 ? '#cfe9ff' : '#ffd9a8', 'center', 1); c.globalAlpha = 1;
+      // as many cats as you are now can't outrun the hole inside this circle. It shows as you get near, and turns red once it holds you
+      const r = P.dead ? 0 : this.reach(h, P.n, run), d = r && Math.hypot(wdx(h.x - P.x), wdy(h.y - P.y)), near = r && clamp(2 - d / (r + 160), 0, 1) * k;
+      if (near <= 0) continue;
+      const held = d < r; c.strokeStyle = held ? `rgba(255,80,110,${0.9 * k})` : `rgba(255,190,110,${0.5 * near})`; c.lineWidth = held ? 2 : 1.4; c.setLineDash([5, 7]); ring(c, x, y, r * cam.zoom / R.rs); c.stroke(); c.setLineDash([]);
     }
   },
   post(P) { for (const h of this.list) if (h.born > 0) { const k = h.born * (1 - h.fade), [sx, sy] = worldToScene(ix(h.x), iy(h.y)); P.lenses.push({ x: sx, y: sy, e: 64 * (h.L.rh / 30) * cam.zoom * k, hz: h.L.rh * 1.05 * cam.zoom * k }); } },

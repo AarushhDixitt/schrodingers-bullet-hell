@@ -31,14 +31,14 @@ Object.assign(ET, {
     },
   },
   neutronstar: {
-    r: 34, hp: 280, score: 3000, col: 'ice', mass: 30, min: 13, iconR: 66, info: ['Neutron Star', 'Its gravity drags you and your shots in. Sweeps two pulsar beams (dashed warning first) and pulses rings of bullets.'],
+    r: 34, hp: 280, score: 3000, col: 'ice', mass: 30, dense: true, min: 13, iconR: 66, info: ['Neutron Star', 'Its gravity drags you and your shots in. Sweeps two pulsar beams (dashed warning first) and pulses rings of bullets.'],
     init(e) { eliteInit(e, '…'); e.beamA = Math.random() * TAU; e.cycle = 0; e.pulse = 2; }, move: { chase: 35, acc: 0.6 },
     tick(e, dt) {
       e.beamA += 0.7 * dt; const warn = 1.1 * Game.tele(); e.cycle = (e.cycle + dt) % (warn + 4);
       e.beamState = e.cycle < warn ? 1 : e.cycle < warn + 2.2 ? 2 : 0;
       if (e.beamState === 2) { for (const s of [0, PI]) Game.beamHit(e.x, e.y, e.beamA + s, 1500, 8, e, 'pulsar'); Notes.obs('enemy:neutronstar', 'beam'); }
       if ((e.pulse -= dt) <= 0) { e.pulse = 2.6 / Game.fireRateMul; Bullets.ring(e.x, e.y, Math.round(18 / Game.D.gap), 170, { col: PI_.ice, r: 6.5 }, Math.random() * TAU); FX.ring(e.x, e.y, 20, 120, 0.3, PI_.ice, 3); Audio2.sfx('eshot'); }
-      Grid.attract(e.x, e.y, 6000, 420, dt);
+      if (Mass.shows('dense')) Grid.attract(e.x, e.y, 6000, 420, dt);
     },
     field: { acc(s, x, y, k, o, w) { if (k === K_CAT || k === K_PB) pullTo(o, x, y, s.x, s.y, w * (k === K_CAT ? 2.4e7 : 6e7), 2500, 760); } },
     draw(e, ctx, x, y) {
@@ -49,7 +49,7 @@ Object.assign(ET, {
     },
   },
   quasar: {
-    r: 32, hp: 260, score: 3000, col: 'orange', mass: 20, min: 18, iconR: 74, info: ['Quasar', 'A black-hole fragment with a blazing disk. Keeps its distance and fires relativistic jets from both poles after a dashed warning. The jets sweep.'],
+    r: 32, hp: 260, score: 3000, col: 'orange', mass: 20, dense: true, min: 18, iconR: 74, info: ['Quasar', 'A black-hole fragment with a blazing disk. Keeps its distance and fires relativistic jets from both poles after a dashed warning. The jets sweep.'],
     init(e) { eliteInit(e, '…'); e.jetA = Math.random() * TAU; e.jet = 0; e.jt = 2; e.hawk = 1; }, move: { keep: [520, 380], speed: 70, strafe: 0.4, acc: 1 },
     tick(e, dt) {
       const warn = 1.2 * Game.tele();

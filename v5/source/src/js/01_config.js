@@ -4,7 +4,7 @@ const SIM_DT = 1 / 120;
 
 const CFG = {
   player: {
-    speed: 425, focusMul: 0.42, focusSpread: 0.62,
+    speed: 425, grip: 13, focusMul: 0.42, focusSpread: 0.62,
     hitR: 4.6, drawSize: 34,
     fireRate: 11, bulletSpeed: 1180, bulletLife: 0.95, bulletDmg: 1,
     maxQubits: 4, maxBoost: 4, // the Ĥ⁺ boost stacks up to four extra qubits (256 cats)

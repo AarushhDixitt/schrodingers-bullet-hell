@@ -74,6 +74,22 @@ await ev(() => { __mk(); __pad.axes[0] = 1; }); await frames(200); check('the st
 await ev(() => { __pad = null; }); await frames(200);
 r = await ev(() => ({ st: QCAT.Game.state, sub: document.getElementById('pause-sub').innerText })); check('unplugging pauses', r.st === 'paused' && /disconnected/.test(r.sub), r);
 await ev(() => { QCAT.UI.resume(); }); await frames(200); check('and does not pause twice', await ev(() => QCAT.Game.state === 'playing'), true);
+// settings: whatever you pick, the row says in one line what that choice does, and picking another moves nothing
+r = await ev(() => {
+  const S = QCAT.Screens, keep = JSON.stringify(QCAT.Settings), bad = []; let picks = 0; S.settings('scr-title');
+  for (let i = 0; i < document.querySelectorAll('#set-tabs .tab').length; i++) {
+    document.querySelectorAll('#set-tabs .tab')[i].click();
+    for (const row of document.querySelectorAll('#set-body .srow')) {
+      const name = row.querySelector('.lab').firstChild.textContent, now = row.querySelector('.now'), said = new Set(), h = row.offsetHeight; if (!now) { if (row.querySelector('.tog, .seg')) bad.push(name + ': says nothing'); continue; }
+      const look = () => { picks++; const on = now.querySelectorAll('.on'); if (on.length !== 1) bad.push(name + ': ' + on.length + ' lines'); else said.add(on[0].textContent); if (row.offsetHeight !== h) bad.push(name + ': moves'); };
+      const tog = row.querySelector('.tog'), seg = row.querySelectorAll('.seg button'), sel = row.querySelector('select');
+      if (tog) { look(); tog.click(); look(); tog.click(); if (said.size !== 2) bad.push(name + ': same line twice'); }
+      else if (seg.length) { const was = [...seg].find(b => b.getAttribute('aria-pressed') === 'true'); for (const b of seg) { b.click(); look(); } was.click(); if (said.size !== seg.length) bad.push(name + ': same line twice'); }
+      else if (sel) { const was = sel.value; for (const o of sel.options) if (!o.disabled) { sel.value = o.value; sel.dispatchEvent(new Event('change')); look(); } sel.value = was; sel.dispatchEvent(new Event('change')); }
+    }
+  }
+  Object.assign(QCAT.Settings, JSON.parse(keep)); S.close('scr-settings'); return { picks, bad };
+}); check('every setting says what its choice does', r.picks > 60 && !r.bad.length, r);
 await ev(() => { __mk(); QCAT.UI.pause(); QCAT.Screens.setTab = 'Controls'; QCAT.Screens.settings('scr-pause'); }); await frames(200);
 const pads = () => ev(() => QCAT.Input.pads), press = async i => { await ev(i => __btn(i, true), i); await frames(120); await ev(i => __btn(i, false), i); await frames(120); };
 const pb = n => page.locator('#set-body .keys').nth(1).locator('.kb').nth(n); // split 0 1 · fold 2 3 · focus 4 5 · dash 6 7 · pause 8 9

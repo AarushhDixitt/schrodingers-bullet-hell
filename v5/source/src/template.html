@@ -507,7 +507,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 @media (min-width:641px) and (min-height:521px){.nb.nb-set{height:min(700px, calc(100vh - 80px));height:min(700px, calc(100dvh - 80px))}}
 .nb-set .nb-head{padding-left:6px}
 .set-kick{margin:0 0 2px;font:600 10.5px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--faint)}
-.nb-pane.set-page{--lh:28px;padding:28px 18px 0 62px;overflow-y:auto;
+.nb-pane.set-page{--lh:28px;padding:28px 18px 0 62px;overflow:hidden auto;
   background:linear-gradient(90deg,transparent 45px,rgba(255,63,180,.42) 45px,rgba(255,63,180,.42) 46px,transparent 46px),repeating-linear-gradient(180deg,transparent 0 27px,rgba(76,242,255,.075) 27px 28px);background-attachment:local}
 .set-page>*{margin-top:0!important;margin-bottom:0!important;box-sizing:border-box}
 .set-page .pg-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;line-height:56px;height:56px}
@@ -522,6 +522,14 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .set-page .player{min-height:28px}
 .set-page p,.set-page h3{line-height:28px}
 .set-page h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.set-page .set-h{padding-top:28px;font-size:11.5px;color:var(--tc,var(--psi-0))}
+.set-page .pg-h+.set-h,.set-page .pg-note+.set-h{padding-top:0}
+/* what the current choice does. All its sentences share one cell, so the row never changes height */
+.set-page .srow .lab .now{display:grid;color:var(--chalk);opacity:.82}
+.now>span{grid-area:1/1;visibility:hidden;opacity:0;transition:opacity .25s}
+.now>span.on{visibility:visible;opacity:1}
+.rng{display:flex;align-items:center;gap:10px}
+.rng output{min-width:4ch;text-align:right;font:500 12px var(--mono);color:var(--dim)}
 .set-page .keys{row-gap:0;grid-auto-rows:28px}
 .set-page .keys .kb{padding:2px 8px}
 .set-page .btnrow{padding:0 0 28px}
@@ -537,6 +545,12 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .set-page .srow .lab::before,.set-page .keys>span::before{right:calc(100% + 15px);min-width:16px;font-size:17px}
   .set-page .pg-note{font-size:19px;line-height:23px}
   .nb-set .set-kick{display:none}
+  /* a switch sits beside its name, and all the tabs fit without scrolling */
+  .set-page .srow{align-content:start}
+  .set-page .srow.sw{grid-template-columns:minmax(0,1fr) auto}
+  .nb-set .nb-tabs{gap:2px;padding-inline:4px}
+  .nb-set .nb-tabs .tab{flex:1 1 auto;justify-content:center;padding-inline:3px;letter-spacing:0;font-size:min(10px,2.15vw)}
+  .nb-set .nb-tabs .tno{display:none}
 }
 @media (max-height:520px){.set-page .pg-note{display:none}.nb-set .set-kick{display:none}}
 
@@ -1453,7 +1467,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
       <div class="rp-list" id="rp-list"></div>
     </div>
     <div class="rp-hist" id="rp-hist">
-      <div class="v on"><button aria-expanded="true"><b>[v5.4]</b><span>Pick up where you left off</span></button><p>A run is saved at the start of every wave, and Continue on the title page picks it up again. A 3, 2, 1 before the run moves after a pause. Restart and Quit ask for a second press. Focus and sprint can be held or toggled. Controller buttons can be changed, and the game pauses if the controller disconnects. Everything has a mass: black holes pull heavy things hardest, grow by what they swallow and stretch whatever comes close, and anything heavy enough bends the space around it.</p></div>
+      <div class="v on"><button aria-expanded="true"><b>[v5.4]</b><span>Pick up where you left off</span></button><p>A run is saved at the start of every wave, and Continue on the title page picks it up again. A 3, 2, 1 before the run moves after a pause. Restart and Quit ask for a second press. Focus and sprint can be held or toggled. Controller buttons can be changed, and the game pauses if the controller disconnects. Everything has a mass: black holes pull heavy things hardest, grow by what they swallow and stretch whatever comes close, and anything heavy enough bends the space around it. The bigger the hole, the fewer cats can outrun it; one always can. The settings are grouped by what you would look for, and each one says what its current choice does.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v5.3]</b><span>A title page that fits</span></button><p>The title page and this one fit any screen without scrolling: a live Figure 1, a table with your best result, and plain names on the buttons with the section each one is in the paper. The demo cats no longer blink. Setting up a run and pausing fit without scrolling too.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v5.2]</b><span>Easier to read in a fight</span></button><p>Easier to read in a fight: bolder, brighter HUD text with dark outlines and dark bands behind it, a larger redesigned wavefunction panel, outlined enemy bullets, dimmer shots of your own, brighter cats, and a calmer background while bullets are flying. The camera keeps the boss in view, with a clear marker when it is off-screen. New players start on Undergrad. The Research programme opens after your first boss on any difficulty. The programme, Endless and Boss rush are played on Graduate or harder; the easier settings are for the campaign. Checkboxes match the rest of the game.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v5.1]</b><span>A daily experiment, installable</span></button><p>A daily experiment: one seeded run a day, the same for everyone, with a link to send it to friends. Results and photos go to the phone’s share menu, and the screen stays on while you play. On GitHub it can be installed as an app and played offline.</p></div>
@@ -1745,11 +1759,13 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
           <div class="pd">P(dead | hit) = 1/3</div>
           <div class="coh"><span>COHERENCE</span><b>T₂ ≈ 6.2 s</b></div>
           <div class="cbar"><i></i></div>
+          <div class="coh"><span>MASS</span><b>12 kg</b></div>
         </div>
         <ul>
           <li>One bar per possible cat. The colour is that cat’s quantum phase. An <b>empty slot</b> is a cat you lost to a measurement.</li>
           <li><b>P(dead | hit)</b> is the chance that the next hit kills you. Lower is safer.</li>
           <li><b>Coherence</b> drains while you are split. <b>T₂</b> is how many seconds you have left at the current drain. Fold before it runs out.</li>
+          <li><b>Mass</b>: 4 kg a cat. While a black hole is about, it also shows how heavy a hole you can still outrun. Compare it with the mass under the hole.</li>
         </ul>
       </div>
       <h3>Odds by your cats, and the measurement</h3>
@@ -1776,6 +1792,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
         <div><dt>Threads between enemies</dt><dd>An entangled pair. Follow the thread to the other half.</dd></div>
         <div><dt>Edge arrows</dt><dd>Enemies outside the view. Big arrow means boss; a pulsing gold arrow is an Anchor.</dd></div>
         <div><dt>Masses under black holes</dt><dd>In suns (M☉). Light ones are hot and evaporate; heavy ones are slow and fire jets.</dd></div>
+        <div><dt>A dashed circle round a black hole</dt><dd>In there you are too many cats to outrun it. Fold: one cat always can.</dd></div>
         <div><dt>Armoured / WEAK</dt><dd>Under the boss bar. Bosses take little damage until their weak window opens; then the bar glows green and says why.</dd></div>
         <div><dt>Faded cats</dt><dd>Cats that just split off. They can’t be hit until they settle into place.</dd></div>
         <div><dt>Background colour</dt><dd>Each experiment has its own. In Endless it changes every wave. You can pin one in Settings.</dd></div>
@@ -1798,7 +1815,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
           </tbody>
         </table>
       </div>
-      <p>Every key can be rebound in Settings. On a touch screen, <b>Settings → Touch button layout</b> lets you drag and resize Ĥ, Ĥ†, ◎ and » wherever your thumbs want them.</p>
+      <p>Every key can be rebound in Settings. On a touch screen, <b>Settings → Controls → Touch button layout</b> lets you drag and resize Ĥ, Ĥ†, ◎ and » wherever your thumbs want them.</p>
       <p class="pno">p. 3</p>
     </div>
 

@@ -244,7 +244,7 @@ const ET = {
     },
   },
   magnetar: {
-    r: 25, hp: 46, score: 800, col: 'ice', mass: 10, info: ['Magnetar', 'Sweeps two pulsar beams: a dashed warning line first, then a solid beam. Its magnetic field bends your bullets around it.'],
+    r: 25, hp: 46, score: 800, col: 'ice', mass: 10, dense: true, info: ['Magnetar', 'Sweeps two pulsar beams: a dashed warning line first, then a solid beam. Its magnetic field bends your bullets around it.'],
     init(e) { e.beamA = Math.random() * TAU; e.cycle = 0; }, move: { chase: 48, acc: 0.8 },
     tick(e, dt) {
       e.beamA += 0.55 * dt * Game.fireRateMul;

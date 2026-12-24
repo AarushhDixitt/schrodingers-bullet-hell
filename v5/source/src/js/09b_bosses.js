@@ -365,7 +365,7 @@ BOSS_DEFS.threebody = {
     const was = b.tidal; b.tidal = null; // two suns closer than 260: tidal stress
     for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) if (Math.hypot(B3[i].x - B3[j].x, B3[i].y - B3[j].y) < 260) b.tidal = [i, j];
     if (b.tidal && !was) Audio2.sfx('window');
-    for (const o of B3) { Grid.attract(o.x, o.y, 6000, 300, dt); if ((o.trT -= dt) <= 0) { o.trT = 0.05; o.trail.push(o.x, o.y); if (o.trail.length > 80) o.trail.splice(0, 2); } }
+    for (const o of B3) { if (Mass.shows('dense')) Grid.attract(o.x, o.y, 6000, 300, dt); if ((o.trT -= dt) <= 0) { o.trT = 0.05; o.trail.push(o.x, o.y); if (o.trail.length > 80) o.trail.splice(0, 2); } }
   },
   // the suns bend every bullet, yours more gently
   field: { acc(b, x, y, k, o) { if (k < K_PB) return; const G = k === K_PB ? 1.4e6 : b.phase >= 2 ? 3.6e6 : 3e6; for (const s of b.bodies) { const r2 = (s.x - x) ** 2 + (s.y - y) ** 2 + 4900; if (r2 < 490000) { const a = G / (r2 * Math.sqrt(r2)); o[0] += (s.x - x) * a; o[1] += (s.y - y) * a; } } } },
