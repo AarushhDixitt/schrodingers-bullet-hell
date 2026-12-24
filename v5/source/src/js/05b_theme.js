@@ -40,7 +40,7 @@ function rotateTheme(t, deg) {
 // the background that goes with a palette, from the colour of its grid lines
 function backTheme(P) {
   const a = P.back;
-  return { id: 'pal', bg: a.map((v, i) => v * 0.065 + [5, 4, 9][i]), grid: a.map(v => v * 0.5), hot: mixRGB(a, [255, 255, 255], 0.35), arena: mixRGB(a, [255, 255, 255], 0.12), neb: [P.stops[2].slice(), a.slice(), P.stops[0].slice()] };
+  return { id: 'pal', bg: a.map((v, i) => v * 0.065 + [5, 4, 9][i]), grid: a.map(v => v * 0.5), hot: mixRGB(a, [255, 255, 255], 0.35), arena: mixRGB(a, [255, 255, 255], 0.12), neb: [P.stops[P.stops.length >> 1].slice(), a.slice(), P.stops[0].slice()] };
 }
 function mixTheme(a, b, k) {
   const o = cloneTheme(a);

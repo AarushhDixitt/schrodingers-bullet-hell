@@ -108,14 +108,15 @@ const ketBits = (b, n) => n <= 0 ? '|0⟩' : '|' + b.toString(2).padStart(n, '0'
 // ---------- colour ----------
 // Domain colouring of the wavefunction phase: arg ψ → hue. Palettes can be swapped (colour-blind modes, cosmetics).
 const PHASE_DEFAULT = [[76, 242, 255], [255, 207, 74], [255, 63, 180], [125, 92, 255]];
-let PHASE_STOPS = PHASE_DEFAULT.map(c => c.slice());
-function phaseRGB(phi) {
-  const t = ((((phi % TAU) + TAU) % TAU) / TAU) * 4;
-  const i = Math.floor(t) % 4, f = t - Math.floor(t);
-  const a = PHASE_STOPS[i], b = PHASE_STOPS[(i + 1) % 4];
+let PHASE_STOPS = PHASE_DEFAULT.map(c => c.slice()), PHASE_FLAT = false;
+// the colour a fraction u of the way round a wheel of colours, blended or flat
+function wheelRGB(stops, flat, u) {
+  const n = stops.length, t = u * n, i = Math.floor(t + 1e-9) % n, f = flat ? 0 : t - Math.floor(t);
+  const a = stops[i], b = stops[(i + 1) % n];
   const s = f * f * (3 - 2 * f);
   return [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s];
 }
+const phaseRGB = phi => wheelRGB(PHASE_STOPS, PHASE_FLAT, (((phi % TAU) + TAU) % TAU) / TAU);
 const PHASE_N = 32;
 const phaseIndex = phi => Math.round(((((phi % TAU) + TAU) % TAU) / TAU) * PHASE_N) % PHASE_N;
 const rgbStr = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
@@ -151,6 +152,7 @@ const PAL = [], PAL_CSS = [], PI_ = {};
 function buildPalette(mode, look) { // look: a palette from the cabinet
   const m = CB_MODES[mode] || null;
   PHASE_STOPS = ((look && look.stops) || (m && m.phase) || PHASE_DEFAULT).map(c => c.slice());
+  PHASE_FLAT = !!(look && look.flat);
   for (const k in COL_DEFAULT) COL[k] = ((m && m.col && m.col[k]) || COL_DEFAULT[k]).slice();
   for (const k in ROLES) COL[k] = roleRGB(look, k, COL).slice();
   PAL.length = 0;

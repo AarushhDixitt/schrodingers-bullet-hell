@@ -450,14 +450,14 @@ const Screens = {
       { id: 'trail', name: 'Trails', col: '#ffcf4a', list: items('trail', TRAILS).sort(byCost), draw(c, k) { // the real shots, three of them, enlarged
         c.scale(2.7, 2.7); const mid = 35.5 + TRAILS[k].len / 2; [[mid - 3, 13, 0], [mid + 4, 35.5, 8], [mid - 1, 58, 16]].forEach(([x, y, col], i) => (TRAILS[k].sprite ? drawTrail : trailPath)(c, TRAILS[k], col, 1, f => f(x, y, 1, 0, 59, 0.31 + i * 0.07, i)));
       } },
-      { id: 'pal', name: 'Palettes', col: '#7dff8a', note: Settings.cb && Settings.cb !== 'off' ? 'A colour-blind mode is on, so palettes are paused until you switch it off in Settings.' : 'A palette colours your cats and shots, superposition effects, the background, the HUD and power-ups. Enemies, warnings, the coherence bar and its snowflakes never change.', list: items('pal', PALETTES).sort(byCost), draw(c, k) { // the ring of colours your cats and shots take, four cats in them, and the palette's background
-        const P = PALETTES[k], S = P.stops || PHASE_DEFAULT, at = f => { const q = f * 4, i = Math.floor(q), t = q - i; return mixRGB(S[i % 4], S[(i + 1) % 4], t * t * (3 - 2 * t)); }, T = P.back ? backTheme(P) : THEMES[0];
+      { id: 'pal', name: 'Palettes', col: '#7dff8a', note: Settings.cb && Settings.cb !== 'off' ? 'A colour-blind mode is on, so palettes are paused until you switch it off in Settings.' : 'A palette colours your cats and shots, superposition effects, the background, the HUD and power-ups. Enemies, warnings, the coherence bar and its snowflakes never change.', list: ['', ...Object.keys(PAL_GROUPS)].flatMap(g => items('pal', PALETTES, v => (v.group || '') === g).sort(byCost)), draw(c, k) { // the ring of colours your cats and shots take, four cats in them, and the palette's background
+        const P = PALETTES[k], at = f => wheelRGB(P.stops || PHASE_DEFAULT, P.flat, f), T = P.back ? backTheme(P) : THEMES[0];
         c.beginPath(); c.arc(96, 96, 80, 0, TAU); c.fillStyle = rgbStr(mixRGB(T.bg, T.grid, 0.45)); c.fill();
         for (let a = 0; a < 96; a++) { c.strokeStyle = rgbStr(at(a / 96)); c.lineWidth = 14; c.beginPath(); c.arc(96, 96, 82, a / 96 * TAU, (a + 1.4) / 96 * TAU); c.stroke(); }
         c.lineJoin = 'round';
         for (let j = 0; j < 4; j++) {
-          const q = (j + 0.5) / 4 * TAU - PI / 4; c.save(); c.translate(96 + Math.cos(q) * 43, 97 + Math.sin(q) * 43); c.scale(0.6, 0.6); c.translate(-50, -50);
-          catOutline(c); c.fillStyle = rgba(S[j], 0.24); c.fill(); c.strokeStyle = rgbStr(S[j]); c.lineWidth = 6.5; c.stroke();
+          const q = j / 4 * TAU, col = at(j / 4); c.save(); c.translate(96 + Math.cos(q) * 43, 97 + Math.sin(q) * 43); c.scale(0.6, 0.6); c.translate(-50, -50);
+          catOutline(c); c.fillStyle = rgba(col, 0.24); c.fill(); c.strokeStyle = rgbStr(col); c.lineWidth = 6.5; c.stroke();
           c.fillStyle = '#fff'; for (const e of [37, 63]) { c.beginPath(); c.ellipse(e, 53, 6, 8.5, 0, 0, TAU); c.fill(); } c.restore();
         }
       } },
@@ -472,9 +472,10 @@ const Screens = {
     tabs.onkeydown = e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { go(TABS[(TABS.indexOf(now) + d + TABS.length) % TABS.length], true); e.preventDefault(); } };
     // the open tab's cards
     box.innerHTML = ''; box.setAttribute('aria-label', now.name); if (now.note) box.append(el('p', 'cab-note', now.note));
-    let w = el('div', 'cosm'); box.append(w); const moving = []; // the cats move on their cards too
+    let w = el('div', 'cosm'), title = ''; box.append(w); const moving = []; // the cats move on their cards too
     now.list.forEach((it, i) => {
-      if (it.boss && !now.list[i - 1].boss) { const h = el('div', 'cab-line'); h.append(el('h3', '', 'Boss cats'), el('p', '', `Beat a boss on ${DIFFS[BOSS_CAT_DIFF].name} or harder and its cat is yours. No medals needed.`)); w = el('div', 'cosm'); box.append(h, w); }
+      const head = it.boss ? ['Boss cats', `Beat a boss on ${DIFFS[BOSS_CAT_DIFF].name} or harder and its cat is yours. No medals needed.`] : PAL_GROUPS[it.group];
+      if (head && head[0] !== title) { title = head[0]; const h = el('div', 'cab-line'); h.append(el('h3', '', title), el('p', '', head[1])); w = el('div', 'cosm'); box.append(h, w); }
       const b = el('button', 'cos' + (it.have ? '' : ' locked')), cv = el('canvas'), used = C[it.g] === it.k;
       if (it.desc) b.title = it.desc; const c2 = cv.getContext('2d'), cat = it.g === 'skin'; cv.width = cv.height = cat ? 240 : 192; if (cat) { c2.translate(24, 24); cv.className = 'mv'; moving.push([cv, it.k, i]); } now.draw(c2, it.k); c2.setTransform(1, 0, 0, 1, 0, 0); // a cat gets a margin, for what swings out
       b.setAttribute('aria-pressed', String(used));

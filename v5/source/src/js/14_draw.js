@@ -316,7 +316,7 @@ function drawHUD() {
     const bw = Math.min(560, Wc - 2 * L - (narrow ? 0 : 260)), bx = Wc / 2 - bw / 2, by = bossY, win = Game.bossWindow(boss);
     txt(c, boss.bossDef.name, Wc / 2, by - 8, fontSerif(narrow ? 14.5 : 20, 700), COLS.chalk, 'center');
     c.fillStyle = 'rgba(236,231,255,.12)'; c.fillRect(bx, by, bw, 7);
-    const g = c.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, rgbStr(PHASE_STOPS[2])); g.addColorStop(0.5, COLS.gold); g.addColorStop(1, COLS.cyan);
+    const g = c.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, rgbStr(PHASE_STOPS[PHASE_STOPS.length >> 1])); g.addColorStop(0.5, COLS.gold); g.addColorStop(1, COLS.cyan);
     c.fillStyle = g; c.fillRect(bx, by, bw * clamp(boss.hp / boss.maxHp, 0, 1), 7);
     c.fillStyle = '#0c0a18'; for (const tk of boss.bossDef.phases || [0.5, 0.25]) c.fillRect(bx + bw * tk - 1, by - 2, 2, 11);
     if (win) { c.strokeStyle = `rgba(96,255,156,${0.6 + 0.4 * Math.sin(Game.rt * 12)})`; c.lineWidth = 2; c.strokeRect(bx - 3, by - 3, bw + 6, 13); }

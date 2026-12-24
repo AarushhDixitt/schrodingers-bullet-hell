@@ -58,18 +58,29 @@ r = await ev(() => {
   for (const k in QCAT.PALETTES) {
     const P = QCAT.PALETTES[k]; if (!P.stops) continue; const L = ['fx', 'mark', 'focus', 'hud', 'hud2', 'power'];
     if (![...L, 'back'].every(q => Array.isArray(P[q]) && P[q].length === 3)) { bad.push(k + ' lacks a colour'); continue; }
-    for (const q of L) if (lum(P[q]) < (q === 'focus' ? 0.8 : 0.5)) bad.push(k + ' ' + q + ' is dark'); if (far(P.hud, P.hud2) < 60) bad.push(k + ' hud'); for (const q of ['hud', 'hud2']) if (far(P[q], RED) < 105) bad.push(k + ' ' + q + ' is near red');
+    for (const q of L) if (lum(P[q]) < (q === 'focus' ? 0.8 : 0.5)) bad.push(k + ' ' + q + ' is dark'); if (far(P.stops[0], RED) < 85) bad.push(k + ' gives a lone cat a red'); if (far(P.hud, P.hud2) < 60) bad.push(k + ' hud'); for (const q of ['hud', 'hud2']) if (far(P[q], RED) < 105) bad.push(k + ' ' + q + ' is near red');
   }
   return bad;
 });
 check('every palette colours all six, readably', !r.length, r);
+// no two palettes look alike: how far apart they are to the eye (OKLab), from the 32 colours round the wheel, the HUD's two accents and the background
+r = await ev(() => {
+  const Q = QCAT, C = Q.Save.d.cos, lin = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, L = {}, pairs = [];
+  const lab = c => { const [r, g, b] = c.map(lin), l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0514 * b), m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b); return [0.7 * (0.2105 * l + 0.7936 * m - 0.0041 * s), 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]; };
+  const d = (a, b) => 100 * Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), near = (A, B) => A.reduce((s, a) => s + Math.min(...B.map(b => d(a, b))), 0) / A.length;
+  for (const k in Q.PALETTES) { C.pal = k; Q.applyLook(); L[k] = { ring: Q.PAL.slice(0, 32).map(lab), hud: [Q.COL.hud, Q.COL.hud2].map(lab), back: lab(Q.PALETTES[k].back || [124, 100, 255]) }; } C.pal = 'default'; Q.applyLook();
+  const K = Object.keys(L); K.forEach((a, i) => K.slice(0, i).forEach(b => { const A = L[a], B = L[b]; pairs.push([+(0.6 * Math.max(near(A.ring, B.ring), near(B.ring, A.ring)) + 0.1 * (d(A.hud[0], B.hud[0]) + d(A.hud[1], B.hud[1])) + 0.2 * d(A.back, B.back)).toFixed(1), b, a]); }));
+  const flat = k => { C.pal = k; Q.applyLook(); const n = new Set(Q.PAL.slice(0, 32).map(String)).size; C.pal = 'default'; Q.applyLook(); return n; };
+  return { n: K.length, closest: pairs.sort((a, b) => a[0] - b[0]).slice(0, 4), flat: Object.keys(Q.PALETTES).filter(k => Q.PALETTES[k].flat).every(k => flat(k) === new Set(Q.PALETTES[k].stops.map(String)).size), blend: flat('lunar') };
+});
+check('no two palettes look alike', r.closest[0][0] >= 7, [r.n, r.closest]); check('flat palettes show only their own colours, the others blend', r.flat && r.blend > 12, [r.flat, r.blend]);
 r = await ev(() => {
   const Q = QCAT, C = Q.Save.d.cos, S = Q.Settings, snap = () => ({ hud: Q.COLS.cyan, hud2: Q.COLS.gold, power: Q.PAL[Q.PI_.power].join(), fx: Q.COL.fx.join(), back: Q.Theme.pick(0).grid.map(Math.round).join() }), foes = () => ['red', 'orange', 'pink', 'violet', 'green', 'coral', 'cyan', 'gold', 'ice'].map(k => Q.COL[k].join()).join(' ');
   const wear = k => { C.pal = k; Q.applyLook(); }; wear('default'); const base = snap(), enemies = foes(); wear('ember'); const on = snap(), same = foes() === enemies;
   S.theme = 'chapter'; const chapter = Q.Theme.pick(0).grid.map(Math.round).join(); S.theme = 'auto'; S.cb = 'deutan'; Q.applyLook(); const cb = snap(); S.cb = 'off'; wear('default'); const back = snap();
   return { flake: !('cool' in Q.ROLES), base, on, same, chapter, cb, back };
 });
-check('wearing one changes the HUD, power-ups, effects, background', Object.keys(r.base).every(k => r.base[k] !== r.on[k]) && r.on.hud === '#ffac40', r.on); check('enemies and the coherence snowflake keep their colours', r.same && r.flake, [r.same, r.flake]);
+check('wearing one changes the HUD, power-ups, effects, background', Object.keys(r.base).every(k => r.base[k] !== r.on[k]) && r.on.hud === '#ffa848', r.on); check('enemies and the coherence snowflake keep their colours', r.same && r.flake, [r.same, r.flake]);
 check('taking it off puts everything back', JSON.stringify(r.base) === JSON.stringify(r.back) && r.base.hud === '#4cf2ff' && r.base.hud2 === '#ffcf4a', r.back); check('"Chapters only" and colour-blind modes ignore it', r.chapter === r.base.back && r.cb.hud === r.base.hud && r.cb.back === r.base.back, [r.chapter, r.cb]);
 
 // coherence running out is a warning: the strip and the bar are blue, gold, then red in every palette
@@ -87,10 +98,11 @@ r = await ev(() => {
   const Q = QCAT, C = Q.Save.d.cos, tab = i => document.querySelectorAll('#cab-tabs .tab')[i].click(), cards = () => [...document.querySelectorAll('#cab-body .cos')], card = n => cards().find(b => b.children[1].textContent === n);
   Q.Save.d.medals = 20; Q.Screens.cabinet('scr-title'); const n = [0, 1, 2].map(i => { tab(i); return cards().length; }); tab(0); const G = [...document.querySelectorAll('#cab-body .cosm')].map(g => g.children.length), line = document.querySelectorAll('#cab-body .cab-line').length;
   tab(0); card('Superposition').click(); const focus = document.activeElement === card('Superposition'); tab(1); card('Paw prints').click(); const m = Q.Save.d.medals; tab(2); card('Hubble').click();
-  return { n, G, line, focus, all: Object.keys(Q.CAT_SKINS).length + Object.keys(Q.TRAILS).length + Object.keys(Q.PALETTES).length, m, left: Q.Save.d.medals, skin: C.skin, trail: C.trail, pal: C.pal };
+  const lines = [...document.querySelectorAll('#cab-body .cab-line h3')].map(h => h.textContent), PG = [...document.querySelectorAll('#cab-body .cosm')].map(g => g.children.length);
+  return { n, G, line, lines, PG, focus, all: Object.keys(Q.CAT_SKINS).length + Object.keys(Q.TRAILS).length + Object.keys(Q.PALETTES).length, m, left: Q.Save.d.medals, skin: C.skin, trail: C.trail, pal: C.pal };
 });
 check('buying takes medals and puts it on', r.skin === 'superpos' && r.trail === 'paw' && r.m === 2 && r.left === 2 && r.pal === 'default', r);
-check('three tabs hold everything, the boss cats below a line in the first', r.n.reduce((a, b) => a + b) === r.all && r.line === 1 && r.G.join() === '32,10', [r.n, r.G]); check('buying keeps the focus on the card', r.focus, r.focus);
+check('three tabs hold everything, the boss cats below a line in the first', r.n.reduce((a, b) => a + b) === r.all && r.line === 1 && r.G.join() === '32,10' && r.lines.join() === 'Festivals,Flat colours' && r.PG.join() === '24,9,6', [r.n, r.G, r.lines, r.PG]); check('buying keeps the focus on the card', r.focus, r.focus);
 
 // the cards move while they are on screen, and stop when the cabinet closes
 r = await ev(async () => {
