@@ -51,13 +51,26 @@
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--psi-3) rgba(12,10,24,.6)}}
 *,*::before,*::after{box-sizing:border-box}
 html,body{height:100%;overflow:hidden;background:var(--void);color:var(--chalk);overscroll-behavior:none}
+/* on an iPhone's Home Screen. A page that asks to run under the status bar starts one status bar too short, until its root is taller than the
+   window: that was the gap at the bottom. iOS 26 also blurs what is under the status bar and about 34px below it. wrap.py no longer asks for
+   that, and #edge gives iOS a plain colour to use there instead, but an icon keeps the style it was added with: for older icons, start lower */
+#edge{display:none}
+@supports (-webkit-touch-callout:none){
+  @media (display-mode:standalone),(display-mode:fullscreen){
+    html,body{height:min(100vh, calc(100dvh + env(safe-area-inset-top,0px)))}
+    #edge{display:block;position:fixed;top:0;left:0;right:0;height:12px;z-index:400;pointer-events:none;background:var(--void);-webkit-background-clip:text;background-clip:text}
+  }
+}
+@supports (-webkit-touch-callout:none) and (anchor-name:--a){
+  @media (display-mode:standalone),(display-mode:fullscreen){:root{--st:calc(env(safe-area-inset-top,0px) + min(34px, 2 * env(safe-area-inset-top,0px)))}}
+}
 body{margin:0;font-family:var(--mono);font-size:14px;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #stage{position:fixed;inset:0;background:var(--void);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hud{pointer-events:none}
 body.playing #stage{cursor:none}
 .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow-y:auto;overscroll-behavior:contain;
-  padding-left:var(--gutter-l);padding-right:var(--gutter-r);padding-block:max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-bottom, 0px));
+  padding-left:var(--gutter-l);padding-right:var(--gutter-r);padding-block:max(16px, var(--st)) max(16px, env(safe-area-inset-bottom, 0px));
   z-index:20}
 .screen.scrim{background:radial-gradient(120% 90% at 50% 40%, rgba(12,10,24,.55), rgba(12,10,24,.92))}
 button{font:inherit;color:inherit;touch-action:manipulation}
@@ -252,6 +265,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 }
 /* upright with height to spare: the sections get part of it, the figure the rest */
 @media (orientation:portrait){
+  .preprint:not(.rp){padding-bottom:calc(6 * var(--u) + .55 * var(--sb))} /* the last line is short text, so it can sit beside the home bar's strip */
   .toc{--tb:clamp(calc(43 * var(--u)),calc(43 * var(--u) + (100dvh - var(--st) - var(--sb) - 705 * var(--u)) * .28),calc(60 * var(--u)))}
   .preprint .toc-i{height:var(--tb);font-size:calc(var(--tb) * .07 + 12.3 * var(--u))}
   .preprint .toc-i svg.ico{width:calc(var(--tb) * .12 + 15 * var(--u));height:calc(var(--tb) * .12 + 15 * var(--u))}
@@ -524,7 +538,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 @media (max-height:520px){.set-page .pg-note{display:none}.nb-set .set-kick{display:none}}
 
 /* ——— laboratory ——— */
-#lab{position:fixed;z-index:15;top:max(62px, calc(env(safe-area-inset-top, 0px) + 54px));right:var(--gutter-r);width:min(300px,calc(100vw - 24px));max-height:calc(100% - 74px);display:flex;flex-direction:column;
+#lab{position:fixed;z-index:15;top:max(62px, calc(var(--st) + 54px));right:var(--gutter-r);width:min(300px,calc(100vw - 24px));max-height:calc(100% - 74px);display:flex;flex-direction:column;
   border:1px solid var(--rule);border-radius:4px;box-shadow:0 12px 40px rgba(0,0,0,.5);font-size:12px;cursor:default;overflow:hidden;
   background:linear-gradient(90deg,transparent 33px,rgba(255,63,180,.4) 33px,rgba(255,63,180,.4) 34px,transparent 34px),repeating-linear-gradient(180deg,transparent 0 25px,rgba(76,242,255,.08) 25px 26px),rgba(11,9,24,.95)}
 #lab.moved{right:auto}
@@ -566,7 +580,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 #t-split{right:calc(var(--gutter-r) + 86px);bottom:max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px))}
 #t-fold{right:var(--gutter-r);bottom:max(104px, calc(env(safe-area-inset-bottom, 0px) + 96px))}
 #t-dash{right:calc(var(--gutter-r) + 9px);bottom:max(198px, calc(env(safe-area-inset-bottom, 0px) + 190px));width:58px!important;height:58px!important;font-size:24px!important}
-#t-pause{pointer-events:auto;position:absolute;top:max(10px, env(safe-area-inset-top, 0px));right:var(--gutter-r);width:44px;height:44px;border-radius:50%;border:1px solid rgba(236,231,255,.3);background:rgba(12,10,24,.4);color:var(--chalk);font-size:15px;touch-action:manipulation}
+#t-pause{pointer-events:auto;position:absolute;top:max(10px, var(--st));right:var(--gutter-r);width:44px;height:44px;border-radius:50%;border:1px solid rgba(236,231,255,.3);background:rgba(12,10,24,.4);color:var(--chalk);font-size:15px;touch-action:manipulation}
 @media (max-height:460px){
   #touch .tbtn{width:64px;height:64px;font-size:22px}
   #t-split{right:calc(var(--gutter-r) + 74px)}
@@ -582,7 +596,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .be-hp.top span{bottom:auto;top:100%;margin:3px 0 0}
 .be-hp.be-sel{border:2px solid var(--psi-1);background:rgba(255,207,74,.07)}
 .be-hp.be-sel span{color:var(--void);background:var(--psi-1)}
-#btn-edit .be-panel{position:fixed;z-index:62;left:50%;top:max(12px, env(safe-area-inset-top, 0px));width:min(320px, calc(100vw - 24px));transform:translateX(-50%);
+#btn-edit .be-panel{position:fixed;z-index:62;left:50%;top:max(12px, var(--st));width:min(320px, calc(100vw - 24px));transform:translateX(-50%);
   border:1px solid var(--rule);border-radius:4px;box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden;
   background:linear-gradient(90deg,transparent 33px,rgba(255,63,180,.4) 33px,rgba(255,63,180,.4) 34px,transparent 34px),repeating-linear-gradient(180deg,transparent 0 25px,rgba(76,242,255,.08) 25px 26px),rgba(11,9,24,.97)}
 #btn-edit .be-panel.moved{transform:none}
@@ -635,7 +649,7 @@ body.playing:not(.touchplay) #toast{bottom:max(108px, calc(env(safe-area-inset-b
 body.touchplay #toast{bottom:max(196px, calc(env(safe-area-inset-bottom, 0px) + 188px))}
 @media (max-height:520px){body.touchplay #toast{bottom:max(12px, env(safe-area-inset-bottom, 0px));max-width:calc(100vw - 580px);min-width:260px;font-size:12px;padding:8px 12px}}
 #probe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;
-  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+  padding:var(--st) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 /* ——— the boot: a gold box drops in and shakes, its flaps fold open, a cat in two states rises out of it, and then it is
    measured. All CSS, so it runs before the game's script does. Everything that moves is an HTML box animated by transform or
    opacity only, so the browser runs it off the main thread and it stays smooth while the game loads underneath ——— */
@@ -872,12 +886,12 @@ body.lefty #t-dash{right:auto;left:calc(var(--gutter-l) + 9px)}
 }
 
 /* ——— added: pause button, focus button, bench, cabinet, reports ——— */
-#b-pausebtn{display:none;position:fixed;z-index:12;top:max(12px, env(safe-area-inset-top, 0px));right:var(--gutter-r);width:38px;height:38px;border-radius:50%;border:1px solid rgba(236,231,255,.3);background:rgba(12,10,24,.45);color:var(--chalk);font-size:13px;cursor:pointer}
+#b-pausebtn{display:none;position:fixed;z-index:12;top:max(12px, var(--st));right:var(--gutter-r);width:38px;height:38px;border-radius:50%;border:1px solid rgba(236,231,255,.3);background:rgba(12,10,24,.45);color:var(--chalk);font-size:13px;cursor:pointer}
 #b-pausebtn:hover{background:rgba(76,242,255,.15)}
 body.playing:not(.touchplay) #b-pausebtn{display:block}
 #t-focus{left:var(--gutter-l);bottom:max(172px, calc(env(safe-area-inset-bottom, 0px) + 162px));width:58px!important;height:58px!important;font-size:22px!important}
 body.lefty #t-focus{left:auto;right:var(--gutter-r)}
-.bench{position:fixed;z-index:30;top:max(12px, env(safe-area-inset-top, 0px));left:var(--gutter-l);width:min(360px,calc(100vw - 32px));max-height:calc(100% - 24px);overflow-y:auto;background:rgba(14,11,28,.95);border:1px solid #ff3b55;border-radius:3px;padding:14px 14px 16px;font-size:12px;cursor:default}
+.bench{position:fixed;z-index:30;top:max(12px, var(--st));left:var(--gutter-l);width:min(360px,calc(100vw - 32px));max-height:calc(100% - 24px);overflow-y:auto;background:rgba(14,11,28,.95);border:1px solid #ff3b55;border-radius:3px;padding:14px 14px 16px;font-size:12px;cursor:default}
 .bench h3{font-family:var(--serif);font-size:20px;font-weight:700;margin:0 0 2px;color:#ff8a9a}
 .bench p{margin:0 0 10px;color:var(--dim);font-family:var(--serif);font-style:italic;font-size:13.5px}
 .bench .lab-h{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin:14px 0 8px}
@@ -1068,7 +1082,7 @@ svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-wi
 .pill svg.ico{width:14px;height:14px;margin-right:4px;vertical-align:-2px}
 
 /* ——— the lab notebook: a closed-spine book with volume tabs down the left, section tabs along the top and entry tabs down the right ——— */
-#scr-notebook,#scr-settings{padding:max(10px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px))}
+#scr-notebook,#scr-settings{padding:max(10px, var(--st)) max(12px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px))}
 .nb{--vc:var(--psi-0);width:min(1200px,100%);height:min(880px,calc(100vh - 20px));height:min(880px,calc(100dvh - 20px));margin:auto;display:flex;flex-direction:column;gap:8px}
 .nb-head{flex:none;display:flex;justify-content:space-between;align-items:flex-end;gap:14px;padding:0 4px 0 46px}
 .nb-head h2{font-family:var(--serif);font-weight:700;font-size:clamp(26px,4vh,38px);line-height:1.05;margin:0}
@@ -1117,7 +1131,7 @@ svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-wi
 /* phones: the notebook fills the screen; volumes become a switch, entry tabs a strip along the top of the page */
 @media (max-width:640px){
   #scr-notebook,#scr-settings{padding:0}
-  .nb{width:100%;height:100vh;height:100dvh;gap:6px;padding:max(10px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px))}
+  .nb{width:100%;height:100vh;height:100dvh;gap:6px;padding:max(10px, var(--st)) max(8px, var(--sr)) max(8px, .7 * var(--sb)) max(8px, var(--sl))}
   .nb-head h2{font-size:24px}
   .nb-head .sub{font-size:13px}
   .nb-book{flex-direction:column}
@@ -1343,6 +1357,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
 .ucard p .unext{color:var(--faint);font-style:italic}
 </style>
 
+<div id="edge" aria-hidden="true"></div>
 <div id="stage">
   <canvas id="view" aria-label="Game view"></canvas>
   <canvas id="hud" aria-hidden="true"></canvas>
