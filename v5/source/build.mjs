@@ -82,6 +82,9 @@ for (const [k, v] of Object.entries(fonts)) html = html.split('{{' + k + '}}').j
 const jsDir = src('js');
 const files = fs.readdirSync(jsDir).filter(f => f.endsWith('.js')).sort();
 let js = '(function(){\n"use strict";\n';
+// the recordings in sounds/, packed in as base64: CLIPS['meow-happy-1']
+const sounds = path.join(root, 'sounds');
+js += 'const CLIPS = ' + JSON.stringify(Object.fromEntries(fs.readdirSync(sounds).filter(f => f.endsWith('.mp3')).sort().map(f => [f.slice(0, -4), fs.readFileSync(path.join(sounds, f)).toString('base64')]))) + ';\n';
 for (const f of files) {
   const code = fs.readFileSync(path.join(jsDir, f), 'utf8');
   js += `\n// ===== ${f} =====\n` + code + '\n';

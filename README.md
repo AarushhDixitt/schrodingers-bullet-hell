@@ -36,4 +36,5 @@ The `test/` scripts drive the game in a headless browser with Playwright (`npx p
 - **Creative direction & playtesting:** Aarush Dixit ("Risen", AarushhDixitt): concept, design decisions, feature ideas, testing and feedback.
 - **Code, art, music and writing:** Claude (Anthropic).
 - **Fonts:** STIX Two, Martian Mono, Caveat, Reenie Beanie (SIL Open Font License, see `source/fonts/`).
+- **Meows:** real cats recorded by people on Freesound, all Creative Commons 0. [`v5/source/sounds/`](v5/source/sounds/README.md) says whose they are.
 - Physics quotes and references are to the real people and papers named.

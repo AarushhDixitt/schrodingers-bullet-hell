@@ -1,4 +1,4 @@
-// ---------- audio: synthesized sfx, ten procedural chapter tracks with boss variants, your own music, a meow, an announcer ----------
+// ---------- audio: synthesized sfx, ten procedural chapter tracks with boss variants, your own music, real meows, an announcer ----------
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const MIX_RUN = [0.5, 1.15], MIX_PAUSE = [0.8, 1], MIX_MENU = [1, 1]; // [music, sound effects] in a run, paused, elsewhere
 const DEMO_LVL = 0.07; // the title screen's demo run, relative to a real run (about -23 dB)
@@ -126,7 +126,7 @@ const Audio2 = {
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = nb.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.noise = nb;
-    this.ready = true;
+    this.ready = true; this.loadMeows();
     if (this.paused) this.setPaused(true);
     this.nextT = c.currentTime + 0.1;
     if (offline) return;
@@ -206,7 +206,6 @@ const Audio2 = {
     }
     if (name === 'death') this.duck(1.6);
   },
-  // A synthesized meow: a sawtooth through three moving formant filters.
   // ----- the menus: a short click for every control, a different one for each broad kind -----
   // tick: a slider's notch · light: a button · select: a tab, chip or choice · on/off: a switch · confirm: a main button
   // back: back or close · nope: something locked · press: a held touch button (focus, run)
@@ -229,8 +228,27 @@ const Audio2 = {
       default: O('sine', 1000, 0, 0.04, 0.05, 0.001, { to: 700 });
     }
   },
+  // ----- meows: real cats (sounds/README.md says whose), several for each mood -----
+  meows: null,
+  loadMeows() { // once; until they are ready, or if this browser can't read them, synthMeow stands in
+    if (this.meows) return;
+    const M = this.meows = { happy: [], big: [], sad: [] };
+    for (const [name, b64] of Object.entries(CLIPS)) {
+      const list = M[name.split('-')[1]]; if (!list) continue;
+      this.ctx.decodeAudioData(Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)).buffer, b => list.push(b), () => {});
+    }
+  },
   meow(kind = 'happy') {
     if (!this.ready || !Settings.sound || !this.can('meow', 350)) return;
+    const all = this.meows[kind] || this.meows.happy; if (!all.length) { this.synthMeow(kind); return; }
+    const c = this.ctx, s = c.createBufferSource(), bus = this.fx();
+    s.buffer = this.lastMeow = pick(all.length > 1 ? all.filter(b => b !== this.lastMeow) : all); // never the same one twice in a row
+    s.playbackRate.value = 1 + rand(-0.05, 0.05);
+    const rs = c.createGain(); rs.gain.value = 0.35; s.connect(bus); s.connect(rs); rs.connect(bus === this.demoBus ? this.demoRev : this.revSend);
+    s.start(c.currentTime + 0.01);
+  },
+  // the stand-in: a sawtooth through three moving formant filters
+  synthMeow(kind) {
     const c = this.ctx, t = c.currentTime + 0.01;
     const dur = kind === 'sad' ? 0.85 : kind === 'big' ? 0.7 : 0.5;
     const shift = rand(-0.06, 0.06);
