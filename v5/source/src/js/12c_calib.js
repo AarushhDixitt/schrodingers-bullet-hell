@@ -8,15 +8,18 @@ const Calib = {
   init() {
     try { this.L = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(CAL_REF), c => c.charCodeAt(0)))); } catch (e) { this.L = null; }
     window.addEventListener('keydown', e => { if (e.code === 'Backquote' && this.on && !e.repeat) { e.preventDefault(); this.panel(); } });
-    // touch: tap the title seven times, then swipe the sequence
+    // touch: tap the title seven times, then swipe the sequence. The page holds still meanwhile, or the browser takes every swipe for
+    // scrolling and cancels it
+    const still = e => { if (performance.now() < this.swipeT) e.preventDefault(); else window.removeEventListener('touchmove', still); };
     const h = document.querySelector('.preprint h1');
-    if (h) h.addEventListener('pointerdown', () => { const now = performance.now(); this.tapN = now - this.tapT < 900 ? this.tapN + 1 : 1; this.tapT = now; if (this.tapN >= 7) { this.tapN = 0; this.swipeT = now + 8000; this.swipes = 0; Input.recent.length = 0; Audio2.init(); Audio2.sfx('tick'); } });
+    if (h) h.addEventListener('pointerdown', () => { const now = performance.now(); this.tapN = now - this.tapT < 900 ? this.tapN + 1 : 1; this.tapT = now; if (this.tapN >= 7) { this.tapN = 0; this.swipeT = now + 8000; this.swipes = 0; window.addEventListener('touchmove', still, { passive: false }); Input.recent.length = 0; Audio2.init(); Audio2.sfx('tick'); } });
     window.addEventListener('pointerdown', e => { if (performance.now() < this.swipeT) this.sw = [e.clientX, e.clientY]; }, true);
     window.addEventListener('pointerup', e => {
       if (!this.sw || performance.now() > this.swipeT) return;
       const dx = e.clientX - this.sw[0], dy = e.clientY - this.sw[1]; this.sw = null;
       if (Math.hypot(dx, dy) < 40) return;
       Input.remember(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : dy > 0 ? 'ArrowDown' : 'ArrowUp');
+      this.swipeT = Math.max(this.swipeT, performance.now() + 4000); // each swipe buys time for the next
       if (++this.swipes === 8) { for (const c of ['KeyB', 'KeyA', 'Enter']) Input.remember(c); this.swipeT = 0; }
     }, true);
   },
