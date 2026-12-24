@@ -136,4 +136,4 @@ window.QCAT = {
   },
 };
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+boot(); // everything it needs is above; only the orchestra's recordings are still arriving below

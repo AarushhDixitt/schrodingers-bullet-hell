@@ -16,10 +16,11 @@ for (const id of ids) {
     A.ctx = null; A.ready = false; A.init(oc); QCAT.Settings.sound = QCAT.Settings.music = true; A.musicBus.gain.value = 0.55;
     G.state = 'playing'; G.mode = 'arcade'; QCAT.Director.phase = 'fight'; P.nq = 3;
     QCAT.Settings.musicPick = id === 'over' ? 'auto' : id; A.trackId = null; A.music(id === 'over' ? 'over' : 'wave', 7, true);
-    let t = 0.05, step = 0; while (t < secs - 0.3) { A.playStep(step, t); t += 60 / (A.bpm * A.bpmMul) / 4; step++; }
+    if (A.score) for (let i = 0; i < 200 && !A.tuneUp(A.score); i++) await new Promise(f => setTimeout(f, 25)); // else its old track would play
+    let t = 0.05, step = 0; while (t < secs - 0.3) { A.playStep(step, t); t += 60 / (A.bpm * A.bpmMul) / (A.div || 4); step++; }
     const buf = await oc.startRendering(), d = buf.getChannelData(0); let peak = 0, sum = 0;
     for (let i = 0; i < d.length; i++) { const v = d[i]; if (!isFinite(v)) return { id, nan: true }; peak = Math.max(peak, Math.abs(v)); sum += v * v; }
-    return { id, track: A.track && A.track.name, bpm: Math.round(A.bpm), peak: +peak.toFixed(2), rms: +Math.sqrt(sum / d.length).toFixed(3) };
+    return { id, track: A.track && A.track.name, orchestra: !!A.place, bpm: Math.round(A.bpm), peak: +peak.toFixed(2), rms: +Math.sqrt(sum / d.length).toFixed(3) };
   }, id);
   console.log(JSON.stringify(r));
 }

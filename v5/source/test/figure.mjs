@@ -44,6 +44,7 @@ await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
   const p = await b.newPage(); await p.goto(url); await p.waitForTimeout(1500);
   const lv = await p.evaluate(async () => {
     const A = QCAT.Audio2, G = QCAT.Game, out = {}, rnd = Math.random; QCAT.Settings.sound = QCAT.Settings.music = true;
+    A.init(new OfflineAudioContext(2, 22050, 22050)); for (const m of ['title', 'wave']) { A.music(m, 1, true); for (let i = 0; i < 200 && A.score && !A.tuneUp(A.score); i++) await new Promise(f => setTimeout(f, 25)); } // the orchestra first, or only the second round would have it
     for (const mode of ['attract', 'arcade']) for (const what of ['music', 'click', 'shot']) for (const on of [false, true]) {
       const oc = new OfflineAudioContext(2, 22050 * 6, 22050), was = G.mode; let seed = 1; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647; A.ctx = null; A.ready = false; A.last = {}; A.init(oc);
       G.mode = mode; A.crush(on); A.musicMix.gain.value = mode === 'arcade' ? 0.5 : 1;

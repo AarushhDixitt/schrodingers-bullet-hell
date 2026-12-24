@@ -24,15 +24,19 @@ html = html.replace(/<style>([\s\S]*?)<\/style>/, (m, css) => '<style>' + css.re
 // licence other than CC0 or CC BY, stops the build, so nothing ships uncredited.
 const sounds = path.join(root, 'sounds'), clips = fs.readdirSync(sounds).filter(f => f.endsWith('.mp3')).sort();
 const credits = new Map();
+const readRows = f => new Map(fs.readFileSync(f, 'utf8').split('\n').map(l => l.split('|').map(c => c.trim())).filter(c => /^`.+\.mp3`$/.test(c[1])).map(c => [c[1].slice(1, -1), c]));
+const credit = (f, [, , , from = '', licence = ''] = []) => {
+  const a = /^\[(.+)\]\((https:\/\/freesound\.org\/people\/([^/]+)\/sounds\/\d+\/)\) by [^,]+(?:, (.+))?$/.exec(from), b = /^\[(.+)\]\((https:\/\/creativecommons\.org\/(?:publicdomain\/zero|licenses\/by)\/.+)\)$/.exec(licence);
+  if (!a || !b) throw new Error('the README needs a row with a Freesound link and a CC0 or CC BY licence for ' + f);
+  const had = credits.get(a[2]), edit = [...new Set([...(had ? had[3].split(', ') : []), a[4] || ''])].filter(Boolean).join(', ');
+  credits.set(a[2], [a[1], decodeURIComponent(a[3]), a[2], edit, b[1], b[2]]);
+};
+{ const rows = readRows(path.join(sounds, 'README.md')); for (const f of clips) credit(f, rows.get(f)); }
+// the orchestra's own table names files by pattern (women-*.mp3), and its text the instruments that came as a set
+const orchDir = path.join(root, 'orchestra'), ORCH = JSON.parse(fs.readFileSync(path.join(orchDir, 'orchestra.json'), 'utf8'));
 {
-  const rows = new Map(fs.readFileSync(path.join(sounds, 'README.md'), 'utf8').split('\n').map(l => l.split('|').map(c => c.trim())).filter(c => /^`.+\.mp3`$/.test(c[1])).map(c => [c[1].slice(1, -1), c]));
-  for (const f of clips) {
-    const [, , , from = '', licence = ''] = rows.get(f) || [];
-    const a = /^\[(.+)\]\((https:\/\/freesound\.org\/people\/([^/]+)\/sounds\/\d+\/)\) by [^,]+(?:, (.+))?$/.exec(from), b = /^\[(.+)\]\((https:\/\/creativecommons\.org\/(?:publicdomain\/zero|licenses\/by)\/.+)\)$/.exec(licence);
-    if (!a || !b) throw new Error('sounds/README.md needs a row with a Freesound link and a CC0 or CC BY licence for ' + f);
-    const had = credits.get(a[2]), edit = [...new Set([...(had ? had[3].split(', ') : []), a[4] || ''])].filter(Boolean).join(', ');
-    credits.set(a[2], [a[1], decodeURIComponent(a[3]), a[2], edit, b[1], b[2]]);
-  }
+  const about = fs.readFileSync(path.join(orchDir, 'README.md'), 'utf8'); for (const i of Object.keys(ORCH)) if (!new RegExp('\\b' + i + '\\b').test(about)) throw new Error('orchestra/README.md needs to say where ' + i + ' comes from');
+  for (const [f, row] of readRows(path.join(orchDir, 'README.md'))) credit(f, row);
 }
 const creditsJS = 'const SOUND_CREDITS = ' + JSON.stringify([...credits.values()]) + ';\n';
 
@@ -123,6 +127,9 @@ let js = '(function(){\n"use strict";\n';
 // the recordings in sounds/, packed in as base64: CLIPS['meow-happy-1']
 js += creditsJS;
 js += 'const CLIPS = ' + JSON.stringify(Object.fromEntries(clips.map(f => [f.slice(0, -4), fs.readFileSync(path.join(sounds, f)).toString('base64')]))) + ';\n';
+// the orchestra: which recordings there are goes into the script; the recordings go last on the page, one 'name base64' line each
+js += 'const ORCH = ' + JSON.stringify(ORCH) + ';\n';
+const orch = Object.values(ORCH).flatMap(i => i.s.map(s => s[1] + ' ' + fs.readFileSync(path.join(orchDir, s[1] + '.mp3')).toString('base64'))).join('\n');
 for (const f of files) {
   const code = fs.readFileSync(path.join(jsDir, f), 'utf8');
   js += `\n// ===== ${f} =====\n` + code + '\n';
@@ -136,7 +143,7 @@ if (process.env.MIN !== '0') {
   js = esbuild.transformSync(js, { minify: true, target: 'es2020', legalComments: 'none' }).code;
   html = html.replace(/<style>([\s\S]*?)<\/style>/, (m, css) => '<style>' + esbuild.transformSync(css, { loader: 'css', minify: true }).code + '</style>');
 }
-html = html.split('{{SCRIPT}}').join(js);
+html = html.split('{{SCRIPT}}').join(js).split('{{ORCH}}').join(orch);
 
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist', 'schrodinger.html'), html);

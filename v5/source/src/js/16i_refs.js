@@ -74,11 +74,12 @@ const REFS = [
     ['D. Frauchiger and R. Renner', 'Quantum theory cannot consistently describe the use of itself', 'Nat. Commun.', 9, '3711 (2018)', DOI + '10.1038/s41467-018-05739-8'],
   ]],
 ];
-// the people behind the game: [what, who, link, the licence to link instead of the name]. The sounds come after them, from sounds/README.md (see build.mjs)
+// the people behind the game: [what, who, link, the licence to link instead of the name]. The sounds come after them, from sounds/README.md and orchestra/README.md (see build.mjs)
 const OFL = 'https://openfontlicense.org';
 const CREDITS = [
   ['Idea, design and playtesting', 'AarushhDixitt', 'https://github.com/AarushhDixitt/schrodingers-bullet-hell'],
   ['Code, art, music and writing', 'Claude, by Anthropic', 'https://www.anthropic.com/claude'],
+  ['Orchestra', 'VSCO 2 Community Edition, by Versilian Studios', 'https://github.com/sgossner/VSCO-2-CE'],
   ['Typefaces', 'STIX Two, Playfair Display, Chakra Petch, Martian Mono, Caveat and Reenie Beanie', OFL, 'SIL Open Font License'],
   ['Physics', 'the people and papers under References'],
 ];

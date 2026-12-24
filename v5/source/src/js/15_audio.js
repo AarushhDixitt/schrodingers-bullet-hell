@@ -158,7 +158,8 @@ const Audio2 = {
   can(name, gap) { const now = performance.now(); if (this.last[name] && now - this.last[name] < gap) return false; this.last[name] = now; return true; },
 
   // ----- building blocks -----
-  env(g, t, a, peak, d, sus = 0) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(Math.max(0.0001, sus || 0.0001), t + a + d); },
+  // starts from 0: a new gain is 1 until its first event, and a note that starts between two samples let one of them out as a click
+  env(g, t, a, peak, d, sus = 0) { g.gain.value = 0; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(Math.max(0.0001, sus || 0.0001), t + a + d); },
   // where a sound effect goes: the demo on the title screen is kept quiet
   fx() { return this.demoBus && typeof Game !== 'undefined' && Game.mode === 'attract' ? this.demoBus : this.sfxBus; },
   osc(type, f, t, dur, dest, peak = 0.3, a = 0.005, opts = {}) {
@@ -351,6 +352,7 @@ const Audio2 = {
     const boss = id.startsWith('boss:'), base = boss ? TRACKS[CH_TRACK(BOSS_ORDER.indexOf(id.slice(5)) + 1)] : TRACKS[id] || TRACKS.menu;
     this.track = base; this.isBoss = boss; this.bpm = base.bpm * (boss ? 1.1 : 1);
     this.seed = fnv(id); this.lead = this.makeLead();
+    this.dropBand(); this.place = null; this.div = 4; this.step = 0; this.score = SCORES[id] ? compileScore(SCORES[id]) : null; if (this.score && this.ready) this.tuneUp(this.score);
   },
   makeLead() { // a two-bar motif in the track's scale, re-used with variation
     const notes = [], rnd = seeded(this.seed);
@@ -398,12 +400,14 @@ const Audio2 = {
     if (this.nextT < c.currentTime - 0.2) this.nextT = c.currentTime + 0.05;
     while (this.nextT < c.currentTime + 0.35) { // 0.35 s ahead: a busy moment on the page (loading, a menu opening) can't leave a gap
       this.playStep(this.step, this.nextT);
-      this.nextT += 60 / (this.bpm * this.bpmMul * this.phaseMul()) / 4; this.step++;
+      this.nextT += 60 / (this.bpm * this.bpmMul * this.phaseMul()) / (this.div || 4); this.step++;
     }
   },
   phaseMul() { const b = this.isBoss && Game.boss && !Game.boss.dead ? Game.boss.phase : 1; return b >= 3 ? 1.08 : 1; },
   playStep(step, t) {
     const T = this.track; if (!T || this.fileEl || !Settings.music || !Settings.sound) return;
+    if (this.place) { this.playScore(t); return; }
+    if (this.score && !this.score.broken && step % 16 === 0 && this.tuneUp(this.score)) { this.startScore(); this.playScore(t); return; } // the orchestra is ready: it takes over on a bar
     const I = this.intensity = this.computeIntensity(), boss = this.isBoss, ph = boss && Game.boss && !Game.boss.dead ? Game.boss.phase : 1;
     const bar = Math.floor(step / 16), s = step % 16, sc = SCALES[T.scale], bus = this.musicBus, bars = T.bars || 1;
     const spb = 60 / (this.bpm * this.bpmMul * this.phaseMul()) / 4;
