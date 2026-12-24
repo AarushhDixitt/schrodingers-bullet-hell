@@ -440,40 +440,50 @@ const Screens = {
   },
   // ----- cabinet: medals buy cat designs, bullet trails and colour palettes -----
   cabinet(from) { this.open('scr-cabinet', from); this.renderCabinet(); $('b-cab-back').focus(); },
+  cabTab: 'skin',
   renderCabinet() {
-    const S = Save.d, C = S.cos, box = $('cab-body'); box.innerHTML = ''; $('medal-bal').textContent = String(S.medals);
-    const owned = (g, k, cost) => !cost || C.own[g + ':' + k];
-    const section = (title, g, items, preview) => {
-      box.append(el('h3', '', title)); const w = el('div', 'cosm');
-      for (const [k, name, cost] of items) {
-        const have = owned(g, k, cost), b = el('button', 'cos' + (have ? '' : ' locked')), cv = el('canvas');
-        cv.width = cv.height = 128; preview(cv.getContext('2d'), k); b.setAttribute('aria-pressed', String(C[g] === k));
-        b.append(cv, el('span', '', name), (() => { const sm = el('small', '', have ? (C[g] === k ? 'In use' : 'Owned') : cost + ' medal' + (cost === 1 ? '' : 's')); if (!have) sm.prepend(icon('medal')); return sm; })());
-        b.addEventListener('click', () => {
-          if (!have) { if (S.medals < cost) { UI.toast(`You need ${cost - S.medals} more medal${cost - S.medals === 1 ? '' : 's'}. Medals come from mastery: flawless bosses, harder difficulties, new bests.`); return; } S.medals -= cost; C.own[g + ':' + k] = true; Audio2.sfx('medal'); }
-          C[g] = k; Save.write(); applyLook(); this.renderCabinet(); UI.refreshTitle();
-        });
-        w.append(b);
-      }
-      box.append(w);
-    };
-    section('Cat designs', 'skin', Object.entries(CAT_SKINS).map(([k, v]) => [k, v.name, SKIN_COST[k] || 0]), (c, k) => c.drawImage(catSprite(0, 0, k), 2, 2, 124, 124));
-    section('Bullet trails', 'trail', Object.entries(TRAILS).map(([k, v]) => [k, v.name, v.cost]), (c, k) => {
-      c.lineCap = 'round';
-      for (let j = 0; j < 3; j++) { const y = 34 + j * 30, col = PAL_CSS[j * 8 % PHASE_N];
-        if (k === 'pixel') { c.fillStyle = col; for (let x = 20; x < 110; x += 14) c.fillRect(x, y - 3, 7, 7); continue; }
-        c.strokeStyle = k === 'quill' ? '#120d22' : col; c.lineWidth = k === 'comet' ? 7 : 4; c.beginPath(); c.moveTo(18, y);
-        for (let x = 18; x < 110; x += 4) c.lineTo(x, y + (k === 'photon' ? Math.sin(x * 0.25) * 5 : 0)); c.stroke();
-        if (k === 'rainbow') { for (let x = 18; x < 110; x += 12) { c.strokeStyle = PAL_CSS[(x + j * 9) % PHASE_N]; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 10, y); c.stroke(); } }
-        if (k === 'quill') { c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.moveTo(18, y); c.lineTo(110, y); c.stroke(); }
-      }
+    const S = Save.d, C = S.cos, box = $('cab-body'), tabs = $('cab-tabs'); $('medal-bal').textContent = String(S.medals);
+    const items = (g, T, pick = () => true) => Object.entries(T).filter(([, v]) => pick(v)).map(([k, v]) => ({ g, k, ...v, cost: v.cost || 0, have: v.boss ? S.beaten[v.boss] > 0 || C.own[g + ':' + k] : !v.cost || C.own[g + ':' + k] }));
+    const byCost = (a, b) => a.cost - b.cost, cat = (c, k) => c.drawImage(catSprite(0, 0, k), 4, 4, 184, 184);
+    const TABS = [
+      { id: 'skin', name: 'Cats', col: '#4cf2ff', list: items('skin', CAT_SKINS, v => !v.boss).sort(byCost), draw: cat },
+      { id: 'boss', name: 'Boss cats', col: '#ff60c8', note: 'Beat a boss once, on any difficulty, and its cat is yours. No medals needed.', list: items('skin', CAT_SKINS, v => v.boss).sort((a, b) => BOSS_ORDER.indexOf(a.boss) - BOSS_ORDER.indexOf(b.boss)), draw: cat },
+      { id: 'trail', name: 'Trails', col: '#ffcf4a', list: items('trail', TRAILS).sort(byCost), draw(c, k) { // the real shots, three of them, enlarged
+        c.scale(2.7, 2.7); const mid = 35.5 + TRAILS[k].len / 2; [[mid - 3, 13, 0], [mid + 4, 35.5, 8], [mid - 1, 58, 16]].forEach(([x, y, col], i) => (TRAILS[k].sprite ? drawTrail : trailPath)(c, TRAILS[k], col, 1, f => f(x, y, 1, 0, 59, 0.31 + i * 0.07, i)));
+      } },
+      { id: 'pal', name: 'Palettes', col: '#7dff8a', note: Settings.cb && Settings.cb !== 'off' ? 'A colour-blind mode is on, so palettes are paused until you switch it off in Settings.' : '', list: items('pal', PALETTES).sort(byCost), draw(c, k) { // the phase wheel, with four cats at the phases they would have
+        const at = f => { const S = PALETTES[k].stops || PHASE_DEFAULT, q = f * 4, i = Math.floor(q), t = q - i, A = S[i % 4], B = S[(i + 1) % 4]; return mixRGB(A, B, t * t * (3 - 2 * t)); };
+        for (let a = 0; a < 96; a++) { c.strokeStyle = rgbStr(at(a / 96)); c.lineWidth = 15; c.beginPath(); c.arc(96, 96, 80, a / 96 * TAU, (a + 1.4) / 96 * TAU); c.stroke(); }
+        c.lineJoin = 'round'; for (let j = 0; j < 4; j++) { const q = (j + 0.5) / 4 * TAU - PI / 4, rgb = at(j / 4); c.save(); c.translate(96 + Math.cos(q) * 37, 98 + Math.sin(q) * 37); c.scale(0.52, 0.52); c.translate(-50, -50); catOutline(c); c.fillStyle = rgba(rgb, 0.24); c.fill(); c.strokeStyle = rgbStr(rgb); c.lineWidth = 6; c.stroke(); c.fillStyle = '#fff'; for (const e of [37, 63]) { c.beginPath(); c.ellipse(e, 54, 5.5, 8, 0, 0, TAU); c.fill(); } c.restore(); }
+      } },
+    ];
+    const now = TABS.find(t => t.id === this.cabTab) || TABS[0], go = (t, focus) => { this.cabTab = t.id; this.renderCabinet(); box.scrollTop = 0; if (focus) { const on = $('cab-tabs').querySelector('[aria-selected="true"]'); on.focus(); on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } };
+    tabs.innerHTML = '';
+    for (const t of TABS) {
+      const b = el('button', 'tab', t.name); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(t === now)); b.setAttribute('aria-controls', 'cab-body'); b.style.setProperty('--tc', t.col);
+      const n = el('span', 'tc', t.list.filter(i => i.have).length + '/' + t.list.length); n.title = 'Owned'; b.append(n);
+      b.addEventListener('click', () => { if (t !== now) go(t, true); }); tabs.append(b);
+    }
+    tabs.onkeydown = e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { go(TABS[(TABS.indexOf(now) + d + TABS.length) % TABS.length], true); e.preventDefault(); } };
+    // the open tab's cards
+    box.innerHTML = ''; box.setAttribute('aria-label', now.name); if (now.note) box.append(el('p', 'cab-note', now.note));
+    const w = el('div', 'cosm'); box.append(w);
+    now.list.forEach((it, i) => {
+      const b = el('button', 'cos' + (it.have ? '' : ' locked')), cv = el('canvas'), used = C[it.g] === it.k;
+      if (it.desc) b.title = it.desc; cv.width = cv.height = 192; now.draw(cv.getContext('2d'), it.k); b.setAttribute('aria-pressed', String(used));
+      const sm = el('small', '', it.have ? (used ? 'In use' : 'Owned') : it.boss ? 'Beat this boss' : it.cost + ' medal' + (it.cost === 1 ? '' : 's')); if (!it.have && !it.boss) sm.prepend(icon('medal'));
+      b.append(cv, el('span', '', it.name), sm);
+      b.addEventListener('click', () => {
+        if (!it.have) {
+          if (it.boss) { UI.toast(`Beat ${BOSS_DEFS[it.boss].name} once to get its cat. It waits at the end of experiment ${ROMAN[BOSS_ORDER.indexOf(it.boss) + 1]}.`); return; }
+          if (S.medals < it.cost) { UI.toast(`You need ${it.cost - S.medals} more medal${it.cost - S.medals === 1 ? '' : 's'}. Medals come from mastery: flawless bosses, harder difficulties, new bests.`); return; }
+          S.medals -= it.cost; C.own[it.g + ':' + it.k] = true; Audio2.sfx('medal');
+        }
+        C[it.g] = it.k; Save.write(); applyLook(); this.renderCabinet(); UI.refreshTitle();
+        const again = box.querySelectorAll('.cos')[i]; if (again) again.focus({ preventScroll: true }); // the cards were drawn again: stay on this one
+      });
+      w.append(b);
     });
-    section('Colour palettes', 'pal', Object.entries(PALETTES).map(([k, v]) => [k, v.name, v.cost]), (c, k) => {
-      const stops = PALETTES[k].stops || PHASE_DEFAULT;
-      for (let a = 0; a < 64; a++) { const f = a / 64 * stops.length, i = Math.floor(f), t = f - i, A = stops[i % stops.length], B = stops[(i + 1) % stops.length]; c.fillStyle = `rgb(${A.map((v, j) => Math.round(v + (B[j] - v) * t)).join(',')})`; c.beginPath(); c.moveTo(64, 64); c.arc(64, 64, 52, a / 64 * TAU, (a + 1.2) / 64 * TAU); c.fill(); }
-      c.fillStyle = '#0c0a18'; c.beginPath(); c.arc(64, 64, 26, 0, TAU); c.fill();
-    });
-    if (Settings.cb && Settings.cb !== 'off') box.append(el('p', '', 'A colour-blind mode is on, so palettes are paused until you switch it off in Settings.'));
   },
   // ----- discoveries (and the paper that earned them) -----
   paper(p) {

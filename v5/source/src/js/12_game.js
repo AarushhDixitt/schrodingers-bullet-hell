@@ -361,6 +361,7 @@ const Game = {
       const first = !Save.d.beaten[b.type], openBefore = Save.unlocked('endless'), progBefore = Save.unlocked('programme');
       Save.d.beaten[b.type] = (Save.d.beaten[b.type] || 0) + 1; (Save.d.bossOn || (Save.d.bossOn = {}))[this.diffId] = true;
       if (first) { const n = Save.award(150 * this.D.cites); this.later(1500, () => UI.note('First defeat of ' + b.bossDef.name, '+' + n + ' citations.')); }
+      const gift = first && Object.values(CAT_SKINS).find(c => c.boss === b.type); if (gift) this.later(2100, () => UI.note('New cat', gift.name + ' is now a cat in your cabinet.'));
       if (!progBefore && Save.unlocked('programme')) this.later(3400, () => UI.note('Unlocked', 'The Research programme: a branching map of experiments, played on Graduate or harder.', 7000));
       if (!openBefore && Save.unlocked('endless')) this.later(4200, () => UI.note('Unlocked', 'Endless and Boss rush: three bosses beaten. Find them on the title page.', 7000));
       const r = diffRank(this.diffId); for (let k = r; k >= 0; k--) Ach.unlock('b_' + b.type + (k ? '_' + (k + 1) : ''), false, k !== r); // this volume, and every easier one

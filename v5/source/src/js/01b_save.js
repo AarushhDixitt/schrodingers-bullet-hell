@@ -98,24 +98,6 @@ const ACH = [
 }
 const ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
 
-// Cosmetics, bought with medals (earned only through mastery). Colour palettes recolour the wavefunction wheel.
-const PALETTES = {
-  default: { name: 'Domain colouring', stops: null, cost: 0 },
-  viridis: { name: 'Viridis', stops: [[68, 1, 84], [59, 82, 139], [33, 145, 140], [253, 231, 37]].map(c => c.map(v => Math.min(255, v + 30))), cost: 4 },
-  sunset: { name: 'Sunset', stops: [[255, 94, 77], [255, 174, 66], [255, 220, 140], [210, 80, 160]], cost: 4 },
-  mono: { name: 'Chalk', stops: [[236, 231, 255], [170, 165, 210], [255, 255, 255], [130, 124, 180]], cost: 3 },
-  aurora: { name: 'Aurora', stops: [[60, 255, 170], [80, 200, 255], [180, 120, 255], [60, 255, 230]], cost: 6 },
-  neon: { name: 'Neon', stops: [[255, 0, 160], [0, 255, 240], [255, 240, 0], [120, 0, 255]], cost: 6 },
-  ember: { name: 'Ember', stops: [[255, 60, 40], [255, 150, 40], [255, 230, 120], [200, 40, 90]], cost: 5 },
-  ocean: { name: 'Deep sea', stops: [[30, 90, 255], [40, 210, 255], [120, 255, 220], [70, 60, 220]], cost: 5 },
-  candy: { name: 'Candy', stops: [[255, 150, 210], [170, 230, 255], [255, 240, 160], [200, 170, 255]], cost: 5 },
-  forest: { name: 'Forest', stops: [[60, 220, 110], [190, 240, 90], [255, 200, 90], [40, 170, 150]], cost: 5 },
-  ice: { name: 'Ice', stops: [[220, 245, 255], [130, 200, 255], [255, 255, 255], [90, 150, 255]], cost: 4 },
-  infrared: { name: 'Infrared', stops: [[90, 20, 160], [230, 30, 100], [255, 140, 0], [255, 250, 180]], cost: 7 },
-};
-const TRAILS = { bolt: { name: 'Bolts', cost: 0 }, photon: { name: 'Photons', cost: 3 }, comet: { name: 'Comets', cost: 4 }, pixel: { name: 'Pixels', cost: 3 }, rainbow: { name: 'Prism', cost: 8 }, quill: { name: 'Ink', cost: 5 } };
-const SKIN_COST = { classic: 0, round: 3, loaf: 3, tabby: 4, bowtie: 4, tux: 4, scarf: 4, calico: 5, headphones: 5, goggles: 5, einstein: 6, robot: 7, ghost: 8, wizard: 8, astronaut: 10, crown: 12 };
-
 // ---------- run modifiers: grants + discoveries + interpretation, folded into one set of numbers ----------
 const MOD_BASE = { speed: 1, fire: 1, dmg: 1, drain: 1, splitCost: 1, splitCd: 1, foldR: 1, foldDmg: 1, foldCd: 1, perfectW: 1, grace: 1, magnet: 1, drops: 1, powerDur: 1, graze: 1, grazeR: 1, score: 1, eliteDrops: 1, spread: 0, homing: 0, pierce: 0, chain: 0, anti: 0, emission: 0, teleport: 0, ghostMax: 6, rerolls: 0, choices: 3, ricochet: false, autoFold: false, subspace: false, zeno: false, perCat: false, dense: false, echoFold: false, kickback: false, cascade: false, observe: false, complement: false, harvest: false, merge: false, lead: false, nonlocal: false, dutch: false };
 const Mods = {

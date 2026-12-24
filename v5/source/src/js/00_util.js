@@ -198,61 +198,52 @@ function bulletSprite(ci, kind) {
 }
 
 // ---------- the cat (original design: a box-headed cat) ----------
-// variant: 0 open eyes, 1 blink, 2 dead (×× eyes), 3 happy (^^). Skins come from the cosmetics cabinet.
+// variant: 0 open eyes, 1 blink, 2 dead (×× eyes), 3 happy (^^). The designs are in 01c_cabinet, with what each of their parts means.
 let CAT_SKIN = 'classic';
 function catSprite(ci, variant, skin = CAT_SKIN) {
   return cached('cat' + ci + ':' + variant + ':' + skin, 192, 192, (x, S) => {
-    const rgb = PAL[ci], K = CAT_SKINS[skin] || CAT_SKINS.classic;
+    const rgb = PAL[ci], K = CAT_SKINS[skin] || CAT_SKINS.classic, part = f => { if (f) { x.save(); f(x, rgb, variant); x.restore(); } };
     x.translate(S / 2, S / 2); x.scale(S / 100, S / 100); x.translate(-50, -52);
     x.lineJoin = 'round'; x.lineCap = 'round';
+    if (K.custom) { K.custom(x, rgb, variant, ci); return; }
+    part(K.back);
+    x.save(); if (K.fit) { const [k, cx, cy] = K.fit; x.translate(cx, cy); x.scale(k, k); x.translate(-cx, -cy); }
+    part(K.behind);
     const outline = K.outline || catOutline;
-    outline(x); x.strokeStyle = rgba(rgb, 0.16); x.lineWidth = 14; x.stroke();
-    outline(x); x.fillStyle = rgba(rgb, K.fill ?? 0.16); x.fill();
-    if (K.under) K.under(x, rgb);
-    outline(x); x.strokeStyle = rgbStr(rgb); x.lineWidth = 4.2; x.stroke();
-    if (!K.noEars) { x.beginPath(); x.moveTo(25, 23); x.lineTo(24, 34); x.lineTo(33, 31); x.closePath(); x.moveTo(75, 23); x.lineTo(76, 34); x.lineTo(67, 31); x.closePath(); x.fillStyle = rgba(rgb, 0.55); x.fill(); }
-    x.fillStyle = '#fff'; x.strokeStyle = '#fff'; x.lineWidth = 3.4;
-    if (variant === 0) {
-      for (const ex of [37, 63]) {
-        x.beginPath(); x.ellipse(ex, 53, 6.2, 8.6, 0, 0, TAU); x.fill();
-        x.beginPath(); x.ellipse(ex, 53, 2.1, 6.4, 0, 0, TAU); x.fillStyle = rgbStr(mixRGB(rgb, [0, 0, 0], 0.45)); x.fill(); x.fillStyle = '#fff';
-      }
-    } else if (variant === 1) { x.beginPath(); x.moveTo(31, 54); x.lineTo(43, 54); x.moveTo(57, 54); x.lineTo(69, 54); x.stroke(); }
-    else if (variant === 2) { x.beginPath(); for (const ex of [37, 63]) { x.moveTo(ex - 5.5, 48); x.lineTo(ex + 5.5, 59); x.moveTo(ex + 5.5, 48); x.lineTo(ex - 5.5, 59); } x.stroke(); }
-    else { x.beginPath(); for (const ex of [37, 63]) { x.moveTo(ex - 6, 56); x.lineTo(ex, 49); x.lineTo(ex + 6, 56); } x.stroke(); }
-    x.beginPath(); x.moveTo(47, 63); x.lineTo(53, 63); x.lineTo(50, 66.5); x.closePath(); x.fillStyle = rgbStr(rgb); x.fill();
-    x.beginPath(); x.moveTo(50, 66.5); x.quadraticCurveTo(46, 71, 42.5, 69); x.moveTo(50, 66.5); x.quadraticCurveTo(54, 71, 57.5, 69);
-    x.strokeStyle = rgba(rgb, 0.9); x.lineWidth = 2; x.stroke();
-    x.beginPath();
-    x.moveTo(30, 64); x.lineTo(4, 59); x.moveTo(30, 67); x.lineTo(4, 68); x.moveTo(31, 70); x.lineTo(7, 77);
-    x.moveTo(70, 64); x.lineTo(96, 59); x.moveTo(70, 67); x.lineTo(96, 68); x.moveTo(69, 70); x.lineTo(93, 77);
-    x.strokeStyle = rgba(rgb, 0.7); x.lineWidth = 1.6; x.stroke();
-    if (K.over) { x.save(); K.over(x, rgb, variant); x.restore(); }
+    // the glow stays outside the outline, so the inside is one clean shape
+    x.save(); outline(x); x.rect(-40, -40, 180, 190); x.clip('evenodd'); for (const [w, a] of [[19, 0.06], [13, 0.09], [8, 0.12]]) { outline(x); x.strokeStyle = rgba(rgb, a); x.lineWidth = w; x.stroke(); } x.restore();
+    const f = K.fill ?? 0.18, g = x.createLinearGradient(0, 14, 0, 84); g.addColorStop(0, rgba(rgb, f * (K.fade ? 1.5 : 0.7))); g.addColorStop(1, rgba(rgb, f * (K.fade ? 0.1 : 1.5)));
+    outline(x); x.fillStyle = K.fillCol || g; x.fill();
+    part(K.under);
+    if (K.line !== false) { outline(x); x.strokeStyle = rgbStr(rgb); x.lineWidth = 4.2; x.stroke(); }
+    if (K.ears !== false) { x.beginPath(); for (const m of [0, 1]) { (K.ears || [[25, 21], [23.5, 34], [34, 31]]).forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](m ? 100 - a : a, b)); x.closePath(); } x.fillStyle = rgba(rgb, 0.55); x.fill(); }
+    if (K.face !== false) catFace(x, rgb, variant);
+    if (K.whiskers !== false) {
+      x.beginPath(); x.moveTo(30, 64); x.lineTo(4, 59); x.moveTo(30, 67); x.lineTo(4, 68); x.moveTo(31, 70); x.lineTo(7, 77);
+      x.moveTo(70, 64); x.lineTo(96, 59); x.moveTo(70, 67); x.lineTo(96, 68); x.moveTo(69, 70); x.lineTo(93, 77);
+      x.strokeStyle = rgba(rgb, 0.7); x.lineWidth = 1.6; x.stroke();
+    }
+    part(K.over); x.restore(); part(K.front);
   });
+}
+function catFace(x, rgb, variant) {
+  x.fillStyle = '#fff'; x.strokeStyle = '#fff'; x.lineWidth = 3.4;
+  if (variant === 0) {
+    for (const ex of [37, 63]) {
+      x.beginPath(); x.ellipse(ex, 53, 6.2, 8.6, 0, 0, TAU); x.fill();
+      x.beginPath(); x.ellipse(ex, 53, 2.1, 6.4, 0, 0, TAU); x.fillStyle = rgbStr(mixRGB(rgb, [0, 0, 0], 0.45)); x.fill(); x.fillStyle = '#fff';
+    }
+  } else if (variant === 1) { x.beginPath(); x.moveTo(31, 54); x.lineTo(43, 54); x.moveTo(57, 54); x.lineTo(69, 54); x.stroke(); }
+  else if (variant === 2) { x.beginPath(); for (const ex of [37, 63]) { x.moveTo(ex - 5.5, 48); x.lineTo(ex + 5.5, 59); x.moveTo(ex + 5.5, 48); x.lineTo(ex - 5.5, 59); } x.stroke(); }
+  else { x.beginPath(); for (const ex of [37, 63]) { x.moveTo(ex - 6, 56); x.lineTo(ex, 49); x.lineTo(ex + 6, 56); } x.stroke(); }
+  x.beginPath(); x.moveTo(47, 63); x.lineTo(53, 63); x.lineTo(50, 66.5); x.closePath(); x.fillStyle = rgbStr(rgb); x.fill();
+  x.beginPath(); x.moveTo(50, 66.5); x.quadraticCurveTo(46, 71, 42.5, 69); x.moveTo(50, 66.5); x.quadraticCurveTo(54, 71, 57.5, 69);
+  x.strokeStyle = rgba(rgb, 0.9); x.lineWidth = 2; x.stroke();
 }
 function catOutline(x) {
   x.beginPath(); x.moveTo(24, 82); x.quadraticCurveTo(18, 82, 18, 74); x.lineTo(18, 40); x.lineTo(24, 12); x.lineTo(40, 30); x.lineTo(60, 30);
   x.lineTo(76, 12); x.lineTo(82, 40); x.lineTo(82, 74); x.quadraticCurveTo(82, 82, 74, 82); x.closePath();
 }
-// cosmetic cat designs (bought with medals). Each only adds paths; the hitbox never changes.
-const CAT_SKINS = {
-  classic: { name: 'Box cat', desc: 'The original. Mostly box.' },
-  round: { name: 'Round cat', desc: 'Smoothed by repeated measurement.', fill: 0.26, over: (x) => { x.fillStyle = 'rgba(255,120,190,.55)'; for (const cx of [27, 73]) { x.beginPath(); x.ellipse(cx, 66, 6.5, 4.2, 0, 0, TAU); x.fill(); } x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(46, 26); x.quadraticCurveTo(50, 17, 54, 26); x.stroke(); }, outline: x => { x.beginPath(); x.moveTo(26, 30); x.lineTo(22, 10); x.lineTo(40, 24); x.quadraticCurveTo(50, 21, 60, 24); x.lineTo(78, 10); x.lineTo(74, 30); x.bezierCurveTo(92, 44, 90, 84, 50, 84); x.bezierCurveTo(10, 84, 8, 44, 26, 30); x.closePath(); } },
-  loaf: { name: 'Loaf', desc: 'A cat in its lowest energy state.', fill: 0.26, over: (x, rgb) => { x.fillStyle = '#ece7ff'; x.strokeStyle = rgbStr(rgb); x.lineWidth = 2.2; for (const px of [38, 62]) { x.beginPath(); x.ellipse(px, 81, 8, 5, 0, 0, TAU); x.fill(); x.stroke(); x.beginPath(); x.moveTo(px - 2.5, 79); x.lineTo(px - 2.5, 83); x.moveTo(px + 2.5, 79); x.lineTo(px + 2.5, 83); x.stroke(); } }, outline: x => { x.beginPath(); x.moveTo(14, 82); x.quadraticCurveTo(8, 82, 9, 70); x.quadraticCurveTo(10, 44, 26, 38); x.lineTo(26, 22); x.lineTo(40, 34); x.lineTo(60, 34); x.lineTo(74, 22); x.lineTo(74, 38); x.quadraticCurveTo(90, 44, 91, 70); x.quadraticCurveTo(92, 82, 86, 82); x.closePath(); } },
-  tabby: { name: 'Tabby', desc: 'Stripes. Possibly interference fringes.', fill: 0.26, under: (x, rgb) => { x.strokeStyle = rgba(rgb, 0.95); x.lineWidth = 4.2; x.beginPath(); for (const [a, b, c] of [[30, 34, 42], [50, 30, 40], [70, 34, 42]]) { x.moveTo(a - 4, b); x.lineTo(a, c); x.lineTo(a + 4, b); } x.moveTo(20, 74); x.lineTo(30, 78); x.moveTo(80, 74); x.lineTo(70, 78); x.stroke(); } },
-  goggles: { name: 'Lab goggles', desc: 'Safety first. Mostly.', over: (x, rgb, v) => { if (v === 2) return; x.strokeStyle = '#ff8a3d'; x.lineWidth = 5; x.beginPath(); x.moveTo(15, 50); x.lineTo(85, 50); x.stroke(); x.translate(50, 53); x.scale(1.22, 1.22); x.translate(-50, -53); x.strokeStyle = '#d9d3f3'; x.lineWidth = 2.6; x.fillStyle = 'rgba(76,242,255,.18)'; for (const ex of [37, 63]) { x.beginPath(); x.arc(ex, 53, 10.5, 0, TAU); x.fill(); x.stroke(); } x.beginPath(); x.moveTo(47.5, 53); x.lineTo(52.5, 53); x.moveTo(26.5, 51); x.lineTo(18, 48); x.moveTo(73.5, 51); x.lineTo(82, 48); x.stroke(); } },
-  einstein: { name: 'Wild hair', desc: 'Relatively unkempt.', over: (x) => { x.fillStyle = '#f2efff'; x.beginPath(); x.moveTo(50, 66); x.bezierCurveTo(44, 64, 36, 66, 34, 72); x.bezierCurveTo(40, 70, 46, 71, 50, 68); x.bezierCurveTo(54, 71, 60, 70, 66, 72); x.bezierCurveTo(64, 66, 56, 64, 50, 66); x.fill(); x.translate(50, 34); x.scale(1.35, 1.5); x.translate(-50, -34); x.strokeStyle = '#f2efff'; x.lineWidth = 2.4; x.beginPath(); for (let k = 0; k < 11; k++) { const bx = 26 + k * 4.8, a = -PI / 2 + (k - 5) * 0.2; x.moveTo(bx, 31); x.quadraticCurveTo(bx + Math.cos(a) * 9 + 4, 31 + Math.sin(a) * 9, bx + Math.cos(a) * 15, 30 + Math.sin(a) * 15); } x.stroke(); } },
-  crown: { name: 'Nobel crown', desc: 'Awarded for services to probability.', over: (x) => { x.translate(50, 30); x.scale(1.45, 1.45); x.translate(-50, -26); x.fillStyle = '#ffcf4a'; x.strokeStyle = '#7a5410'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(34, 30); x.lineTo(34, 16); x.lineTo(42, 23); x.lineTo(50, 12); x.lineTo(58, 23); x.lineTo(66, 16); x.lineTo(66, 30); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#ff3fb4'; x.beginPath(); x.arc(50, 24, 2.4, 0, TAU); x.fill(); } },
-  bowtie: { name: 'Bow tie', desc: 'For the award ceremony.', over: (x) => { x.translate(50, 81); x.scale(1.5, 1.5); x.translate(-50, -81); x.fillStyle = '#ff3fb4'; x.beginPath(); x.moveTo(50, 80); x.lineTo(38, 74); x.lineTo(38, 88); x.closePath(); x.moveTo(50, 80); x.lineTo(62, 74); x.lineTo(62, 88); x.closePath(); x.fill(); x.fillStyle = '#ffcf4a'; x.beginPath(); x.arc(50, 80, 2.8, 0, TAU); x.fill(); } },
-  tux: { name: 'Tuxedo', desc: 'Dressed for the Nobel dinner.', fill: 0.34, under: (x) => { x.save(); catOutline(x); x.clip(); x.fillStyle = 'rgba(255,255,255,.88)'; x.beginPath(); x.moveTo(50, 58); x.bezierCurveTo(30, 62, 28, 86, 30, 90); x.lineTo(70, 90); x.bezierCurveTo(72, 86, 70, 62, 50, 58); x.fill(); x.beginPath(); x.ellipse(50, 66, 10, 7, 0, 0, TAU); x.fill(); x.restore(); } },
-  calico: { name: 'Calico', desc: 'Three colours, one cat, several places.', fill: 0.3, under: (x) => { x.save(); catOutline(x); x.clip(); x.fillStyle = 'rgba(255,150,60,.75)'; x.beginPath(); x.ellipse(28, 30, 18, 20, 0.4, 0, TAU); x.fill(); x.beginPath(); x.ellipse(76, 76, 16, 12, -0.3, 0, TAU); x.fill(); x.fillStyle = 'rgba(20,14,36,.85)'; x.beginPath(); x.ellipse(72, 30, 14, 16, -0.3, 0, TAU); x.fill(); x.beginPath(); x.ellipse(24, 76, 12, 10, 0.2, 0, TAU); x.fill(); x.restore(); } },
-  scarf: { name: 'Scarf', desc: 'It gets cold at absolute zero.', over: (x) => { x.fillStyle = '#ff3b55'; x.strokeStyle = '#ffd0d8'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(16, 74); x.quadraticCurveTo(50, 84, 84, 74); x.lineTo(84, 84); x.quadraticCurveTo(50, 94, 16, 84); x.closePath(); x.fill(); x.beginPath(); x.moveTo(66, 82); x.lineTo(74, 99); x.lineTo(84, 97); x.lineTo(76, 81); x.closePath(); x.fill(); x.beginPath(); for (const sx of [26, 38, 50, 62, 74]) { x.moveTo(sx, 77 + Math.abs(50 - sx) * -0.1); x.lineTo(sx, 87); } x.stroke(); } },
-  headphones: { name: 'Headphones', desc: 'Listening for gravitational waves.', over: (x) => { x.strokeStyle = '#ece7ff'; x.lineWidth = 4.5; x.beginPath(); x.moveTo(14, 54); x.bezierCurveTo(10, 4, 90, 4, 86, 54); x.stroke(); for (const sx of [10, 80]) { x.fillStyle = '#4cf2ff'; x.beginPath(); if (x.roundRect) x.roundRect(sx, 44, 10, 24, 4); else x.rect(sx, 44, 10, 24); x.fill(); x.strokeStyle = '#ece7ff'; x.lineWidth = 2; x.stroke(); } } },
-  robot: { name: 'Robot', desc: 'A cat-shaped measuring device.', fill: 0.24, over: (x, rgb, v) => { x.fillStyle = '#120d22'; x.strokeStyle = '#ece7ff'; x.lineWidth = 2.4; x.beginPath(); if (x.roundRect) x.roundRect(26, 45, 48, 17, 5); else x.rect(26, 45, 48, 17); x.fill(); x.stroke(); x.fillStyle = v === 2 ? '#ff3b55' : '#4cf2ff'; for (const ex of [37, 63]) x.fillRect(ex - 6, 51, 12, 5); x.strokeStyle = '#ece7ff'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(50, 30); x.lineTo(50, 14); x.stroke(); x.fillStyle = '#ffcf4a'; x.beginPath(); x.arc(50, 12, 4, 0, TAU); x.fill(); x.fillStyle = '#ece7ff'; for (const [bx, by] of [[22, 44], [78, 44], [22, 74], [78, 74]]) { x.beginPath(); x.arc(bx, by, 2, 0, TAU); x.fill(); } } },
-  wizard: { name: 'Wizard', desc: 'Any sufficiently advanced physics.', over: (x) => { x.fillStyle = '#5b3cc4'; x.strokeStyle = '#c9b8ff'; x.lineWidth = 2; x.beginPath(); x.moveTo(24, 33); x.lineTo(57, 3); x.lineTo(76, 33); x.closePath(); x.fill(); x.stroke(); x.beginPath(); x.ellipse(50, 33, 34, 6, 0, 0, TAU); x.fill(); x.stroke(); x.fillStyle = '#ffcf4a'; for (const [sx, sy, r] of [[50, 20, 3.4], [58, 12, 2.2], [42, 27, 2]]) { x.beginPath(); for (let k = 0; k < 10; k++) { const a = k * PI / 5 - PI / 2, rr = k % 2 ? r * 0.45 : r; x.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } x.closePath(); x.fill(); } } },
-  astronaut: { name: 'Astronaut', desc: 'For the Apparatus, in orbit.', over: (x) => { x.fillStyle = 'rgba(150,220,255,.14)'; x.strokeStyle = '#ece7ff'; x.lineWidth = 3.4; x.beginPath(); x.arc(50, 50, 45, 0, TAU); x.fill(); x.stroke(); x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 3; x.beginPath(); x.arc(50, 50, 38, -2.6, -1.9); x.stroke(); x.fillStyle = '#ece7ff'; x.fillRect(36, 92, 28, 7); x.fillStyle = '#ff3b55'; x.fillRect(46, 93.5, 8, 4); } },
-  ghost: { name: 'Ghost', desc: 'A cat from a neighbouring branch.', fill: 0.05, outline: x => { x.beginPath(); x.moveTo(18, 86); x.lineTo(18, 40); x.lineTo(24, 12); x.lineTo(40, 30); x.lineTo(60, 30); x.lineTo(76, 12); x.lineTo(82, 40); x.lineTo(82, 86); for (let k = 0; k < 4; k++) { const bx = 82 - k * 16; x.quadraticCurveTo(bx - 4, 78, bx - 8, 86); x.quadraticCurveTo(bx - 12, 94, bx - 16, 86); } x.closePath(); } },
-};
 
 // ---------- tiny DOM helpers ----------
 const $ = id => document.getElementById(id);

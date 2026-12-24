@@ -175,31 +175,20 @@ const Bullets = {
       ctx.strokeStyle = PAL_CSS[PB.col[i]]; ctx.globalAlpha = 0.85 * Math.min(1, PB.life[i] * 4) * clamp(Settings.shots ?? 0.55, 0.15, 1);
       ctx.beginPath(); ctx.arc(x - Math.cos(a) * w, y - Math.sin(a) * w, w, a - 0.75, a + 0.75); ctx.stroke();
     }
-    // bolts batched per colour: a wide coloured stroke, then a core (the trail style is a cosmetic)
-    const style = planck ? 'pixel' : (Save.d && Save.d.cos.trail) || 'bolt', seen = new Uint8Array(PAL.length);
+    // the rest one colour at a time, so each colour is one path (the trail style is a cosmetic: TRAILS in 01c_cabinet)
+    const style = planck ? 'pixel' : (Save.d && Save.d.cos.trail) || 'bolt', T = TRAILS[style] || TRAILS.bolt, seen = new Uint8Array(PAL.length), sa = clamp(Settings.shots ?? 0.55, 0.15, 1);
     if (style === 'rainbow' && (Game.rt * 20 | 0) % 2) for (let i = 0; i < PB.n; i++) if (PB.col[i] < PHASE_N) PB.col[i] = (PB.col[i] + 1) % PHASE_N;
     for (let i = 0; i < PB.n; i++) if (PB.kind[i] === 0) seen[PB.col[i]] = 1;
-    const tail = style === 'comet' ? 0.05 : 0.02, ink = style === 'quill';
-    if (ink) ctx.globalCompositeOperation = 'source-over';
-    for (let c = 0; c < seen.length; c++) {
-      if (!seen[c]) continue;
-      for (let pass = 0; pass < 2; pass++) {
-        const sa = clamp(Settings.shots ?? 0.55, 0.15, 1); ctx.lineWidth = pass ? (ink ? 2 : 1.3) : style === 'comet' ? 5 : ink ? 4.5 : 3.6; ctx.globalAlpha = (pass ? 0.95 : 0.55) * sa;
-        ctx.strokeStyle = ctx.fillStyle = pass ? (ink ? '#120d22' : 'rgba(255,255,255,0.9)') : PAL_CSS[c];
-        ctx.beginPath();
-        for (let i = 0; i < PB.n; i++) {
-          if (PB.col[i] !== c || PB.kind[i] !== 0) continue;
-          const x = ix(PB.x[i]), y = iy(PB.y[i]);
-          if (x < vr.x0 || x > vr.x1 || y < vr.y0 || y > vr.y1) continue;
-          const k = Math.min(tail, PB.age[i]) * (PB.flag[i] & 1 ? 0.6 : 1), vx = PB.vx[i] * k, vy = PB.vy[i] * k;
-          if (style === 'pixel') { const r = pass ? 1.6 : 3.4; ctx.rect(x - r, y - r, r * 2, r * 2); continue; }
-          ctx.moveTo(x, y);
-          if (style === 'photon') { const w = Math.sin(PB.age[i] * 70) * 4, l = Math.hypot(vx, vy) || 1; ctx.lineTo(x - vx * 0.5 - vy / l * w, y - vy * 0.5 + vx / l * w); }
-          ctx.lineTo(x - vx, y - vy);
-        }
-        if (style === 'pixel') ctx.fill(); else ctx.stroke();
+    if (T.over) ctx.globalCompositeOperation = 'source-over';
+    for (let c = 0; c < seen.length; c++) if (seen[c]) drawTrail(ctx, T, c, sa, f => {
+      for (let i = 0; i < PB.n; i++) {
+        if (PB.col[i] !== c || PB.kind[i] !== 0) continue;
+        const x = ix(PB.x[i]), y = iy(PB.y[i]);
+        if (x < vr.x0 || x > vr.x1 || y < vr.y0 || y > vr.y1) continue;
+        const v = Math.hypot(PB.vx[i], PB.vy[i]) || 1;
+        f(x, y, PB.vx[i] / v, PB.vy[i] / v, v * Math.min(0.05, PB.age[i]) * (PB.flag[i] & 1 ? 0.6 : 1), PB.age[i], v * 3 | 0);
       }
-    }
+    });
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   },
   drawEnemy(ctx, vr, planck) {
