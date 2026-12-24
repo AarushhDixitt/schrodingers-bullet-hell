@@ -100,11 +100,12 @@ const Audio2 = {
     this.master = c.createGain(); this.master.gain.value = 0.95 * (Settings.vol ?? 0.85); this.master.connect(c.destination);
     this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -16; this.comp.knee.value = 10; this.comp.ratio.value = 4; this.comp.attack.value = 0.004; this.comp.release.value = 0.2;
     this.comp.connect(this.master);
-    this.crusher = c.createWaveShaper(); this.crusher.connect(this.comp);
-    this.pre = c.createGain(); this.pre.connect(this.crusher);
+    this.pre = c.createGain(); this.pre.connect(this.comp);
+    // only the sound effects go through the ħ = 1 crusher: the music stays as it is
+    this.crusher = c.createWaveShaper(); this.crusher.connect(this.pre);
     this.sfxBus = c.createGain(); this.sfxBus.gain.value = Settings.sound ? (Settings.sfxVol ?? 0.9) : 0;
     // the mix: inside a run the game's sounds come forward and the music steps back (see update)
-    this.sfxMix = c.createGain(); this.sfxBus.connect(this.sfxMix); this.sfxMix.connect(this.pre);
+    this.sfxMix = c.createGain(); this.sfxBus.connect(this.sfxMix); this.sfxMix.connect(this.crusher);
     // the title screen's demo run plays quietly underneath (its echoes too)
     this.demoBus = c.createGain(); this.demoBus.gain.value = DEMO_LVL; this.demoBus.connect(this.sfxBus);
     this.musicBus = c.createGain(); this.musicBus.gain.value = Settings.music && Settings.sound ? 0.9 * (Settings.musicVol ?? 0.6) : 0;
@@ -264,8 +265,10 @@ const Audio2 = {
   },
   crush(on) {
     if (!this.ready) return;
-    if (!on) { this.crusher.curve = null; return; }
-    const n = 2048, cv = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; cv[i] = Math.round(x * 5) / 5; }
+    if (!on || Game.mode === 'attract') { this.crusher.curve = null; return; } // the title's demo stays clean
+    // loud sound moves in steps of 0.2; below that each step is half the one above, so quiet sounds are just as rough but never rounded down to silence
+    const n = 16385, cv = new Float32Array(n), q = a => a > 0.3 ? Math.round(a * 5) / 5 : a > 0.002 ? 0.2 * 2 ** Math.round(Math.log2(a / 0.2)) : a;
+    for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; cv[i] = Math.sign(x) * q(Math.abs(x)); }
     this.crusher.curve = cv;
   },
   pan(x) { if (this.ready && this.musicPan.pan) this.musicPan.pan.setTargetAtTime(clamp(x, -1, 1) * 0.85, this.ctx.currentTime, 0.1); },

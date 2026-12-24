@@ -39,5 +39,25 @@ await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
   ok(name + ': its cats move 10% slower, a real run does not', r.speed[0] === 0.9 && r.speed[1] === 1, r.speed.join(' then '));
   ok(name + ': nothing is saved, no errors', r.same && !errs.length, errs.join());
 }));
+// ħ = 1 roughens the sound effects of a run, but the music and the title's own sounds stay as loud as ever
+{
+  const p = await b.newPage(); await p.goto(url); await p.waitForTimeout(1500);
+  const lv = await p.evaluate(async () => {
+    const A = QCAT.Audio2, G = QCAT.Game, out = {}, rnd = Math.random; QCAT.Settings.sound = QCAT.Settings.music = true;
+    for (const mode of ['attract', 'arcade']) for (const what of ['music', 'click', 'shot']) for (const on of [false, true]) {
+      const oc = new OfflineAudioContext(2, 22050 * 6, 22050), was = G.mode; let seed = 1; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647; A.ctx = null; A.ready = false; A.last = {}; A.init(oc);
+      G.mode = mode; A.crush(on); A.musicMix.gain.value = mode === 'arcade' ? 0.5 : 1;
+      if (what === 'click') A.ui('light'); else if (what === 'shot') A.shot(1);
+      else { A.trackId = null; A.music(mode === 'arcade' ? 'wave' : 'title', 1, true); for (let t = 0.05, s = 0; t < 5.7; t += 15 / A.bpm, s++) A.playStep(s, t); }
+      A.ready = false; G.mode = was; Math.random = rnd; // the demo behind the page must not add its own sounds
+      const d = (await oc.startRendering()).getChannelData(0);
+      (out[mode + ' ' + what] ||= []).push(Math.sqrt(d.reduce((q, v) => q + v * v, 0) / d.length));
+    }
+    return out;
+  });
+  for (const k of ['attract music', 'attract click', 'arcade music']) ok('sound at ħ = 1, ' + k + ': as loud as before', lv[k][0] > 1e-4 && Math.abs(lv[k][1] / lv[k][0] - 1) < 0.1, lv[k].map(v => v.toFixed(5)).join(' then '));
+  for (const k of ['arcade shot', 'arcade click']) ok('sound at ħ = 1, ' + k + ': rough, but still heard', lv[k][0] > 1e-5 && lv[k][1] / lv[k][0] > 0.6 && lv[k][1] / lv[k][0] < 1.6, lv[k].map(v => v.toFixed(5)).join(' then '));
+  await p.close();
+}
 await b.close();
 console.log(bad ? 'figure: ' + bad + ' FAILED' : 'figure: all passed'); process.exit(bad ? 1 : 0);
