@@ -52,6 +52,19 @@ const r = await p.evaluate(() => {
   const lens = bend => { Settings.bend = bend; const P_ = []; const o = { lenses: P_ }; Holes.post(o); return [Mass.lenses(o.lenses).length, Mass.wells([]).length]; };
   out.bend = { all: lens('all'), dense: lens('dense'), holes: lens('holes'), off: lens('off') }; Settings.bend = 'all';
   const near = Mass.tide(X + 45, Y), far = Mass.tide(X + 900, Y); out.tide = [near && +near[0].toFixed(2), far];
+  // neutron stars, quasars and magnetars pull a little: a star held at (X, Y), and what happens near it
+  const STARS = ['neutronstar', 'quasar', 'magnetar'], star = (t, away) => { stage(0, away); const e = G.addEnemy(t, X, Y, {}); e.t = 5; return e; }, run = (nq, t) => {
+    star(t, 70); while (P.nq < nq) { P.splitCd = 0; P.coh = 100; if (!P.split()) break; }
+    P.x = X + 70; P.y = Y; P.vx = P.vy = 0; Fields.begin(); for (let i = 0; i < 90; i++) { P.coh = 60; P.update(1 / 60, { mx: 1, my: 0, aim: { mode: 'point', x: 0, y: 0 } }); } return Math.round(P.x - X - 70);
+  };
+  out.star = Object.fromEntries(STARS.map(t => {
+    star(t, 150); P.vx = P.vy = 0; Fields.begin(); const still = n => Math.round(Math.abs(Fields.accel(X + 150, Y, 0, Mass.cats(n))[0]) / 13);
+    const drift = [still(1), still(16)], far = Math.round(Math.abs(Fields.accel(X + Mass.far(G.enemies[0].mass) + 5, Y, 0, 1)[0]));
+    const drag = who => { const e = star(t, 900), q = G.addEnemy(who, X + 150, Y, {}); q.t = 5; const b = Fields.accel(q.x, q.y, 1, Mass.enemy(q)); return Math.round(Math.abs(b[0]) / (q.drag || 1.5)); };
+    // enemy bullets: one passes 100 px from it, one 300 px away, one leaves from its centre. [degrees turned, speed]
+    const shot = (x, y, vx) => { star(t, 900); EB.n = 0; Fields.begin(); QCAT.Bullets.fire(x, y, vx, 0, { col: 1, r: 6.5, life: 9 }); for (let i = 0; i < 180; i++) QCAT.Bullets.move(EB, 1 / 60); const v = [EB.vx[0], EB.vy[0]]; EB.n = 0; return [Math.round(Math.abs(Math.atan2(v[1], v[0])) * 180 / Math.PI), Math.round(Math.hypot(...v))]; };
+    return [t, { drift, far, electron: drag('electron'), titan: drag('titan'), pass: shot(X - 300, Y + 100, 200), wide: shot(X - 300, Y + 300, 200), own: shot(X, Y, 200), run: [0, 2, 4, 8].map(nq => run(nq, t)) }];
+  }));
   return out;
 });
 const f = r.fall;
@@ -67,6 +80,11 @@ ok('folding half a second after a hole takes hold gets them out', r.fold.every(d
 ok('a hole takes a bite out of an elite, which then tears free', Math.abs(r.elite.lost - 0.4) < 0.04 && r.elite.away > 60 && r.elite.M === 34, JSON.stringify(r.elite));
 ok('the Higgs field adds mass, but not to light', r.higgs.join() === '1.6,1.6,1,1.6,1', r.higgs.join(' '));
 ok('space bending: everything heavy, neutron stars too, black holes only (dark matter keeps its lens), off', JSON.stringify(r.bend) === '{"all":[5,5],"dense":[3,2],"holes":[2,1],"off":[1,0]}', JSON.stringify(r.bend));
+const [ns, qs, mg] = ['neutronstar', 'quasar', 'magnetar'].map(k => r.star[k]), all = [ns, qs, mg]; for (const k in r.star) console.log('     ' + k + ' ' + JSON.stringify(r.star[k]));
+ok('neutron stars pull, quasars less, magnetars least, and only as far as their ring', ns.drift[0] > qs.drift[0] && qs.drift[0] > mg.drift[0] && mg.drift[0] > 5 && all.every(a => a.far === 0));
+ok('any number of cats can run away from them', all.every(a => a.run.every(d => d > 60)), JSON.stringify(all.map(a => a.run)));
+ok('they tug at other enemies, the heavier ones more', all.every(a => a.electron > 3 && a.titan > a.electron && a.titan < 160), JSON.stringify(all.map(a => [a.electron, a.titan])));
+ok('enemy bullets turn a little close by, at the same speed, and their own fly straight', all.every(a => a.pass[0] >= 4 && a.pass[0] <= 25 && a.pass[1] === a.own[1] && a.wide[0] === 0 && a.own[0] === 0), JSON.stringify(all.map(a => [a.pass, a.wide, a.own])));
 ok('things stretch near a hole and not far away', r.tide[0] > 1.3 && r.tide[1] === null, JSON.stringify(r.tide));
 ok('no errors', !errs.length, errs.join(' | '));
 await b.close(); console.log(bad ? bad + ' failed' : 'mass: all passed'); process.exit(bad ? 1 : 0);

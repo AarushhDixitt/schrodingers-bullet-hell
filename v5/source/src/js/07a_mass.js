@@ -1,7 +1,8 @@
 // ---------- mass: every rule for how heavy a thing is and what its weight does ----------
 // Every enemy has a mass (def.mass, an electron is 0.6 and a neutron star 30), your cats weigh more the more of them there
-// are, and a bullet weighs what its size suggests. Weight decides four things, and all four are here: how hard gravity
-// holds a thing, what a black hole gains by swallowing it, how much it stretches near one, and how far it bends space.
+// are, and a bullet weighs what its size suggests. Weight decides five things, and all five are here: how hard gravity
+// holds a thing, what a black hole gains by swallowing it, how much it stretches near one, how far it bends space, and how
+// hard a neutron star, a quasar or a magnetar pulls.
 // (In empty space heavy and light fall equally fast. Things here move through drag, where heavier does fall faster.)
 const Mass = {
   PULL: [0.42, 0.25],     // an enemy drifts into a hole at PULL[0] · mass ^ PULL[1] of the hole's pull
@@ -14,6 +15,8 @@ const Mass = {
   MEAL: 1.2,              // suns a black hole gains per unit of mass it swallows
   BITE: 0.4, LOOSE: 2.5,  // an elite loses this share of its health to a hole, then no hole can hold it for this many seconds
   BENDS: 6,               // from this mass on, a thing visibly bends the space around it
+  TUG: [8e5, 1.5e5, 2e6], // what a dense star pulls with per unit of its mass: on cats, on enemies, on your shots
+  TURN: 2e4, NEAR: 240,   // ... and how hard it turns enemy bullets, which only happens this close to it
 
   // pull on an enemy. Things that are slow to change course (low drag) would fall much faster under the same force,
   // so drag is divided out: how fast something falls is decided by its mass and nothing else
@@ -23,6 +26,14 @@ const Mass = {
   holds: M => Math.max(2, Mass.HOLDS[0] * (Mass.HOLDS[1] / M) ** Mass.HOLDS[2]), // the number of cats this hole can hold
   outruns: n => (n < 2 ? Infinity : Mass.HOLDS[1] * (Mass.HOLDS[0] / n) ** (1 / Mass.HOLDS[2])), // ... and the other way round: n cats can outrun any hole lighter than this
   bullet: r => clamp(0.4 + 0.6 * r / 7, 0.7, 1.8),
+
+  // neutron stars, quasars and magnetars (def.dense) pull too, by their mass, but they hold and swallow nothing: a cat always runs
+  // faster than it is dragged (see Player.move). Enemy bullets keep their speed and only turn, so their patterns stay readable
+  far: m => 139 * Math.sqrt(m), // how far the pull reaches
+  star: {
+    acc(s, x, y, k, o, w) { const g = Mass.TUG[k]; if (g) pullTo(o, x, y, s.x, s.y, w * g * s.mass, 2500, Mass.far(s.mass)); },
+    bend(s, x, y, o) { pullTo(o, x, y, s.x, s.y, Mass.TURN * s.mass, 2500, Mass.NEAR); },
+  },
 
   // how much a thing at (x, y) is stretched toward the nearest hole: 1 far away, up to 1.9 at the horizon
   tide(x, y) {

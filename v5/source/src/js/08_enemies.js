@@ -244,7 +244,7 @@ const ET = {
     },
   },
   magnetar: {
-    r: 25, hp: 46, score: 800, col: 'ice', mass: 10, dense: true, info: ['Magnetar', 'Sweeps two pulsar beams: a dashed warning line first, then a solid beam. Its magnetic field bends your bullets around it.'],
+    r: 25, hp: 46, score: 800, col: 'ice', mass: 10, dense: true, info: ['Magnetar', 'Sweeps two pulsar beams: a dashed warning line first, then a solid beam. Its magnetic field bends your bullets around it, and its gravity tugs a little at everything near it.'],
     init(e) { e.beamA = Math.random() * TAU; e.cycle = 0; }, move: { chase: 48, acc: 0.8 },
     tick(e, dt) {
       e.beamA += 0.55 * dt * Game.fireRateMul;
@@ -252,7 +252,7 @@ const ET = {
       e.beamState = e.cycle < warn ? 1 : e.cycle < warn + 1.7 ? 2 : 0;
       if (e.beamState === 2) { for (const s of [0, PI]) Game.beamHit(e.x, e.y, e.beamA + s, 1400, 9, e); if (Game.inView(e.x, e.y, 200)) Notes.obs('enemy:magnetar', 'beam'); }
     },
-    field: { rot(s, x, y, k) { if (k !== K_PB) return 0; const d = Math.hypot(wdx(x - s.x), wdy(y - s.y)); return d < 170 ? 9 * (1 - d / 170) : 0; } }, // Lorentz force on your photons
+    field: { ...Mass.star, rot(s, x, y, k) { if (k !== K_PB) return 0; const d = Math.hypot(wdx(x - s.x), wdy(y - s.y)); return d < 170 ? 9 * (1 - d / 170) : 0; } }, // Lorentz force on your photons
     draw(e, ctx, x, y) {
       if (e.beamState) for (const s of [0, PI]) Tele.beam(ctx, x, y, e.beamA + s, 1400, 7, COL.ice, e.beamState, e.t);
       ctx.fillStyle = PAL_CSS[e.col]; ctx.beginPath();

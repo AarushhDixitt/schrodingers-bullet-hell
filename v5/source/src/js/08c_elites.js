@@ -31,7 +31,7 @@ Object.assign(ET, {
     },
   },
   neutronstar: {
-    r: 34, hp: 280, score: 3000, col: 'ice', mass: 30, dense: true, min: 13, iconR: 66, info: ['Neutron Star', 'Its gravity drags you and your shots in. Sweeps two pulsar beams (dashed warning first) and pulses rings of bullets.'],
+    r: 34, hp: 280, score: 3000, col: 'ice', mass: 30, dense: true, min: 13, iconR: 66, info: ['Neutron Star', 'Its gravity drags everything near it in, you and your shots most. Sweeps two pulsar beams (dashed warning first) and pulses rings of bullets.'],
     init(e) { eliteInit(e, '…'); e.beamA = Math.random() * TAU; e.cycle = 0; e.pulse = 2; }, move: { chase: 35, acc: 0.6 },
     tick(e, dt) {
       e.beamA += 0.7 * dt; const warn = 1.1 * Game.tele(); e.cycle = (e.cycle + dt) % (warn + 4);
@@ -40,16 +40,16 @@ Object.assign(ET, {
       if ((e.pulse -= dt) <= 0) { e.pulse = 2.6 / Game.fireRateMul; Bullets.ring(e.x, e.y, Math.round(18 / Game.D.gap), 170, { col: PI_.ice, r: 6.5 }, Math.random() * TAU); FX.ring(e.x, e.y, 20, 120, 0.3, PI_.ice, 3); Audio2.sfx('eshot'); }
       if (Mass.shows('dense')) Grid.attract(e.x, e.y, 6000, 420, dt);
     },
-    field: { acc(s, x, y, k, o, w) { if (k === K_CAT || k === K_PB) pullTo(o, x, y, s.x, s.y, w * (k === K_CAT ? 2.4e7 : 6e7), 2500, 760); } },
+    field: Mass.star,
     draw(e, ctx, x, y) {
       if (e.beamState) for (const s of [0, PI]) Tele.beam(ctx, x, y, e.beamA + s, 1500, 8, COL.ice, e.beamState, e.t);
-      Tele.ring(ctx, x, y, 760, COL.ice, 0.1, [3, 12]);
+      Tele.ring(ctx, x, y, Mass.far(e.mass), COL.ice, 0.1, [3, 12]); // how far its gravity reaches
       halo(ctx, PI_.ice, x, y, 160, 0.6); dot(ctx, x, y, 26, '#e8f6ff'); dot(ctx, x, y, 13, '#fff');
       ctx.strokeStyle = rgba(COL.ice, 0.4); ctx.lineWidth = 1.4; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(x + s * 66, y, 66, 34, 0, 0, TAU); ctx.stroke(); }
     },
   },
   quasar: {
-    r: 32, hp: 260, score: 3000, col: 'orange', mass: 20, dense: true, min: 18, iconR: 74, info: ['Quasar', 'A black-hole fragment with a blazing disk. Keeps its distance and fires relativistic jets from both poles after a dashed warning. The jets sweep.'],
+    r: 32, hp: 260, score: 3000, col: 'orange', mass: 20, dense: true, min: 18, iconR: 74, info: ['Quasar', 'A black-hole fragment with a blazing disk. Keeps its distance and fires relativistic jets from both poles after a dashed warning. The jets sweep, and its gravity tugs at everything near it.'],
     init(e) { eliteInit(e, '…'); e.jetA = Math.random() * TAU; e.jet = 0; e.jt = 2; e.hawk = 1; }, move: { keep: [520, 380], speed: 70, strafe: 0.4, acc: 1 },
     tick(e, dt) {
       const warn = 1.2 * Game.tele();
@@ -58,7 +58,9 @@ Object.assign(ET, {
       else { e.jetA += dt * 0.55 * (e.orb || 1); for (const s of [0, PI]) Game.beamHit(e.x, e.y, e.jetA + s, 1600, 12, e, 'quasar jet'); if ((e.jt -= dt) <= 0) { e.jet = 0; e.jt = rand(2.2, 3.4) / Game.fireRateMul; } }
       if ((e.hawk -= dt) <= 0) { e.hawk = 0.9 / Game.fireRateMul; Bullets.aimAt(e.x, e.y, Game.tx, Game.ty, 240, { col: PI_.amber, r: 6.5 }, 3, 0.4); }
     },
+    field: Mass.star,
     draw(e, ctx, x, y) {
+      Tele.ring(ctx, x, y, Mass.far(e.mass), COL.orange, 0.1, [3, 12]);
       if (e.jet) for (const s of [0, PI]) Tele.beam(ctx, x, y, e.jetA + s, 1600, 12, [255, 200, 140], e.jet, e.t);
       halo(ctx, PI_.orange, x, y, 200, 0.55);
       ctx.strokeStyle = 'rgba(255,170,80,.85)'; ctx.lineWidth = 8; ctx.beginPath(); ctx.ellipse(x, y, 66, 18, e.jetA + PI / 2, 0, TAU); ctx.stroke();

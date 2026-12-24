@@ -66,7 +66,7 @@ const NOTE_SRC = {
   },
   'enemy:magnetar': {
     first: 'Pale and spinning fast, with two dashed lines.', need: 12,
-    obs: { lines: ['Two dashed lines sweep around it.', 'seen'], beam: ['Then the lines become solid beams.'], bend: ['My shots curve around it, bent by its field.', 15] },
+    obs: { lines: ['Two dashed lines sweep around it.', 'seen'], beam: ['Then the lines become solid beams.'], bend: ['My shots curve around it, bent by its field. Its gravity tugs at all of us.', 15] },
     hyp: 'A spinning star with an enormous magnetic field, beaming from its poles.',
     concl: 'A magnetar: a neutron star with a magnetic field around 10¹⁵ times Earth’s. Its beams sweep like a lighthouse, and its field bends my shots.',
     foot: 'Magnetars are the strongest magnets known: their fields would wipe a credit card from halfway to the Moon and squeeze atoms into thin needles. In 2004 a giant flare from magnetar SGR 1806−20, 50,000 light-years away, measurably disturbed Earth’s upper atmosphere. Pulsar beams were discovered by Jocelyn Bell Burnell in 1967.',
@@ -183,14 +183,14 @@ const NOTE_SRC = {
   },
   'enemy:neutronstar': {
     first: 'Tiny, white-hot, and its gravity pulls at me.', need: 3,
-    obs: { pull: ['Its gravity drags me and my shots toward it.', 'seen'], beam: ['Two pulsar beams sweep around after a dashed warning.'], pulse: ['It pulses out rings of bullets.', 10], bend: ['So heavy that it bends the space around it, and what I see behind it.', 15] },
+    obs: { pull: ['It drags in me, my shots and enemies, and turns bullets.', 'seen'], beam: ['Two pulsar beams sweep around after a dashed warning.'], pulse: ['It pulses out rings of bullets.', 10], bend: ['So heavy that it bends the space around it, and what I see behind it.', 15] },
     hyp: 'Enormous mass in a tiny space.',
     concl: 'A neutron star: the collapsed core of a star, about 1.4 suns squeezed into 20 km.',
     foot: 'Walter Baade and Fritz Zwicky predicted neutron stars in 1934, just two years after the neutron was discovered. A teaspoon of neutron-star matter would weigh about a billion tonnes. In 2017 LIGO and Virgo detected two neutron stars merging (GW170817) and telescopes watched the explosion: it forged heavy elements, gold and platinum among them. Light bends so sharply around a neutron star that part of its far side can be seen from the front.',
   },
   'enemy:quasar': {
     first: 'A blazing disk around a black core, keeping its distance.', need: 3,
-    obs: { disk: ['A bright disk around a dark centre.', 'seen'], jets: ['Jets fire from its poles after a dashed warning, and sweep.'], hawk: ['It sprays a steady stream of radiation at me.', 10] },
+    obs: { disk: ['A bright disk around a dark centre. Its gravity tugs at me.', 'seen'], jets: ['Jets fire from its poles after a dashed warning, and sweep.'], hawk: ['It sprays a steady stream of radiation at me.', 10] },
     hyp: 'A black hole feeding hard enough to outshine everything around it.',
     concl: 'A quasar: a supermassive black hole swallowing gas so fast that its disk outshines its whole galaxy.',
     foot: 'Quasars (‘quasi-stellar radio sources’) were identified in the 1960s. In 1963 Maarten Schmidt measured the redshift of 3C 273: billions of light-years away, yet bright enough to see with a backyard telescope. Their jets are flung out by magnetic fields near the spinning black hole at nearly the speed of light.',

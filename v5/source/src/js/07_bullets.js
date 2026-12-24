@@ -1,15 +1,16 @@
 // ---------- fields: everything that pushes, bends, slows or swallows things ----------
 // Laws of physics, black holes, dark matter, magnetars, the Higgs field and boss fields all plug in here,
-// and act on cats, enemies and both kinds of bullet through the same five optional methods:
+// and act on cats, enemies and both kinds of bullet through the same six optional methods:
 //   acc(s, x, y, k, o, w) add an acceleration into o (gravity multiplies its pull by the weight w, see Mass)
 //   rot(s, x, y, k)       turn the velocity (rad/s)
+//   bend(s, x, y, o)      pull on an enemy bullet that turns it but never changes its speed
 //   slow(s, x, y, k, e)   time multiplier (0 freezes)
 //   sink(s, x, y, k)      what swallows the thing, if anything does
 //   heft(s, x, y)         weight multiplier
 const K_CAT = 0, K_EN = 1, K_PB = 2, K_EB = 3, K_PICK = 4;
-const FIELD_KINDS = ['acc', 'rot', 'slow', 'sink', 'heft'];
+const FIELD_KINDS = ['acc', 'rot', 'bend', 'slow', 'sink', 'heft'];
 const Fields = {
-  acc: [], rot: [], slow: [], sink: [], heft: [], o: [0, 0],
+  acc: [], rot: [], bend: [], slow: [], sink: [], heft: [], o: [0, 0],
   begin() {
     for (const k of FIELD_KINDS) this[k].length = 0;
     for (const id in Anom.on) this.add(LAWS[id], Anom.on[id]);
@@ -27,6 +28,8 @@ const Fields = {
     return o;
   },
   spin(x, y, k, neutral) { let w = 0; const A = this.rot; for (let i = 0; i < A.length; i += 3) if (!(neutral && A[i + 2])) w += A[i].rot(A[i + 1], x, y, k); return w; },
+  // how fast an enemy bullet at (x, y) with velocity (vx, vy) turns (rad/s)
+  turn(x, y, vx, vy) { const o = this.o, A = this.bend; o[0] = o[1] = 0; for (let i = 0; i < A.length; i += 3) A[i].bend(A[i + 1], x, y, o); return (vx * o[1] - vy * o[0]) / (vx * vx + vy * vy || 1); },
   time(x, y, k, e) { let m = 1; const A = this.slow; for (let i = 0; i < A.length; i += 3) m *= A[i].slow(A[i + 1], x, y, k, e); return m; },
   swallow(x, y, k) { const A = this.sink; for (let i = 0; i < A.length; i += 3) { const by = A[i].sink(A[i + 1], x, y, k); if (by) return by; } return null; },
   // a plain moving body (enemy, cat, pick-up): velocity in place, returns the time multiplier
@@ -88,7 +91,7 @@ const Bullets = {
   move(P, dt) {
     const en = P === EB, k = en ? K_EB : K_PB, wrap = World.wrap, Wl = Game.wall, bx = Game.box;
     const x0 = bx ? bx.x0 : 0, y0 = bx ? bx.y0 : 0, x1 = bx ? bx.x1 : W, y1 = bx ? bx.y1 : H, edge = en ? 60 : 20;
-    const fa = Fields.acc.length, fr = Fields.rot.length, fs = Fields.slow.length, fk = Fields.sink.length, hooks = Anom.hooks.bullet;
+    const fa = Fields.acc.length, fr = Fields.rot.length, fb = en && Fields.bend.length, fs = Fields.slow.length, fk = Fields.sink.length, hooks = Anom.hooks.bullet;
     let i = 0;
     while (i < P.n) {
       if (en && P.delay[i] > 0) { P.delay[i] -= dt; i++; continue; }
@@ -109,7 +112,7 @@ const Bullets = {
           vx += P.gx[i] * dt; vy += P.gy[i] * dt;
         } else if (Mods.homing && P.age[i] > 0.04) [vx, vy] = this.home(ox, oy, vx, vy, dt);
         if (fa) { const o = Fields.accel(ox, oy, k, en ? Mass.bullet(P.r[i]) : 1, neutral); vx += o[0] * dt; vy += o[1] * dt; }
-        if (fr) { const a = Fields.spin(ox, oy, k, neutral) * dt; if (a) { const c = Math.cos(a), s = Math.sin(a), nx = vx * c - vy * s; vy = vx * s + vy * c; vx = nx; } }
+        if (fr || fb) { const a = ((fr && Fields.spin(ox, oy, k, neutral)) + (fb && Fields.turn(ox, oy, vx, vy))) * dt; if (a) { const c = Math.cos(a), s = Math.sin(a), nx = vx * c - vy * s; vy = vx * s + vy * c; vx = nx; } }
         P.vx[i] = vx; P.vy[i] = vy;
         for (let h = 0; h < hooks.length; h += 2) hooks[h].bullet(hooks[h + 1], P, i, dt, k);
         vx = P.vx[i]; vy = P.vy[i];
