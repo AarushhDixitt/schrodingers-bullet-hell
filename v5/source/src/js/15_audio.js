@@ -1,4 +1,4 @@
-// ---------- audio: synthesized sfx, ten procedural chapter tracks with boss variants, your own music, real meows, an announcer ----------
+// ---------- audio: synthesized sfx, ten procedural chapter tracks with boss variants, your own music, recordings of real things, an announcer ----------
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const MIX_RUN = [0.5, 1.15], MIX_PAUSE = [0.8, 1], MIX_MENU = [1, 1]; // [music, sound effects] in a run, paused, elsewhere
 const DEMO_LVL = 0.07; // the title screen's demo run, relative to a real run (about -23 dB)
@@ -55,8 +55,9 @@ const SFX = {
   bossPhase: [['o', 'square', 55, 0, 0.9, 0.2, 0.002, { lp: 1200, lpTo: 200 }], ['n', 0, 0.6, 0.25, 'lowpass', 4000, 100]],
   bossDeath: [['n', 0, 2.4, 0.4, 'lowpass', 5000, 50], ['o', 'sine', 70, 0, 2.2, 0.6, 0.002, { to: 20 }], ...arp('triangle', [69, 73, 76, 81, 85, 88], 0.07, 1.8, 0.07, { rev: 0.8 }).map(p => (p[3] += 0.4, p))],
   rewind: [['o', 'sawtooth', 200, 0, 2.0, 0.07, 0.05, { to: 1400, lp: 2600 }], ['n', 0, 2.0, 0.05, 'bandpass', 1200, 4000, 4]],
+  dice: () => Array.from({ length: 7 }, (_, k) => ['n', k * 0.045 + Math.random() * 0.02, 0.025, 0.16, 'bandpass', 1800 + Math.random() * 1500, null, 2]),
   gate: () => [...Array.from({ length: 6 }, (_, k) => ['o', 'square', 200 + Math.random() * 1600, k * 0.035, 0.04, 0.06, 0.001, { lp: 5000 }]), ['n', 0, 0.2, 0.1, 'highpass', 1500]],
-  roll: n => [...Array.from({ length: 7 }, (_, k) => ['n', k * 0.045 + Math.random() * 0.02, 0.025, 0.16, 'bandpass', 1800 + Math.random() * 1500, null, 2]), ['o', 'sine', 160, 0.34, 0.25, 0.35, 0.002, { to: 60 }], ['o', 'triangle', 'm' + (64 + (n || 1)), 0.38, 0.5, 0.08, 0.004, { rev: 0.6 }]],
+  roll: n => [['o', 'sine', 160, 0, 0.25, 0.35, 0.002, { to: 60 }], ['o', 'triangle', 'm' + (64 + (n || 1)), 0.04, 0.5, 0.08, 0.004, { rev: 0.6 }]],
   thud: [90, ['o', 'sine', 120, 0, 0.3, 0.4, 0.002, { to: 40 }], ['n', 0, 0.1, 0.12, 'lowpass', 800]],
   tachyonAim: [120, ['o', 'sine', 1800, 0, 0.8, 0.025, 0.2, { to: 3200 }]],
   tachyonDash: [80, ['n', 0, 0.25, 0.1, 'bandpass', 4000, 600, 1.5]],
@@ -73,6 +74,7 @@ const SFX = {
   geiger: [25, ['n', 0, 0.008, 0.4, 'highpass', 2600], ['o', 'square', 1800, 0, 0.006, 0.05, 0.0005]],
   slam: [['o', 'sine', 90, 0, 0.5, 0.5, 0.002, { to: 28 }], ['n', 0, 0.35, 0.3, 'lowpass', 1800, 120]],
   zap: [70, ['o', 'sawtooth', 2400, 0, 0.18, 0.07, 0.001, { to: 300, lp: 6000 }], ['n', 0, 0.16, 0.12, 'bandpass', 3500, 900, 2]],
+  glassBig: () => SFX.glass(),
   glass: () => [...Array.from({ length: 7 }, () => ['o', 'sine', 2400 + Math.random() * 3200, Math.random() * 0.15, 0.25, 0.05, 0.001, { rev: 0.6 }]), ['n', 0, 0.3, 0.2, 'highpass', 3000]],
   choose: [['o', 'triangle', 'm76', 0, 0.2, 0.08, 0.003, { rev: 0.5 }], ['o', 'triangle', 'm83', 0.05, 0.3, 0.07, 0.003, { rev: 0.5 }]],
   perfect: [...arp('sine', [88, 95, 100], 0.03, 0.4, 0.09, { rev: 0.7, del: 0.3 }), ['n', 0, 0.3, 0.15, 'highpass', 6000, 2000]],
@@ -85,6 +87,9 @@ const SFX = {
   meas: p => [['o', 'sine', 'm' + (p > 0.5 ? 57 : p > 0.2 ? 64 : 76), 0, 0.9, 0.12, 0.004, { rev: 0.8 }], ['o', 'sine', 'm' + (p > 0.5 ? 60 : p > 0.2 ? 69 : 81), 0.02, 0.9, 0.08, 0.004, { rev: 0.8 }]],
   event: [['o', 'sawtooth', 'm45', 0, 1.2, 0.08, 0.2, { lp: 300, lpTo: 2400, rev: 0.6 }], ['o', 'sawtooth', 'm52', 0.1, 1.1, 0.06, 0.2, { lp: 300, lpTo: 2400, rev: 0.6 }]],
 };
+
+// effects with a recording (sounds/*.mp3), and how much of it goes to the reverb; until it has loaded, the entry above plays
+const SFX_CLIPS = { shutter: ['shutter', 0.1], glass: ['glass-small', 0.25], glassBig: ['glass-big', 0.35], dice: ['dice', 0.15] };
 
 const Audio2 = {
   ctx: null, ready: false, paused: false,
@@ -126,7 +131,7 @@ const Audio2 = {
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = nb.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.noise = nb;
-    this.ready = true; this.loadMeows();
+    this.ready = true; this.loadClips();
     if (this.paused) this.setPaused(true);
     this.nextT = c.currentTime + 0.1;
     if (offline) return;
@@ -199,6 +204,7 @@ const Audio2 = {
     let e = SFX[name]; if (!e) return;
     if (typeof e === 'function') e = e(arg);
     if (typeof e[0] === 'number') { if (!this.can(name, e[0])) return; e = e.slice(1); }
+    const clip = SFX_CLIPS[name]; if (clip && this.playClip(clip[0], { rev: clip[1] })) return;
     const t = this.ctx.currentTime + 0.005, f = v => typeof v === 'string' ? mtof(+v.slice(1)) : v;
     for (const p of e) {
       if (p[0] === 'o') this.osc(p[1], f(p[2]), t + p[3], p[4], null, p[5], p[6], p[7] ? { ...p[7], to: p[7].to && f(p[7].to) } : {});
@@ -228,24 +234,28 @@ const Audio2 = {
       default: O('sine', 1000, 0, 0.04, 0.05, 0.001, { to: 700 });
     }
   },
-  // ----- meows: real cats (sounds/README.md says whose), several for each mood -----
-  meows: null,
-  loadMeows() { // once; until they are ready, or if this browser can't read them, synthMeow stands in
-    if (this.meows) return;
-    const M = this.meows = { happy: [], big: [], sad: [] };
-    for (const [name, b64] of Object.entries(CLIPS)) {
-      const list = M[name.split('-')[1]]; if (!list) continue;
-      this.ctx.decodeAudioData(Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)).buffer, b => list.push(b), () => {});
+  // ----- recordings: CLIPS holds sounds/*.mp3 (sounds/README.md says whose they are); 'dice-1' and 'dice-2' are two takes of 'dice' -----
+  clips: null, lastTake: {},
+  loadClips() { // once
+    if (this.clips) return;
+    this.clips = {};
+    for (const [file, b64] of Object.entries(CLIPS)) {
+      const takes = this.clips[file.replace(/-\d+$/, '')] ||= [];
+      this.ctx.decodeAudioData(Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)).buffer, b => takes.push(b), () => {});
     }
+  },
+  // plays one take, never the same one twice in a row. False if there is none: still loading, or this browser can't read it
+  playClip(name, { rev = 0, at = 0.005, dest } = {}) {
+    const all = this.clips[name]; if (!all || !all.length) return false;
+    const c = this.ctx, s = c.createBufferSource(), bus = dest || this.fx();
+    s.buffer = this.lastTake[name] = pick(all.length > 1 ? all.filter(b => b !== this.lastTake[name]) : all);
+    s.playbackRate.value = 1 + rand(-0.05, 0.05); s.connect(bus);
+    if (rev) { const g = c.createGain(); g.gain.value = rev; s.connect(g); g.connect(bus === this.demoBus ? this.demoRev : this.revSend); }
+    s.start(c.currentTime + at); return true;
   },
   meow(kind = 'happy') {
     if (!this.ready || !Settings.sound || !this.can('meow', 350)) return;
-    const all = this.meows[kind] || this.meows.happy; if (!all.length) { this.synthMeow(kind); return; }
-    const c = this.ctx, s = c.createBufferSource(), bus = this.fx();
-    s.buffer = this.lastMeow = pick(all.length > 1 ? all.filter(b => b !== this.lastMeow) : all); // never the same one twice in a row
-    s.playbackRate.value = 1 + rand(-0.05, 0.05);
-    const rs = c.createGain(); rs.gain.value = 0.35; s.connect(bus); s.connect(rs); rs.connect(bus === this.demoBus ? this.demoRev : this.revSend);
-    s.start(c.currentTime + 0.01);
+    if (!this.playClip('meow-' + kind, { rev: 0.35, at: 0.01 })) this.synthMeow(kind);
   },
   // the stand-in: a sawtooth through three moving formant filters
   synthMeow(kind) {

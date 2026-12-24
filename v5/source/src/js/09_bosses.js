@@ -296,7 +296,7 @@ const BOSS_DEFS = {
           b.result = 1 + Math.floor(Math.random() * (b.shape === 'd20' ? 20 : 6));
           const f = (b.shape === 'd20' ? D20.F : D6).find(g => g.v === b.result);
           b.qFrom = b.q; b.qTo = Qn.norm(Qn.mul(Qn.fromTo(Qn.rot(b.q, f.n), [0, 0, 1]), b.q));
-          b.state = 'land'; b.st = 0.45;
+          b.state = 'land'; b.st = 0.45; Audio2.sfx('dice'); // the rattle ends as it lands
         }
       } else if (b.state === 'land') {
         b.vx *= Math.exp(-6 * dt); b.vy *= Math.exp(-6 * dt); b.x += b.vx * dt; b.y += b.vy * dt;

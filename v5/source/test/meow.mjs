@@ -10,14 +10,14 @@ const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-un
 p.on('pageerror', e => errs.push(e.message)); await p.goto(url); await p.waitForTimeout(1200);
 const r = await p.evaluate(async () => {
   const A = QCAT.Audio2, G = QCAT.Game, out = { rows: [] }; QCAT.Settings.sound = true; A.init(); A.last = {};
-  for (let i = 0; i < 40 && Object.values(A.meows).flat().length < 7; i++) await new Promise(f => setTimeout(f, 100));
-  const M = A.meows; out.n = Object.fromEntries(Object.entries(M).map(([k, v]) => [k, v.length]));
-  const seen = []; for (let i = 0; i < 40; i++) { A.last = {}; A.meow('happy'); seen.push(M.happy.indexOf(A.lastMeow)); }
+  for (let i = 0; i < 40 && ['happy', 'big', 'sad'].flatMap(k => A.clips['meow-' + k]).length < 7; i++) await new Promise(f => setTimeout(f, 100));
+  const C = A.clips, M = { happy: C['meow-happy'], big: C['meow-big'], sad: C['meow-sad'] }; out.n = Object.fromEntries(Object.entries(M).map(([k, v]) => [k, v.length]));
+  const seen = []; for (let i = 0; i < 40; i++) { A.last = {}; A.meow('happy'); seen.push(M.happy.indexOf(A.lastTake['meow-happy'])); }
   out.repeats = seen.filter((v, i) => i && v === seen[i - 1]).length; out.used = new Set(seen).size;
   // one meow through the whole mix: the loudest 300 ms
   const play = async (kind, buf, crush) => {
     const oc = new OfflineAudioContext(1, 44100 * 2, 44100), was = G.mode; A.ctx = null; A.ready = false; A.last = {}; A.init(oc); G.mode = 'arcade'; A.crush(crush);
-    A.meows = buf ? { [kind]: [buf], happy: [buf] } : { happy: [], big: [], sad: [] }; A.meow(kind); A.ready = false; G.mode = was; A.meows = M;
+    A.clips = buf ? { ['meow-' + kind]: [buf] } : {}; A.meow(kind); A.ready = false; G.mode = was; A.clips = C;
     const d = (await oc.startRendering()).getChannelData(0), n = 13230; let q = 0, top = 0;
     for (let i = 0; i < d.length; i++) { q += d[i] ** 2 - (i >= n ? d[i - n] ** 2 : 0); top = Math.max(top, q); }
     return 10 * Math.log10(top / n);

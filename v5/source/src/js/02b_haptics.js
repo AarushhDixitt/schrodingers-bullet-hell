@@ -13,7 +13,7 @@ const HAP_UI = { tick: 0.14, back: 0.24, light: 0.3, select: 0.38, toggle: 0.42,
 const HAP_SFX = {
   deny: 'nope', split: 0.35, foldStart: 0.3, fold: n => 0.45 + Math.min(0.4, (n || 1) * 0.04),
   pickup: 0.35, power: 0.35, life: [30, 60, 50], medal: [20, 50, 30], ach: [20, 50, 30],
-  decohere: 0.55, respawn: 0.35, glass: 0.6, graze: 0.14, shutter: 0.25,
+  decohere: 0.55, respawn: 0.35, glass: 0.6, glassBig: 0.6, graze: 0.14, shutter: 0.25,
   bossIntro: [70, 90, 150], bossPhase: 0.7, clear: [22, 60, 35], event: 0.5,
   boom: 0.6, thud: 0.45, pop: 0.5, rewind: 0.6, roll: 0.4, gate: 0.4, erase: 0.4,
 };

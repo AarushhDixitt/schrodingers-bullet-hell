@@ -228,7 +228,7 @@ BOSS_DEFS.apparatus = {
     if (!b.broken) {
       b.broken = true; b.box = Game.box = { x0: 0, y0: 0, x1: W, y1: H }; b.brokeAt = b.t;
       Game.banner('THE FLASK IS BROKEN', 'Poison is spreading and the walls of the box are closing in.', 2.2); BK.announce(b, 'flask');
-      FX.burst(b.x + 200, b.y + 22, 60, 300, [PI_.green, PI_.white], { life: 1 }); Audio2.sfx('glass');
+      FX.burst(b.x + 200, b.y + 22, 60, 300, [PI_.green, PI_.white], { life: 1 }); Audio2.sfx('glassBig');
     }
     const k = clamp((b.t - b.brokeAt) / 24, 0, 1), B0 = b.box;
     B0.x0 = 240 * k; B0.x1 = W - 240 * k; B0.y1 = H - 190 * k;
