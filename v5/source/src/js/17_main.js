@@ -83,7 +83,6 @@ async function boot() {
     let ft = 0; const mo = new MutationObserver(ms => { if (!ms.some(m => m.target.classList && m.target.classList.contains('screen') && !m.target.hidden)) return; cancelAnimationFrame(ft); ft = requestAnimationFrame(() => UI.fitScreens()); });
     for (const sc of document.querySelectorAll('.screen')) mo.observe(sc, { attributes: true, attributeFilter: ['hidden'] });
     for (const ms of [400, 1500]) setTimeout(() => UI.fitScreens(), ms); } try { document.fonts.ready.then(() => UI.fitTitle()); } catch (e) {}
-  { const t = $('scr-title'), r = document.querySelector('#scr-title .refs'); if (t) t.addEventListener('scroll', () => UI.placeCaption(), { passive: true }); if (r) r.addEventListener('toggle', () => UI.placeCaption()); }
   Calib.init(); applyLook();
   let rt = 0;
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { resizeRenderer(); UI.fitScreens(); if (LabNotes.isOpen) LabNotes.fit(); }, 60); });
@@ -104,6 +103,7 @@ async function boot() {
 
 // test & debug handle
 window.QCAT = {
+  RunSave,
   Boot, Haptics, Game, Player, Bullets, Anom, Director, Bot, FX, Grid, R, cam, Audio2, UI, Settings, ANOMS: LAWS, LAWS, BOSS_DEFS, EB, PB, Fields, ET, Input, Save, Mods, Theme, Screens, PERKS, UPGRADES, ACH, GROUPS, Holes, Events, ELITE_IDS, EVENT_IDS, Calib, Splits, SCHOOLS, Tutorial, Guide, Feed, TouchLayout, NOTES, Notes, ATK_NAMES, HOLE_CLASS, holeProps, LabNotes, Programme, Lineage, Photo, Announce, Hints, Flavour, CAMPAIGN, Daily, Seeded,
   debug: {
     start(n = 1, mode = 'arcade', opts) { UI.start(n, mode, opts); },

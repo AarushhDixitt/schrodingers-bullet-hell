@@ -32,6 +32,10 @@ const Programme = {
     Object.assign(this, { act: 1, layer: 0, node: null, fund: 60, rooms: 0, bossesUsed: [], harder: false, race: false, tenure: false, published: false, room: null, boost: 0, fridge: 0 });
     this.newMap(); this.showMap();
   },
+  // the whole programme as plain data, for a saved run
+  pack() { const o = {}; for (const k of this.KEEP) o[k] = this[k]; o.at = this.node ? [this.node.l, this.node.i] : null; return o; },
+  unpack(o) { for (const k of this.KEEP) this[k] = o[k]; this.node = o.at ? this.map[o.at[0] - 1][o.at[1]] : null; },
+  KEEP: ['act', 'layer', 'map', 'fund', 'rooms', 'bossesUsed', 'harder', 'race', 'tenure', 'published', 'room', 'boost', 'fridge', 'nextBoss'],
   earn(n) { n = Math.round(n); this.fund += n; return n; },
   spend(n) { this.fund = Math.max(0, this.fund - n); },
   // ----- the map -----
@@ -66,6 +70,7 @@ const Programme = {
     }
     Game.state = 'map'; Input.capture = false; Director.phase = 'map';
     Anom.set([]); Bullets.clear(); Holes.clear(); Events.clear(); Game.spawns = []; for (const e of Game.enemies) e.dead = true; Game.enemies = []; Game.boss = null;
+    RunSave.take(Math.max(1, this.rooms));
     $('scr-map').hidden = false; this.renderMap();
     Audio2.music('wave', 1);
   },
@@ -173,9 +178,8 @@ const Programme = {
       b.addEventListener('click', () => { Audio2.sfx('choose'); fn(); });
       w.append(b);
     }
-    balanceGrid(w, 190);
     $('room-leave').hidden = !!noLeave;
-    $('scr-room').hidden = false; setTimeout(() => { const f = w.querySelector('.pcard:not([disabled])'); if (f) f.focus(); }, 60);
+    $('scr-room').hidden = false; balanceGrid(w, 190); setTimeout(() => { const f = w.querySelector('.pcard:not([disabled])'); if (f) f.focus(); }, 60);
   },
   shop() {
     const price = { disc: 120, life: 90, fridge: 45, insure: 150, boost: 55 }, f = this.fund;

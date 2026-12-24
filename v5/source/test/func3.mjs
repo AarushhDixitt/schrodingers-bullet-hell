@@ -74,8 +74,8 @@ r = await ev(() => ({ on: QCAT.Calib.on, counts: QCAT.Game.counts(), st: QCAT.Ga
 console.log('rt later', await (async () => { await page.waitForTimeout(500); return ev(() => [QCAT.Game.rt, QCAT.Calib.on]); })()); check('master access off again', !r.on && r.counts, r);
 await ev(() => QCAT.UI.resume());
 
-// death → report and obituary
-await ev(() => { QCAT.Game.lives = 1; QCAT.Player.invuln = 0; QCAT.Player.rerolls = 0; QCAT.Player.collapseTo([QCAT.Player.branches[0]]); QCAT.Player.measureHit(QCAT.Player.branches.slice(), 'bullet'); QCAT.debug.ff(4); });
+// death → report and obituary (the countdown after a pause has its own checks in qol.mjs)
+await ev(() => { QCAT.Game.countT = 0; QCAT.Game.lives = 1; QCAT.Player.invuln = 0; QCAT.Player.rerolls = 0; QCAT.Player.collapseTo([QCAT.Player.branches[0]]); QCAT.Player.measureHit(QCAT.Player.branches.slice(), 'bullet'); QCAT.debug.ff(4); });
 r = await ev(() => ({ over: !document.getElementById('scr-over').hidden, report: document.getElementById('over-report').children.length, obit: document.getElementById('obit').textContent.split('\n\n').length }));
 check('game over report + obituary', r.over && r.report >= 2 && r.obit >= 4, r);
 await page.screenshot({ path: path.join(root, 'shots', 'f3_over.png') });

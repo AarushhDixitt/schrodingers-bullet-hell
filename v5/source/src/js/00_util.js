@@ -37,7 +37,14 @@ const Seeded = {
   start(seed) { this.on = true; this.seed = seed; this.s = {}; },
   stop() { this.on = false; this.seed = ''; this.s = {}; },
   // a running sequence (the k-th draw of 'meas' is the same for everyone)
-  g(name) { if (!this.on) return Math.random; return this.s[name] || (this.s[name] = seedGen(this.seed + '|' + name)); },
+  g(name) {
+    if (!this.on) return Math.random; if (this.s[name]) return this.s[name];
+    const g = seedGen(this.seed + '|' + name), f = () => { f.n++; return g(); }; f.n = 0;
+    return this.s[name] = f;
+  },
+  // how far along each sequence is, and getting back there (a continued daily run)
+  counts() { return Object.fromEntries(Object.entries(this.s).map(([k, f]) => [k, f.n])); },
+  replay(c) { if (this.on) for (const [k, n] of Object.entries(c || {})) { const f = this.g(k); while (f.n < n) f(); } },
   // a sequence that starts over every time (a wave's contents, however often it is looked at)
   fresh(name) { return this.on ? seedGen(this.seed + '|' + name) : Math.random; },
   r(name) { return this.g(name)(); },

@@ -4,9 +4,10 @@ const BINDS_DEFAULT = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   split: ['Space', 'KeyE', 'KeyJ'], fold: ['KeyQ', 'KeyK'], focus: ['ShiftLeft', 'ShiftRight'], dash: ['AltLeft', 'AltRight'], pause: ['Escape', 'KeyP'], mute: ['KeyM'],
 };
-const ACTION_NAMES = { up: 'Move up', down: 'Move down', left: 'Move left', right: 'Move right', split: 'Split Ĥ', fold: 'Fold Ĥ†', focus: 'Focus (hold)', dash: 'Sprint (hold) / dash (tap)', pause: 'Pause', mute: 'Mute' };
+const ACTION_NAMES = { up: 'Move up', down: 'Move down', left: 'Move left', right: 'Move right', split: 'Split Ĥ', fold: 'Fold Ĥ†', focus: 'Focus', dash: 'Sprint / dash', pause: 'Pause', mute: 'Mute' };
 // gamepad buttons (standard mapping): action → button indices
-const PAD_BINDS = { split: [0, 7], fold: [1, 5], dash: [2], pause: [9] }, PAD_FOCUS = [4, 6], PAD_CODES = { 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight', 1: 'KeyB', 0: 'KeyA', 9: 'Enter' };
+const PAD_DEFAULT = { split: [0, 7], fold: [1, 5], focus: [4, 6], dash: [2], pause: [9] }, PAD_CODES = { 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight', 1: 'KeyB', 0: 'KeyA', 9: 'Enter' };
+const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'L3', 'R3', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right'];
 const PAD_NAV = { padA: 0, padB: 1, padUp: 12, padDown: 13, padLeft: 14, padRight: 15 };
 const Input = {
   down: new Set(), edges: new Set(), capture: false,
@@ -14,12 +15,16 @@ const Input = {
   sticks: { move: null, aim: null }, touchMode: false,
   padIndex: -1, padPrev: [], padAim: { x: 1, y: 0 }, padActive: false, padDir: null,
   lastAimDir: { x: 1, y: 0 }, touchFocus: false, touchSprint: false, recent: [],
+  focusOn: false, sprintOn: false, // switched on, when they are set to toggle
+  pads: null, padWait: null, padT: -1e9, padGone: false,
   binds: null, byCode: new Map(),
   remember(code) { this.recent.push(code); if (this.recent.length > 11) this.recent.shift(); },
   // eight directions among the last few inputs: a face button straight after is part of the same flurry, not a menu press
   flurry() { return this.recent.slice(-11, -1).filter(c => c.startsWith('Arrow')).length >= 8; },
-  focus() { return this.held('focus') || this.touchFocus || (this.pad && PAD_FOCUS.some(i => this.pad.buttons[i] && this.pad.buttons[i].pressed)); },
-  sprint() { return this.held('dash') || this.touchSprint || !!(this.pad && PAD_BINDS.dash.some(i => this.pad.buttons[i] && this.pad.buttons[i].pressed)); },
+  padHeld(act) { return !!this.pad && this.pads[act].some(i => this.pad.buttons[i] && this.pad.buttons[i].pressed); },
+  focus() { return Settings.focusMode === 'toggle' ? this.focusOn : this.held('focus') || this.touchFocus || this.padHeld('focus'); },
+  sprint() { return Settings.sprintMode === 'toggle' ? this.sprintOn : this.held('dash') || this.touchSprint || this.padHeld('dash'); },
+  setPad(b) { this.pads = {}; for (const k in PAD_DEFAULT) this.pads[k] = (b && Array.isArray(b[k]) && b[k].length ? b[k] : PAD_DEFAULT[k]).slice(); },
   // controller rumble and phone vibration, scaled by the setting
   rumble(strong, ms = 120) {
     if (!Settings.vibrate) return;
@@ -37,7 +42,7 @@ const Input = {
 };
 
 function initInput(stage) {
-  Input.setBinds(Settings.keys);
+  Input.setBinds(Settings.keys); Input.setPad(Settings.pad);
   window.addEventListener('keydown', e => {
     if (Input.capture && Input.isGameKey(e.code)) e.preventDefault();
     if (e.repeat) return;
@@ -89,7 +94,7 @@ function initInput(stage) {
   const td = $('t-dash');
   if (td) { td.addEventListener('pointerdown', () => { if (!TouchLayout.editing) Input.touchSprint = true; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) td.addEventListener(ev, () => { Input.touchSprint = false; }); }
   const tf = $('t-focus');
-  if (tf) { tf.addEventListener('pointerdown', e => { if (TouchLayout.editing) return; e.preventDefault(); e.stopPropagation(); Input.touchFocus = true; Haptics.press('focus', tf); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) tf.addEventListener(ev, () => { Input.touchFocus = false; }); }
+  if (tf) { tf.addEventListener('pointerdown', e => { if (TouchLayout.editing) return; e.preventDefault(); e.stopPropagation(); Input.touchFocus = true; Input.edges.add('focus'); Haptics.press('focus', tf); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) tf.addEventListener(ev, () => { Input.touchFocus = false; }); }
   window.addEventListener('gamepadconnected', e => { Input.padIndex = e.gamepad.index; });
   window.addEventListener('gamepaddisconnected', e => { if (Input.padIndex === e.gamepad.index) Input.padIndex = -1; });
 }
@@ -104,11 +109,20 @@ function pollPad() {
     pad = pads[Input.padIndex] || [...pads].find(p => p && p.connected) || null;
     if (pad) Input.padIndex = pad.index;
   } catch (_) { pad = null; }
-  if (!pad) { Input.padActive = false; return null; }
+  if (!pad) { // gone: if it was being played with, the game pauses
+    if (Input.pad && Input.padActive && Game.state === 'playing' && performance.now() - Input.padT < 60000) Input.padGone = true;
+    Input.pad = null; Input.padActive = false; Input.padPrev = []; return null;
+  }
   Input.pad = pad;
   const btn = i => !!(pad.buttons[i] && (pad.buttons[i].pressed || pad.buttons[i].value > 0.5));
   const prev = Input.padPrev, edge = i => btn(i) && !prev[i], E = Input.edges;
-  for (const [act, bs] of Object.entries(PAD_BINDS)) if (bs.some(edge)) E.add(act);
+  if (pad.buttons.some(b => b && b.pressed)) Input.padT = performance.now();
+  if (Input.padWait) { // Settings is waiting for a button to give to an action
+    const got = PAD_NAMES.findIndex((_, i) => edge(i)); for (let i = 0; i < pad.buttons.length; i++) prev[i] = btn(i);
+    if (got >= 0) { const f = Input.padWait; Input.padWait = null; f(got); }
+    return null;
+  }
+  for (const [act, bs] of Object.entries(Input.pads)) if (bs.some(edge)) E.add(act);
   if (edge(0) || edge(9)) E.add('padStart');
   for (const [k, i] of Object.entries(PAD_NAV)) if (edge(i)) E.add(k);
   const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
@@ -117,7 +131,7 @@ function pollPad() {
   for (let i = 0; i < pad.buttons.length; i++) { if (edge(i)) { E.add('any'); if (PAD_CODES[i] && Game.state !== 'playing') Input.remember(PAD_CODES[i]); } prev[i] = btn(i); }
   const dz = (x, y, z) => { const m = Math.hypot(x, y); if (m < z) return [0, 0]; const s = Math.min(1, (m - z) / (1 - z)) / m; return [x * s, y * s]; };
   const [lx, ly] = dz(ax, ay, 0.18), [rx, ry] = dz(pad.axes[2] || 0, pad.axes[3] || 0, 0.3);
-  if (lx || ly || rx || ry) Input.padActive = true;
+  if (lx || ly || rx || ry) { Input.padActive = true; Input.padT = performance.now(); }
   if (rx || ry) { const m = Math.hypot(rx, ry); Input.padAim.x = rx / m; Input.padAim.y = ry / m; }
   return { lx, ly, rx, ry };
 }

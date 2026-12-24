@@ -9,7 +9,7 @@ const Calib = {
     try { this.L = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(CAL_REF), c => c.charCodeAt(0)))); } catch (e) { this.L = null; }
     window.addEventListener('keydown', e => { if (e.code === 'Backquote' && this.on && !e.repeat) { e.preventDefault(); this.panel(); } });
     // touch: tap the title seven times, then swipe the sequence
-    const h = document.querySelector('.paper h1');
+    const h = document.querySelector('.preprint h1');
     if (h) h.addEventListener('pointerdown', () => { const now = performance.now(); this.tapN = now - this.tapT < 900 ? this.tapN + 1 : 1; this.tapT = now; if (this.tapN >= 7) { this.tapN = 0; this.swipeT = now + 8000; this.swipes = 0; Input.recent.length = 0; Audio2.init(); Audio2.sfx('tick'); } });
     window.addEventListener('pointerdown', e => { if (performance.now() < this.swipeT) this.sw = [e.clientX, e.clientY]; }, true);
     window.addEventListener('pointerup', e => {
@@ -39,16 +39,14 @@ const Calib = {
     try { localStorage.removeItem('qcat:preunlock'); } catch (e) {}
     Save.write(); UI.toast(this.L.undone); UI.refreshTitle(); this.build();
   },
-  // a contents entry on the title page, only while master access is on
+  // a link at the foot of the title page, only while master access is on
   titleButton() {
     let b = $('b-cal-title');
     if (!this.on || !this.L) { if (b) b.remove(); return; }
     if (!b) {
-      b = el('button', 'toc-i'); b.id = 'b-cal-title';
-      const go = el('span', 'go', this.L.btn); go.prepend(icon('console'));
-      b.append(el('span', 'sec', '∗'), el('span', 'nm', this.L.tag), el('i'), go);
+      b = el('button', 'pp-link', this.L.btn); b.id = 'b-cal-title';
       b.addEventListener('click', () => this.panel(true));
-      document.querySelector('#scr-title .toc').append(b);
+      $('b-refs').after(b);
     }
   },
   flash() { // a banner that works on the title screen too

@@ -39,6 +39,7 @@ const Player = {
   boost: 0, boostQ: 0, pierce: 0, fridge: 0, echo: 0, kick: 0, still: 0, shield: false, shieldCd: 0, rerolls: 0,
   blinkT: 2, happyT: 0, ghosts: [], meas: null, name: 'Mittens',
   reset(x = W / 2, y = H / 2) {
+    Input.sprintOn = false;
     Object.assign(this, { dashT: 0, dashCd: 0, dashHold: null, sprinting: false, sprintK: 0, x, y, vx: 0, vy: 0, nq: 0, coh: CFG.coh.max, cohDelay: 0, splitCd: 0, foldCd: 0, folding: 0, invuln: 0, dead: false, respawnT: 0, boost: 0, boostQ: 0, pierce: 0, fridge: 0, echo: 0, kick: 0, still: 0, shield: false, shieldCd: 0, meas: null, happyT: 0, danger: 0 });
     this.branches = [this.mkBranch(0, 1, 0, this.name)]; this.ghosts = this.ghosts.filter(g => g.drone);
   },
@@ -111,7 +112,7 @@ const Player = {
     this.burst(D.dur, D.mul, cost);
     this.dashHold = { t: 0 };
     Game.stats.dashes = (Game.stats.dashes || 0) + 1;
-    if (Game.mode === 'arcade') Game.toastOnce('hint-dash', 'Hold to sprint (drains coherence). Tap to dash.');
+    if (Game.mode === 'arcade') Game.toastOnce('hint-dash', Settings.sprintMode === 'toggle' ? 'Press again to stop sprinting. It drains coherence.' : 'Hold to sprint (drains coherence). Tap to dash.');
     return true;
   },
   burst(dur, mul, cost) {
@@ -132,13 +133,13 @@ const Player = {
         this.dashHold = null;
         if (h.t < D.tapWin) { this.burst(D.tapDur, D.tapMul, this.dashCost(0.6)); this.dashCd = this.nq ? D.cd : D.soloCd; }
         else this.dashCd = 0.2;
-      } else if (h.t >= D.tapWin) { this.dashHold = null; this.sprinting = true; Game.toastOnce('hint-sprint', 'Sprinting drains coherence. Let go before it runs out.'); }
+      } else if (h.t >= D.tapWin) { this.dashHold = null; this.sprinting = true; Game.toastOnce('hint-sprint', 'Sprinting drains coherence. Stop before it runs out.'); }
     }
     if (this.sprinting) {
-      if (!held || this.dead || this.folding > 0) { this.sprinting = false; this.dashCd = 0.2; return; }
+      if (!held || this.dead || this.folding > 0) { this.sprinting = Input.sprintOn = false; this.dashCd = 0.2; return; }
       if (this.fridge <= 0) {
         this.coh -= (this.nq ? D.drain * (1 + D.perQ * this.nq) : D.soloDrain) * dt; this.cohDelay = Math.max(this.cohDelay, 0.5);
-        if (this.coh <= 0) { this.coh = 0; this.sprinting = false; this.dashCd = 0.6; Game.flashCoh(); Audio2.sfx('deny'); return; }
+        if (this.coh <= 0) { this.coh = 0; this.sprinting = Input.sprintOn = false; this.dashCd = 0.6; Game.flashCoh(); Audio2.sfx('deny'); return; }
       }
       Game.stats.sprintT = (Game.stats.sprintT || 0) + dt;
       if (Math.random() < 0.5) { const b = pick(this.branches); FX.spawn(b.px, b.py, -this.vx * 0.3, -this.vy * 0.3, 0.25, 6, this.ci(b)); }
@@ -453,7 +454,7 @@ const Player = {
     ctx.globalAlpha = 1;
     // cats, far to near
     const base = s0 * CATSCALE[this.nq], variant = this.happyT > 0 ? 3 : this.blinkT < 0 ? 1 : 0;
-    const flick = this.invuln > 0 && !this.meas && this.folding <= 0 ? (Math.sin(Game.rt * 40) > 0 ? 0.45 : 1) : 1, deco = this.nq > 0 ? clamp(1 - this.coh / 35, 0, 1) : 0;
+    const flick = this.invuln > 0 && Game.mode !== 'attract' && !this.meas && this.folding <= 0 ? (Math.sin(Game.rt * 40) > 0 ? 0.45 : 1) : 1, deco = this.nq > 0 ? clamp(1 - this.coh / 35, 0, 1) : 0;
     for (const b of many ? bs : bs.slice().sort((a, c) => a.depth - c.depth)) {
       const s = base * b.sc * (1 + b.flash * 0.6);
       let x = ix(b.px), y = iy(b.py);

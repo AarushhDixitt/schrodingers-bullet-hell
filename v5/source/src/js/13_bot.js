@@ -18,7 +18,7 @@ const Attract = {
       const g = pick(['electrons', 'protons', 'muons', 'tachyons', 'physicists', 'positrons', 'triad', 'turret', 'electrons', 'neutrinos', 'atom', 'alphas', 'neutrons', 'higgs']);
       GROUPS[g].spawn(Game.farPoint(380, 100));
     }
-    Player.invuln = 1e9;
+    Player.invuln = 1e9; Player.coh = Math.max(Player.coh, 40); // always enough left for a superposition
   },
 };
 
@@ -74,7 +74,7 @@ const Bot = {
     if (cam.rot) { const c = Math.cos(cam.rot), s = Math.sin(cam.rot); const x = ox * c - oy * s; oy = ox * s + oy * c; ox = x; }
     let near = 0;
     for (const e of Game.enemies) { if (e.dead) continue; const dx = wdx(e.x - P.x), dy = wdy(e.y - P.y); if (dx * dx + dy * dy < 270 * 270) near++; }
-    const split = P.nq < (Game.mode === 'attract' ? 4 : 3) && P.coh > (Game.mode === 'attract' ? 35 : 55) && P.splitCd <= 0 && Math.random() < dt * (Game.mode === 'attract' ? 3 : 1.6);
+    const split = P.nq < (Game.mode === 'attract' ? (UI.fig && UI.fig.hw < 260 * cam.zoom ? 2 : 4) : 3) && P.coh > (Game.mode === 'attract' ? 35 : 55) && P.splitCd <= 0 && Math.random() < dt * (Game.mode === 'attract' ? 3 : 1.6);
     const fold = P.nq >= 1 && P.foldCd <= 0 && (P.nq >= 2 && (near >= 6 || P.coh < 14) || Game.mode !== 'attract' && P.threatened()); // fold-dodge when something is about to hit
     return { mx: ox, my: oy, aim: { mode: 'auto' }, split, fold, focus: false };
   },

@@ -11,18 +11,12 @@ const CAUSE_TEXT = {
 };
 // the phone's own share menu: only on touch devices (desktop share dialogs are less useful than the clipboard)
 function canShareNative() { try { return !!navigator.share && matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } }
-const OVERLAYS = ['scr-guide', 'scr-settings', 'scr-notebook', 'scr-grants', 'scr-setup', 'scr-cabinet'];
+const OVERLAYS = ['scr-guide', 'scr-settings', 'scr-notebook', 'scr-grants', 'scr-setup', 'scr-cabinet', 'scr-refs'];
 const RUN_SCREENS = ['scr-map', 'scr-room'];
+const ONE_PAGE = ['scr-setup', 'scr-pause', 'scr-choice', 'scr-room', 'scr-daily', 'scr-tutoffer', 'scr-over', 'scr-win']; // these fit a phone without scrolling
 const UI = {
   sample: null, toastT: 0, toastQ: [], toastOn: false, lastCfg: { wave: 1, mode: 'arcade', opts: {} },
   init() {
-    // date-stamped preprint id
-    const d = new Date();
-    const yymm = String(d.getFullYear() % 100).padStart(2, '0') + String(d.getMonth() + 1).padStart(2, '0');
-    const doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
-    const id = String((doy * 1373 + 20415) % 100000).padStart(5, '0');
-    const mon = d.toLocaleString('en-GB', { month: 'short' });
-    $('stamp').textContent = `arXiv:${yymm}.${id}v5  [quant-ph]  ${d.getDate()} ${mon} ${d.getFullYear()}`;
     // flickering ket
     setInterval(() => {
       if (Game.state !== 'title') return;
@@ -46,13 +40,13 @@ const UI = {
     on('b-programme', () => this.openSetup('programme'));
     // icons beside the words
     withIcon('b-start', 'gate'); withIcon('b-programme', 'flow'); withIcon('b-endless', 'infinity');
-    for (const g of document.querySelectorAll('.toc-i .go[data-ico]')) g.prepend(icon(g.dataset.ico));
+    for (const g of document.querySelectorAll('.preprint [data-ico]')) g.prepend(icon(g.dataset.ico));
     for (const [id, ic] of [['cites-bal', 'cite'], ['medal-bal', 'medal']]) { const b = $(id); if (b && b.previousElementSibling) withIcon(b.previousElementSibling, ic); }
     withIcon('p-photo', 'camera'); withIcon('b-restart', 'restart'); withIcon('b-quit', 'exit'); withIcon('b-resume', 'play');
     withIcon('p-guide', 'book'); withIcon('p-notes', 'notes'); withIcon('p-settings', 'dial');
     // the reviewers take turns
     this.reviewK = 0; setInterval(() => this.nextReview(), 9000);
-    setInterval(() => { if (Game.state === 'title' && !$('scr-title').hidden) $('figcap').innerHTML = `Fig. 1. A cat in superposition, <i>n</i> = ${Player.n || 1}. Simulation.`; }, 1000);
+    setInterval(() => { if (Game.state === 'title' && !$('scr-title').hidden) $('fig-n').textContent = Player.n || 1; }, 500);
     on('b-guide', () => Guide.show('scr-title'));
     on('b-tutorial', () => this.start(1, 'tutorial'));
     on('b-cabinet', () => Screens.cabinet('scr-title'));
@@ -60,14 +54,17 @@ const UI = {
     on('b-grants', () => Screens.grants('scr-title'));
     on('b-notebook', () => Screens.notebook('scr-title'));
     on('b-settings', () => Screens.settings('scr-title'));
+    on('b-refs', () => Screens.refs('scr-title'));
     on('b-lab', () => this.start(0, 'lab'));
     on('b-resume', () => this.resume());
-    on('b-restart', () => this.restart());
-    on('b-quit', () => this.toTitle());
+    // in a run, both take a second press: one ends it, the other leaves the wave you are in
+    on('b-restart', () => this.sure('b-restart', () => this.restart(), 'Restart ends this run and starts a new one.'));
+    on('b-quit', () => this.sure('b-quit', () => this.toTitle(), RunSave.mine && Game.counts() ? 'You can continue later, from the start of ' + RunSave.where(RunSave.sn) + '.' : 'This run is not saved, so quitting ends it.'));
+    on('b-continue', () => this.continueRun());
     on('p-guide', () => Guide.show('scr-pause'));
     on('p-notes', () => LabNotes.open('scr-pause'));
     on('b-map-notes', () => LabNotes.open('scr-map'));
-    on('b-map-quit', () => { if (this.mapQuit && Date.now() - this.mapQuit < 3000) { this.mapQuit = 0; $('scr-map').hidden = true; this.toTitle(); } else { this.mapQuit = Date.now(); UI.toast('Press Quit again to abandon this programme.'); } });
+    on('b-map-quit', () => { if (this.mapQuit && Date.now() - this.mapQuit < 3000) { this.mapQuit = 0; $('scr-map').hidden = true; this.toTitle(); } else { this.mapQuit = Date.now(); UI.toast(RunSave.mine ? 'Press Quit again. You can continue this programme later.' : 'Press Quit again to abandon this programme.'); } });
     on('room-leave', () => Programme.leave());
     on('p-settings', () => Screens.settings('scr-pause'));
     on('b-again', () => this.restart());
@@ -94,7 +91,7 @@ const UI = {
       if (e.code === 'Escape') { const top = OVERLAYS.find(id => !$(id).hidden); if (top) { e.preventDefault(); if (top === 'scr-guide') Guide.hide(); else Screens.close(top); return; } }
       if (!$('scr-setup').hidden && e.code === 'Enter' && document.activeElement === document.body) { e.preventDefault(); Screens.begin(); return; }
       if (Game.state === 'paused' && (e.code === 'Escape' || e.code === 'KeyP') && OVERLAYS.every(id => $(id).hidden)) { e.preventDefault(); this.resume(); }
-      else if (Game.state === 'title' && e.code === 'Enter' && !$('scr-title').hidden && document.activeElement === document.body && !Input.flurry()) { this.openSetup('campaign'); }
+      else if (Game.state === 'title' && e.code === 'Enter' && !$('scr-title').hidden && document.activeElement === document.body && !Input.flurry()) { if (RunSave.load()) this.continueRun(); else this.openSetup('campaign'); }
     });
     document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'playing' && Game.mode !== 'attract') this.pause(); });
     window.addEventListener('blur', () => { if (Game.state === 'playing' && Game.mode === 'arcade') this.pause(); });
@@ -122,51 +119,104 @@ const UI = {
   },
   nextReview() {
     if (Game.state !== 'title' || $('scr-title').hidden) return;
-    const el = $('review');
+    const el = $('review-t'), who = $('review-who'), tp = document.querySelector('#scr-title .preprint'), play = document.querySelector('.pp-play'); if (!el.offsetParent) return; // phones have no room for reviewers
     let R; try { R = this.reviews(); } catch (e) { R = TIPS.map(t => ['Reviewer 1', t]); }
-    const [who, t] = R[(this.reviewK = (this.reviewK + 1 + randi(0, 2)) % R.length)] || ['Reviewer 2', 'The authors should split earlier.'];
-    el.style.opacity = 0; setTimeout(() => { $('review-who').textContent = who; $('review-t').textContent = t || ''; el.style.opacity = 1; el.hidden = false; }, 450);
+    el.style.opacity = 0;
+    setTimeout(() => {
+      // the next one short enough for the space above the buttons
+      for (let k = 0; k < R.length; k++) {
+        const [w, t] = R[(this.reviewK = (this.reviewK + 1 + (k ? 0 : randi(0, 2))) % R.length)] || ['Reviewer 2', 'The authors should split earlier.'];
+        who.textContent = w + ':'; el.textContent = t || '';
+        if (el.getBoundingClientRect().bottom <= play.getBoundingClientRect().top - 4 && tp.scrollHeight <= tp.clientHeight + 1) break;
+      }
+      el.style.opacity = 1;
+    }, 450);
   },
-  // the title page is a paper: if it is taller than the window, scale it down to fit (to a point), then scroll
   fitTitle() { this.fitScreens(); },
+  // the title and the references are laid out in units of the window (see .preprint), so they fit as they are; if a font or a long
+  // word still pushes something out, make the unit a little smaller
+  fitPaper(p) {
+    p.style.removeProperty('--tk');
+    const wide = '.pp-tog,.pp-gear,.pp-back,.pp-dates,h1>span,.ket,.toc-i .tx,.pp-mode,.pp-link,.pp-go .ct,.pp-new', tall = '.abstract,.pp-meta,.pp-play,.toc,.pp-foot,.rp-refs,.rp-hist';
+    const over = () => {
+      const b = p.getBoundingClientRect(), cs = getComputedStyle(p), x = b.right - parseFloat(cs.paddingRight) + 1;
+      return p.scrollHeight > p.clientHeight + 1 || [...p.querySelectorAll(wide)].some(e => e.offsetParent && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline-block' || e.getBoundingClientRect().right > x))
+        || [...p.querySelectorAll(tall)].some(e => e.offsetParent && (e.scrollHeight > e.clientHeight + 2 || e.getBoundingClientRect().bottom > b.bottom + 1));
+    };
+    for (let k = 0.98; k > 0.7 && over(); k -= 0.02) p.style.setProperty('--tk', k.toFixed(2));
+    this.fig = null;
+  },
+  // where Figure 1 is, in scene pixels from the middle of the screen: the camera keeps the cats in the middle of it
+  figView() {
+    if ($('scr-title').hidden) return null;
+    if (!this.fig) { const r = $('fig-win').getBoundingClientRect(), k = R.sw / innerWidth; this.fig = { x: (r.left + r.width / 2 - innerWidth / 2) * k, y: (r.top + r.height / 2 - innerHeight / 2) * k, hw: r.width * k / 2, hh: r.height * k / 2 }; }
+    return this.fig;
+  },
   // every menu fits the window: if one would scroll, scale its panel down a little (to a point) until it does not
   fitScreens() {
-    this.fitAt = performance.now();
     for (const sc of document.querySelectorAll('.screen:not([hidden])')) {
       const p = sc.firstElementChild; if (!p) continue;
+      if (p.classList.contains('preprint')) { this.fitPaper(p); continue; }
       p.style.zoom = ''; p.style.removeProperty('--fz');
-      if (matchMedia('(max-width:560px), (max-height:520px) and (pointer:coarse)').matches || sc.id === 'scr-notebook' || p.classList.contains('guide')) continue; // phones scroll inside the box; notebooks fit themselves
+      const phone = matchMedia('(max-width:560px), (max-height:520px) and (pointer:coarse)').matches;
+      if (phone && !ONE_PAGE.includes(sc.id) || sc.id === 'scr-notebook' || p.classList.contains('guide')) continue; // on phones the long lists (settings, grants, the cabinet) scroll inside the box; notebooks fit themselves
       const over = () => p.scrollHeight > p.clientHeight + 1 || sc.scrollHeight > sc.clientHeight + 1;
-      let z = 1;
-      for (let k = 0; k < 16 && over() && z > 0.62; k++) { z = Math.max(0.62, k === 0 ? Math.min(p.clientHeight / p.scrollHeight, sc.clientHeight / sc.scrollHeight) : z * 0.97); p.style.zoom = z.toFixed(3); p.style.setProperty('--fz', z.toFixed(3)); }
+      if (!over()) continue;
+      // the largest size that fits: text re-wraps as it shrinks, so try sizes instead of working it out
+      const set = z => { p.style.zoom = z.toFixed(3); p.style.setProperty('--fz', z.toFixed(3)); };
+      let lo = 0.62, hi = 1;
+      for (let k = 0; k < 7; k++) { const z = (lo + hi) / 2; set(z); if (over()) hi = z; else lo = z; }
+      set(lo);
     }
-    this.placeCaption();
   },
-  // the figure caption sits in the corner only while the paper leaves it room; otherwise it steps out of the way
-  placeCaption() {
-    const f = $('figcap'), p = document.querySelector('#scr-title .paper'); if (!f || !p) return;
-    f.style.visibility = '';
-    const a = f.getBoundingClientRect(), b = p.getBoundingClientRect();
-    const hit = a.left < b.right + 12 && a.right > b.left && a.top < b.bottom + 8 && a.bottom > b.top;
-    f.style.visibility = hit ? 'hidden' : '';
+  // a run left unfinished: Continue takes the big button's place, and a new run moves beside it
+  refreshContinue() {
+    const s = RunSave.load(), b = $('b-continue'), n = $('b-start');
+    b.hidden = !s; $('pp-go').classList.toggle('two', !!s); b.classList.toggle('btn-primary', !!s); n.classList.toggle('btn-primary', !s); n.classList.toggle('pp-new', !!s);
+    n.textContent = s ? 'New run' : 'Open the box'; if (!s) withIcon(n, 'gate');
+    if (!s) return;
+    const t = el('span', 'ct'); t.append(el('b', '', 'Continue · ' + RunSave.where(s)), el('small', '', RunSave.what(s)));
+    b.replaceChildren(t); withIcon(b, 'play'); b.setAttribute('aria-label', 'Continue your run: ' + VARIANT_NAME[s.variant] + ', ' + DIFFS[s.diff].name + ', ' + RunSave.where(s) + ', ' + s.lives + (s.lives === 1 ? ' life' : ' lives'));
   },
+  continueRun() {
+    const s = RunSave.load(); if (!s) { this.refreshTitle(); return; }
+    const opts = { variant: s.variant, diff: s.diff }; if (s.daily) opts.daily = s.daily;
+    Audio2.init(); Audio2.applySettings(); this.hideAll();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    this.lastCfg = { wave: s.stats.startWave || 1, mode: 'arcade', opts }; // Restart goes back to where this run began
+    Game.newRun('arcade', s.stats.startWave || 1, Object.assign({ saved: s }, opts));
+  },
+  // a button that asks for a second press: it says so on itself, and `why` says what will happen
+  sure(id, go, why, note = 'pause-sub') {
+    const b = $(id), now = performance.now();
+    if (Game.mode !== 'arcade' && note === 'pause-sub') { go(); return; } // nothing to lose in the laboratory or the tutorial
+    if (b.sure) { if (now - b.sure.t < 250) return; this.unsure(b); go(); return; }
+    for (const x of document.querySelectorAll('.sure')) this.unsure(x);
+    const n = $(note);
+    b.sure = { t: now, kids: [...b.childNodes], note: n, kept: [...n.childNodes], timer: setTimeout(() => this.unsure(b), 4000) };
+    b.style.minWidth = b.offsetWidth + 'px'; b.classList.add('sure'); b.replaceChildren('Press again'); n.replaceChildren(why); n.classList.add('ask'); this.fitScreens();
+  },
+  unsure(b) { const s = b.sure; if (!s) return; clearTimeout(s.timer); b.sure = null; b.style.minWidth = ''; b.classList.remove('sure'); b.replaceChildren(...s.kids); s.note.replaceChildren(...s.kept); s.note.classList.remove('ask'); this.fitScreens(); },
   refreshTitle() {
-    Daily.refresh();
-    requestAnimationFrame(() => this.fitTitle());
+    Daily.refresh(); this.refreshContinue();
     const S = Save.d, best = Save.bestScore(), el = $('best');
-    const ch = Save.maxReached(), cleared = Object.keys(S.cleared).length > 0;
-    if (best || ch > 1) { el.hidden = false; el.innerHTML = 'Best timeline <b>' + fmtInt(best) + '</b> · ' + (cleared ? '<b>box opened</b>' : 'reached chapter <b>' + ROMAN[ch] + '</b>') + ' · <b>' + Save.achCount() + '</b> of ' + ACH.length + ' publications'; }
-    else el.hidden = true;
-    for (const [id, name, ic, v] of [['b-endless', 'Endless', 'infinity', 'endless'], ['b-programme', 'Research programme', 'flow', 'programme']]) { const b = $(id), open = Save.unlocked(v); b.classList.toggle('locked', !open); b.textContent = open ? name : name + ' · locked'; withIcon(b, ic); }
-    const pill = (id, n, ic) => { const p = $(id); p.textContent = n > 0 ? fmtInt(n) : ''; if (n > 0) p.prepend(icon(ic)); };
-    pill('cites-pill', S.cites, 'cite'); pill('medal-pill', S.medals, 'medal');
+    const ch = Save.maxReached(), cleared = Object.keys(S.cleared).length > 0, done = cleared ? CHAPTERS.length : ch - 1;
+    // the paper itself reports progress: version, status, best result, citations
+    $('best-h').hidden = el.hidden = !(best || ch > 1);
+    el.innerHTML = '<b>' + fmtInt(best) + '</b>, ' + (cleared ? 'box <b>opened</b>' : 'chapter <b>' + ROMAN[ch] + '</b>') + ', ' + Save.achCount() + ' of ' + ACH.length + ' publications';
+    $('pp-comments').innerHTML = CHAPTERS.length + ' experiments, ' + CAMPAIGN.length + ' waves' + (done ? ', <b class="y">' + done + ' of ' + CHAPTERS.length + '</b> done' : '');
+    const ver = 'v' + Math.min(CHAPTERS.length, ch), d = new Date(), today = d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear();
+    $('pp-dates').innerHTML = ch > 1 ? '[Submitted 28 Nov 2026 (v1), last revised ' + today + ' (this version, <b>' + ver + '</b>)]' : '[Submitted 28 Nov 2026 (this version, <b>v1</b>)]';
+    $('stamp').textContent = 'arXiv:2611.20415' + ver + '  [quant-ph]  ' + (ch > 1 ? today : '28 Nov 2026');
+    const st = $('paper-status'); st.className = 'pp-stamp ' + (cleared ? 'ok' : done ? '' : 'new');
+    st.innerHTML = cleared ? '<b>ACCEPTED</b><span>Phys. Rev. Cats ' + d.getFullYear() + '</span>' : done ? '<b>UNDER REVIEW</b><span>' + done + ' of ' + CHAPTERS.length + ' experiments</span>' : '<b>PREPRINT</b><span>not peer reviewed</span>';
+    $('cited').textContent = S.life.citesEarned > 0 ? 'Cited by ' + fmtInt(S.life.citesEarned) : '';
+    for (const [id, name, ic, v] of [['b-endless', 'Endless', 'infinity', 'endless'], ['b-programme', 'Programme', 'flow', 'programme']]) { const b = $(id), open = Save.unlocked(v); b.classList.toggle('locked', !open); b.textContent = name; b.setAttribute('aria-label', (v === 'programme' ? 'Research programme' : name) + (open ? '' : ', locked')); withIcon(b, open ? ic : 'lock'); }
+    const pill = (id, n) => { $(id).textContent = n > 0 ? fmtInt(n) : ''; };
+    pill('cites-pill', S.cites); pill('medal-pill', S.medals);
     $('b-tutorial').classList.toggle('fresh', !S.tut);
-    // the paper itself reports progress: version, status, citations
-    const ver = Math.min(CHAPTERS.length, ch), d = new Date();
-    $('stamp').textContent = $('stamp').textContent.replace(/v\d+/, 'v' + ver);
-    $('paper-status').innerHTML = cleared ? 'Accepted · <b>Phys. Rev. Cats</b> ' + d.getFullYear() : ch > 1 ? 'Under review · <b>' + (ch - 1) + ' of ' + CHAPTERS.length + '</b> experiments done' : 'Preprint · not peer reviewed';
-    $('cited').textContent = S.life.citesEarned > 0 ? '· Cited by ' + fmtInt(S.life.citesEarned) : '';
     Calib.titleButton();
+    requestAnimationFrame(() => this.fitTitle());
   },
   syncSettings() {
     const map = { sound: 'sound', music: 'music', voice: 'voice', aim: 'autoAim' };
@@ -230,8 +280,9 @@ const UI = {
     $('touch').hidden = false; document.body.classList.add('touchplay');
     if (Game.mode === 'arcade' && Game.wave <= 1) Game.touchHintT = 5;
   },
-  pause() {
+  pause(why) {
     if (Game.state !== 'playing' || Game.mode === 'attract') return;
+    Game.countT = 0; RunSave.mark(); for (const b of document.querySelectorAll('.sure')) this.unsure(b);
     Game.state = 'paused'; Input.capture = false; Audio2.setPaused(true); Input.recent.length = 0; Notes.flush(); this.hushToasts();
     $('p-cal').hidden = !Calib.on;
     try { speechSynthesis.cancel(); } catch (e) {}
@@ -242,7 +293,8 @@ const UI = {
     this.pauseNow();
     const pl = $('pause-perks'); pl.innerHTML = '';
     for (const { p, n } of Mods.list()) { const s = document.createElement('span'); const i = document.createElement('i'); i.textContent = p.icon; s.append(i, document.createTextNode(p.name + (n > 1 ? ' ×' + n : ''))); s.title = p.desc; pl.append(s); }
-    $('pause-sub').textContent = pick(['The wavefunction is holding its breath.', 'Time is frozen. Mostly.', 'The cat is in a superposition of paused and unpaused.', 'Nobody is looking. Anything could happen.']);
+    $('pause-sub').classList.toggle('ask', !!why);
+    $('pause-sub').textContent = why || pick(['The wavefunction is holding its breath.', 'Time is frozen. Mostly.', 'The cat is in a superposition of paused and unpaused.', 'Nobody is looking. Anything could happen.']);
     $('scr-pause').hidden = false;
     $('b-resume').focus();
   },
@@ -271,6 +323,8 @@ const UI = {
     if (Game.state !== 'paused') return;
     for (const id of OVERLAYS) $(id).hidden = true;
     $('scr-pause').hidden = true; Game.state = 'playing'; Input.capture = true; clearEdges(); Audio2.setPaused(false); Calib.panel(false);
+    // a card on screen already holds the run still, so there is nothing to count down to
+    if (Settings.countdown && !Bot.on && !Game.card) { Game.countT = 3 * COUNT_BEAT; Audio2.sfx('tick'); }
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   },
   toTitle() {

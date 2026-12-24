@@ -36,8 +36,10 @@
   --mono:"Qmono","Qmath",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --hand:"Qhand","Qtext","Qmath","Segoe Print","Bradley Hand",cursive;
   --scrawl:"Qscrawl","Qhand","Qtext","Qmath",cursive;
-  --gutter-l:max(16px, env(safe-area-inset-left, 0px));
-  --gutter-r:max(16px, env(safe-area-inset-right, 0px));
+  /* the part of the screen that is clear of the notch, the rounded corners and the home bar */
+  --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+  --gutter-l:max(16px, var(--sl));
+  --gutter-r:max(16px, var(--sr));
 }
 [hidden]{display:none!important}
 /* scrollbars: a thin phase-coloured thumb on a dark rail */
@@ -61,21 +63,248 @@ body.playing #stage{cursor:none}
 button{font:inherit;color:inherit;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--psi-0);outline-offset:3px}
 
-/* ——— the preprint ——— */
-.paper{position:relative;width:min(780px,100%);margin:auto;background:linear-gradient(180deg,rgba(21,17,40,.9),rgba(12,10,24,.92));
-  border:1px solid var(--rule);border-radius:3px;
-  padding:clamp(20px,4.4vh,42px) clamp(18px,4vw,42px) clamp(14px,3vh,26px) clamp(44px,5vw,62px);
-  box-shadow:0 30px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.02) inset;
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.stamp{position:absolute;left:16px;top:clamp(20px,4.4vh,42px);bottom:clamp(14px,3vh,26px);writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--serif);font-size:12.5px;letter-spacing:.02em;color:var(--faint);white-space:nowrap;overflow:hidden}
-.paper h1{font-family:var(--serif);font-weight:700;font-size:clamp(30px, min(6.2vw, 8vh), 58px);line-height:1.04;letter-spacing:-.01em;margin:0 0 clamp(6px,1.3vh,12px);text-wrap:balance}
-.paper h1 .q{font-style:italic;font-weight:400;color:var(--psi-0);text-shadow:0 0 18px rgba(76,242,255,.45)}
-.ket{font-family:var(--serif);font-style:italic;font-size:clamp(17px, min(2.6vw, 3.3vh), 24px);line-height:1.3;color:var(--dim);margin:0 0 clamp(10px,2.2vh,20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ket b{font-weight:400;color:var(--chalk);transition:color .25s}
-.authors{font-family:var(--serif);font-size:16.5px;line-height:1.35;margin:0 0 clamp(10px,2.2vh,20px)}
-.authors .affil{display:block;font-style:italic;font-size:13.5px;color:var(--dim);margin-top:3px}
-.abstract{font-family:var(--serif);font-size:clamp(14.5px, 2.25vh, 16.5px);line-height:1.5;margin:0 0 clamp(12px,2.5vh,22px);max-width:64ch;color:#d9d3f3}
+/* ——— the title page: an arXiv listing around a live Figure 1 ———
+   Every size is a multiple of --u, one design pixel, so a layout scales with the window as a whole and never scrolls.
+   Three layouts: upright (abstract beside the figure), sideways (title above the figure, everything else on the right)
+   and desktop (title across the top, contents in one row). UI.fitTitle lowers --tk if anything still does not fit. */
+#scr-title,#scr-refs{padding:0;align-items:stretch;justify-content:stretch}
+#scr-refs{background:#100d1f}
+.preprint{
+  --u:calc(var(--tk,1) * min(100vw / 428, (100vh - var(--st) - var(--sb)) / 705, 1.5px));
+  --u:calc(var(--tk,1) * min(100vw / 428, (100dvh - var(--st) - var(--sb)) / 705, 1.5px));
+  --pl:max(calc(18 * var(--u)),var(--sl));--pr:max(calc(18 * var(--u)),var(--sr));--line:rgba(236,231,255,.7);
+  position:relative;width:100%;height:100vh;height:100dvh;box-sizing:border-box;overflow:hidden;padding:0 var(--pr) calc(6 * var(--u) + var(--sb)) var(--pl);
+  display:grid;grid-template:"bar bar" auto "hd hd" auto "by by" auto "ab fig" minmax(0,1fr) "meta meta" auto "play play" auto "toc toc" auto "foot foot" auto / minmax(0,.8fr) minmax(0,1.2fr);
+  column-gap:calc(15 * var(--u));row-gap:calc(8 * var(--u));font-family:var(--serif);font-size:calc(14 * var(--u));line-height:1.3;color:#d9d3f3}
+.preprint *{box-sizing:border-box}
+.preprint>*{position:relative;z-index:1;min-width:0;margin:0}
+.preprint button{border:0;background:none;padding:0;margin:0;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.preprint svg.ico{width:calc(18 * var(--u));height:calc(18 * var(--u));margin:0;vertical-align:0}
+.preprint b{font-weight:700;color:var(--chalk)}
+/* the bar at the top of every arXiv page */
+.pp-bar{grid-area:bar;display:flex;align-items:center;gap:calc(7 * var(--u));padding-top:var(--st);min-height:calc(44 * var(--u) + var(--st));white-space:nowrap;font-size:calc(15 * var(--u))}
+.pp-bar::before{content:"";position:absolute;z-index:-1;inset:0 calc(-1 * var(--pr)) 0 calc(-1 * var(--pl));background:linear-gradient(90deg,rgba(255,63,180,.26),rgba(125,92,255,.2) 60%,rgba(76,242,255,.12)),#100d1f;border-bottom:1px solid rgba(255,63,180,.55)}
+.preprint>.pp-bar{z-index:3}
+.pp-bar b{font-size:calc(19 * var(--u))}
+.pp-bar>i{font-style:normal;color:var(--psi-2)}
+.pp-tog{display:flex;align-items:center;gap:calc(9 * var(--u));margin-left:auto}
+.preprint .chip{height:calc(40 * var(--u));gap:calc(4 * var(--u));padding:0 calc(2 * var(--u));border-radius:4px;font-family:var(--serif);font-size:calc(10.5 * var(--u));letter-spacing:0;color:var(--dim)}
+.preprint .chip::before{width:calc(8 * var(--u));height:calc(8 * var(--u))}
+.preprint .chip[aria-pressed="true"]{color:var(--chalk)}
+.preprint .chip .l{display:none}
+.preprint #s-aim,.preprint #s-full{display:none}
+.preprint .pp-gear{display:flex;align-items:center;justify-content:flex-end;gap:calc(7 * var(--u));min-width:calc(38 * var(--u));height:calc(40 * var(--u));font-size:calc(11 * var(--u));letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.pp-gear svg.ico{width:calc(19 * var(--u));height:calc(19 * var(--u));color:var(--chalk)}
+.pp-gear span{display:none}
+.pp-gear:hover,.preprint .chip:hover{color:var(--chalk)}
+/* title, dates, state, authors */
+.pp-hd{grid-area:hd;display:flex;flex-direction:column;gap:calc(3 * var(--u))}
+.pp-dates{margin:0;font-size:calc(12.5 * var(--u));color:var(--dim);white-space:nowrap}
+.pp-dates b,.pp-meta b.y{color:var(--psi-1)}
+.preprint h1{margin:0;font-weight:700;font-size:calc(36.5 * var(--u));line-height:1.05;letter-spacing:-.01em;white-space:nowrap;color:#ece7ff;--gh:calc(5 * var(--u))}
+/* the title is in superposition: it drifts into two copies, and then someone looks */
+.preprint h1>span{position:relative;display:inline-block;isolation:isolate}
+.preprint h1>span::before,.preprint h1>span::after{content:attr(data-t);content:attr(data-t) / "";position:absolute;left:0;top:0;z-index:-1;pointer-events:none;will-change:transform}
+.preprint h1>span::before{color:rgba(255,63,180,.55);animation:ppghost 7s infinite}
+.preprint h1>span::after{color:rgba(76,242,255,.4);--gs:-1;animation:ppghost 7s infinite}
+.preprint h1 .q{font-style:italic;font-weight:400;color:var(--psi-0)}
+.preprint h1 .q::after{color:rgba(125,92,255,.7)}
+@keyframes ppghost{0%{transform:none;animation-timing-function:cubic-bezier(.45,0,.35,1)}66%{transform:translate(calc(-1 * var(--gs,1) * var(--gh)),calc(.7 * var(--gs,1) * var(--gh)));animation-timing-function:cubic-bezier(.2,.9,.3,1)}70%,100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.preprint h1>span::before,.preprint h1>span::after{animation:none;transform:translate(calc(-.7 * var(--gs,1) * var(--gh)),calc(.5 * var(--gs,1) * var(--gh)))}}
+.pp-by{grid-area:by;display:flex;flex-direction:column;gap:calc(3 * var(--u))}
+.ket{margin:0;font-style:italic;font-size:calc(17 * var(--u));line-height:1.3;color:var(--dim);white-space:nowrap}
+.ket b{font-weight:400;transition:color .25s}
+.preprint .ket b{font-weight:400}
+.authors{margin:0;font-size:calc(15 * var(--u));line-height:1.3;color:#ece7ff}
+.authors sup{line-height:0;font-size:.7em}
+.authors .l{display:none}
+.pp-stamp{grid-area:by;justify-self:end;align-self:center;margin:0 calc(5 * var(--u)) calc(6 * var(--u)) 0!important;transform:rotate(-7deg);padding:calc(3 * var(--u)) calc(8 * var(--u)) calc(4 * var(--u));border:calc(2 * var(--u)) solid var(--ink);border-radius:calc(5 * var(--u));box-shadow:0 0 0 calc(1.5 * var(--u)) #100d1f,0 0 0 calc(2.7 * var(--u)) var(--ink);--ink:#ff5fc0;color:var(--ink);opacity:.9;font-family:var(--mono);text-align:center;white-space:nowrap;pointer-events:none}
+.pp-stamp b{display:block;color:inherit;font-size:calc(11 * var(--u));letter-spacing:.11em;line-height:1.35}
+.pp-stamp span{display:block;font-size:calc(8.5 * var(--u));letter-spacing:.02em;line-height:1.3}
+.pp-stamp.new{--ink:#a79fd0}.pp-stamp.ok{--ink:#6dffa6}
+.abstract{grid-area:ab;font-size:calc(14 * var(--u));line-height:1.42;color:#d9d3f3}
 .abstract strong{font-variant:small-caps;letter-spacing:.06em;font-weight:700;color:var(--chalk);margin-right:.4em}
+.abstract .more{display:none}
+/* the table under the abstract */
+.pp-meta{grid-area:meta;display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(2 * var(--u)) calc(14 * var(--u));align-content:start;font-size:calc(13.5 * var(--u))}
+.pp-meta dt{color:var(--dim);white-space:nowrap}
+.pp-meta dd{margin:0}
+.pp-meta .rv{display:none;color:var(--psi-2)}
+.pp-meta dd.rv{color:var(--dim);font-style:italic;transition:opacity .45s}
+/* Figure 1: a window in the page, onto the game that is running behind it */
+.pp-fig{grid-area:fig;z-index:0!important;display:flex;flex-direction:column;gap:calc(5 * var(--u))}
+.pp-win{position:relative;flex:1;min-height:0;border:1px solid rgba(236,231,255,.75);box-shadow:0 0 0 200vmax #100d1f}
+.pp-win::before,.pp-win::after,.pp-win i::before,.pp-win i::after{content:"";position:absolute;pointer-events:none}
+.pp-win::before,.pp-win::after{left:0;right:0;height:calc(6 * var(--u));background:repeating-linear-gradient(90deg,rgba(236,231,255,.75) 0 1px,transparent 1px 10%)}
+.pp-win::before{bottom:0}.pp-win::after{top:0}
+.pp-win i::before,.pp-win i::after{top:0;bottom:0;width:calc(6 * var(--u));background:repeating-linear-gradient(180deg,rgba(236,231,255,.75) 0 1px,transparent 1px 20%)}
+.pp-win i::before{left:0}.pp-win i::after{right:0}
+.pp-fig figcaption{position:relative;z-index:1;font-size:calc(13.5 * var(--u));line-height:1.25;color:#c9c2ea}
+/* play */
+.pp-play{grid-area:play;display:flex;flex-direction:column;gap:calc(9 * var(--u))}
+.preprint .btn-primary{width:100%;height:calc(50 * var(--u));display:flex;align-items:center;justify-content:center;gap:calc(10 * var(--u));background:var(--void);font-family:var(--mono);font-size:calc(15 * var(--u))}
+.preprint .btn-primary svg.ico{width:calc(19 * var(--u));height:calc(19 * var(--u))}
+.pp-go{display:grid;gap:calc(10 * var(--u))}
+.pp-go.two{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)}
+.pp-go .ct{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:calc(3 * var(--u));line-height:1.1;text-align:left;white-space:nowrap}
+.preprint #b-continue{padding:0 calc(14 * var(--u))}
+.pp-go .ct b{font-weight:inherit;font-size:calc(13.5 * var(--u));letter-spacing:.04em}
+.pp-go .ct small{font-size:calc(10 * var(--u));font-weight:500;letter-spacing:.02em;color:#c9c2ea}
+.preprint .pp-new{height:auto;border:1px solid rgba(255,207,74,.5);border-radius:999px;color:var(--psi-1);font-family:var(--mono);font-size:calc(12 * var(--u));white-space:nowrap}
+.preprint .pp-new:hover{border-color:var(--psi-1);background:rgba(255,207,74,.07)}
+.pp-modes{display:grid;grid-template-columns:1fr .92fr 1.22fr;gap:calc(8 * var(--u))}
+.preprint .pp-mode{display:flex;align-items:center;justify-content:center;gap:calc(6 * var(--u));height:calc(42 * var(--u));border:1px solid rgba(255,207,74,.5);border-radius:999px;color:var(--psi-1);font-family:var(--mono);font-size:calc(10.5 * var(--u));white-space:nowrap}
+.pp-mode svg.ico{width:calc(15 * var(--u));height:calc(15 * var(--u))}
+.preprint .pp-mode:hover{border-color:var(--psi-1);background:rgba(255,207,74,.07)}
+.preprint .pp-mode.locked{color:var(--dim);border-color:var(--rule)}
+/* contents: the plain name, with the section it is in the paper under it */
+.toc{grid-area:toc;display:grid;grid-template-columns:.94fr 1.1fr .9fr;border-top:calc(2 * var(--u)) solid var(--line);border-bottom:calc(2 * var(--u)) solid var(--line)}
+.preprint .toc-i{display:flex;align-items:center;gap:calc(10 * var(--u));height:calc(46 * var(--u));padding-left:calc(4 * var(--u));text-align:left;white-space:nowrap;color:var(--chalk);font-size:calc(15.5 * var(--u));line-height:1.15;min-width:0}
+.toc-i:nth-child(n+4){border-top:1px solid var(--rule)!important}
+.toc-i .ic{display:flex;color:var(--psi-0)}
+.preprint .toc-i svg.ico{width:calc(21 * var(--u));height:calc(21 * var(--u))}
+.toc-i .tx{display:flex;flex-direction:column;gap:1px}
+.toc-i small{display:flex;align-items:center;gap:calc(4 * var(--u));font-size:calc(12.5 * var(--u));font-style:italic;color:var(--dim)}
+.toc-i em{color:var(--psi-2)}
+.toc-i:hover .nm,.toc-i.fresh .nm{color:var(--psi-0)}
+.toc-i .pill{display:inline-flex;align-items:center;gap:calc(3 * var(--u));margin-left:calc(3 * var(--u));padding:0 calc(5 * var(--u));font-family:var(--mono);font-size:calc(9.5 * var(--u));font-style:normal;line-height:1.35}
+.toc-i .pill:empty{display:none}
+.preprint .toc-i .pill svg.ico{display:none}
+.pp-foot{grid-area:foot;display:flex;align-items:center;justify-content:space-between;gap:calc(12 * var(--u));margin-top:calc(-6 * var(--u))!important}
+/* links to another page look like links on arXiv: blue and underlined, with a › */
+.preprint .pp-link{height:calc(34 * var(--u));font-family:var(--serif);font-size:calc(13.5 * var(--u));letter-spacing:0;white-space:nowrap;color:var(--psi-0);text-decoration:underline;text-decoration-color:rgba(76,242,255,.5);text-decoration-thickness:1px;text-underline-offset:calc(3.5 * var(--u))}
+.pp-link::after{content:"›";display:inline-block;margin-left:calc(6 * var(--u));font-size:1.25em;line-height:.8;transition:transform .2s}
+.preprint .pp-link:hover{color:var(--chalk);text-decoration-color:currentColor}
+.pp-link:hover::after{transform:translateX(3px)}
+.pp-foot .pg{display:none}
+#cited{font-size:calc(13 * var(--u));color:var(--faint);white-space:nowrap}
+.preprint #b-cal-title{color:var(--psi-1)}
+/* the number arXiv prints up the side of a paper */
+.pp-side{display:none;position:absolute!important;left:calc((var(--pl) + var(--sl)) / 2);top:58%;transform:translate(-50%,-50%) rotate(180deg);writing-mode:vertical-rl;font-size:calc(11.5 * var(--u));white-space:pre;color:rgba(176,168,216,.6);pointer-events:none}
+/* a short, wide phone (an iPhone SE in Safari) */
+@media (orientation:portrait) and (max-width:500px) and (min-aspect-ratio:16/25){
+  .preprint{--u:calc(var(--tk,1) * min(100vw / 428, (100vh - var(--st) - var(--sb)) / 640));--u:calc(var(--tk,1) * min(100vw / 428, (100dvh - var(--st) - var(--sb)) / 640))}
+  .pp-dates,.pp-meta .sj{display:none}
+}
+/* sideways: phones, tablets and narrow windows */
+@media (orientation:landscape){
+  .preprint{--u:calc(var(--tk,1) * min((100vw - 2 * max(var(--sl),18px)) / 832, (100vh - var(--sb)) / 392, 1.5px));--u:calc(var(--tk,1) * min((100vw - 2 * max(var(--sl),18px)) / 832, (100dvh - var(--sb)) / 392, 1.5px));
+    --pl:max(calc(26 * var(--u)),18px,calc(var(--sl) + 18 * var(--u)));--pr:max(18px,var(--sr));
+    grid-template:"bar bar" auto "hd by" auto "fig ab" auto "fig meta" minmax(0,1fr) "fig play" auto "fig toc" auto "foot toc" auto / minmax(0,1.1fr) minmax(0,1fr);column-gap:calc(26 * var(--u))}
+  .pp-bar{min-height:calc(40 * var(--u) + var(--st))}
+  .pp-tog{gap:calc(20 * var(--u))}
+  .preprint .chip .l{display:inline}.preprint .chip .s{display:none}
+  .preprint .chip{text-transform:uppercase;letter-spacing:.06em;gap:calc(7 * var(--u))}
+  .pp-gear span{display:inline}.preprint .pp-gear{margin-left:calc(12 * var(--u))}
+  .pp-hd{gap:calc(2 * var(--u))}
+  .pp-by{align-self:center}
+  .abstract{font-size:calc(13.6 * var(--u));line-height:1.34}
+  .pp-meta{font-size:calc(13 * var(--u))}
+  .pp-meta .sj{display:none}
+  .pp-play{gap:calc(8 * var(--u))}
+  .preprint .btn-primary{height:calc(44 * var(--u))}
+  .preprint .pp-mode{height:calc(38 * var(--u))}
+  .preprint .toc-i{height:calc(38 * var(--u));gap:calc(8 * var(--u));font-size:calc(14.2 * var(--u))}
+  .preprint .toc-i svg.ico{width:calc(19 * var(--u));height:calc(19 * var(--u))}
+  .toc-i small{font-size:calc(11.5 * var(--u))}
+  .pp-foot{margin:0!important}
+  .preprint .pp-link{height:calc(30 * var(--u))}
+  .pp-side{display:block}
+}
+/* sideways on a small phone: the abstract makes room */
+@media (orientation:landscape) and (max-height:350px),(orientation:landscape) and (max-width:750px){
+  .preprint{--u:calc(var(--tk,1) * min((100vw - 2 * max(var(--sl),18px)) / 730, (100vh - var(--sb)) / 330, 1.5px));--u:calc(var(--tk,1) * min((100vw - 2 * max(var(--sl),18px)) / 730, (100dvh - var(--sb)) / 330, 1.5px));grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
+  .abstract,.pp-dates{display:none}
+  .preprint h1{font-size:calc(31 * var(--u))}
+}
+/* a tablet on its side has room for the whole abstract */
+@media (orientation:landscape) and (min-height:560px){
+  .preprint{row-gap:calc(12 * var(--u))}
+  .abstract .more,.pp-meta .sj{display:inline}
+  .pp-meta .sj{display:block}.pp-meta .rv{display:block}
+  .pp-hd{gap:calc(3 * var(--u))}
+}
+@media (orientation:portrait) and (min-width:700px){.preprint h1{font-size:calc(41 * var(--u))}.abstract .more{display:inline}}
+/* desktop */
+@media (orientation:landscape) and (min-width:1000px) and (min-height:521px) and (pointer:fine){
+  .preprint{--u:calc(var(--tk,1) * min(100vw / 1440, 100vh / 815, 1.35px));--u:calc(var(--tk,1) * min(100vw / 1440, 100dvh / 815, 1.35px));--pl:calc(72 * var(--u));--pr:calc(72 * var(--u));padding-bottom:calc(14 * var(--u));
+    grid-template:"bar bar" auto "hd hd" auto "by by" auto "ab fig" auto "meta fig" minmax(0,1fr) "play fig" auto "toc toc" auto "foot foot" auto / minmax(0,1fr) minmax(0,1.75fr);column-gap:calc(56 * var(--u));row-gap:calc(16 * var(--u))}
+  .pp-bar{min-height:calc(54 * var(--u));font-size:calc(18 * var(--u))}
+  .pp-bar b{font-size:calc(24 * var(--u))}
+  .preprint #s-aim,.preprint #s-full{display:inline-flex}.preprint #s-full[hidden]{display:none}
+  .preprint .chip{font-size:calc(11 * var(--u))}
+  .pp-hd{align-items:center;gap:calc(8 * var(--u))}
+  .pp-dates{font-size:calc(14 * var(--u))}
+  .preprint h1{font-size:calc(56 * var(--u));--gh:calc(7 * var(--u))}
+  .pp-by{flex-direction:row;justify-content:center;align-items:baseline;gap:calc(34 * var(--u))}
+  .ket{font-size:calc(22 * var(--u))}
+  .authors{font-size:calc(17 * var(--u))}.authors .l{display:inline}.authors .s{display:none}
+  .pp-stamp{grid-row:hd-start / by-end;grid-column:1 / -1;padding:calc(5 * var(--u)) calc(13 * var(--u)) calc(6 * var(--u));border-width:calc(2.5 * var(--u))}
+  .pp-stamp b{font-size:calc(15 * var(--u))}.pp-stamp span{font-size:calc(11 * var(--u))}
+  .abstract{font-size:calc(18.5 * var(--u));line-height:1.5}.abstract .more{display:inline}
+  .pp-meta{font-size:calc(17 * var(--u));line-height:1.4}
+  .pp-meta .sj,.pp-meta .rv{display:block}
+  .pp-fig figcaption{font-size:calc(15.5 * var(--u))}
+  .pp-play{gap:calc(12 * var(--u))}
+  .preprint .btn-primary{height:calc(56 * var(--u))}
+  .pp-modes{grid-template-columns:1fr 1fr 1.05fr;gap:calc(10 * var(--u))}
+  .preprint .pp-mode{height:calc(46 * var(--u));font-size:calc(11 * var(--u))}
+  .toc{grid-template-columns:repeat(6,auto);justify-content:space-between}
+  .toc-i:nth-child(n+4){border-top:0!important}
+  .preprint .toc-i{height:calc(58 * var(--u));gap:calc(13 * var(--u));font-size:calc(17 * var(--u))}
+  .preprint .toc-i svg.ico{width:calc(25 * var(--u));height:calc(25 * var(--u))}
+  .toc-i small{font-size:calc(14.5 * var(--u))}.toc-i .pill{font-size:calc(11 * var(--u))}
+  .pp-foot{margin-top:calc(-8 * var(--u))!important;position:relative}
+  .preprint .pp-link{height:calc(40 * var(--u));font-size:calc(16 * var(--u))}
+  .pp-foot .pg{display:block;position:absolute;left:50%;transform:translateX(-50%);font-size:calc(15 * var(--u));color:var(--dim)}
+  #cited{font-size:calc(14.5 * var(--u))}
+  .pp-side{font-size:calc(15 * var(--u))}
+}
+/* the references page: the same bar, two lists. Upright and sideways they are tabs, on a desktop they sit side by side */
+.preprint.rp{grid-template:"bar" auto "tabs" auto "body" minmax(0,1fr) "foot" auto / minmax(0,1fr);row-gap:0}
+.preprint .pp-back{margin-left:auto;display:flex;align-items:center;gap:calc(7 * var(--u));height:calc(32 * var(--u));padding:0 calc(13 * var(--u));border:1px solid rgba(76,242,255,.55);border-radius:99px;color:var(--psi-0);font-size:calc(14 * var(--u))}
+.pp-back::before{content:"";width:calc(6 * var(--u));height:calc(6 * var(--u));border-left:1.6px solid;border-bottom:1.6px solid;transform:rotate(45deg)}
+.rp-tabs{grid-area:tabs;display:flex;gap:calc(26 * var(--u));border-bottom:1px solid var(--rule)}
+.preprint .rp-tabs button{height:calc(46 * var(--u));margin-bottom:-1px;border-bottom:2px solid transparent;font-size:calc(17 * var(--u));color:var(--dim)}
+.preprint .rp-tabs button[aria-selected="true"]{color:var(--chalk);font-weight:700;border-color:var(--psi-2)}
+.rp-tabs small{font-weight:400;font-size:.76em;color:var(--dim)}
+.rp-refs,.rp-hist{grid-area:body;list-style:none;padding:calc(8 * var(--u)) 0 0;color:#c9c2ea}
+.rp-refs{display:flex;flex-direction:column;justify-content:space-evenly;font-size:calc(14.5 * var(--u));line-height:1.35}
+.rp-refs li{display:flex;gap:calc(10 * var(--u))}
+.rp-refs .n{flex:none;color:var(--psi-0)}
+.rp-refs i{color:var(--chalk)}
+.rp-refs a{color:var(--psi-0);white-space:nowrap;text-underline-offset:2px}
+.rp-refs small{display:block;font-size:.86em;font-style:italic;color:var(--psi-1);opacity:.85}
+.rp-hist .v{border-bottom:1px solid rgba(58,49,102,.7)}
+.preprint .rp-hist button{display:flex;align-items:center;gap:calc(12 * var(--u));width:100%;height:calc(44 * var(--u));text-align:left;font-size:calc(16 * var(--u));color:#d9d3f3}
+.preprint .rp-hist button b{min-width:calc(44 * var(--u));color:var(--psi-1)}
+.rp-hist button::after{content:"";flex:none;margin:0 calc(4 * var(--u)) 0 auto;width:calc(7 * var(--u));height:calc(7 * var(--u));border-right:1.6px solid var(--psi-2);border-bottom:1.6px solid var(--psi-2);transform:rotate(-45deg);transition:transform .15s}
+.rp-hist .on button::after{transform:rotate(45deg)}
+.rp-hist p{display:none;margin:0 0 calc(12 * var(--u));font-size:calc(14.5 * var(--u));line-height:1.42}
+.rp-hist .on p{display:block}
+.rp[data-tab="refs"] .rp-hist,.rp[data-tab="hist"] .rp-refs{display:none}
+.rp-foot{grid-area:foot;padding-top:calc(8 * var(--u));font-size:calc(12 * var(--u));color:var(--faint)}
+@media (orientation:landscape){
+  .preprint .rp-tabs button{height:calc(38 * var(--u))}
+  .rp-refs{display:grid;grid-template:repeat(4,auto) / 1fr 1fr;grid-auto-flow:column;column-gap:calc(34 * var(--u));align-content:space-evenly;font-size:calc(13.6 * var(--u));line-height:1.32}
+  .rp-hist{padding-right:52%}
+  .preprint .rp-hist button{height:calc(34 * var(--u));font-size:calc(14.5 * var(--u))}
+  .rp-hist .on button::after{transform:rotate(-45deg)}
+  .rp-hist .on p{position:absolute;right:0;top:calc(14 * var(--u));width:46%;font-size:calc(13.6 * var(--u))}
+  .rp-foot{padding-top:calc(4 * var(--u))}
+}
+@media (orientation:landscape) and (min-width:1000px) and (min-height:521px) and (pointer:fine){
+  .preprint.rp{grid-template:"bar bar" auto "tabs tabs" auto "body hist" minmax(0,1fr) "foot foot" auto / minmax(0,1fr) minmax(0,1fr);column-gap:calc(64 * var(--u))}
+  .preprint .pp-back{height:calc(36 * var(--u));font-size:calc(16 * var(--u));padding:0 calc(18 * var(--u))}
+  .rp-tabs{display:grid;grid-template-columns:1fr 1fr;gap:calc(64 * var(--u));padding-top:calc(20 * var(--u));border:0}
+  .preprint .rp-tabs button{height:calc(50 * var(--u));text-align:left;font-size:calc(20 * var(--u));font-weight:700;color:var(--chalk);border-bottom:1px solid var(--rule);pointer-events:none}
+  .rp[data-tab] .rp-refs{display:flex;justify-content:flex-start;gap:calc(17 * var(--u));padding-top:calc(16 * var(--u));font-size:calc(16.5 * var(--u));line-height:1.4}
+  .rp[data-tab] .rp-hist{grid-area:hist;display:block;padding-right:0}
+  .preprint .rp-hist button{height:calc(48 * var(--u));font-size:calc(17 * var(--u))}
+  .rp-hist .on button::after{transform:rotate(45deg)}
+  .rp-hist .on p{position:static;width:auto;font-size:calc(15.5 * var(--u));line-height:1.45}
+  .rp-foot{font-size:calc(14 * var(--u))}
+}
 .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 clamp(10px,2vh,16px)}
 .btn-primary{position:relative;border:0;padding:14px 24px;border-radius:999px;background:var(--void);cursor:pointer;
   font-family:var(--mono);font-weight:700;font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:var(--chalk);isolation:isolate}
@@ -89,8 +318,6 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .btn:hover{color:var(--chalk);border-color:var(--dim)}
 .btn[disabled]{opacity:.35;cursor:not-allowed}
 .btn.guide-btn{color:var(--chalk);border-color:var(--dim)}
-.quick{font-size:11px;line-height:1.6;color:var(--dim);margin:0 0 clamp(10px,2vh,18px);max-width:70ch}
-.quick b{color:var(--chalk);font-weight:600}
 .touch-only{display:none}
 @media (pointer:coarse){.touch-only{display:block}.mouse-only{display:none}}
 .settings{display:flex;flex-wrap:wrap;gap:7px 8px;padding-top:clamp(10px,1.8vh,14px);border-top:1px solid var(--rule)}
@@ -99,14 +326,6 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .chip[aria-pressed="true"]{color:var(--chalk)}
 .chip[aria-pressed="true"]::before{background:var(--psi-0);box-shadow:0 0 8px var(--psi-0)}
 .chip.sel::before{display:none}
-.pacs{font-family:var(--serif);font-size:12.5px;color:var(--faint);margin:clamp(8px,1.5vh,14px) 0 0}
-.best{font-family:var(--mono);font-size:12px;color:var(--dim);margin:calc(-1 * clamp(4px,1vh,10px)) 0 clamp(10px,2vh,16px);letter-spacing:.04em}
-.best b{color:var(--chalk);font-weight:600}
-@media (max-height:720px){.pacs{display:none}}
-@media (max-height:600px){.quick{display:none!important}}
-@media (max-height:620px){.authors .affil{display:none}.abstract{font-size:14px;line-height:1.45}}
-@media (max-height:600px){.abstract .more{display:none}}
-@media (max-height:520px){.abstract,.stamp{display:none}.paper{padding-left:clamp(18px,4vw,42px)}}
 
 /* ——— small panels ——— */
 .panel{width:min(540px,100%);margin:auto;background:rgba(18,14,34,.94);border:1px solid var(--rule);border-radius:3px;padding:clamp(18px,3.4vh,30px) clamp(18px,3.4vw,30px) clamp(16px,3vh,26px);box-shadow:0 30px 120px rgba(0,0,0,.6)}
@@ -279,7 +498,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 #lab.min .lab-top{border-bottom:none}
 .icon-btn{border:1px solid var(--rule);background:transparent;border-radius:3px;cursor:pointer;color:var(--dim);font-size:11px;padding:5px 8px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
 .icon-btn:hover{color:var(--chalk)}
-@media (pointer:coarse){#lab{top:max(64px, calc(env(safe-area-inset-top, 0px) + 56px))}}
+@media (pointer:coarse){#lab{top:max(64px, calc(var(--st) + 56px))}}
+@media (max-width:560px){#lab{top:calc(max(6px,var(--st)) + 92px);max-height:calc(100% - var(--st) - var(--sb) - 108px)}} /* upright: under the two lines of text on the left */
 
 /* ——— touch controls ——— */
 #touch{position:fixed;inset:0;z-index:10;pointer-events:none}
@@ -287,6 +507,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   font-family:var(--serif);font-style:italic;font-size:26px;color:var(--chalk);display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
 #touch .tbtn:active{background:rgba(76,242,255,.18)}
 #touch .tbtn{opacity:var(--ba,1)}
+#touch .tbtn.t-on{border-color:var(--psi-0);background:rgba(76,242,255,.22);color:var(--psi-0)}
 #touch .tbtn.t-off{opacity:calc(.42 * var(--ba,1))}
 #touch .tbtn.t-pulse{border-color:var(--psi-1);box-shadow:0 0 0 0 rgba(255,207,74,.6);animation:tpulse 1s ease-out infinite;opacity:max(.6, var(--ba,1))}
 @keyframes tpulse{0%{box-shadow:0 0 0 0 rgba(255,207,74,.65)}100%{box-shadow:0 0 0 18px rgba(255,207,74,0)}}
@@ -441,17 +662,7 @@ body.touchplay #toast{bottom:max(196px, calc(env(safe-area-inset-bottom, 0px) + 
 #boot.out .bt-stage{transform:scale(1.07) translateY(-2%)}
 @media (prefers-reduced-motion:reduce){#boot .bt-box,#boot .bt-flap,#boot .bt-rise,#boot .bt-glow,#boot .bt-beam{animation-duration:.01s!important;animation-delay:0s!important}#boot .bt-pink,#boot .bt-cyan,#boot .bt-p{animation:none}#boot.measured .bt-ring{animation:none}}
 
-@media (min-width:1180px){
-  #scr-title{justify-content:flex-start;padding-left:max(5vw, env(safe-area-inset-left, 0px))}
-  #scr-title .paper{margin:auto auto auto 0}
-}
 @media (max-width:560px){
-  #scr-title{padding-left:max(10px, env(safe-area-inset-left, 0px));padding-right:max(10px, env(safe-area-inset-right, 0px))}
-  .paper{padding:18px 16px 14px;border-color:rgba(58,49,102,.6)}
-  .stamp,.pacs,.authors .affil,.abstract .more{display:none}
-  .paper h1{font-size:clamp(28px, 8.4vw, 36px)}
-  .abstract{font-size:14.5px;line-height:1.45;margin-bottom:14px}
-  .authors{font-size:15px}
   .actions{gap:8px}
   .btn-primary{padding:13px 18px;font-size:13px}
   .btn{padding:10px 12px;font-size:11px;letter-spacing:.1em}
@@ -466,8 +677,6 @@ body.touchplay #toast{bottom:max(196px, calc(env(safe-area-inset-bottom, 0px) + 
 .lnk:hover{color:var(--chalk)}
 .pill{font-size:10.5px;letter-spacing:.04em;padding:2px 7px;border-radius:999px;border:1px solid var(--rule);color:var(--psi-1);text-transform:none}
 .pill:empty{display:none}
-.btn.mode-btn{color:var(--psi-1);border-color:rgba(255,207,74,.55)}
-.btn.mode-btn.locked{color:var(--faint);border-color:var(--rule)}
 /* ——— sheets: setup, grants, choice ——— */
 .panel.sheet{width:min(860px,100%)}
 .sec-h{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin:16px 0 9px}
@@ -574,7 +783,6 @@ input[type=checkbox]:disabled{opacity:.4;cursor:not-allowed}
 .code{width:100%;min-height:86px;font-family:var(--mono);font-size:11px;color:var(--chalk);background:var(--void);border:1px solid var(--rule);border-radius:3px;padding:8px;margin-top:8px;resize:vertical;word-break:break-all}
 .btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 @media (max-width:560px){.srow{grid-template-columns:1fr}.links{gap:2px 14px}}
-@media (max-width:560px) and (max-height:700px){.authors{display:none}.links{margin-bottom:8px}}
 @media (max-width:560px){
   .dcard span{display:none}
   .chaps{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -650,7 +858,11 @@ body.lefty #t-focus{left:auto;right:var(--gutter-r)}
 .keys{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 10px;align-items:center}
 .keys .kb{font-family:var(--mono);font-size:11px;border:1px solid var(--rule);border-radius:4px;padding:4px 8px;background:var(--void-2);color:var(--chalk);cursor:pointer;min-width:84px}
 .keys .kb.wait{border-color:var(--psi-1);color:var(--psi-1)}
-.pad{display:block;width:100%;max-width:520px;height:auto;margin:6px 0 4px}
+.pad{display:block;width:100%;max-width:660px;height:auto;margin:6px 0 4px}
+.btn.sure,.btn-primary.sure{color:var(--psi-1);border-color:var(--psi-1)}
+.ask{color:var(--psi-1)!important}
+.btnrow.one{align-items:center}
+#pause-sub.ask{display:block!important}
 .pad-state{font-size:12px;color:var(--dim);margin:0 0 6px}
 .pad-state b{color:var(--psi-0)}
 .player{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -762,29 +974,6 @@ body.lefty #t-focus{left:auto;right:var(--gutter-r)}
   .npage figure canvas,.npage figure .gl{width:70px;height:70px}
 }
 
-/* ——— the title page as a paper: status, contents, a reviewer, references ——— */
-.status{position:absolute;right:clamp(14px,3vw,26px);top:clamp(12px,2.4vh,20px);margin:0;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);text-align:right;max-width:46%}
-.status b{color:var(--psi-1);font-weight:600}
-.toc{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin:0 0 clamp(8px,1.6vh,14px);max-width:660px}
-.toc-i{display:flex;align-items:baseline;gap:8px;border:0;background:none;padding:5px 0;cursor:pointer;text-align:left;font-family:var(--serif);font-size:15px;color:#d9d3f3;min-width:0}
-.toc-i .sec{font-style:italic;color:var(--faint);min-width:20px}
-.toc-i .nm{white-space:nowrap}
-.toc-i i{flex:1;border-bottom:1px dotted rgba(154,147,196,.45);transform:translateY(-4px);min-width:10px}
-.toc-i .go{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.toc-i:hover .go,.toc-i:hover .nm{color:var(--chalk)}
-.toc-i.fresh .go{color:var(--chalk)}
-p.review{font-family:var(--serif);font-style:italic;font-size:14px;line-height:1.45;color:var(--dim);margin:0 0 clamp(8px,1.6vh,12px);min-height:2.9em;transition:opacity .45s;max-width:68ch}
-.review b{font-style:normal;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--psi-2);margin-right:8px}
-.refs{margin:clamp(8px,1.5vh,12px) 0 0;font-family:var(--serif);font-size:13px;color:var(--dim)}
-.refs summary{cursor:pointer;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
-.refs summary:hover{color:var(--chalk)}
-.refs ol{margin:8px 0 0;padding-left:22px;line-height:1.5}
-.refs li{margin:2px 0}
-.refs h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:10px 0 4px;font-weight:600}
-.refs ul{margin:0;padding-left:18px;line-height:1.5}
-.refs b{color:var(--chalk);font-weight:600}
-#cited{color:var(--dim)}
-.figcap{position:absolute;right:max(18px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));margin:0;font-family:var(--serif);font-style:italic;font-size:13px;color:rgba(236,231,255,.55);pointer-events:none;max-width:40ch;text-align:right}
 svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
 /* ——— the research programme map: a flowchart on neon paper ——— */
 .mapp{width:min(1080px,100%)}
@@ -823,11 +1012,9 @@ svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-wi
 #choice-paper .res-h{font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--psi-1);margin:10px 0 4px}
 #choice-paper .res{font-family:var(--mono);font-size:11.5px;line-height:1.6;color:var(--dim);margin:0}
 #choice-paper .concl-line{font-family:var(--serif);font-size:14px;color:var(--chalk);margin-top:6px}
+.tab svg.ico,.dcard b svg.ico{width:14px;height:14px;margin-left:5px;vertical-align:-2px}
 .btn svg.ico,.btn-primary svg.ico{margin-right:7px;width:15px;height:15px}
 .pill svg.ico{width:14px;height:14px;margin-right:4px;vertical-align:-2px}
-@media (max-width:640px){.toc{grid-template-columns:1fr}.figcap{display:none}.status{position:static;max-width:none;text-align:left;margin:0 0 6px}}
-
-@media (max-height:520px){.toc-i{padding:3px 0}}
 
 /* ——— the lab notebook: a closed-spine book with volume tabs down the left, section tabs along the top and entry tabs down the right ——— */
 #scr-notebook,#scr-settings{padding:max(10px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px))}
@@ -842,7 +1029,7 @@ svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-wi
 .vol .tno{font-family:var(--serif);font-style:italic;letter-spacing:0;text-transform:none;font-size:13px;color:var(--tc)}
 .vol:hover{color:var(--chalk)}
 .vol[aria-selected="true"]{background:#1a1233;color:var(--chalk);border-color:color-mix(in srgb,var(--tc) 60%,var(--rule));box-shadow:0 0 16px color-mix(in srgb,var(--tc) 28%,transparent);margin-left:-4px;padding-left:13px}
-.nb-cover{flex:1;min-width:0;display:flex;flex-direction:column;border:1.5px solid color-mix(in srgb,var(--vc) 45%,var(--rule));border-radius:18px;
+.nb-cover{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;border:1.5px solid color-mix(in srgb,var(--vc) 45%,var(--rule));border-radius:18px;
   background:radial-gradient(130% 90% at 50% 0%,#211741,#130e28 70%);padding:0 14px 12px;box-shadow:0 0 30px color-mix(in srgb,var(--vc) 14%,transparent),0 30px 120px rgba(0,0,0,.6),inset 0 0 0 4px rgba(0,0,0,.25)}
 .nb-tabs{flex:none;display:flex;gap:4px;padding:12px 16px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;z-index:2;margin-bottom:-1px;align-items:flex-end}
 .nb-tabs::-webkit-scrollbar{display:none}
@@ -896,8 +1083,8 @@ svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-wi
 }
 /* short screens (phones on their side): squeeze the header, keep the spread */
 @media (max-height:520px){
-  #scr-notebook,#scr-settings{padding:max(4px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(4px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px))}
-  .nb{height:100vh;height:100dvh;gap:4px}
+  #scr-notebook,#scr-settings{padding:max(8px,var(--st)) max(12px,calc(var(--sr) + 4px)) max(8px,var(--sb)) max(12px,calc(var(--sl) + 4px))}
+  .nb,.nb.nb-set{width:100%;height:100%;gap:6px}
   .nb-head{align-items:center}
   .nb-head h2{font-size:20px}
   .nb-head .sub{display:none}
@@ -916,30 +1103,17 @@ svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-wi
 
 /* phones: menus fill the screen instead of floating as cards with a gap around them */
 @media (max-width:560px), (max-height:520px) and (pointer:coarse){
-  #scr-title,#scr-guide,#scr-settings,#scr-grants,#scr-cabinet,#scr-setup,#scr-map,#scr-over,#scr-win{padding:0;align-items:stretch}
-  #scr-title .paper,#scr-guide .panel,#scr-settings .panel,#scr-grants .panel,#scr-cabinet .panel,#scr-setup .panel,#scr-map .panel,#scr-over .panel,#scr-win .panel{width:100%!important;max-width:none;height:100vh;height:100dvh;max-height:none!important;margin:0;border:none;border-radius:0;box-shadow:none;
-    padding-top:max(14px, env(safe-area-inset-top, 0px));padding-bottom:max(12px, env(safe-area-inset-bottom, 0px));padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
-  #scr-guide .panel.guide,#scr-settings .panel.guide,#scr-grants .panel.guide,#scr-cabinet .panel.guide,#scr-map .panel.guide{height:100vh;height:100dvh}
+  #scr-guide,#scr-grants,#scr-cabinet,#scr-setup,#scr-map,#scr-over,#scr-win{padding:0;align-items:stretch}
+  #scr-guide .panel,#scr-grants .panel,#scr-cabinet .panel,#scr-setup .panel,#scr-map .panel,#scr-over .panel,#scr-win .panel{width:100%!important;max-width:none;height:100vh;height:100dvh;max-height:none!important;margin:0;border:none;border-radius:0;box-shadow:none;
+    /* a panel that was made smaller to fit (--fz) still keeps the full distance from the edges */
+    padding:calc(max(14px,var(--st)) / var(--fz,1)) calc(max(16px,var(--sr)) / var(--fz,1)) calc(max(12px,var(--sb)) / var(--fz,1)) calc(max(16px,var(--sl)) / var(--fz,1))}
+  #scr-guide .panel.guide,#scr-grants .panel.guide,#scr-cabinet .panel.guide,#scr-map .panel.guide{height:100vh;height:100dvh}
 }
 /* short screens: the end-of-run buttons stay in reach while the report scrolls */
 @media (max-height:900px){
   #scr-over .panel .actions,#scr-win .panel .actions{position:sticky;bottom:0;margin-left:calc(-1 * clamp(18px,3.4vw,30px));margin-right:calc(-1 * clamp(18px,3.4vw,30px));padding:10px clamp(18px,3.4vw,30px) max(12px, env(safe-area-inset-bottom, 0px));background:rgba(18,14,34,.97);border-top:1px solid var(--rule);z-index:2}
 }
 
-/* wide screens: the title page is set in two columns, like a paper, so it fits without scrolling */
-@media (min-width:1100px) and (min-height:560px){
-  .paper{width:min(1180px,100%);display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);column-gap:clamp(30px,3.4vw,52px);align-content:start}
-  .paper>h1,.paper>.ket,.paper>.authors{grid-column:1 / -1}
-  .paper>h1{grid-row:1}.paper>.ket{grid-row:2}.paper>.authors{grid-row:3}
-  .paper>.abstract{grid-column:1;grid-row:4}.paper>.best{grid-column:1;grid-row:5}.paper>.actions{grid-column:1;grid-row:6;align-self:start}
-  .paper>.quick{grid-column:1;grid-row:7;align-self:end}
-  .paper>.toc{grid-column:2;grid-row:4 / span 3;grid-template-columns:1fr;align-self:start;max-width:none}
-  .paper>.review{grid-column:2;grid-row:7;align-self:end}
-  .paper>.settings{grid-column:1 / -1;grid-row:8}
-  .paper>.refs{grid-column:1 / -1;grid-row:9}
-  .paper>.pacs{grid-column:1 / -1;grid-row:10}
-  .toc-i{padding:4px 0}
-}
 /* roomier menus on big screens */
 @media (min-width:1100px){
   .guide{width:min(1180px,100%);height:min(900px, calc(100vh - 32px));height:min(900px, calc(100dvh - 32px))}
@@ -975,10 +1149,34 @@ svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-wi
   .nb-pane>.spread:last-child{margin-bottom:14px}
 }
 
+/* on a phone the notebooks fill the screen, so nothing behind them (a paused run's score) shows through */
+@media (max-width:640px), (max-height:520px){#scr-notebook,#scr-settings{background:radial-gradient(120% 90% at 50% 40%,#151029,#0c0a18)}}
+/* fingers: small buttons get taller, and switches take a tap from a wider area than they show */
+@media (pointer:coarse){
+  .nb-head .btn{padding:11px 17px}
+  .nb-tabs .tab{padding-top:9px;padding-bottom:9px}
+  .nb-tabs .tab[aria-selected="true"]{padding-bottom:12px}
+  .vol{padding-block:10px}
+  .tog::before{content:"";position:absolute;inset:-9px -10px}
+  .set-page input[type="range"]{height:28px;margin-block:0}
+  .seg button{padding:9px 12px}
+  .set-page .icon-btn{padding:9px 11px}
+  .set-page .keys{grid-auto-rows:auto}.set-page .keys .kb{padding:7px 8px;margin:2px 0}.set-page .keys>span{line-height:36px}
+  .buy{padding:9px 13px}
+  #photo-bar .icon-btn{min-width:40px;padding:11px 12px}
+  .be-link{padding:10px 0}
+  .chk{padding-block:8px}
+}
+@media (max-height:520px) and (pointer:coarse){
+  .vol{padding:13px 7px}
+  .nb .stabs.icons{grid-template-columns:repeat(3,auto)}
+  .nb .stabs.icons.tight .stab{padding:5px 8px}
+}
+
 /* photo mode: only the picture. A slim bar at the bottom, which can hide itself too (tap anywhere near the bottom to bring it back) */
 body.photo #touch,body.photo #b-pausebtn,body.photo #toast,body.photo #lab{display:none!important}
-#photo-bar{position:fixed;left:50%;bottom:max(14px, env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;
-  max-width:calc(100vw - 24px);padding:7px 10px;border:1px solid var(--rule);border-radius:999px;background:rgba(12,10,24,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:opacity .25s}
+#photo-bar{position:fixed;left:0;right:0;margin:auto;width:fit-content;bottom:max(14px,var(--sb));z-index:40;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;
+  max-width:calc(100vw - max(24px, 2 * var(--sl), 2 * var(--sr)));padding:7px 10px;border:1px solid var(--rule);border-radius:999px;background:rgba(12,10,24,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:opacity .25s}
 #photo-bar[hidden]{display:none}
 #photo-bar.gone{opacity:0}
 #photo-bar.gone:hover{opacity:.9}
@@ -1020,9 +1218,70 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
 ::-webkit-scrollbar-corner{background:transparent}
 @supports (-moz-appearance:none){*{scrollbar-width:thin;scrollbar-color:rgba(125,92,255,.7) transparent}}
 
+#pause-stats{margin-top:14px}
+/* ——— phones: a run's setup, the pause panel and the choice after a boss each fit on one screen ——— */
+@media (max-width:560px), (max-height:520px) and (orientation:landscape){
+  #scr-setup .panel.sheet,#scr-over .panel,#scr-win .panel{height:calc(100vh / var(--fz,1));height:calc(100dvh / var(--fz,1))}
+  #setup-sub,#rec-line .xl,.dcard small i{display:none}
+  #scr-setup .guide-head{align-items:center;margin-bottom:10px}
+  #scr-setup .tabs{display:grid;grid-template-columns:1fr 1.12fr .92fr 1fr;gap:6px;margin:0 0 10px;padding:0}
+  #scr-setup .tab{padding:11px 0;font-size:10.5px;letter-spacing:.01em;text-align:center}
+  #scr-setup .tab .lw{display:none}
+  .dcard small{letter-spacing:0}
+  .rec-line{font-size:11.5px;line-height:1.4;min-height:2.8em}
+  #scr-pause .panel{max-width:none}
+  .pnow{max-height:none;margin-bottom:10px;padding:8px 10px}
+  .pnow .pn{font-size:12px;line-height:1.35;margin:4px 0}
+  #scr-pause .stats{gap:5px 22px;margin-top:10px;font-size:12px}
+  #scr-over .obit{max-height:none;overflow:visible}
+  #scr-over .panel .obit-h{margin-top:14px}
+  #scr-over .btn-primary,#scr-win .btn-primary{flex:1 1 100%}
+  #scr-over .actions .btn,#scr-win .actions .btn{flex:1 1 0;padding-left:0;padding-right:0;letter-spacing:.04em}
+  .perk-list{gap:5px;margin-top:0}.perk-list span{padding:2px 8px;font-size:10.5px;letter-spacing:0}.perk-list span i{margin-right:4px}
+  #scr-pause .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #scr-pause .actions .btn-primary{grid-column:1 / -1;padding:13px}
+  #scr-pause .actions .btn{padding:11px 0;letter-spacing:.05em}
+  #scr-pause .settings{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:4px;margin:10px 0 0!important;padding:4px 0 0;overflow:visible}
+  #scr-pause .chip{border:0;padding:10px 0;letter-spacing:.04em}
+  :is(#scr-choice,#scr-room) .sub{margin-bottom:8px;font-size:14.5px;line-height:1.35}
+  :is(#scr-choice,#scr-room) .perks{gap:8px}
+  :is(#scr-choice,#scr-room) .pcard{grid-template-columns:36px 1fr;gap:2px 10px;padding:9px 11px}
+  :is(#scr-choice,#scr-room) .pcard .ic{width:36px;height:36px}
+  :is(#scr-choice,#scr-room) .pcard p{font-size:13.5px;line-height:1.36}
+  :is(#scr-choice,#scr-room) .pcard .cost{margin-top:1px}
+}
+@media (max-height:520px) and (orientation:landscape){
+  #scr-setup .panel.sheet{display:grid;grid-template:auto auto minmax(min-content,1fr) auto / auto 1fr auto;column-gap:18px}
+  #scr-setup .guide-head h2{align-self:center;margin:0}
+  #scr-setup .guide-head{display:contents}
+  #scr-setup .tabs{grid-area:1 / 2;align-self:center;margin:0}
+  #b-setup-back{grid-area:1 / 3;align-self:center}
+  #mode-note{grid-area:2 / 1 / 3 / -1;margin:8px 0 0;max-width:none;font-size:13px;line-height:1.4}
+  #setup-body:not([hidden]){grid-area:3 / 1 / 4 / -1;display:grid;grid-template-columns:1fr 1.25fr;column-gap:24px;align-content:start}
+  #setup-body>.sec-h{grid-area:1 / 1}
+  #setup-body .diffs{grid-area:2 / 1;grid-template-columns:1fr 1fr;gap:6px}
+  #setup-body #chap-wrap{grid-area:1 / 2 / 3 / 3}
+  #setup-body .chaps{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #setup-body .chap small i{display:none}
+  #setup-body #rec-line{grid-area:3 / 1 / 4 / -1;min-height:1.4em;margin-top:8px}
+  #setup-body:has(#chap-wrap[hidden]){grid-template-columns:1fr}
+  #setup-body:has(#chap-wrap[hidden]) .diffs{grid-template-columns:repeat(4,1fr)}
+  #scr-setup .panel.sheet .actions{grid-area:4 / 1 / 5 / -1}
+  #scr-pause .panel{display:grid;grid-template-columns:1.25fr 1fr;gap:0 26px;width:min(1000px,100%)!important}
+  .pz-ctl{display:flex;flex-direction:column}
+  #scr-pause .panel .actions{margin-top:0}
+  #scr-pause .settings{order:1;padding-bottom:10px;border-bottom:1px solid var(--rule)}
+  #scr-pause .stats{order:2;grid-template-columns:1fr}
+  #scr-choice .sub{display:none}
+}
+@media (max-width:560px){
+  :is(#scr-choice,#scr-room) .perks{grid-template-columns:1fr!important}
+  #over-stats{grid-template-columns:1fr 1fr;gap:5px 18px;font-size:11.5px}
+  #over-stats .st.big{grid-column:1 / -1}
+}
 /* every menu is a box that scrolls inside itself; the page behind never moves */
 .screen{overflow:hidden}
-.screen>.paper,.screen>.panel:not(.guide){max-height:calc((100vh - 32px) / var(--fz,1));max-height:calc((100dvh - 32px) / var(--fz,1));overflow-y:auto;overscroll-behavior:contain}
+.screen>.panel:not(.guide){max-height:calc((100vh - 32px) / var(--fz,1));max-height:calc((100dvh - 32px) / var(--fz,1));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
 .balance span svg.ico{width:21px;height:21px;margin-right:8px;color:var(--psi-1);vertical-align:-2px}
 .buy svg.ico,.cos small svg.ico,.pub small svg.ico,.pcard small svg.ico{width:15px;height:15px;margin-right:6px;vertical-align:-3px}
 #room-sub svg.ico{width:18px;height:18px;margin-right:7px;color:var(--psi-1);vertical-align:-3px}
@@ -1052,7 +1311,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
   <div class="be-panel" id="be-panel">
     <div class="be-head" id="be-head">
       <span class="be-grip" aria-hidden="true"></span>
-      <span class="be-t"><small><i class="k1">Experimental setup</i><i class="k2" id="be-kick2"></i></small><b>Apparatus layout</b></span>
+      <span class="be-t"><small><i class="k1">Settings</i><i class="k2" id="be-kick2"></i></small><b>Apparatus layout</b></span>
       <button class="be-min" id="be-min" aria-expanded="true" aria-label="Fold the panel away">–</button>
       <button class="be-ok" id="be-done">Done</button>
     </div>
@@ -1067,74 +1326,93 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
 </div>
 
 <section id="scr-title" class="screen" aria-label="Title">
-  <article class="paper">
-    <div class="stamp" id="stamp">arXiv:2610.20415v5 [quant-ph] 28 Nov 2026</div>
-    <p class="status" id="paper-status">Preprint · not peer reviewed</p>
-    <h1>Schrödinger’s <span class="q">Bullet Hell</span></h1>
-    <p class="ket" id="ket">|ψ⟩ = <span style="font-style:normal">1/√2</span> (|<b id="ket-a">alive</b>⟩ + |<b id="ket-b">dead</b>⟩)</p>
-    <p class="authors">A. Cat,<sup>1,2</sup> B. Box,<sup>2</sup> and the Copenhagen Interpretation<sup>3</sup>
-      <span class="affil"><sup>1</sup>The Box &nbsp; <sup>2</sup>Also the Box &nbsp; <sup>3</sup>Disputed</span></p>
+  <article class="preprint">
+    <header class="pp-bar"><b>arXiv</b><i aria-hidden="true">›</i><span>quant-ph</span><i aria-hidden="true">›</i><span>2611.20415</span>
+      <div class="pp-tog"><button class="chip" id="s-sound" aria-pressed="true" aria-label="Sound"><span class="l">Sound</span><span class="s">SFX</span></button><button class="chip" id="s-music" aria-pressed="true" aria-label="Music"><span class="l">Music</span><span class="s">MUS</span></button><button class="chip" id="s-voice" aria-pressed="true" aria-label="Voice"><span class="l">Voice</span><span class="s">VOX</span></button><button class="chip" id="s-aim" aria-pressed="false" aria-label="Auto-aim"><span class="l">Auto-aim</span><span class="s">AIM</span></button><button class="chip sel" id="s-full">Fullscreen</button></div>
+      <button class="pp-gear" id="b-settings" aria-label="Settings" data-ico="dial"><span>Settings</span></button>
+    </header>
+    <div class="pp-hd">
+      <p class="pp-dates" id="pp-dates">[Submitted 28 Nov 2026 (v1)]</p>
+      <h1><span data-t="Schrödinger’s">Schrödinger’s</span> <span class="q" data-t="Bullet Hell">Bullet Hell</span></h1>
+    </div>
+    <div class="pp-by">
+      <p class="ket" id="ket">|ψ⟩ = <span style="font-style:normal">1/√2</span> (|<b id="ket-a">alive</b>⟩ + |<b id="ket-b">dead</b>⟩)</p>
+      <p class="authors"><span class="l">A. Cat,<sup>1,2</sup> B. Box,<sup>2</sup> and the Copenhagen Interpretation<sup>3</sup></span><span class="s">A. Cat, B. Box et al.</span></p>
+    </div>
+    <p class="pp-stamp" id="paper-status"><b>Preprint</b><span>not peer reviewed</span></p>
     <p class="abstract"><strong>Abstract</strong>We present a twin-stick shooter in which the player is a cat in coherent superposition of up to sixteen positions (256, briefly, with help). <span class="more">Every bullet that touches the cat is a projective measurement, and survival follows the Born rule. Ten experiments suspend twenty-five laws of physics and end in ten bosses. </span>We find no evidence that this is a good idea.</p>
-    <p class="best" id="best" hidden></p>
-    <div class="actions">
-      <button class="btn-primary" id="b-start">Open the box</button>
-      <button class="btn mode-btn" id="b-programme">Research programme</button>
-      <button class="btn mode-btn" id="b-endless">Endless</button>
-      <button class="btn mode-btn" id="b-daily">Daily</button>
+    <dl class="pp-meta">
+      <dt>Comments:</dt><dd id="pp-comments">10 experiments, 40 waves</dd>
+      <dt class="sj">Subjects:</dt><dd class="sj"><b>Quantum Physics (quant-ph)</b>; Cats</dd>
+      <dt id="best-h" hidden>Best result:</dt><dd id="best" hidden></dd>
+      <dt class="rv" id="review-who">Reviewer 2:</dt><dd class="rv" id="review-t">The authors should split earlier.</dd>
+    </dl>
+    <figure class="pp-fig"><div class="pp-win" id="fig-win"><i></i></div><figcaption><b>Figure 1.</b> A cat in superposition, <i>n</i>&nbsp;=&nbsp;<span id="fig-n">4</span>. Live simulation.</figcaption></figure>
+    <div class="pp-play">
+      <div class="pp-go" id="pp-go">
+        <button id="b-continue" hidden></button>
+        <button class="btn-primary" id="b-start">Open the box</button>
+      </div>
+      <div class="pp-modes">
+        <button class="pp-mode" id="b-programme">Programme</button>
+        <button class="pp-mode" id="b-endless">Endless</button>
+        <button class="pp-mode" id="b-daily">Daily</button>
+      </div>
     </div>
     <nav class="toc" aria-label="Contents">
-      <button class="toc-i" id="b-tutorial"><span class="sec">§1</span><span class="nm">Introduction</span><i></i><span class="go" data-ico="cap">Tutorial</span></button>
-      <button class="toc-i" id="b-guide"><span class="sec">§2</span><span class="nm">Methods</span><i></i><span class="go" data-ico="book">Field guide</span></button>
-      <button class="toc-i" id="b-notebook"><span class="sec">§3</span><span class="nm">Results</span><i></i><span class="go" data-ico="notes">Lab notes</span></button>
-      <button class="toc-i" id="b-lab"><span class="sec">§4</span><span class="nm">Apparatus</span><i></i><span class="go" data-ico="flask">Laboratory</span></button>
-      <button class="toc-i" id="b-grants"><span class="sec">§5</span><span class="nm">Funding</span><i></i><span class="go" data-ico="seal">Grant office<span class="pill" id="cites-pill"></span></span></button>
-      <button class="toc-i" id="b-settings"><span class="sec">§6</span><span class="nm">Experimental setup</span><i></i><span class="go" data-ico="dial">Settings</span></button>
-      <button class="toc-i" id="b-cabinet"><span class="sec">A</span><span class="nm">Appendix</span><i></i><span class="go" data-ico="catbox">Cabinet<span class="pill" id="medal-pill"></span></span></button>
+      <button class="toc-i" id="b-tutorial"><span class="ic" data-ico="cap"></span><span class="tx"><span class="nm">Tutorial</span><small><em>§1</em> Introduction</small></span></button>
+      <button class="toc-i" id="b-guide"><span class="ic" data-ico="book"></span><span class="tx"><span class="nm">Field guide</span><small><em>§2</em> Methods</small></span></button>
+      <button class="toc-i" id="b-notebook"><span class="ic" data-ico="notes"></span><span class="tx"><span class="nm">Lab notes</span><small><em>§3</em> Results</small></span></button>
+      <button class="toc-i" id="b-lab"><span class="ic" data-ico="flask"></span><span class="tx"><span class="nm">Laboratory</span><small><em>§4</em> Apparatus</small></span></button>
+      <button class="toc-i" id="b-grants"><span class="ic" data-ico="seal"></span><span class="tx"><span class="nm">Grant office</span><small><em>§5</em> Funding<span class="pill" id="cites-pill"></span></small></span></button>
+      <button class="toc-i" id="b-cabinet"><span class="ic" data-ico="catbox"></span><span class="tx"><span class="nm">Cabinet</span><small><em>A</em> Appendix<span class="pill" id="medal-pill"></span></small></span></button>
     </nav>
-    <p class="review" id="review"><b id="review-who">Reviewer 2</b><span id="review-t">The authors should split earlier.</span></p>
-    <p class="quick mouse-only" id="quick-keys"><b>WASD</b> or arrows move · <b>mouse</b> aims, firing is automatic · <b>Space</b> or left-click splits · <b>Q</b> or right-click folds · hold <b>Alt</b> to sprint, tap to dash · hold <b>Shift</b> to focus · <b>Esc</b> pauses · gamepads work too</p>
-    <p class="quick touch-only"><b>Left thumb</b> moves · aiming and firing are automatic · <b>tap the right half</b> or Ĥ to split · <b>Ĥ†</b> folds · hold <b>»</b> to sprint, tap to dash · hold <b>◎</b> to focus · new? Try the tutorial</p>
-    <div class="settings" id="settings">
-      <button class="chip" id="s-sound" aria-pressed="true">Sound</button>
-      <button class="chip" id="s-music" aria-pressed="true">Music</button>
-      <button class="chip" id="s-voice" aria-pressed="true">Voice</button>
-      <button class="chip" id="s-aim" aria-pressed="false">Auto-aim</button>
-      <button class="chip sel" id="s-full">Fullscreen</button>
-    </div>
-    <details class="refs">
-      <summary>References · Revision history</summary>
-      <ol>
-        <li>E. Schrödinger, Die gegenwärtige Situation in der Quantenmechanik, <i>Naturwissenschaften</i> <b>23</b>, 807 (1935).</li>
-        <li>A. Einstein, B. Podolsky and N. Rosen, Can quantum-mechanical description of physical reality be considered complete?, <i>Phys. Rev.</i> <b>47</b>, 777 (1935).</li>
-        <li>H. Everett III, “Relative state” formulation of quantum mechanics, <i>Rev. Mod. Phys.</i> <b>29</b>, 454 (1957).</li>
-        <li>J. S. Bell, On the Einstein Podolsky Rosen paradox, <i>Physics</i> <b>1</b>, 195 (1964).</li>
-        <li>S. W. Hawking, Black hole explosions?, <i>Nature</i> <b>248</b>, 30 (1974).</li>
-        <li>A. Aspect, P. Grangier and G. Roger, Experimental realization of Einstein-Podolsky-Rosen-Bohm Gedankenexperiment: a new violation of Bell’s inequalities, <i>Phys. Rev. Lett.</i> <b>49</b>, 91 (1982).</li>
-        <li>B. P. Abbott <i>et al.</i> (LIGO Scientific and Virgo Collaborations), Observation of gravitational waves from a binary black hole merger, <i>Phys. Rev. Lett.</i> <b>116</b>, 061102 (2016).</li>
-      </ol>
-      <h4>Revision history</h4>
-      <ul>
-        <li><b>v5.2</b> (this version). Easier to read in a fight: bolder, brighter HUD text with dark outlines and dark bands behind it, a larger redesigned wavefunction panel, outlined enemy bullets, dimmer shots of your own, brighter cats, and a calmer background while bullets are flying. The camera keeps the boss in view, with a clear marker when it is off-screen. New players start on Undergrad. The Research programme opens after your first boss on any difficulty. The programme, Endless and Boss rush are played on Graduate or harder; the easier settings are for the campaign. Checkboxes match the rest of the game.</li>
-        <li><b>v5.1.</b> A daily experiment: one seeded run a day, the same for everyone, with a link to send it to friends. Results and photos go to the phone’s share menu, and the screen stays on while you play. On GitHub it can be installed as an app and played offline.</li>
-        <li><b>v5.</b> Less reading, more playing. One announcer in the middle of the screen at a time, short wave cards, a control strip and a power-up tray, icons for suspended laws, and a pause panel that says what is happening. A tutorial you play rather than read, hints that appear only when a move would help, and a death report that says which bullet, which cat and what the odds were. Veteran cards and family trees for the lineage, footnotes marked real physics, simplified or game rule, and a save-image button in photo mode. Endless and Boss rush open after three bosses. Save codes are checked before they replace anything, and an import can be undone.</li>
-        <li><b>v4.</b> A tenth experiment on nonlocality, ending in a Bell test. Corrected an error in the treatment of black holes: masses are now continuous and mergers conserve what they should (thanks to Reviewer 2). ℏ = 1 now produces genuine quantum leaps. Entangled matter, three new elites, a lab assistant, sprinting, harder movesets on harder difficulties, lab notes for every subject, a research programme, and a lineage for cats that survive.</li>
-        <li><b>v3.</b> Six difficulties, elites, space weather, sized black holes, three new laws, interpretations and medals.</li>
-        <li><b>v2.</b> Bosses, discoveries and the grant office.</li>
-        <li><b>v1.</b> A cat in a box. It went about as well as expected.</li>
-      </ul>
-    </details>
-    <p class="pacs">PACS numbers: 03.65.Ta, 03.67.−a, 04.70.−s, 98.80.−k <span id="cited"></span></p>
+    <footer class="pp-foot"><button class="pp-link" id="b-refs">References · Revision history</button><span class="pg" aria-hidden="true">1</span><span id="cited"></span></footer>
+    <p class="pp-side" id="stamp" aria-hidden="true">arXiv:2611.20415v1  [quant-ph]  28 Nov 2026</p>
   </article>
-  <p class="figcap" id="figcap">Fig. 1. A cat in superposition, <i>n</i> = 4. Simulation.</p>
+</section>
+
+<section id="scr-refs" class="screen" hidden aria-label="References and revision history">
+  <article class="preprint rp" data-tab="refs">
+    <header class="pp-bar"><b>arXiv</b><i aria-hidden="true">›</i><span>quant-ph</span><i aria-hidden="true">›</i><span>2611.20415</span><button class="pp-back" id="b-refs-back">Back to paper</button></header>
+    <div class="rp-tabs" role="tablist">
+      <button role="tab" id="rt-refs" aria-selected="true">References <small>[7]</small></button>
+      <button role="tab" id="rt-hist" aria-selected="false">Revision history <small>[v5.4]</small></button>
+    </div>
+    <ol class="rp-refs">
+      <li><span class="n">[1]</span><div>E. Schrödinger, Die gegenwärtige Situation in der Quantenmechanik, <i>Naturwissenschaften</i> <b>23</b>, 807 (1935). <a href="https://doi.org/10.1007/BF01491891" target="_blank" rel="noopener">doi</a><small>In the game: the cat</small></div></li>
+      <li><span class="n">[2]</span><div>A. Einstein, B. Podolsky and N. Rosen, Can quantum-mechanical description of physical reality be considered complete?, <i>Phys. Rev.</i> <b>47</b>, 777 (1935). <a href="https://doi.org/10.1103/PhysRev.47.777" target="_blank" rel="noopener">doi</a><small>In the game: entangled pairs</small></div></li>
+      <li><span class="n">[3]</span><div>H. Everett III, “Relative state” formulation of quantum mechanics, <i>Rev. Mod. Phys.</i> <b>29</b>, 454 (1957). <a href="https://doi.org/10.1103/RevModPhys.29.454" target="_blank" rel="noopener">doi</a><small>In the game: splitting</small></div></li>
+      <li><span class="n">[4]</span><div>J. S. Bell, On the Einstein Podolsky Rosen paradox, <i>Physics</i> <b>1</b>, 195 (1964). <a href="https://doi.org/10.1103/PhysicsPhysiqueFizika.1.195" target="_blank" rel="noopener">doi</a><small>In the game: nonlocality</small></div></li>
+      <li><span class="n">[5]</span><div>S. W. Hawking, Black hole explosions?, <i>Nature</i> <b>248</b>, 30 (1974). <a href="https://doi.org/10.1038/248030a0" target="_blank" rel="noopener">doi</a><small>In the game: black holes that shrink</small></div></li>
+      <li><span class="n">[6]</span><div>A. Aspect, P. Grangier and G. Roger, Experimental realization of Einstein-Podolsky-Rosen-Bohm Gedankenexperiment: a new violation of Bell’s inequalities, <i>Phys. Rev. Lett.</i> <b>49</b>, 91 (1982). <a href="https://doi.org/10.1103/PhysRevLett.49.91" target="_blank" rel="noopener">doi</a><small>In the game: nonlocality, again</small></div></li>
+      <li><span class="n">[7]</span><div>B. P. Abbott <i>et al.</i> (LIGO Scientific and Virgo Collaborations), Observation of gravitational waves from a binary black hole merger, <i>Phys. Rev. Lett.</i> <b>116</b>, 061102 (2016). <a href="https://doi.org/10.1103/PhysRevLett.116.061102" target="_blank" rel="noopener">doi</a><small>In the game: black hole mergers</small></div></li>
+    </ol>
+    <div class="rp-hist" id="rp-hist">
+      <div class="v on"><button aria-expanded="true"><b>[v5.4]</b><span>Pick up where you left off</span></button><p>A run is saved at the start of every wave, and Continue on the title page picks it up again. A 3, 2, 1 before the run moves after a pause. Restart and Quit ask for a second press. Focus and sprint can be held or toggled. Controller buttons can be changed, and the game pauses if the controller disconnects.</p></div>
+      <div class="v"><button aria-expanded="false"><b>[v5.3]</b><span>A title page that fits</span></button><p>The title page and this one fit any screen without scrolling: a live Figure 1, a table with your best result, and plain names on the buttons with the section each one is in the paper. The demo cats no longer blink. Setting up a run and pausing fit without scrolling too.</p></div>
+      <div class="v"><button aria-expanded="false"><b>[v5.2]</b><span>Easier to read in a fight</span></button><p>Easier to read in a fight: bolder, brighter HUD text with dark outlines and dark bands behind it, a larger redesigned wavefunction panel, outlined enemy bullets, dimmer shots of your own, brighter cats, and a calmer background while bullets are flying. The camera keeps the boss in view, with a clear marker when it is off-screen. New players start on Undergrad. The Research programme opens after your first boss on any difficulty. The programme, Endless and Boss rush are played on Graduate or harder; the easier settings are for the campaign. Checkboxes match the rest of the game.</p></div>
+      <div class="v"><button aria-expanded="false"><b>[v5.1]</b><span>A daily experiment, installable</span></button><p>A daily experiment: one seeded run a day, the same for everyone, with a link to send it to friends. Results and photos go to the phone’s share menu, and the screen stays on while you play. On GitHub it can be installed as an app and played offline.</p></div>
+      <div class="v"><button aria-expanded="false"><b>[v5]</b><span>Less reading, more playing</span></button><p>One announcer in the middle of the screen at a time, short wave cards, a control strip and a power-up tray, icons for suspended laws, and a pause panel that says what is happening. A tutorial you play rather than read, hints that appear only when a move would help, and a death report that says which bullet, which cat and what the odds were. Veteran cards and family trees for the lineage, footnotes marked real physics, simplified or game rule, and a save-image button in photo mode. Endless and Boss rush open after three bosses. Save codes are checked before they replace anything, and an import can be undone.</p></div>
+      <div class="v"><button aria-expanded="false"><b>[v4]</b><span>Tenth experiment, lineage, lab notes</span></button><p>A tenth experiment on nonlocality, ending in a Bell test. Corrected an error in the treatment of black holes: masses are now continuous and mergers conserve what they should (thanks to Reviewer 2). ℏ = 1 now produces genuine quantum leaps. Entangled matter, three new elites, a lab assistant, sprinting, harder movesets on harder difficulties, lab notes for every subject, a research programme, and a lineage for cats that survive.</p></div>
+      <div class="v"><button aria-expanded="false"><b>[v3]</b><span>Six difficulties, elites, space weather</span></button><p>Six difficulties, elites, space weather, sized black holes, three new laws, interpretations and medals.</p></div>
+      <div class="v"><button aria-expanded="false"><b>[v2]</b><span>Bosses and the grant office</span></button><p>Bosses, discoveries and the grant office.</p></div>
+      <div class="v"><button aria-expanded="false"><b>[v1]</b><span>A cat in a box</span></button><p>It went about as well as expected.</p></div>
+    </div>
+    <p class="rp-foot">PACS numbers: 03.65.Ta, 03.67.−a, 04.70.−s, 98.80.−k</p>
+  </article>
 </section>
 
 <section id="scr-pause" class="screen scrim" hidden aria-label="Paused">
   <div class="panel">
+    <div class="pz-info">
     <h2>Paused</h2>
     <p class="sub" id="pause-sub">The wavefunction is holding its breath.</p>
     <div class="pnow" id="pause-now" aria-label="What is happening"></div>
-    <div class="stats" id="pause-stats"></div>
     <div class="perk-list" id="pause-perks"></div>
+    </div>
+    <div class="pz-ctl">
+    <div class="stats" id="pause-stats"></div>
     <div class="actions">
       <button class="btn-primary" id="b-resume">Resume</button>
       <button class="btn guide-btn" id="p-guide">Field guide</button>
@@ -1150,6 +1428,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
       <button class="chip" id="p-music" aria-pressed="true">Music</button>
       <button class="chip" id="p-voice" aria-pressed="true">Voice</button>
       <button class="chip" id="p-aim" aria-pressed="false">Auto-aim</button>
+    </div>
     </div>
   </div>
 </section>
@@ -1277,8 +1556,8 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
   <div class="nb nb-set">
     <header class="nb-head">
       <div>
-        <p class="set-kick">§6 · Settings</p>
-        <h2>Experimental setup</h2>
+        <p class="set-kick">§6 · Experimental setup</p>
+        <h2>Settings</h2>
         <p class="sub">How the apparatus is set up. Everything here, and all your progress, is saved in this browser.</p>
       </div>
       <button class="btn" id="b-set-back">Back</button>
@@ -1450,7 +1729,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
             <tr><td>Split Ĥ</td><td>Space, E or left click</td><td>Tap the right half, or the Ĥ button</td><td>A or RT</td></tr>
             <tr><td>Fold Ĥ†</td><td>Q, K or right click</td><td>The Ĥ† button</td><td>B or RB</td></tr>
             <tr><td>Sprint (hold) · dash (tap)</td><td>Alt</td><td>The » button</td><td>X</td></tr>
-            <tr><td>Focus (hold)</td><td>Shift</td><td>Hold the ◎ button</td><td>LB or LT</td></tr>
+            <tr><td>Focus (hold, or toggle in Settings)</td><td>Shift</td><td>Hold the ◎ button</td><td>LB or LT</td></tr>
             <tr><td>Pause</td><td>Esc or P</td><td>❚❚ button, top right</td><td>Start</td></tr>
           </tbody>
         </table>

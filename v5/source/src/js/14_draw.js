@@ -158,7 +158,7 @@ function buildPost() {
   out.bloom *= 0.35 + 0.65 * fx; out.ca *= fx; out.grain *= fx; out.scan *= fx; out.vignette *= 0.5 + 0.5 * fx;
   if (!Settings.flashes) { out.flash = [P.flash[0], P.flash[1], P.flash[2], Math.min(0.18, P.flash[3])]; out.glitch = Math.min(out.glitch, 0.2); out.invert = Math.min(out.invert, 0.25); }
   out.sat = Game.state === 'over' || Game.dyingT > 0 ? 0.35 : Game.state === 'paused' ? 0.45 : Player.meas && Player.meas.kind !== 'region' ? 0.7 : 1;
-  if (Game.state === 'title') out.vignette = 0.9;
+  if (Game.state === 'title') out.vignette = 0.45; // Figure 1 is off to one side: keep its corners bright
   return out;
 }
 
@@ -236,6 +236,16 @@ function drawSetupParts(c) {
   const BR = Math.min(B, (TouchLayout.topRightOf((Rr - 250) * S) - 14) / S);
   hudPart(c, 'hudFeed', Rr, BR, k => Feed.draw(c, Rr, BR, BR - (BR - T - 116) / k));
 }
+// 3, 2, 1 after a pause, by the cat: a ring closes on it, so you find it again, with the number just clear of the ring
+function drawCountdown(c, Wc, Hc) {
+  const k = Game.countT / COUNT_BEAT, n = Math.ceil(k), f = n - k, a = Math.min(1, f * 8, (1 - f) * 5), R0 = Hc < 520 ? 66 : 92, size = Hc < 520 ? 56 : 84;
+  let [x, y] = worldToCss(ix(Player.x), iy(Player.y)); x = clamp(x / HUD_S, 60, Wc - 60); y /= HUD_S;
+  const low = y + R0 + size * 0.8, ny = low < Hc - 16 ? low : y - R0 - 8; // under the ring if it fits: the boss bar and banners are at the top
+  c.save(); c.strokeStyle = COLS.gold; c.lineWidth = 2; c.globalAlpha = 0.75; c.beginPath(); c.arc(x, y, 34 + (R0 - 34) * (Game.countT / (3 * COUNT_BEAT)), 0, TAU); c.stroke();
+  c.globalAlpha = a; c.translate(x, ny); const z = Settings.flashes ? 1.2 - 0.2 * easeOutCubic(Math.min(1, f * 2.2)) : 1; c.scale(z, z);
+  c.font = '700 ' + size + 'px Qhand, cursive'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 10; c.strokeStyle = 'rgba(12,10,24,.85)'; c.strokeText(n, 0, 0);
+  c.shadowColor = COLS.gold; c.shadowBlur = 18; c.fillStyle = COLS.gold; c.fillText(n, 0, 0); c.restore();
+}
 function drawHUD() {
   const c = R.hctx;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, R.hw, R.hh); c.setTransform(R.hs, 0, 0, R.hs, 0, 0);
@@ -263,6 +273,7 @@ function drawHUD() {
   const narrow = Wc < 640, short = !narrow && Hc < 520, small = narrow || short, mini = Settings.hudMinimal;
   const RrTop = narrow && !document.body.classList.contains('touchplay') ? Rr : Rr - 50 / S; // the pause button owns the top-right corner
   const arcade = Game.mode === 'arcade', D = Game.D;
+  if (Game.countT > 0) drawCountdown(c, Wc, Hc);
 
   // score
   txt(c, 'SCORE', L, T + 10, fontMono(10, 500), COLS.dim, 'left', 1.8);

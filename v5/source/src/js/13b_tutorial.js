@@ -35,7 +35,7 @@ const TUT = [
       if ((s.wall -= dt) <= 0) { s.wall = 4.2; for (let k = 0; k < 30; k++) Bullets.fire(Player.x - 750 + k * 52, Player.y - 430, 0, 150, { col: PI_.red, r: 8, life: 9 }); }
     },
     done: s => s.ok || Game.stats.perfect > s.perf, after: 'nothing can touch you mid-fold' },
-  { t: 'Focus', act: 'focus', hold: true, say: () => 'hold · slip through the gap',
+  { t: 'Focus', act: 'focus', hold: true, say: () => actHow('focus') + ' · slip through the gap',
     setup(s) { s.wall = 0.8; s.passed = 0; },
     tick(s, dt) {
       if ((s.wall -= dt) <= 0) {
@@ -44,14 +44,14 @@ const TUT = [
       }
     },
     done: s => s.focus > 1.5 && s.passed >= 2 },
-  { t: 'Sprint', act: 'dash', hold: true, say: () => 'hold · outrun the wave',
+  { t: 'Sprint', act: 'dash', hold: true, say: () => actHow('dash') + ' · outrun the wave',
     setup(s) { s.wave = 0.6; s.d0 = Game.stats.dashes || 0; s.spr = 0; },
     tick(s, dt) {
       if (Player.sprinting) s.spr += dt;
       if ((s.wave -= dt) <= 0) { s.wave = 5; const x0 = Player.x - 520; for (let k = 0; k < 30; k++) Bullets.fire(x0 - (k % 2) * 30, Player.y - 700 + k * 48, 120, 0, { col: PI_.violet, r: 9, life: 14 }); }
     },
-    done: s => s.spr > 0.7 || (Game.stats.dashes || 0) > s.d0 + 1, after: 'a tap is a dash · hold to sprint' },
-  { t: 'Pause', cap: () => Input.touchMode ? 'Ⅱ' : Input.padActive ? 'Start' : 'Esc', say: () => 'pause · it shows what is happening', done: s => s.t > 4 },
+    done: s => s.spr > 0.7 || (Game.stats.dashes || 0) > s.d0 + 1, get after() { return actHow('dash') === 'hold' ? 'a tap is a dash · hold to sprint' : 'press again to stop'; } },
+  { t: 'Pause', cap: () => Input.touchMode ? 'Ⅱ' : Input.padActive ? PAD_NAMES[Input.pads.pause[0]] : 'Esc', say: () => 'pause · it shows what is happening', done: s => s.t > 4 },
 ];
 
 const Tutorial = {
@@ -109,7 +109,7 @@ const Tutorial = {
     c.strokeStyle = ok ? '#60ff9c' : 'rgba(76,242,255,.5)'; c.lineWidth = 1.5; c.stroke();
     if (cap) { const p = ok ? 1 : 1 + 0.06 * Math.sin(Game.rt * 8); c.save(); c.translate(x0 + 18 + (cw - 12) / 2, y); c.scale(p, p); drawCap(c, cap, 0, 0, 34, ok ? '#60ff9c' : COLS.gold); c.restore(); }
     txt(c, words, x0 + 18 + cw, y + 7, fontSerif(19), ok ? '#60ff9c' : COLS.chalk, 'left');
-    if (st.hold && !ok && !Input.touchMode) txt(c, 'hold it down', cx, y + h / 2 + 16, fontMono(9.5, 700), COLS.dim, 'center', 1.4);
+    if (st.hold && !ok && !Input.touchMode) txt(c, actHow(st.act) === 'hold' ? 'hold it down' : 'press it once', cx, y + h / 2 + 16, fontMono(9.5, 700), COLS.dim, 'center', 1.4);
     else if (st.sub && !ok && Player.n >= 2) txt(c, st.sub, cx, y + h / 2 + 16, fontMono(9.5, 700), COLS.dim, 'center', 1.4);
     if (s.t > 40 && !ok) txt(c, 'moving on in ' + Math.ceil(60 - s.t) + 's', cx, y + h / 2 + 30, fontMono(9.5, 700), COLS.dim, 'center', 1.4);
     c.globalAlpha = 1;

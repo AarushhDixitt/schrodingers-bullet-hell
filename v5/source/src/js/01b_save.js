@@ -231,7 +231,7 @@ const Save = {
   },
   hasBackup() { return !!store('save-backup'); },
   undoImport() { const b = store('save-backup'); if (!b || this.check(b)) return false; store('save', b); store('save-backup', null); this.load(); applyLook(); return true; },
-  reset() { this.d = this.fresh(); this.write(); applyLook(); },
+  reset() { this.d = this.fresh(); this.write(); RunSave.clear(); applyLook(); },
 };
 
 // the cosmetic look (skin, palette) and colour-blind mode, applied to the sprite caches

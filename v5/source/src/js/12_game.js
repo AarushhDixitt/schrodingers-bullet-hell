@@ -4,7 +4,7 @@ const Settings = {
   vol: 0.85, musicVol: 0.6, sfxVol: 0.9, fx: 1, flashes: true, theme: 'auto', slowmo: true, popups: true, bigDots: false, lefty: false, hints: true, fps: false, ctext: 'min', strip: true, bossCam: true, calmBg: true, hudPsi: 1, hudStrip: 1, hudFeed: 1, highVis: true, shots: 0.55,
   gridWarp: true, camRotate: true, pixelate: true, bulletOutline: 'dark', keys: null, cb: 'off', vibrate: true, vibAmt: 1, uiHaptics: true, uiSounds: true,
   hudScale: 1, hudMinimal: false, odds: true, splits: false, announcer: 'some', voiceName: '', musicPick: 'auto', aimAssist: 0.6, btnPos: null, btnSize: 1,
-  btnLabels: false, hudPos: null, alpha: null, bePanel: null, beCollapsed: false, labPos: null,
+  btnLabels: false, hudPos: null, alpha: null, bePanel: null, beCollapsed: false, labPos: null, countdown: true, focusMode: 'hold', sprintMode: 'hold', pad: null,
 };
 (() => {
   const s = store('settings'); if (s) Object.assign(Settings, s);
@@ -14,6 +14,7 @@ const Settings = {
 const saveSettings = () => store('settings', Settings);
 
 // ---------- the game ----------
+const COUNT_BEAT = 0.65; // seconds per number in the countdown after a pause
 const Game = {
   state: 'boot', mode: 'attract',
   t: 0, rt: 0, realDt: 0, timeScale: 1, slowT: 0, slowScale: 1, hitStop: 0,
@@ -42,7 +43,9 @@ const Game = {
   // a timer that only fires if the same run is still going
   later(ms, fn) { const id = this.runId; setTimeout(() => { if (this.runId === id) fn(); }, ms); },
   newRun(mode, startWave = 1, opts = {}) {
-    if (this.runActive) this.endRun('quit');
+    if (this.runActive) { if (mode === 'attract' && RunSave.suspend()) this.runActive = false; else this.endRun('quit'); }
+    if (mode === 'arcade' && !opts.saved) RunSave.abandon();
+    RunSave.mine = !!opts.saved; this.countT = 0; Input.focusOn = Input.sprintOn = false;
     this.runId = (this.runId || 0) + 1; UI.toastQ.length = 0;
     this.resetWorld();
     const arcade = mode === 'arcade';
@@ -67,14 +70,14 @@ const Game = {
     if (arcade) {
       if (!this.daily) Save.d.last = { diff: this.diffId, variant: this.variant, chapter: this.variant === 'campaign' ? chapterOf(startWave) : Save.d.last.chapter };
       Save.write();
-      if (this.variant === 'programme') Programme.begin(); else Director.start(startWave);
-      const skipped = this.variant === 'campaign' ? chapterOf(startWave) - 1 : 0; // starting partway: a school and a discovery for every boss skipped
+      if (opts.saved) RunSave.restore(opts.saved); else if (this.variant === 'programme') Programme.begin(); else Director.start(startWave);
+      const skipped = this.variant === 'campaign' && !opts.saved ? chapterOf(startWave) - 1 : 0; // starting partway: a school and a discovery for every boss skipped
       const head = () => {
         for (let k = 0; k < skipped; k++) { const o = Mods.offer(1); if (o.length) Mods.take(o[0]); }
         if (skipped) this.later(4200, () => UI.note('Head start', `You begin with ${skipped} discover${skipped === 1 ? 'y' : 'ies'} from earlier papers. The pause menu lists them.`));
         if (Save.upgOn() && Save.d.upg.start && !Bot.on) UI.showChoice('Prior publication', 'Your grant lets you start with one discovery. Choose it.', () => {});
       };
-      if (skipped && !Bot.on) UI.showSchool(head); else { if (skipped) Mods.choose(pick(Object.keys(SCHOOLS))); head(); }
+      if (skipped && !Bot.on) UI.showSchool(head); else if (!opts.saved) { if (skipped) Mods.choose(pick(Object.keys(SCHOOLS))); head(); }
     }
     else if (mode === 'lab') { this.wave = 6; this.setDifficulty(6); Theme.chapter(0, 1.5); Audio2.setKey(0); Audio2.music('wave', 6); this.banner('THE LABORATORY', 'Toggle laws of physics on the right.', 2.2); }
     else if (mode === 'tutorial') { this.wave = 1; this.setDifficulty(1); this.lives = 99; Theme.chapter(0, 1.5); Audio2.music('tutorial', 1); Tutorial.start(); }
@@ -99,7 +102,11 @@ const Game = {
     const inp = auto ? Bot.think(realDt) : readInput(Settings.autoAim);
     if (this.state === 'playing') {
       if (consumeEdge('pause')) UI.pause();
+      else if (Input.padGone) UI.pause('Your controller disconnected. Reconnect it, or carry on without it.');
+      Input.padGone = false;
       if (consumeEdge('mute')) UI.toggleSetting('sound');
+      if (this.countT > 0) { this.countdown(realDt); return; }
+      if (!auto) this.toggles(inp);
       if (!auto) for (const a of ['split', 'fold', 'dash']) if (consumeEdge(a)) { // a move that does not happen says why
         if (Player[a]()) Hints.used(a); else if (Player.why && !(a === 'dash' && Player.why === 'cool')) Hints.fail(a, Player.why);
       }
@@ -130,6 +137,22 @@ const Game = {
     Audio2.update(realDt);
     clearEdges();
     if (!this.noRender) this.render();
+  },
+  // focus and sprint can be switches instead of buttons you hold (Settings › Controls)
+  toggles(inp) {
+    if (Settings.focusMode === 'toggle' && consumeEdge('focus')) Input.focusOn = !Input.focusOn;
+    if (Settings.sprintMode === 'toggle' && Input.edges.has('dash')) {
+      if (Input.sprintOn) { Input.sprintOn = false; Input.edges.delete('dash'); }
+      else if (!Player.dead && !(Player.folding > 0) && Player.dashCd <= 0 && Player.dashT <= 0 && (Player.fridge > 0 || Player.coh >= Player.dashCost(0.4))) Input.sprintOn = true;
+    }
+    inp.focus = Input.focus(); inp.sprint = Input.sprint();
+  },
+  // 3, 2, 1 after a pause: the picture holds still until it is over
+  countdown(realDt) {
+    const was = Math.ceil(this.countT / COUNT_BEAT);
+    this.countT = Math.max(0, this.countT - realDt);
+    if (this.state === 'playing' && Math.ceil(this.countT / COUNT_BEAT) !== was && this.countT > 0) Audio2.sfx('tick');
+    Theme.update(realDt); Audio2.update(realDt); this.renderOnly();
   },
   renderOnly() { Grid.update(this.realDt); this.updatePost(this.realDt); clearEdges(); if (!this.noRender) this.render(); },
 
@@ -583,7 +606,7 @@ const Game = {
   onPlayerDeath(cause, x, y) {
     const st = this.stats; st.deaths++; st.lastCause = cause || 'bullet';
     Feed.add(Player.name + ' died', 'red', CAUSE_SHORT[cause] || cause || 'bullet'); st.causes[cause] = (st.causes[cause] || 0) + 1;
-    if (this.mode !== 'lab' && this.mode !== 'attract') this.lives--;
+    if (this.mode !== 'lab' && this.mode !== 'attract') { this.lives--; RunSave.died(); }
     // say plainly what happened: which cat, what got it, what the odds were, and what is left
     if (this.mode === 'arcade' || this.mode === 'lab') {
       const M = Player.meas && Player.meas.kind === 'hit' && Player.meas.out ? Player.meas : null, who = (M && M.b && M.b.name) || Player.name || 'The cat';
@@ -639,6 +662,7 @@ const Game = {
     Notes.flush();
     if (!this.runActive) return null;
     this.runActive = false;
+    if (RunSave.mine) RunSave.clear();
     if (!this.counts()) return null;
     const st = this.stats, S = Save.d, V = this.variant;
     if (outcome === 'quit' && st.time < 15) return null;
@@ -725,7 +749,7 @@ const Game = {
     const boss = this.boss && !this.boss.dead ? this.boss : null, intro = boss && Director.phase === 'bossIntro';
     let tx = intro ? boss.x : Player.x, ty = intro ? boss.y : Player.y;
     if (!Player.dead && this.state === 'playing') { tx += Math.cos(Player.aimA) * 60; ty += Math.sin(Player.aimA) * 40; } // lead toward the aim
-    if (this.mode === 'attract' && R.cssW >= 1180) tx -= (R.sw / cam.zoom) * 0.2;
+    const fig = this.mode === 'attract' ? UI.figView() : null; // on the title the demo is seen through the window of Figure 1
     const bt = boss && boss.bossDef.camTop && !intro && !Player.dead ? boss.bossDef.camTop(boss) : null; // bosses at the top keep themselves in frame
     if (bt !== null) { const hh = R.sh / 2 / cam.zoom; if (ty > bt + hh) ty = Math.max(bt + hh, Player.y - hh + 90); }
     let z = cam.baseZoom * (boss ? (boss.bossDef.camTop && R.cssH >= 600 ? 0.84 : 0.9) : 1) * (intro ? 1.05 : 1) * (1 - Math.min(0.1, Player.nq * 0.015)) * (Calib.on ? Calib.v.zoom : 1);
@@ -739,11 +763,16 @@ const Game = {
       const hw = R.sw / 2 / z, hh = R.sh / 2 / z, mx = Math.max(0, hw - 190), my = Math.max(0, hh - 150);
       tx = Player.x + clamp(tx - Player.x, -mx, mx); ty = Player.y + clamp(ty - Player.y, -my, my);
     }
+    if (fig) {
+      z = cam.baseZoom * 0.95;
+      if (!World.wrap && !cam.rot) { const hw = fig.hw / z, hh = fig.hh / z, m = 90; tx = hw * 2 >= W + 2 * m ? W / 2 : clamp(tx, hw - m, W + m - hw); ty = hh * 2 >= H + 2 * m ? H / 2 : clamp(ty, hh - m, H + m - hh); }
+      const c = Math.cos(cam.rot), s = Math.sin(cam.rot); tx -= (fig.x * c + fig.y * s) / z; ty -= (fig.y * c - fig.x * s) / z;
+    }
     cam.zoom += (z - cam.zoom) * damp(3, dt);
     if (World.wrap) { cam.x = wrapX(cam.x + wdx(tx - cam.x) * damp(5, dt)); cam.y = wrapY(cam.y + wdy(ty - cam.y) * damp(5, dt)); }
     else {
       cam.x += (tx - cam.x) * damp(5, dt); cam.y += (ty - cam.y) * damp(5, dt);
-      if (!cam.free && !cam.rot) {
+      if (!cam.free && !cam.rot && !fig) {
         const hw = R.sw / 2 / cam.zoom, hh = R.sh / 2 / cam.zoom, m = 90;
         cam.x = hw * 2 >= W + 2 * m ? W / 2 : clamp(cam.x, hw - m, W + m - hw);
         cam.y = hh * 2 >= H + 2 * m ? H / 2 : clamp(cam.y, hh - m, H + m - hh);

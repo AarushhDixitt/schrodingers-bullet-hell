@@ -23,6 +23,8 @@ const SETTINGS_UI = [
   ['Touch', [
     ['btn', 'btnLayout', 'Apparatus layout', 'Move, size and fade each touch button and each part of the HUD. Tap a part to pick it, drag it, pinch it.', { text: 'Arrange', fn: () => TouchLayout.open('scr-settings') }],
     ['tog', 'lefty', 'Left-handed touch controls', 'Move with your right thumb. Split, fold and focus buttons swap sides.'],
+    ['seg', 'focusMode', 'Focus button', 'Hold it down, or press once to switch it on and again to switch it off.', { opts: [['hold', 'Hold'], ['toggle', 'Toggle']] }],
+    ['seg', 'sprintMode', 'Sprint button', 'With Toggle, one press starts a sprint and the next one stops it, so there is no quick dash.', { opts: [['hold', 'Hold'], ['toggle', 'Toggle']] }],
     ['tog', 'btnLabels', 'Button labels', 'Shows the word under each touch button (split, fold, focus, run).'],
   ]],
   ['Display', [
@@ -64,6 +66,7 @@ const SETTINGS_UI = [
     ['tog', 'vibrate', 'Vibration', 'Rumble on a controller and vibration on a phone: hits, splits, folds, power-ups, bosses and big moments.'],
     ['tog', 'uiHaptics', 'Button feedback', 'A buzz under your finger for buttons, switches, tabs and sliders. Android phones; iPhones only up to iOS 26.4 (later versions stop websites vibrating), and iPads have no vibration motor.'],
     ['range', 'vibAmt', 'Vibration strength', 'How strong both of these feel.'],
+    ['tog', 'countdown', 'Countdown after a pause', 'Counts 3, 2, 1 before the run moves again.'],
     ['tog', 'hints', 'Hints', 'Shows the key for a move the first few times it would help, and rings new enemies.'],
   ]],
 ];
@@ -76,7 +79,9 @@ const SET_PAGE = {
   Save: ['#c9a2ff', 'export before you change devices'],
 };
 // the controller diagram: [x, y, label, button index] on a 520×250 pad
-const PAD_MAP = [[118, 64, 'LB · LT focus', 4], [402, 64, 'RB fold · RT split', 5], [392, 150, 'A split', 0], [432, 112, 'B fold', 1], [278, 112, 'Start pause', 9], [140, 150, 'Left stick: move', 10], [330, 200, 'Right stick: aim', 11], [190, 205, 'D-pad: menus', 12]];
+// what a controller button does now, for the diagram
+const padDoes = i => { const a = Object.keys(Input.pads).find(k => Input.pads[k].includes(i)); return a ? PAD_NAMES[i] + ' ' + (ACT_VERB[a] || a) : ''; }, padBoth = (i, j) => Object.values(Input.pads).some(L => L.includes(i) && L.includes(j)) ? PAD_NAMES[i] + ' · ' + padDoes(j) : [padDoes(i), padDoes(j)].filter(Boolean).join(' · ');
+const PAD_MAP = [[118, 64, () => padBoth(4, 6), 4], [402, 64, () => padBoth(5, 7), 5], [392, 150, () => padDoes(0), 0], [432, 112, () => padDoes(1), 1], [352, 112, () => padDoes(2), 2, 'up'], [278, 112, () => padDoes(9), 9, 'down'], [140, 150, 'Left stick: move', 10], [330, 200, 'Right stick: aim', 11], [190, 205, 'D-pad: menus', 12]];
 const Screens = {
   fromMap: {}, su: null, choiceOpts: [], choiceDone: null, nbTab: 'records', confirmT: 0,
   init() {
@@ -91,6 +96,10 @@ const Screens = {
     $('use-upg').addEventListener('change', e => { Save.d.useUpg = e.target.checked; Save.write(); });
     $('use-upg2').addEventListener('change', e => { Save.d.useUpg = e.target.checked; Save.write(); });
     on('b-refund', () => this.refund());
+    on('b-refs-back', () => this.close('scr-refs'));
+    on('rt-refs', () => this.refsTab('refs')); on('rt-hist', () => this.refsTab('hist'));
+    // one revision open at a time, so the page keeps its height
+    $('rp-hist').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const v of $('rp-hist').children) { const on = v === b.parentNode; v.classList.toggle('on', on); v.firstElementChild.setAttribute('aria-expanded', String(on)); } UI.fitScreens(); });
   },
   open(id, from) {
     this.fromMap[id] = from || null;
@@ -103,6 +112,9 @@ const Screens = {
     if (f) { $(f).hidden = false; const p = $(f).querySelector('.btn-primary'); if (p) p.focus(); }
     if (f === 'scr-title' || !f) UI.refreshTitle();
   },
+  // ----- references and revision history -----
+  refs(from) { this.open('scr-refs', from); this.refsTab('refs'); $('b-refs-back').focus(); },
+  refsTab(k) { document.querySelector('.rp').dataset.tab = k; for (const t of ['refs', 'hist']) $('rt-' + t).setAttribute('aria-selected', String(t === k)); UI.fitScreens(); },
   // ----- new experiment -----
   setup(variant, from) {
     const last = Save.d.last;
@@ -116,7 +128,7 @@ const Screens = {
   locked(v) { return v !== 'campaign' && !Save.unlocked(v); },
   renderSetup() {
     const su = this.su, S = Save.d, locked = this.locked(su.variant);
-    for (const v of ['campaign', 'programme', 'endless', 'rush']) { const t = $('mode-' + v); t.setAttribute('aria-selected', String(v === su.variant)); t.textContent = VARIANT_NAME[v] + (this.locked(v) ? ' · locked' : ''); }
+    for (const v of ['campaign', 'programme', 'endless', 'rush']) { const t = $('mode-' + v); t.setAttribute('aria-selected', String(v === su.variant)); t.textContent = v === 'programme' ? 'programme' : VARIANT_NAME[v]; if (v === 'programme') t.prepend(el('span', 'lw', 'Research ')); if (this.locked(v)) { t.append(icon('lock')); t.setAttribute('aria-label', VARIANT_NAME[v] + ', locked'); } else t.removeAttribute('aria-label'); }
     $('mode-note').textContent = su.variant === 'campaign'
       ? 'Ten experiments of four waves: three with laws of physics suspended, then a boss. Beat a boss and you choose a discovery for the rest of the run.'
       : locked ? (su.variant === 'programme' ? 'Beat any boss, on any difficulty, to unlock the Research programme. It is played on Graduate or harder.' : `Beat three different bosses (or finish the campaign on Undergrad) to unlock ${VARIANT_NAME[su.variant]}. Bosses beaten so far: ${Save.bossesBeaten()} of 3. It is played on Graduate or harder.`)
@@ -132,7 +144,9 @@ const Screens = {
       const D = DIFFS[id], b = el('button', 'dcard'), lk = Save.diffLocked(id); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(id === su.diff));
       b.style.setProperty('--dc', PAL_CSS[PI_[D.col]]); b.disabled = lk;
       const r = Save.rec(su.variant, id);
-      b.append(el('b', '', D.name + (lk ? ' · locked' : '')), el('span', '', lk ? 'Finish the campaign on Reviewer 2 to be considered.' : D.blurb), el('small', '', `${D.lives} lives · score ×${D.score}${S.cleared[id] ? ' · box opened' : su.variant === 'campaign' && Save.reached(id) > 1 ? ' · ch. ' + ROMAN[Save.reached(id)] : ''}${r.score ? ' · best ' + fmtInt(r.score) : ''}`));
+      b.append(el('b', '', D.name), el('span', '', lk ? 'Finish the campaign on Reviewer 2 to be considered.' : D.blurb), el('small', '', `${D.lives} lives · score ×${D.score}`));
+      b.lastChild.append(el('i', '', (S.cleared[id] ? ' · box opened' : su.variant === 'campaign' && Save.reached(id) > 1 ? ' · ch. ' + ROMAN[Save.reached(id)] : '') + (r.score ? ' · best ' + fmtInt(r.score) : '')));
+      if (lk) { b.firstChild.append(icon('lock')); b.setAttribute('aria-label', D.name + ', locked. Finish the campaign on Reviewer 2 to be considered.'); }
       b.addEventListener('click', () => { if (lk) return; su.diff = id; su.chapter = Math.min(su.chapter, Save.reachedFor(id)); this.renderSetup(); });
       dw.append(b);
     }
@@ -153,12 +167,15 @@ const Screens = {
       if (r.clears) rl.append(document.createTextNode(' · finished ' + r.clears + '×' + (r.fastest ? ', fastest ' + fmtTime(r.fastest) : '')));
     } else rl.textContent = 'No runs on this setting yet.';
     if (su.variant === 'campaign' && su.chapter > 1) rl.append(document.createTextNode(' Starting at chapter ' + ROMAN[su.chapter] + ' gives you an interpretation and ' + (su.chapter - 1) + ' free discover' + (su.chapter === 2 ? 'y.' : 'ies.')));
-    if (su.variant === 'campaign') rl.append(document.createTextNode(' Chapters open per difficulty: reaching one on a harder setting opens it on the easier ones too.'));
+    if (su.variant === 'campaign') rl.append(el('span', 'xl', ' Chapters open per difficulty: reaching one on a harder setting opens it on the easier ones too.'));
     $('use-upg').checked = S.useUpg;
+    if (!$('scr-setup').hidden) UI.fitScreens();
   },
   begin() {
     const su = this.su; if (!su || this.locked(su.variant) || Save.diffLocked(su.diff)) return;
-    const wave = su.variant === 'campaign' ? (su.chapter - 1) * CHAPTER_LEN + 1 : 1;
+    const wave = su.variant === 'campaign' ? (su.chapter - 1) * CHAPTER_LEN + 1 : 1, old = !Calib.on && RunSave.load();
+    if (old && !$('b-begin').sure) { UI.sure('b-begin', () => {}, 'This ends your saved run (' + RunSave.where(old) + ', ' + RunSave.what(old) + ').', 'rec-line'); return; }
+    if (old) { if (performance.now() - $('b-begin').sure.t < 250) return; UI.unsure($('b-begin')); }
     this.fromMap['scr-setup'] = null;
     UI.start(wave, 'arcade', { variant: su.variant, diff: su.diff });
   },
@@ -299,6 +316,12 @@ const Screens = {
   },
   // ----- controls: rebindable keys and the controller diagram -----
   controls(box) {
+    // hold or toggle, for keys, touch buttons and controller alike
+    for (const [k, name, help] of [['focusMode', 'Focus button', 'Hold it down, or press once to switch it on and again to switch it off.'], ['sprintMode', 'Sprint button', 'With Toggle, one press starts a sprint and the next one stops it, so there is no quick dash.']]) {
+      const r = el('div', 'srow'), l = el('div', 'lab', name), c = el('div', 'player'), s = el('div', 'seg'); l.append(el('small', '', help)); s.setAttribute('role', 'group'); s.setAttribute('aria-label', name);
+      for (const [v, t] of [['hold', 'Hold'], ['toggle', 'Toggle']]) { const b = el('button', '', t); b.setAttribute('aria-pressed', String(Settings[k] === v)); b.addEventListener('click', () => { Settings[k] = v; Input.focusOn = Input.sprintOn = false; saveSettings(); for (const x of s.children) x.setAttribute('aria-pressed', String(x === b)); }); s.append(b); }
+      c.append(s); r.append(l, c); box.append(r);
+    }
     const intro = el('p', '', 'Click a key to rebind it, then press the new key (Esc cancels). Each action can have two keys. The mouse always splits (left button) and folds (right button).');
     const grid = el('div', 'keys'), binds = Input.binds;
     for (const act of Object.keys(BINDS_DEFAULT)) {
@@ -310,7 +333,14 @@ const Screens = {
     }
     const reset = el('button', 'icon-btn', 'Reset keys'); reset.addEventListener('click', () => { Settings.keys = null; saveSettings(); Input.setBinds(null); this.renderSettings(); });
     const pad = el('canvas', 'pad'), st = el('p', 'pad-state');
-    box.append(intro, grid, el('div', 'btnrow'), reset, el('h3', '', 'Controller'), st, pad);
+    const rowOf = b => { const r = el('div', 'btnrow one'); r.append(b); return r; };
+    const pgrid = el('div', 'keys'), pintro = el('p', '', 'Click a button to change it, then press the new one on your controller. If another action was using it, the two swap.');
+    for (const act of Object.keys(PAD_DEFAULT)) {
+      pgrid.append(el('span', '', ACTION_NAMES[act]));
+      for (let k = 0; k < 2; k++) { const i = Input.pads[act][k], b = el('button', 'kb', i === undefined ? '—' : PAD_NAMES[i]); b.addEventListener('click', () => this.rebindPad(b, act, k)); pgrid.append(b); }
+    }
+    const preset = el('button', 'icon-btn', 'Reset controller'); preset.addEventListener('click', () => { Settings.pad = null; saveSettings(); Input.setPad(null); this.renderSettings(); });
+    box.append(intro, grid, rowOf(reset), el('h3', '', 'Controller'), st, pintro, pgrid, rowOf(preset), pad);
     this.padDiagram(pad, st);
   },
   rebind(b, act, k) {
@@ -321,30 +351,44 @@ const Screens = {
         const keys = {}; for (const a in Input.binds) keys[a] = Input.binds[a].filter(c => c !== e.code); // a key does one thing
         keys[act][k] = e.code; keys[act] = keys[act].filter(Boolean).slice(0, 3);
         Settings.keys = keys; saveSettings(); Input.setBinds(keys);
-        $('quick-keys').hidden = true; // the title's key summary describes the defaults
       }
       this.renderSettings();
     };
     window.addEventListener('keydown', h, true);
   },
+  rebindPad(b, act, k) {
+    if (Input.padWait) { Input.padWait = null; this.renderSettings(); return; }
+    b.classList.add('wait'); b.textContent = 'press a button';
+    const stop = () => { window.removeEventListener('keydown', esc, true); Input.padWait = null; this.renderSettings(); };
+    const esc = e => { if (e.code !== 'Escape') return; e.preventDefault(); e.stopPropagation(); stop(); };
+    window.addEventListener('keydown', esc, true);
+    Input.padWait = i => {
+      const P = {}; for (const a in Input.pads) P[a] = Input.pads[a].slice();
+      const old = P[act][k], from = Object.keys(P).find(a => P[a].includes(i));
+      if (from && from !== act) { const j = P[from].indexOf(i); if (old !== undefined) P[from][j] = old; else if (P[from].length > 1) P[from].splice(j, 1); else { UI.toast('That is the only button for ' + ACTION_NAMES[from] + '. Give it another one first.'); stop(); return; } }
+      else if (from === act && P[act].indexOf(i) !== k) { P[act].splice(P[act].indexOf(i), 1); if (old !== undefined) P[act].push(old); }
+      if (!P[act].includes(i)) { if (old === undefined) P[act].push(i); else P[act][k] = i; }
+      Settings.pad = P; saveSettings(); Input.setPad(P); stop();
+    };
+  },
   padDiagram(cv, st) {
-    const W2 = 520, H2 = 250, d = Math.min(2, devicePixelRatio || 1); cv.width = W2 * d; cv.height = H2 * d;
+    const W2 = 660, H2 = 250, d = Math.min(2, devicePixelRatio || 1); cv.width = W2 * d; cv.height = H2 * d;
     const c = cv.getContext('2d'); c.scale(d, d);
     const draw = () => {
       if (!cv.isConnected) return;
       const pad = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(p => p && p.connected);
       st.innerHTML = ''; st.append(pad ? el('b', '', '● Controller detected: ') : document.createTextNode('No controller detected. Plug one in and press a button.'), document.createTextNode(pad ? pad.id.replace(/\(.*?\)/g, '').trim().slice(0, 48) : ''));
-      c.clearRect(0, 0, W2, H2);
+      c.clearRect(0, 0, W2, H2); c.save(); c.translate(70, 0);
       c.fillStyle = '#1e1838'; c.strokeStyle = '#5f5890'; c.lineWidth = 2;
       c.beginPath(); c.moveTo(120, 70); c.bezierCurveTo(60, 70, 30, 200, 70, 230); c.bezierCurveTo(110, 250, 150, 190, 200, 180); c.lineTo(320, 180); c.bezierCurveTo(370, 190, 410, 250, 450, 230); c.bezierCurveTo(490, 200, 460, 70, 400, 70); c.closePath(); c.fill(); c.stroke();
       const press = i => pad && pad.buttons[i] && pad.buttons[i].pressed;
-      for (const [x, y, label, i] of PAD_MAP) {
+      for (const [x, y, label, i, up] of PAD_MAP) {
         const on = i >= 10 ? pad && (i === 10 ? Math.hypot(pad.axes[0], pad.axes[1]) : Math.hypot(pad.axes[2] || 0, pad.axes[3] || 0)) > 0.3 : press(i) || (i === 4 && press(6)) || (i === 5 && press(7));
         c.fillStyle = on ? '#4cf2ff' : '#2b2448'; c.beginPath(); c.arc(x, y, i >= 10 ? 16 : 11, 0, TAU); c.fill(); c.strokeStyle = '#9a93c4'; c.stroke();
-        c.fillStyle = '#ece7ff'; c.font = '11px Qmono, monospace'; c.textAlign = x > 260 ? 'left' : 'right';
-        c.fillText(label, x + (x > 260 ? 22 : -22), y + 4);
+        c.fillStyle = '#ece7ff'; c.font = '11px Qmono, monospace'; c.textAlign = up ? 'center' : x > 260 ? 'left' : 'right';
+        c.fillText(typeof label === 'function' ? label() : label, x + (up ? 0 : x > 260 ? 22 : -22), y + (up === 'up' ? -18 : up ? 26 : 4));
       }
-      requestAnimationFrame(draw);
+      c.restore(); requestAnimationFrame(draw);
     };
     draw();
   },
@@ -416,9 +460,9 @@ const Screens = {
   cards(list) {
     const w = $('perks'); w.innerHTML = '';
     list.forEach(([ic, tag, name, desc, cost, motto], k) => { const b = el('button', 'pcard'); b.append(el('div', 'ic', ic), el('small', '', tag), el('h4', '', name)); if (motto) b.append(el('em', 'motto', '“' + motto + '”')); b.append(el('p', '', desc)); if (cost) b.append(el('p', 'cost', cost)); b.append(el('span', 'k', String(k + 1))); b.addEventListener('click', () => this.pickIndex(k)); w.append(b); });
+    $('scr-choice').hidden = false; // shown first, so the grid is measured at its real width
     balanceGrid(w, 190);
     $('choice-note').textContent = 'Press ' + list.map((_, k) => k + 1).join(', ').replace(/, (\d)$/, ' or $1') + ', or click a card.';
-    $('scr-choice').hidden = false;
     setTimeout(() => { if (!$('scr-choice').hidden && w.firstChild) w.firstChild.focus(); }, 60);
     Audio2.sfx('choose');
   },

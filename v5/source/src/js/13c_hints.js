@@ -5,10 +5,11 @@
 // · the power-up tray: what is active, with a draining bar
 // · law chips: an icon for every suspended law, on the left edge
 const CAP = c => ({ Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', AltLeft: 'Alt', AltRight: 'Alt', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', Escape: 'Esc', Enter: 'Enter' }[c] || keyName(c).replace(' arrow', ''));
-const ACT_TOUCH = { split: 'Ĥ', fold: 'Ĥ†', focus: '◎', dash: '»' }, ACT_PAD = { split: 'A', fold: 'B', focus: 'LB', dash: 'X' };
+const ACT_TOUCH = { split: 'Ĥ', fold: 'Ĥ†', focus: '◎', dash: '»' };
+const actHow = act => Settings[act === 'focus' ? 'focusMode' : 'sprintMode'] === 'toggle' ? 'press once' : 'hold';
 const ACT_VERB = { split: 'split', fold: 'fold', focus: 'focus', dash: 'sprint' };
 const ACT_TOUCH_ID = { split: 't-split', fold: 't-fold', focus: 't-focus', dash: 't-dash' };
-function actCap(act) { return Input.touchMode ? ACT_TOUCH[act] : Input.padActive ? ACT_PAD[act] : CAP((Input.binds[act] || [])[0] || ''); }
+function actCap(act) { return Input.touchMode ? ACT_TOUCH[act] : Input.padActive ? PAD_NAMES[Input.pads[act][0]] : CAP((Input.binds[act] || [])[0] || ''); }
 // a key drawn as a keycap; returns its width
 function drawCap(c, label, x, y, h = 22, col = COLS.chalk, align = 'center') {
   c.font = fontMono(h * 0.5, 700); const w = Math.max(h, c.measureText(label).width + h * 0.7);
@@ -68,6 +69,7 @@ const Hints = {
     if (!Input.touchMode) return;
     const r = this.ready();
     for (const a in ACT_TOUCH_ID) { const b = $(ACT_TOUCH_ID[a]); if (b && b.classList.contains('t-off') === r[a]) b.classList.toggle('t-off', !r[a]); }
+    for (const [id, on] of [['t-focus', Input.focusOn], ['t-dash', Input.sprintOn]]) { const b = $(id); if (b && b.classList.contains('t-on') !== on) b.classList.toggle('t-on', on); }
   },
   ready() {
     const P = Player, D = CFG.dash;
@@ -80,7 +82,7 @@ const Hints = {
   },
   // near the cat: the label, or the pulsing tip
   draw(c) {
-    if (Player.dead || Game.mode === 'attract') return;
+    if (Player.dead || Game.mode === 'attract' || Game.countT > 0) return;
     const [x, y] = worldToCss(ix(Player.x), iy(Player.y));
     const L = this.label;
     if (L) {

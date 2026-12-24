@@ -24,7 +24,8 @@ const Daily = {
   refresh() {
     const b = $('b-daily'); if (!b) return;
     const r = this.rec(this.today());
-    b.textContent = 'Daily · ' + this.short(this.today()) + (r ? ' · ' + fmtInt(r.first.s) : '');
+    b.textContent = 'Daily · ' + (r ? (r.first.s < 1e6 ? fmtInt(r.first.s) : (r.first.s / 1e6).toFixed(1) + 'M') : this.short(this.today()));
+    b.setAttribute('aria-label', 'Daily experiment, ' + this.short(this.today()) + (r ? ', your first attempt scored ' + fmtInt(r.first.s) : ''));
     if (typeof withIcon === 'function') withIcon(b, 'calendar');
   },
   open(s) {
@@ -40,7 +41,12 @@ const Daily = {
     $('scr-daily').hidden = false; $('b-daily-go').focus();
   },
   close() { $('scr-daily').hidden = true; },
-  go() { const s = this.pending || this.today(); this.close(); UI.start(1, 'arcade', { variant: 'endless', diff: 'graduate', daily: s }); },
+  go() {
+    const s = this.pending || this.today(), old = !Calib.on && RunSave.load(), b = $('b-daily-go');
+    if (old && !b.sure) { UI.sure('b-daily-go', () => {}, 'This ends your saved run (' + RunSave.where(old) + ', ' + RunSave.what(old) + ').', 'daily-r'); return; }
+    if (old) { if (performance.now() - b.sure.t < 250) return; UI.unsure(b); }
+    this.close(); UI.start(1, 'arcade', { variant: 'endless', diff: 'graduate', daily: s });
+  },
   // the run is over: the first attempt is kept, the best is noted
   end(score, wave, time, maxCats) {
     const s = Game.daily; if (!s || !Save.d) return null;

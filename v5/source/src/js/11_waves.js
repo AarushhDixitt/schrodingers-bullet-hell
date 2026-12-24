@@ -75,9 +75,10 @@ function waveDef(n, variant = Game.variant) {
 
 const Director = {
   def: null, phase: 'idle', t: 0, budget: 0, spawnT: 0, groups: 0, how: '', lastBoss: null,
-  start(n) {
-    const d = waveDef(n); this.def = d;
+  start(n, saved) { // saved: this wave's definition, when a run is continued
+    const d = saved || waveDef(n); this.def = d;
     const V = Game.variant;
+    if (V !== 'programme') RunSave.take(n, d);
     Game.wave = n;
     Game.setDifficulty(d.level);
     this.phase = d.boss ? 'bossIntro' : 'intro'; this.t = 0;
