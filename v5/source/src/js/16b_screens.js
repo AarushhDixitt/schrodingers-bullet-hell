@@ -57,7 +57,7 @@ const SETTINGS_UI = [
       ['all', 'All', 'Everything heavy visibly bends space: also elites, bosses, and you when you have many cats.']] }],
     ['tog', 'gridWarp', 'Moving grid', null, { says: ['The background grid ripples from blasts and sags under heavy things.', 'The background grid stays flat and still.'] }],
     'Picture',
-    ['select', 'theme', 'Background colour', null, { opts: () => [['auto', 'Changes as you play', 'Each chapter has its own colour, and Endless shifts every wave.'], ...THEMES.map(t => [t.id, t.name, PINNED])] }],
+    ['select', 'theme', 'Background colour', null, { opts: () => [['auto', 'Changes as you play', 'Each chapter has its own colour, tinted by your palette.'], ['chapter', 'Chapters only', 'Each chapter has its own colour, whatever your palette.'], ...THEMES.map(t => [t.id, t.name, PINNED])] }],
     ['tog', 'calmBg', 'Calm background', null, { says: ['The grid and the nebula dim when there are many bullets or a boss.', 'The background stays bright during fights.'] }],
     ['range', 'shots', 'Your shots', 'How bright your own bullets are. Lower makes enemy bullets easier to see.', { min: 0.2, max: 1 }],
     ['range', 'fx', 'Glow and film effects', 'Bloom, colour fringes, grain and scanlines.'],
@@ -252,7 +252,7 @@ const Screens = {
   applySetting(k) {
     saveSettings();
     if (['vol', 'musicVol', 'sfxVol', 'sound', 'music', 'voice'].includes(k)) { Audio2.init(); Audio2.applySettings(); }
-    if (k === 'theme') { const d = Director.def; if (Game.mode === 'arcade' && d) { if (Game.variant === 'endless') Theme.endless(Game.wave, 1); else Theme.chapter((d.chapter || 1) - 1, 1); } else Theme.chapter(0, 1); }
+    if (k === 'theme') Theme.again();
     if (k === 'lefty') { document.body.classList.toggle('lefty', !!Settings.lefty); TouchLayout.apply(); }
     if (k === 'btnLabels') TouchLayout.apply();
     if (k === 'hudScale') applyTextSize();
@@ -443,18 +443,23 @@ const Screens = {
   cabTab: 'skin',
   renderCabinet() {
     const S = Save.d, C = S.cos, box = $('cab-body'), tabs = $('cab-tabs'); $('medal-bal').textContent = String(S.medals);
-    const items = (g, T, pick = () => true) => Object.entries(T).filter(([, v]) => pick(v)).map(([k, v]) => ({ g, k, ...v, cost: v.cost || 0, have: v.boss ? S.beaten[v.boss] > 0 || C.own[g + ':' + k] : !v.cost || C.own[g + ':' + k] }));
+    const items = (g, T, pick = () => true) => Object.entries(T).filter(([, v]) => pick(v)).map(([k, v]) => ({ g, k, ...v, cost: v.cost || 0, have: v.boss ? Save.bossCat(v.boss) : !v.cost || C.own[g + ':' + k] }));
     const byCost = (a, b) => a.cost - b.cost, cat = (c, k) => c.drawImage(catSprite(0, 0, k), 4, 4, 184, 184);
     const TABS = [
-      { id: 'skin', name: 'Cats', col: '#4cf2ff', list: items('skin', CAT_SKINS, v => !v.boss).sort(byCost), draw: cat },
-      { id: 'boss', name: 'Boss cats', col: '#ff60c8', note: 'Beat a boss once, on any difficulty, and its cat is yours. No medals needed.', list: items('skin', CAT_SKINS, v => v.boss).sort((a, b) => BOSS_ORDER.indexOf(a.boss) - BOSS_ORDER.indexOf(b.boss)), draw: cat },
+      { id: 'skin', name: 'Cats', col: '#4cf2ff', list: [...items('skin', CAT_SKINS, v => !v.boss).sort(byCost), ...items('skin', CAT_SKINS, v => v.boss).sort((a, b) => BOSS_ORDER.indexOf(a.boss) - BOSS_ORDER.indexOf(b.boss))], draw: cat }, // the boss cats come last, below a line
       { id: 'trail', name: 'Trails', col: '#ffcf4a', list: items('trail', TRAILS).sort(byCost), draw(c, k) { // the real shots, three of them, enlarged
         c.scale(2.7, 2.7); const mid = 35.5 + TRAILS[k].len / 2; [[mid - 3, 13, 0], [mid + 4, 35.5, 8], [mid - 1, 58, 16]].forEach(([x, y, col], i) => (TRAILS[k].sprite ? drawTrail : trailPath)(c, TRAILS[k], col, 1, f => f(x, y, 1, 0, 59, 0.31 + i * 0.07, i)));
       } },
-      { id: 'pal', name: 'Palettes', col: '#7dff8a', note: Settings.cb && Settings.cb !== 'off' ? 'A colour-blind mode is on, so palettes are paused until you switch it off in Settings.' : '', list: items('pal', PALETTES).sort(byCost), draw(c, k) { // the phase wheel, with four cats at the phases they would have
-        const at = f => { const S = PALETTES[k].stops || PHASE_DEFAULT, q = f * 4, i = Math.floor(q), t = q - i, A = S[i % 4], B = S[(i + 1) % 4]; return mixRGB(A, B, t * t * (3 - 2 * t)); };
-        for (let a = 0; a < 96; a++) { c.strokeStyle = rgbStr(at(a / 96)); c.lineWidth = 15; c.beginPath(); c.arc(96, 96, 80, a / 96 * TAU, (a + 1.4) / 96 * TAU); c.stroke(); }
-        c.lineJoin = 'round'; for (let j = 0; j < 4; j++) { const q = (j + 0.5) / 4 * TAU - PI / 4, rgb = at(j / 4); c.save(); c.translate(96 + Math.cos(q) * 37, 98 + Math.sin(q) * 37); c.scale(0.52, 0.52); c.translate(-50, -50); catOutline(c); c.fillStyle = rgba(rgb, 0.24); c.fill(); c.strokeStyle = rgbStr(rgb); c.lineWidth = 6; c.stroke(); c.fillStyle = '#fff'; for (const e of [37, 63]) { c.beginPath(); c.ellipse(e, 54, 5.5, 8, 0, 0, TAU); c.fill(); } c.restore(); }
+      { id: 'pal', name: 'Palettes', col: '#7dff8a', note: Settings.cb && Settings.cb !== 'off' ? 'A colour-blind mode is on, so palettes are paused until you switch it off in Settings.' : 'A palette colours your cats and shots, superposition effects, the background, the HUD and power-ups. Enemies, warnings and the coherence bar never change.', list: items('pal', PALETTES).sort(byCost), draw(c, k) { // the ring of colours your cats and shots take, four cats in them, and the palette's background
+        const P = PALETTES[k], S = P.stops || PHASE_DEFAULT, at = f => { const q = f * 4, i = Math.floor(q), t = q - i; return mixRGB(S[i % 4], S[(i + 1) % 4], t * t * (3 - 2 * t)); }, T = P.back ? backTheme(P) : THEMES[0];
+        c.beginPath(); c.arc(96, 96, 80, 0, TAU); c.fillStyle = rgbStr(mixRGB(T.bg, T.grid, 0.45)); c.fill();
+        for (let a = 0; a < 96; a++) { c.strokeStyle = rgbStr(at(a / 96)); c.lineWidth = 14; c.beginPath(); c.arc(96, 96, 82, a / 96 * TAU, (a + 1.4) / 96 * TAU); c.stroke(); }
+        c.lineJoin = 'round';
+        for (let j = 0; j < 4; j++) {
+          const q = (j + 0.5) / 4 * TAU - PI / 4; c.save(); c.translate(96 + Math.cos(q) * 43, 97 + Math.sin(q) * 43); c.scale(0.6, 0.6); c.translate(-50, -50);
+          catOutline(c); c.fillStyle = rgba(S[j], 0.24); c.fill(); c.strokeStyle = rgbStr(S[j]); c.lineWidth = 6.5; c.stroke();
+          c.fillStyle = '#fff'; for (const e of [37, 63]) { c.beginPath(); c.ellipse(e, 53, 6, 8.5, 0, 0, TAU); c.fill(); } c.restore();
+        }
       } },
     ];
     const now = TABS.find(t => t.id === this.cabTab) || TABS[0], go = (t, focus) => { this.cabTab = t.id; this.renderCabinet(); box.scrollTop = 0; if (focus) { const on = $('cab-tabs').querySelector('[aria-selected="true"]'); on.focus(); on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } };
@@ -467,15 +472,16 @@ const Screens = {
     tabs.onkeydown = e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { go(TABS[(TABS.indexOf(now) + d + TABS.length) % TABS.length], true); e.preventDefault(); } };
     // the open tab's cards
     box.innerHTML = ''; box.setAttribute('aria-label', now.name); if (now.note) box.append(el('p', 'cab-note', now.note));
-    const w = el('div', 'cosm'); box.append(w);
+    let w = el('div', 'cosm'); box.append(w);
     now.list.forEach((it, i) => {
+      if (it.boss && !now.list[i - 1].boss) { const h = el('div', 'cab-line'); h.append(el('h3', '', 'Boss cats'), el('p', '', `Beat a boss on ${DIFFS[BOSS_CAT_DIFF].name} or harder and its cat is yours. No medals needed.`)); w = el('div', 'cosm'); box.append(h, w); }
       const b = el('button', 'cos' + (it.have ? '' : ' locked')), cv = el('canvas'), used = C[it.g] === it.k;
       if (it.desc) b.title = it.desc; cv.width = cv.height = 192; now.draw(cv.getContext('2d'), it.k); b.setAttribute('aria-pressed', String(used));
-      const sm = el('small', '', it.have ? (used ? 'In use' : 'Owned') : it.boss ? 'Beat this boss' : it.cost + ' medal' + (it.cost === 1 ? '' : 's')); if (!it.have && !it.boss) sm.prepend(icon('medal'));
+      const sm = el('small', '', it.have ? (used ? 'In use' : 'Owned') : it.boss ? 'Beat on ' + DIFFS[BOSS_CAT_DIFF].name : it.cost + ' medal' + (it.cost === 1 ? '' : 's')); if (!it.have && !it.boss) sm.prepend(icon('medal'));
       b.append(cv, el('span', '', it.name), sm);
       b.addEventListener('click', () => {
         if (!it.have) {
-          if (it.boss) { UI.toast(`Beat ${BOSS_DEFS[it.boss].name} once to get its cat. It waits at the end of experiment ${ROMAN[BOSS_ORDER.indexOf(it.boss) + 1]}.`); return; }
+          if (it.boss) { UI.toast(`Beat ${BOSS_DEFS[it.boss].name} on ${DIFFS[BOSS_CAT_DIFF].name} or harder to get its cat. It waits at the end of experiment ${ROMAN[BOSS_ORDER.indexOf(it.boss) + 1]}.`); return; }
           if (S.medals < it.cost) { UI.toast(`You need ${it.cost - S.medals} more medal${it.cost - S.medals === 1 ? '' : 's'}. Medals come from mastery: flawless bosses, harder difficulties, new bests.`); return; }
           S.medals -= it.cost; C.own[it.g + ':' + it.k] = true; Audio2.sfx('medal');
         }

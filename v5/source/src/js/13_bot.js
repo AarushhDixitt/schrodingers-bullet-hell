@@ -29,7 +29,7 @@ const Attract = {
   update(dt) {
     if ((this.lawT -= dt) <= 0) {
       const id = this.list[this.k++ % this.list.length]; this.lawT = 15; Anom.set([id]);
-      if (!Settings.theme || Settings.theme === 'auto') Theme.chapter(this.k, 4);
+      if (!THEME_BY[Settings.theme]) Theme.chapter(this.k, 4);
       Caption.law(id);
     }
     // enough to fight, but no more than the window can hold

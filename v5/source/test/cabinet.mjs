@@ -39,24 +39,57 @@ check('every trail draws', !r.none.length, r.none); check('and none is a wall ac
 r = await ev(() => { const lum = c => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255, out = {}; for (const k in QCAT.PALETTES) { const S = QCAT.PALETTES[k].stops; if (S) out[k] = +Math.min(...S.map(lum)).toFixed(2); } return out; });
 check('no palette hides a cat', Object.values(r).every(v => v >= 0.25), r);
 
+// what else a palette colours: readable, told apart from each other and from the red that means danger, and nothing hostile changes
+r = await ev(() => {
+  const lum = c => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255, far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), RED = [255, 59, 85], bad = [];
+  for (const k in QCAT.PALETTES) {
+    const P = QCAT.PALETTES[k]; if (!P.stops) continue; const L = ['fx', 'mark', 'focus', 'hud', 'hud2', 'power'];
+    if (![...L, 'back'].every(q => Array.isArray(P[q]) && P[q].length === 3)) { bad.push(k + ' lacks a colour'); continue; }
+    for (const q of L) if (lum(P[q]) < (q === 'focus' ? 0.8 : 0.5)) bad.push(k + ' ' + q + ' is dark'); if (far(P.hud, P.hud2) < 60) bad.push(k + ' hud'); for (const q of ['hud', 'hud2']) if (far(P[q], RED) < 105) bad.push(k + ' ' + q + ' is near red');
+  }
+  return bad;
+});
+check('every palette colours all six, readably', !r.length, r);
+r = await ev(() => {
+  const Q = QCAT, C = Q.Save.d.cos, S = Q.Settings, snap = () => ({ hud: Q.COLS.cyan, hud2: Q.COLS.gold, power: Q.PAL[Q.PI_.power].join(), fx: Q.COL.fx.join(), back: Q.Theme.pick(0).grid.map(Math.round).join() }), foes = () => ['red', 'orange', 'pink', 'violet', 'green', 'coral', 'cyan', 'gold', 'ice'].map(k => Q.COL[k].join()).join(' ');
+  const wear = k => { C.pal = k; Q.applyLook(); }; wear('default'); const base = snap(), enemies = foes(); wear('ember'); const on = snap(), same = foes() === enemies;
+  S.theme = 'chapter'; const chapter = Q.Theme.pick(0).grid.map(Math.round).join(); S.theme = 'auto'; S.cb = 'deutan'; Q.applyLook(); const cb = snap(); S.cb = 'off'; wear('default'); const back = snap();
+  return { base, on, same, chapter, cb, back };
+});
+check('wearing one changes the HUD, power-ups, effects, background', Object.keys(r.base).every(k => r.base[k] !== r.on[k]) && r.on.hud === '#ffac40', r.on); check('enemies keep their colours', r.same, r.same);
+check('taking it off puts everything back', JSON.stringify(r.base) === JSON.stringify(r.back) && r.base.hud === '#4cf2ff' && r.base.hud2 === '#ffcf4a', r.back); check('"Chapters only" and colour-blind modes ignore it', r.chapter === r.base.back && r.cb.hud === r.base.hud && r.cb.back === r.base.back, [r.chapter, r.cb]);
+
+// coherence running out is a warning: the strip and the bar are blue, gold, then red in every palette
+r = await ev(async () => {
+  const Q = QCAT, C = Q.Save.d.cos, c = document.getElementById('hud').getContext('2d'), out = {}, frame = () => new Promise(requestAnimationFrame); let bar = '', strip = '';
+  c.fill = function (...a) { if (this.shadowBlur > 0 && this.shadowColor === this.fillStyle) bar = this.fillStyle; return CanvasRenderingContext2D.prototype.fill.apply(this, a); };
+  c.fillRect = function (x, y, w, h) { if (h === 10 && w === 300) strip = this.fillStyle; return CanvasRenderingContext2D.prototype.fillRect.call(this, x, y, w, h); };
+  Q.debug.start(1, 'arcade'); Q.debug.god(true);
+  for (const k of ['default', 'ember', 'phosphor']) { C.pal = k; Q.applyLook(); out[k] = []; for (const v of [90, 40, 12]) { for (let i = 0; i < 3; i++) { Q.Player.coh = v; Q.Player.fridge = 0; Q.Game.cohFlash = 0; await frame(); } out[k].push(strip, bar); } }
+  delete c.fill; delete c.fillRect; C.pal = 'default'; Q.applyLook(); return out;
+});
+check('no palette changes the coherence strip or bar', Object.values(r).every(v => v.join() === '#4cf2ff,#4cf2ff,#ffcf4a,#ffcf4a,#ff3b55,#ff3b55'), r);
+
 r = await ev(() => {
   const Q = QCAT, C = Q.Save.d.cos, tab = i => document.querySelectorAll('#cab-tabs .tab')[i].click(), cards = () => [...document.querySelectorAll('#cab-body .cos')], card = n => cards().find(b => b.children[1].textContent === n);
-  Q.Save.d.medals = 20; Q.Screens.cabinet('scr-title'); const n = [0, 1, 2, 3].map(i => { tab(i); return cards().length; });
-  tab(0); card('Superposition').click(); const focus = document.activeElement === card('Superposition'); tab(2); card('Paw prints').click(); const m = Q.Save.d.medals; tab(3); card('Hubble').click();
-  return { n, focus, all: Object.keys(Q.CAT_SKINS).length + Object.keys(Q.TRAILS).length + Object.keys(Q.PALETTES).length, m, left: Q.Save.d.medals, skin: C.skin, trail: C.trail, pal: C.pal };
+  Q.Save.d.medals = 20; Q.Screens.cabinet('scr-title'); const n = [0, 1, 2].map(i => { tab(i); return cards().length; }); tab(0); const G = [...document.querySelectorAll('#cab-body .cosm')].map(g => g.children.length), line = document.querySelectorAll('#cab-body .cab-line').length;
+  tab(0); card('Superposition').click(); const focus = document.activeElement === card('Superposition'); tab(1); card('Paw prints').click(); const m = Q.Save.d.medals; tab(2); card('Hubble').click();
+  return { n, G, line, focus, all: Object.keys(Q.CAT_SKINS).length + Object.keys(Q.TRAILS).length + Object.keys(Q.PALETTES).length, m, left: Q.Save.d.medals, skin: C.skin, trail: C.trail, pal: C.pal };
 });
 check('buying takes medals and puts it on', r.skin === 'superpos' && r.trail === 'paw' && r.m === 2 && r.left === 2 && r.pal === 'default', r);
-check('four tabs hold everything, the bosses in the second', r.n.length === 4 && r.n[1] === 10 && r.n.reduce((a, b) => a + b) === r.all, r.n); check('buying keeps the focus on the card', r.focus, r.focus);
+check('three tabs hold everything, the boss cats below a line in the first', r.n.reduce((a, b) => a + b) === r.all && r.line === 1 && r.G.join() === '32,10', [r.n, r.G]); check('buying keeps the focus on the card', r.focus, r.focus);
 
-// a boss cat: locked, then its boss is beaten in a real run, then it can be worn. Medals are never touched.
+// a boss cat: locked, still locked after a win on Graduate, then earned on Postdoc and worn. Medals are never touched.
 r = await ev(() => {
-  const Q = QCAT, S = Q.Save.d, G = Q.Game, tab = i => document.querySelectorAll('#cab-tabs .tab')[i].click(), look = () => [...document.querySelectorAll('#cab-body .cos')][3], by = Object.keys(Q.BOSS_DEFS).map(b => Object.values(Q.CAT_SKINS).filter(c => c.boss === b).length);
-  S.medals = 50; tab(1); const name = look().children[1].textContent, before = look().children[2].textContent; look().click(); const stay = S.cos.skin;
-  Q.debug.start(1, 'arcade'); const live = G.counts(); G.spawnBoss('die', 0); G.bossDeath(G.boss);
-  Q.Screens.cabinet('scr-title'); const after = look().children[2].textContent; look().click();
-  return { by, name, before, stay, live, after, skin: S.cos.skin, medals: S.medals };
+  const Q = QCAT, S = Q.Save.d, G = Q.Game, tab = i => document.querySelectorAll('#cab-tabs .tab')[i].click(), look = () => [...document.querySelectorAll('#cab-body .cab-line + .cosm .cos')][3], by = Object.keys(Q.BOSS_DEFS).map(b => Object.values(Q.CAT_SKINS).filter(c => c.boss === b).length);
+  S.medals = 50; tab(0); const name = look().children[1].textContent, before = look().children[2].textContent; look().click(); const stay = S.cos.skin;
+  const win = d => { Q.debug.start(1, 'arcade'); G.diffId = d; const live = G.counts(); G.spawnBoss('die', 0); G.bossDeath(G.boss); Q.Screens.cabinet('scr-title'); return live; };
+  const live = win('graduate'), easy = look().children[2].textContent; win('postdoc'); const after = look().children[2].textContent, sc = document.getElementById('cab-body'); sc.scrollTop = 1e6; const at = sc.scrollTop; look().click(); const skin = S.cos.skin, stays = Math.abs(sc.scrollTop - at) < 2;
+  S.cos.skin = 'slit'; Q.Save.write(); Q.Save.load(); const unearned = Q.Save.d.cos.skin; Q.Save.d.cos.skin = 'die'; Q.Save.write(); Q.Save.load();
+  return { by, name, before, easy, unearned, kept: Q.Save.d.cos.skin, papers: Object.keys(Q.BOSS_DEFS).every(b => Q.ACH_BY['b_' + b + '_4'].desc.includes('Postdoc or harder')), stay, live, after, at, stays, skin, medals: S.medals };
 });
-check('one cat for every boss', r.by.length === 10 && r.by.every(n => n === 1), r.by);
-check('it stays locked until the boss is beaten', r.name === 'The Celestial Die' && r.before === 'Beat this boss' && r.stay === 'superpos' && r.live && r.after === 'Owned' && r.skin === 'die' && r.medals >= 50, r);
+check('putting one on keeps the page where it is', r.at > 0 && r.stays, [r.at, r.stays]); check('one cat for every boss', r.by.length === 10 && r.by.every(n => n === 1), r.by);
+check('a boss cat that was not earned comes off when the game loads, an earned one stays', r.unearned === 'classic' && r.kept === 'die' && r.papers, [r.unearned, r.kept, r.papers]);
+check('it stays locked until the boss is beaten on Postdoc', r.name === 'The Celestial Die' && r.before === 'Beat on Postdoc' && r.easy === r.before && r.stay === 'superpos' && r.live && r.after === 'Owned' && r.skin === 'die' && r.medals >= 50, r);
 console.log(fails.length ? 'FAILED: ' + fails.join(', ') : 'ALL PASSED'); console.log('ERRORS:', errors.length ? '\n' + [...new Set(errors)].slice(0, 8).join('\n') : 'none');
 await browser.close();

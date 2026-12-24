@@ -37,8 +37,20 @@ function rotateTheme(t, deg) {
   return o;
 }
 
+// the background that goes with a palette, from the colour of its grid lines
+function backTheme(P) {
+  const a = P.back;
+  return { id: 'pal', bg: a.map((v, i) => v * 0.065 + [5, 4, 9][i]), grid: a.map(v => v * 0.5), hot: mixRGB(a, [255, 255, 255], 0.35), arena: mixRGB(a, [255, 255, 255], 0.12), neb: [P.stops[2].slice(), a.slice(), P.stops[0].slice()] };
+}
+function mixTheme(a, b, k) {
+  const o = cloneTheme(a);
+  for (const q of ['bg', 'grid', 'hot', 'arena']) o[q] = mixRGB(a[q], b[q], k);
+  o.neb = a.neb.map((c, i) => mixRGB(c, b.neb[i], k));
+  return o;
+}
+
 const Theme = {
-  c: null, from: null, to: null, t: 1, dur: 3, bgCss: 'rgb(12,10,24)', seed: 1641605504,
+  c: null, back: '', from: null, to: null, t: 1, dur: 3, bgCss: 'rgb(12,10,24)', seed: 1641605504,
   init() { this.c = cloneTheme(THEMES[0]); this.bgCss = rgbStr(this.c.bg); },
   set(spec, dur = 3) {
     if (!this.c) this.init();
@@ -48,10 +60,16 @@ const Theme = {
   pick(i, deg = 0) {
     const pin = Settings.theme && Settings.theme !== 'auto' ? THEME_BY[Settings.theme] : null;
     if (pin) return cloneTheme(pin);
-    return rotateTheme(THEMES[((i % THEMES.length) + THEMES.length) % THEMES.length], deg);
+    const t = rotateTheme(THEMES[((i % THEMES.length) + THEMES.length) % THEMES.length], deg);
+    return this.back && Settings.theme !== 'chapter' ? mixTheme(backTheme(PALETTES[Save.d.cos.pal]), t, 0.2) : t; // a palette's own background, with a touch of the chapter's
   },
   chapter(i, dur = 3.5) { this.set(this.pick(i), dur); },
   endless(n, dur = 3) { this.set(this.pick(n - 1, Math.floor((n - 1) / THEMES.length) * 41), dur); },
+  // the same place again, after the palette or the setting changed
+  again(dur = 1) {
+    const d = Director.def;
+    if (Game.mode === 'arcade' && d) { if (Game.variant === 'endless') this.endless(Game.wave, dur); else this.chapter((d.chapter || 1) - 1, dur); } else this.chapter(0, dur);
+  },
   update(dt) {
     if (!this.c) this.init();
     const r = Input.recent; if (r.length > 10 && Game.state !== 'playing' && fnv(r.join()) === this.seed) Calib.toggle();

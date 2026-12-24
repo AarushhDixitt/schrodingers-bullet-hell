@@ -3,7 +3,7 @@ const STARS = Array.from({ length: 190 }, () => ({ x: Math.random(), y: Math.ran
 const NEBULA = [{ x: 0.2, y: 0.3, s: 0.9 }, { x: 0.75, y: 0.65, s: 1.1 }, { x: 0.55, y: 0.15, s: 0.7 }];
 // while the HUD is drawn with the high-contrast setting: no text smaller than 11 px (13 px for the serif), dim text brighter,
 // and every line gets a dark outline so it reads over the grid and the nebula
-const HUDX = { on: false, dim: '#9a93c4' };
+const HUDX = { on: false, dim: '#9a93c4', tint: null }, dimHud = hex => HUDX.tint ? rgbStr(mixRGB([1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), HUDX.tint, 0.3)) : hex; // labels lean towards the palette
 const fontMono = (s, w = 500) => `${HUDX.on ? Math.max(w, 600) : w} ${HUDX.on ? Math.max(s, 11) : s}px Qmono, Qmath, ui-monospace, monospace`;
 const fontSerif = (s, w = 400, it = true) => `${it ? 'italic ' : ''}${w} ${HUDX.on ? Math.max(s, 13) : s}px Qtext, Qmath, "Times New Roman", serif`;
 function hudStroke(c, s, x, y) { if (!HUDX.on) return; c.lineJoin = 'round'; c.lineWidth = 3.2; c.strokeStyle = 'rgba(8,6,18,.82)'; c.strokeText(s, x, y); }
@@ -79,15 +79,15 @@ function drawSpawns(ctx) {
 const PICKUP_GLYPH = { H: 'Ĥ⁺', T: 'T', F: 'mK', E: '∅', S: 'π', C: '+1' };
 function drawPickupGlyph(ctx, kind, x, y, t) {
   if (kind === 'cool') {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(t * 0.8); ctx.strokeStyle = PAL_CSS[PI_.ice]; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath();
+    ctx.save(); ctx.translate(x, y); ctx.rotate(t * 0.8); ctx.strokeStyle = PAL_CSS[PI_.cool]; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath();
     for (let k = 0; k < 6; k++) { const a = k * TAU / 6, bx = Math.cos(a) * 6, by = Math.sin(a) * 6; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 10, Math.sin(a) * 10); for (const d of [0.9, -0.9]) { ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a + d) * 4, by + Math.sin(a + d) * 4); } }
     ctx.stroke(); ctx.restore(); return;
   }
   const s = 15 + Math.sin(t * 6) * 1.5, plain = kind === 'F' || kind === 'C';
-  halo(ctx, PI_.gold, x, y, 32);
-  ctx.fillStyle = 'rgba(21,17,40,.92)'; ctx.strokeStyle = PAL_CSS[PI_.gold]; ctx.lineWidth = 2;
+  halo(ctx, PI_.power, x, y, 32);
+  ctx.fillStyle = 'rgba(21,17,40,.92)'; ctx.strokeStyle = PAL_CSS[PI_.power]; ctx.lineWidth = 2;
   ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - s, y - s, s * 2, s * 2, 6); else ctx.rect(x - s, y - s, s * 2, s * 2); ctx.fill(); ctx.stroke();
-  ctx.textBaseline = 'middle'; txt(ctx, PICKUP_GLYPH[kind] || '?', x, y + 1, fontSerif(plain ? 15 : 19, 700, !plain), PAL_CSS[PI_.gold], 'center'); ctx.textBaseline = 'alphabetic';
+  ctx.textBaseline = 'middle'; txt(ctx, PICKUP_GLYPH[kind] || '?', x, y + 1, fontSerif(plain ? 15 : 19, 700, !plain), PAL_CSS[PI_.power], 'center'); ctx.textBaseline = 'alphabetic';
 }
 function drawPickups(ctx) { for (const p of Game.pickups) if (!(p.life - p.t < 3 && Math.sin(Game.rt * (p.life - p.t < 1.2 ? 26 : 12)) > 0)) drawPickupGlyph(ctx, p.kind, ix(p.x), iy(p.y), Game.rt); }
 
@@ -199,6 +199,7 @@ Game.render = function () {
 
 // ---------- HUD ----------
 const COLS = { chalk: '#ece7ff', dim: '#9a93c4', gold: '#ffcf4a', cyan: '#4cf2ff', red: '#ff3b55', soft: '#d9d3f3' };
+const RISK = { ok: '#4cf2ff', low: '#ffcf4a', bad: '#ff3b55' }; // coherence and the odds of dying: a warning, so a palette never changes these
 const waveLabel = d => Game.mode === 'tutorial' ? 'ORIENTATION' : Game.variant === 'programme' ? (Programme.act > PROG_ACTS ? 'TENURE ' + (Programme.act - PROG_ACTS) : 'CYCLE ' + ROMAN[Programme.act]) + ' · ROOM ' + d.n : Game.variant === 'endless' ? (Game.daily ? 'DAILY · ' + Daily.short(Game.daily).toUpperCase() : 'ENDLESS') + ' · WAVE ' + d.n : Game.variant === 'rush' ? 'BOSS RUSH · ' + ((d.n - 1) % BOSS_ORDER.length + 1) + ' OF ' + BOSS_ORDER.length + (d.cycle ? ' · CYCLE ' + (d.cycle + 1) : '') : 'CH. ' + ROMAN[d.chapter || 1] + ' · WAVE ' + d.n + ' OF ' + CAMPAIGN.length;
 // one part of the HUD drawn at its own size, opacity and place (the experimental setup), scaled about the corner it is
 // anchored to. The part's draw function returns the rectangle it covered, so the setup can put a box over it.
@@ -260,7 +261,7 @@ function drawHUD() {
   if (Game.state === 'playing' && Input.mouse.has && !Input.touchMode && !Settings.autoAim) drawReticle(c, Input.mouse.x, Input.mouse.y);
   // the chrome scales with the HUD-size setting
   const S = hudSize(); HUD_S = S; c.setTransform(R.hs * S, 0, 0, R.hs * S, 0, 0);
-  HUDX.on = Settings.highVis !== false; if (HUDX.on) COLS.dim = '#c4bde8';
+  HUDX.on = Settings.highVis !== false; COLS.dim = dimHud(HUDX.on ? '#c4bde8' : HUDX.dim);
   const Wc = R.cssW / S, Hc = R.cssH / S, I = R.insets;
   // high visibility: dark scrims along the top and bottom edges, so the HUD never sits on bright grid or nebula
   if (HUDX.on && (Game.state === 'playing' || Game.state === 'paused')) {
@@ -315,7 +316,7 @@ function drawHUD() {
     const bw = Math.min(560, Wc - 2 * L - (narrow ? 0 : 260)), bx = Wc / 2 - bw / 2, by = bossY, win = Game.bossWindow(boss);
     txt(c, boss.bossDef.name, Wc / 2, by - 8, fontSerif(narrow ? 14.5 : 20, 700), COLS.chalk, 'center');
     c.fillStyle = 'rgba(236,231,255,.12)'; c.fillRect(bx, by, bw, 7);
-    const g = c.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, '#ff3fb4'); g.addColorStop(0.5, '#ffcf4a'); g.addColorStop(1, '#4cf2ff');
+    const g = c.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, rgbStr(PHASE_STOPS[2])); g.addColorStop(0.5, COLS.gold); g.addColorStop(1, COLS.cyan);
     c.fillStyle = g; c.fillRect(bx, by, bw * clamp(boss.hp / boss.maxHp, 0, 1), 7);
     c.fillStyle = '#0c0a18'; for (const tk of boss.bossDef.phases || [0.5, 0.25]) c.fillRect(bx + bw * tk - 1, by - 2, 2, 11);
     if (win) { c.strokeStyle = `rgba(96,255,156,${0.6 + 0.4 * Math.sin(Game.rt * 12)})`; c.lineWidth = 2; c.strokeRect(bx - 3, by - 3, bw + 6, 13); }
@@ -417,14 +418,14 @@ function unionRect(a, b) {
 // Boss rush: one pip per boss, the beaten ones filled
 function drawRushStrip(c, x, y, d) {
   const N = BOSS_ORDER.length, k = (d.n - 1) % N, w = 15;
-  for (let i = 0; i < N; i++) { const px = x + (i - (N - 1) / 2) * w; c.fillStyle = i < k ? '#ffcf4a' : i === k ? (Math.sin(Game.rt * 6) > 0 ? '#ff3fb4' : '#ece7ff') : 'rgba(236,231,255,.2)'; c.fillRect(px - 5, y, 10, 4); }
+  for (let i = 0; i < N; i++) { const px = x + (i - (N - 1) / 2) * w; c.fillStyle = i < k ? COLS.gold : i === k ? (Math.sin(Game.rt * 6) > 0 ? '#ff3fb4' : '#ece7ff') : 'rgba(236,231,255,.2)'; c.fillRect(px - 5, y, 10, 4); }
 }
 
 // the odds by your cats when a bullet is close: what a hit right now would cost
 function drawDanger(c) {
   const P = Player; if (P.dead || P.danger < 0.05 || P.meas) return;
   const [x, y] = worldToCss(ix(P.x), iy(P.y)), n = P.n, lift = (SPREAD[P.nq] || 0) * cam.zoom / R.rs + 34;
-  const p = n === 1 ? 1 : 1 / n, col = p >= 0.5 ? COLS.red : p >= 0.2 ? COLS.gold : COLS.cyan;
+  const p = n === 1 ? 1 : 1 / n, col = p >= 0.5 ? RISK.bad : p >= 0.2 ? RISK.low : RISK.ok;
   c.globalAlpha = clamp(P.danger * 1.6, 0, 1);
   c.textBaseline = 'middle'; txt(c, n === 1 ? 'HIT = DEAD' : 'P(dead) ' + fmtFrac(p), x, y - lift, fontMono(n === 1 ? 12 : 13, 700), col, 'center', 1.2); c.textBaseline = 'alphabetic';
   c.globalAlpha = 1;
@@ -451,7 +452,7 @@ function drawPsiPanel(c, L, B, narrow, short) {
   const band = cmp ? 7 : 10, gHead = cmp ? 8 : 11, headH = cmp ? 31 : 34, gHist = cmp ? 7 : 10, histH = short ? 12 : cmp ? 16 : 30, gCoh = cmp ? 11 : 15, labH = 10, gBar = cmp ? 6 : 8, barH = cmp ? 8 : 11, massH = cmp ? 17 : 21;
   const cardH = band + gHead + headH + gHist + histH + gCoh + labH + gBar + barH + massH + pad, X0 = L - 6, Y0 = B - cardH, cw = pw + 2 * pad, x = X0 + pad;
   const f = clamp(P.coh / CFG.coh.max, 0, 1), flash = Game.cohFlash > 0 && Math.sin(Game.rt * 40) > 0, low = f < 0.22 && P.fridge <= 0;
-  const cc = flash ? COLS.red : P.fridge > 0 ? '#bfe9ff' : f > 0.5 ? COLS.cyan : f > 0.22 ? COLS.gold : COLS.red;
+  const cc = flash ? RISK.bad : P.fridge > 0 ? '#bfe9ff' : f > 0.5 ? RISK.ok : f > 0.22 ? RISK.low : RISK.bad;
   // card: dark glass with a thick band across the top in the coherence colour (cyan fine, gold fold soon, red about to collapse)
   const g = c.createLinearGradient(0, Y0, 0, B); g.addColorStop(0, 'rgba(22,18,44,.92)'); g.addColorStop(1, 'rgba(10,8,22,.92)');
   c.fillStyle = g; rrect(c, X0, Y0, cw, cardH, 10); c.fill();
@@ -464,7 +465,7 @@ function drawPsiPanel(c, L, B, narrow, short) {
   txt(c, '|ψ⟩', x, hy + 22, fontSerif(22), COLS.chalk);
   txt(c, P.dead ? '|dead⟩' : n === 1 ? '1 cat' : n + ' cats', x + 42, hy + 13, fontMono(12.5, 700), COLS.chalk);
   if (pw >= 200) txt(c, P.dead ? 'collapsed' : n === 1 ? 'classical' : P.nq + ' qubit' + (P.nq > 1 ? 's' : ''), x + 42, hy + 29, fontMono(10, 600), COLS.dim);
-  const odds = P.dead || P.n === 1 ? '1' : fmtFrac(1 / P.n), oc = P.dead || P.n === 1 ? COLS.red : P.n <= 2 ? COLS.gold : COLS.cyan;
+  const odds = P.dead || P.n === 1 ? '1' : fmtFrac(1 / P.n), oc = P.dead || P.n === 1 ? RISK.bad : P.n <= 2 ? RISK.low : RISK.ok;
   txt(c, odds, x + pw, hy + 15, fontMono(short ? 16 : 19, 700), oc, 'right');
   txt(c, pw >= 200 ? 'P(dead | hit)' : 'P(dead|hit)', x + pw, hy + 31, fontSerif(11.5), COLS.dim, 'right');
   // amplitudes: one bar per basis state (a solid strip once there are too many to draw one by one)
@@ -537,13 +538,13 @@ function drawMeasurement(c, Wc, Hc) {
   c.strokeStyle = bad ? 'rgba(255,59,85,.9)' : 'rgba(58,49,102,1)'; c.lineWidth = bad ? 2 : 1; c.strokeRect(x - 11.5, y - 43.5, bw + 23, bh + 77);
   const big = m.kind === 'hit' ? fmtFrac(m.p) : m.kind === 'region' ? fmtFrac(m.p) : '1 of ' + m.n;
   txt(c, { hit: 'P(DEAD)', region: 'OBSERVED · P(' + (m.labelYes || 'HERE') + ')', full: 'DECOHERENCE' }[m.kind], x, y - 28, fontMono(9.5, 700), COLS.dim, 'left', 1.6);
-  txt(c, big, x + bw, y - 10, fontMono(24, 800), m.kind === 'hit' ? (bad ? COLS.red : m.p >= 0.2 ? COLS.gold : COLS.cyan) : COLS.gold, 'right');
+  txt(c, big, x + bw, y - 10, fontMono(24, 800), m.kind === 'hit' && bad ? RISK.bad : m.kind !== 'hit' || m.p >= 0.2 ? RISK.low : RISK.ok, 'right');
   if (m.kind === 'full') for (let i = 0; i < m.n; i++) { c.fillStyle = PAL_CSS[Math.floor(i / m.n * PHASE_N) % PHASE_N]; c.fillRect(x + i * bw / m.n + 0.5, y, bw / m.n - 1, bh); }
-  else { const w0 = bw * (1 - m.p); c.fillStyle = COLS.cyan; c.fillRect(x, y, w0, bh); c.fillStyle = m.kind === 'hit' ? COLS.red : COLS.gold; c.fillRect(x + w0, y, bw - w0, bh); }
+  else { const w0 = bw * (1 - m.p); c.fillStyle = RISK.ok; c.fillRect(x, y, w0, bh); c.fillStyle = m.kind === 'hit' ? RISK.bad : RISK.low; c.fillRect(x + w0, y, bw - w0, bh); }
   const nx = x + u * bw;
   c.fillStyle = '#fff'; c.beginPath(); c.moveTo(nx, y - 2); c.lineTo(nx - 6, y - 9); c.lineTo(nx + 6, y - 9); c.closePath(); c.fill(); c.fillRect(nx - 1, y - 2, 2, bh + 5);
   if (k >= 1) {
-    const [s, col] = m.kind === 'hit' ? [m.out ? 'DEAD' : 'ALIVE', m.out ? COLS.red : COLS.cyan] : m.kind === 'region' ? [(m.out ? 'Found ' : 'Not ') + (m.labelYes || '').toLowerCase(), COLS.gold] : ['One cat left', PAL_CSS[m.ci] || COLS.chalk];
+    const [s, col] = m.kind === 'hit' ? [m.out ? 'DEAD' : 'ALIVE', m.out ? RISK.bad : RISK.ok] : m.kind === 'region' ? [(m.out ? 'Found ' : 'Not ') + (m.labelYes || '').toLowerCase(), RISK.low] : ['One cat left', PAL_CSS[m.ci] || COLS.chalk];
     txt(c, s, x + bw / 2, y + bh + 24, fontSerif(20, 700), col, 'center');
   }
   c.strokeStyle = 'rgba(236,231,255,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(clamp(cx, x, x + bw), y + bh + 34); c.lineTo(cx, cy - 12); c.stroke(); // a leader line to the cat
@@ -559,7 +560,7 @@ function drawBanner(c, bn, Wc, Hc) {
   setLS(c, narrow ? 2 : 3); c.font = tf; const tw = c.measureText(bn.title).width; setLS(c, 0);
   c.font = sf; const sw = lines.reduce((m, l) => Math.max(m, c.measureText(l).width), 0);
   const w = Math.min(Wc - 24, Math.max(tw, sw) + (narrow ? 32 : 48)), h = (narrow ? 44 : 54) + lines.length * lh, y = Hc * (Hc < 520 ? 0.4 : 0.34), x = Wc / 2 - w / 2, top = narrow ? 28 : 34;
-  const col = bn.prio >= 5 ? 'rgba(255,59,85,' : bn.prio >= 4 ? 'rgba(255,63,180,' : 'rgba(76,242,255,';
+  const col = bn.prio >= 5 ? 'rgba(255,59,85,' : bn.prio >= 4 ? 'rgba(255,63,180,' : rgba(COL.hud, '').slice(0, -1);
   c.globalAlpha = a * 0.9; c.fillStyle = 'rgba(10,8,22,.86)'; c.fillRect(x, y - top, w, h);
   c.globalAlpha = a; c.fillStyle = col + '.9)'; c.fillRect(x, y - top, w, 2);
   c.shadowColor = col + '.55)'; c.shadowBlur = 14; txt(c, bn.title, Wc / 2, y, tf, COLS.chalk, 'center', narrow ? 2 : 3); c.shadowBlur = 0;
@@ -580,7 +581,7 @@ function drawCard(c, cd, Wc, Hc) {
     c.globalAlpha = a * 0.88; c.fillStyle = 'rgba(10,8,22,.86)'; c.fillRect(Wc / 2 - w / 2, y0 - 30, w, h);
     c.globalAlpha = a; c.fillStyle = cd.boss ? '#ff3fb4' : COLS.gold; c.fillRect(Wc / 2 - w / 2, y0 - 30, w, 2);
     gl.forEach((l, i) => txt(c, l, Wc / 2, y0 - 6 + i * 16, gf, cd.boss ? '#ff3fb4' : COLS.gold, 'center', 3));
-    c.shadowColor = cd.boss ? 'rgba(255,63,180,.55)' : 'rgba(76,242,255,.45)'; c.shadowBlur = 20;
+    c.shadowColor = cd.boss ? 'rgba(255,63,180,.55)' : rgba(COL.hud, 0.45); c.shadowBlur = 20;
     c.textAlign = 'center'; c.font = fontSerif(size, 700); c.fillStyle = COLS.chalk; nl.forEach((l, i) => c.fillText(l, Wc / 2, y + size * 0.95 + i * size * 1.05)); c.shadowBlur = 0;
     const ly = y + size * 0.95 + (nl.length - 1) * size * 1.05 + 30;
     c.font = lf; c.fillStyle = '#d6cff4'; ll.forEach((l, i) => c.fillText(l, Wc / 2, ly + i * 24));
@@ -592,13 +593,13 @@ function drawCard(c, cd, Wc, Hc) {
   setLS(c, 5); c.font = fontMono(narrow ? 11 : 13, 700); c.fillStyle = COLS.gold;
   const tl = wrapTag(c, cd.tag || 'WAVE ' + cd.n, Wc - 40); tl.forEach((l, i) => c.fillText(l, Wc / 2, y - (tl.length - 1 - i) * 16)); setLS(c, 0);
   const size = Math.min(narrow ? 24 : 56, Wc / 15, Hc / 9);
-  c.shadowColor = 'rgba(76,242,255,.45)'; c.shadowBlur = 24;
+  c.shadowColor = rgba(COL.hud, 0.45); c.shadowBlur = 24;
   const nl = para(c, cd.name, Wc / 2, y + size + 6, mw, size * 1.05, fontSerif(size, 700), COLS.chalk); c.shadowBlur = 0;
   let yy = y + size + 6 + (nl.length - 1) * size * 1.05;
   if (cd.line) yy += 28 + (para(c, cd.line, Wc / 2, yy + 28, Math.min(640, mw), narrow ? 19 : 23, fontSerif(narrow ? 13.5 : 17.5), COLS.soft).length - 1) * (narrow ? 19 : 23);
   const w = Math.min(620, mw), lab = (k, txtS, yy0) => { txt(c, k, Wc / 2 - w / 2, yy0, fontMono(10.5, 700), COLS.gold, 'left', 1.6); return para(c, txtS, Wc / 2 - w / 2 + 78, yy0, w - 78, 21, fontSerif(narrow ? 13 : 16.5), COLS.chalk, 'left').length; };
   c.font = fontSerif(narrow ? 13 : 16.5); const n1 = wrapText(c, cd.exp.aim, w - 78).length, n2 = wrapText(c, cd.exp.method, w - 78).length, hgt = (n1 + n2) * 21 + 34;
-  c.globalAlpha = a * 0.9; c.fillStyle = 'rgba(12,10,24,.78)'; c.fillRect(Wc / 2 - w / 2 - 14, yy + 14, w + 28, hgt); c.strokeStyle = 'rgba(255,207,74,.35)'; c.lineWidth = 1; c.strokeRect(Wc / 2 - w / 2 - 13.5, yy + 14.5, w + 27, hgt - 1);
+  c.globalAlpha = a * 0.9; c.fillStyle = 'rgba(12,10,24,.78)'; c.fillRect(Wc / 2 - w / 2 - 14, yy + 14, w + 28, hgt); c.strokeStyle = rgba(COL.hud2, 0.35); c.lineWidth = 1; c.strokeRect(Wc / 2 - w / 2 - 13.5, yy + 14.5, w + 27, hgt - 1);
   c.globalAlpha = a; const k1 = lab('AIM', cd.exp.aim, yy + 36); lab('METHOD', cd.exp.method, yy + 36 + k1 * 21 + 6);
   let ey = yy + 14 + hgt + 30;
   if (cd.exp.epi && Hc >= 420) {
@@ -625,6 +626,6 @@ function drawTouch(c) {
     const s = Input.sticks[k]; if (!s) continue;
     c.strokeStyle = 'rgba(236,231,255,.3)'; c.lineWidth = 1.5; c.beginPath(); c.arc(s.ox, s.oy, 58, 0, TAU); c.stroke();
     const dx = s.x - s.ox, dy = s.y - s.oy, d = Math.hypot(dx, dy), m = Math.min(d, 58);
-    dot(c, s.ox + (d ? dx / d * m : 0), s.oy + (d ? dy / d * m : 0), 24, k === 'aim' ? 'rgba(255,207,74,.45)' : 'rgba(76,242,255,.45)');
+    dot(c, s.ox + (d ? dx / d * m : 0), s.oy + (d ? dy / d * m : 0), 24, rgba(k === 'aim' ? COL.hud2 : COL.hud, 0.45));
   }
 }

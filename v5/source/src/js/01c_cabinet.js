@@ -9,7 +9,8 @@
 //   back, front            drawn behind and in front of everything, never scaled
 //   behind, under, over    drawn with the cat: behind it, over its fill, over its face. They get (x, rgb, variant)
 //   face, whiskers, line   false leaves out that part      custom   draws the whole sprite instead
-//   cost medals, or boss   the boss that has to be beaten once to get it (it costs nothing)
+//   cost medals, or boss   the boss that has to be beaten on BOSS_CAT_DIFF or harder to get it (it costs nothing)
+const BOSS_CAT_DIFF = 'postdoc';
 const CAT_SKINS = (() => {
   const WHITE = '#ece7ff', DARK = '#0d0a18', RED = '#e0284a', GOLD = '#ffcf4a', GILT = '#a8741a';
   const poly = (x, p) => { x.beginPath(); p.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); };
@@ -27,7 +28,6 @@ const CAT_SKINS = (() => {
   const demonOutline = x => { x.beginPath(); x.moveTo(24, 82); x.quadraticCurveTo(18, 82, 18, 74); x.lineTo(18, 52); x.lineTo(4, 34); x.lineTo(28, 33); x.quadraticCurveTo(50, 28, 72, 33); x.lineTo(96, 34); x.lineTo(82, 52); x.lineTo(82, 74); x.quadraticCurveTo(82, 82, 76, 82); x.closePath(); };
   const flameOutline = x => { x.beginPath(); x.moveTo(30, 87); x.bezierCurveTo(14, 85, 8, 72, 13, 60); x.bezierCurveTo(5, 58, 3, 48, 6, 38); x.quadraticCurveTo(9, 46, 15, 46); x.bezierCurveTo(12, 32, 18, 18, 22, 3); x.bezierCurveTo(26, 16, 33, 19, 38, 26); x.quadraticCurveTo(45, 20, 50, 7); x.quadraticCurveTo(55, 20, 62, 26); x.bezierCurveTo(67, 19, 74, 16, 78, 3); x.bezierCurveTo(82, 18, 88, 32, 85, 46); x.quadraticCurveTo(91, 46, 94, 38); x.bezierCurveTo(97, 48, 95, 58, 87, 60); x.bezierCurveTo(92, 72, 86, 85, 70, 87); x.closePath(); };
   const crystalOutline = x => poly(x, [[24, 12], [40, 30], [60, 30], [76, 12], [84, 42], [78, 72], [62, 86], [38, 86], [22, 72], [16, 42]]);
-  const dieOutline = x => { x.beginPath(); x.moveTo(12, 83); x.lineTo(12, 40); x.lineTo(17, 14); x.lineTo(25.5, 26); x.quadraticCurveTo(26, 25, 28, 25); x.lineTo(61, 25); x.lineTo(69, 14); x.lineTo(71.5, 25); x.lineTo(87, 25); x.quadraticCurveTo(90, 25, 90, 28); x.lineTo(90, 74); x.quadraticCurveTo(90, 76, 88, 77.5); x.lineTo(76, 86.5); x.quadraticCurveTo(74, 88, 72, 88); x.lineTo(17, 88); x.quadraticCurveTo(12, 88, 12, 83); x.closePath(); };
   // crystal: the corners of each facet, and how much light it catches
   const FACETS = [[24, 12, 16, 42, 34, 44, 0.5], [24, 12, 40, 30, 34, 44, 0.75], [40, 30, 60, 30, 50, 46, 0.35], [40, 30, 34, 44, 50, 46, 0.55], [60, 30, 66, 44, 50, 46, 0.25], [76, 12, 60, 30, 66, 44, 0.3], [76, 12, 84, 42, 66, 44, 0.12], [16, 42, 34, 44, 22, 72, 0.4], [34, 44, 50, 46, 38, 66, 0.62], [34, 44, 22, 72, 38, 66, 0.3], [84, 42, 66, 44, 78, 72, 0.1], [66, 44, 50, 46, 62, 66, 0.3], [66, 44, 78, 72, 62, 66, 0.14], [50, 46, 38, 66, 62, 66, 0.45], [22, 72, 38, 66, 38, 86, 0.28], [78, 72, 62, 66, 62, 86, 0.06], [38, 66, 62, 66, 50, 86, 0.24], [38, 66, 38, 86, 50, 86, 0.4], [62, 66, 62, 86, 50, 86, 0.12]];
   const STARS = [[26, 30, 1.6], [47, 38, 1.3], [55, 44, 1.8], [74, 28, 1.5], [22, 60, 1.4], [78, 60, 1.9], [30, 76, 1.8], [46, 78, 1.2], [68, 77, 1.5], [50, 34, 0.9], [73, 44, 1]];
@@ -297,7 +297,7 @@ const CAT_SKINS = (() => {
     },
     horizon: { name: 'Event horizon', desc: 'What goes in does not come out. Mostly fish.', cost: 12, fillCol: '#000', whiskers: false, behind: x => accretion(x, PI, TAU), over: x => accretion(x, 0, PI) },
 
-    // ----- one cat for each boss: beating it is the price. Each one wears what its boss is made of. -----
+    // ----- one cat for each boss: beating it on Postdoc is the price. Each one wears what its boss is made of. -----
     observer: {
       name: 'The Observer', desc: 'Looking at it changes it. It looks back.', boss: 'observer', fill: 0.2, face: false,
       over: (x, rgb, v) => {
@@ -349,18 +349,10 @@ const CAT_SKINS = (() => {
       },
     },
     die: {
-      name: 'The Celestial Die', desc: 'Always lands on six feet. Four, usually.', boss: 'die', fillCol: '#2c2158', outline: dieOutline, ears: false, face: false, whiskers: false, fit: [0.98, 50, 52],
-      under: (x, rgb) => inside(x, () => {
-        const pip = (a, b, r, m, col = '#f1edff') => { x.save(); x.translate(a, b); x.transform(...m, 0, 0); dot(x, 0, 0, r, col); x.restore(); };
-        poly(x, [[12, 37], [27, 25], [90, 25], [73, 37]]); paint(x, '#4d3b94'); poly(x, [[73, 37], [90, 25], [90, 76], [73, 88]]); paint(x, '#1a1238'); // top and side
-        pip(38, 31, 3.6, [1, 0, -0.5, 0.55]); pip(56, 31, 3.6, [1, 0, -0.5, 0.55]); pip(81.5, 48, 5.4, [0.62, -0.44, 0, 1], '#ff3b55');
-        const g = x.createLinearGradient(12, 37, 73, 88); g.addColorStop(0, '#43338a'); g.addColorStop(1, '#251b4c'); x.fillStyle = g; x.fillRect(10, 37, 63, 52);
-        poly(x, [[12, 40], [17, 14], [32, 37]]); paint(x, '#43338a'); poly(x, [[53, 37], [69, 14], [73, 40]]); paint(x, '#3a2c7a'); for (const e of [[[17, 34], [19, 22], [26, 34.5]], [[59, 34.5], [67, 22], [69, 34]]]) { poly(x, e); paint(x, rgba(rgb, 0.6)); }
-        x.beginPath(); x.moveTo(32, 37); x.lineTo(53, 37); x.moveTo(73, 39); x.lineTo(73, 88); x.moveTo(73, 37); x.lineTo(90, 25); paint(x, null, rgbStr(rgb), 2.6);
-      }, dieOutline),
-      over: (x, rgb, v) => { // the front is a six, and the eyes are its middle row
-        for (const a of [24, 61]) { dot(x, a, 46, 3.7, '#f1edff'); dot(x, a, 79, 3.7, '#f1edff'); } x.save(); x.translate(-7.5, 9); eye(x, 35, v, rgb); eye(x, 65, v, rgb); x.translate(0, -2.5); x.fillStyle = rgbStr(rgb); poly(x, [[47, 63], [53, 63], [50, 66.5]]); x.fill(); smile(x, rgbStr(rgb)); x.restore();
-        x.beginPath(); for (const [a, b, c, d] of [[18, 67, 2, 63], [18, 71, 2, 73], [67, 67, 85, 61], [67, 71, 85, 71]]) { x.moveTo(a, b); x.lineTo(c, d); } paint(x, null, rgba(rgb, 0.75), 1.6);
+      name: 'The Celestial Die', desc: 'Always lands on six feet. Four, usually.', boss: 'die', fillCol: '#2c2158', face: false,
+      under: x => inside(x, () => { const g = x.createLinearGradient(0, 14, 0, 84); g.addColorStop(0, '#5a45ad'); g.addColorStop(1, '#251b4c'); x.fillStyle = g; x.fillRect(0, 0, 100, 100); box(x, 23.5, 35.5, 53, 42, 7); paint(x, 'rgba(12,8,30,.32)'); }), // one face of the die, set into the cat
+      over: (x, rgb, v) => { // it shows a six, and the eyes are its middle row. The nose is a red one: opposite faces add up to seven
+        for (const a of [32, 68]) for (const b of [40.5, 72.5]) dot(x, a, b, 3.7, '#f1edff'); eye(x, 36, v, rgb); eye(x, 64, v, rgb); dot(x, 50, 63.6, 3, '#ff3b55'); smile(x, '#f1edff');
       },
     },
     slit: {
@@ -458,30 +450,55 @@ const CAT_SKINS = (() => {
 })();
 const SKIN_COST = Object.fromEntries(Object.entries(CAT_SKINS).map(([k, v]) => [k, v.cost || 0]));
 
-// ----- colour palettes: four stops round the wavefunction's phase wheel -----
+// ----- colour palettes -----
+//   stops   four colours round the wavefunction's phase wheel: the cats, their shots and the bonds between them
+//   fx superposition effects and coherence drops   mark halos and rings on special cats   focus the focus ring and hit dot
+//   hud, hud2 the HUD's accents: all is well, and take care (red, for danger, never changes)   power power-ups   back the background's grid
+// Enemies, their bullets and every warning keep their colours, so a palette never hides danger.
 const PALETTES = {
   default: { name: 'Domain colouring', stops: null, cost: 0 },
-  mono: { name: 'Chalk', stops: [[236, 231, 255], [170, 165, 210], [255, 255, 255], [130, 124, 180]], cost: 3 },
-  viridis: { name: 'Viridis', stops: [[136, 66, 168], [92, 124, 190], [60, 184, 172], [255, 238, 84]], cost: 4 },
-  sunset: { name: 'Sunset', stops: [[255, 94, 77], [255, 174, 66], [255, 220, 140], [210, 80, 160]], cost: 4 },
-  ice: { name: 'Ice', stops: [[220, 245, 255], [130, 200, 255], [255, 255, 255], [90, 150, 255]], cost: 4 },
-  phosphor: { name: 'Old terminal', stops: [[60, 255, 110], [24, 176, 80], [206, 255, 196], [20, 214, 140]], cost: 4 },
-  peppermint: { name: 'Peppermint', stops: [[255, 82, 104], [255, 255, 255], [70, 226, 160], [255, 214, 218]], cost: 4 },
-  ember: { name: 'Ember', stops: [[255, 60, 40], [255, 150, 40], [255, 230, 120], [200, 40, 90]], cost: 5 },
-  ocean: { name: 'Deep sea', stops: [[48, 112, 255], [40, 210, 255], [120, 255, 220], [96, 92, 250]], cost: 5 },
-  candy: { name: 'Candy', stops: [[255, 150, 210], [170, 230, 255], [255, 240, 160], [200, 170, 255]], cost: 5 },
-  forest: { name: 'Forest', stops: [[60, 220, 110], [190, 240, 90], [255, 200, 90], [40, 170, 150]], cost: 5 },
-  starlight: { name: 'Starlight', stops: [[255, 104, 56], [255, 214, 150], [255, 255, 255], [130, 176, 255]], cost: 5 },
-  ultraviolet: { name: 'Ultraviolet', stops: [[150, 72, 255], [232, 160, 255], [108, 76, 240], [255, 84, 236]], cost: 5 },
-  sakura: { name: 'Sakura', stops: [[255, 160, 196], [255, 236, 242], [168, 224, 150], [238, 104, 160]], cost: 5 },
-  aurora: { name: 'Aurora', stops: [[60, 255, 170], [80, 200, 255], [180, 120, 255], [60, 255, 230]], cost: 6 },
-  neon: { name: 'Neon', stops: [[255, 0, 160], [0, 255, 240], [255, 240, 0], [138, 60, 255]], cost: 6 },
-  quark: { name: 'Colour charge', stops: [[255, 72, 72], [70, 240, 110], [84, 130, 255], [245, 245, 255]], cost: 6 },
-  synth: { name: 'Synthwave', stops: [[255, 60, 172], [255, 158, 84], [140, 84, 255], [44, 206, 255]], cost: 6 },
-  infrared: { name: 'Infrared', stops: [[130, 56, 214], [236, 44, 112], [255, 146, 20], [255, 250, 180]], cost: 7 },
-  hubble: { name: 'Hubble', stops: [[30, 190, 195], [255, 176, 66], [255, 236, 190], [56, 124, 196]], cost: 7 },
-  cmb: { name: 'Microwave sky', stops: [[64, 98, 240], [90, 214, 245], [255, 226, 100], [236, 74, 48]], cost: 7 },
-  nobel: { name: 'Gold medal', stops: [[255, 210, 84], [255, 246, 206], [214, 150, 48], [255, 184, 60]], cost: 10 },
+  mono: { name: 'Chalk', cost: 3, stops: [[236, 231, 255], [170, 165, 210], [255, 255, 255], [130, 124, 180]],
+    fx: [236, 231, 255], mark: [255, 255, 255], focus: [255, 255, 255], hud: [196, 190, 236], hud2: [255, 255, 255], power: [244, 240, 255], back: [136, 130, 176] },
+  viridis: { name: 'Viridis', cost: 4, stops: [[136, 66, 168], [92, 124, 190], [60, 184, 172], [255, 238, 84]],
+    fx: [94, 222, 190], mark: [255, 238, 84], focus: [240, 255, 110], hud: [60, 214, 190], hud2: [255, 238, 84], power: [178, 238, 90], back: [92, 88, 190] },
+  sunset: { name: 'Sunset', cost: 4, stops: [[255, 94, 77], [255, 174, 66], [255, 220, 140], [210, 80, 160]],
+    fx: [255, 170, 214], mark: [255, 226, 150], focus: [255, 244, 170], hud: [255, 158, 214], hud2: [255, 206, 96], power: [255, 196, 110], back: [178, 72, 140] },
+  ice: { name: 'Ice', cost: 4, stops: [[220, 245, 255], [130, 200, 255], [255, 255, 255], [90, 150, 255]],
+    fx: [170, 230, 255], mark: [255, 255, 255], focus: [255, 255, 255], hud: [116, 200, 255], hud2: [230, 248, 255], power: [190, 240, 255], back: [104, 164, 214] },
+  phosphor: { name: 'Old terminal', cost: 4, stops: [[60, 255, 110], [24, 176, 80], [206, 255, 196], [20, 214, 140]],
+    fx: [140, 255, 160], mark: [206, 255, 196], focus: [230, 255, 210], hud: [60, 255, 110], hud2: [214, 255, 130], power: [170, 255, 120], back: [30, 170, 84] },
+  peppermint: { name: 'Peppermint', cost: 4, stops: [[255, 82, 104], [255, 255, 255], [70, 226, 160], [255, 214, 218]],
+    fx: [120, 240, 190], mark: [255, 255, 255], focus: [255, 255, 255], hud: [90, 236, 176], hud2: [255, 224, 232], power: [255, 176, 190], back: [54, 150, 116] },
+  ember: { name: 'Ember', cost: 5, stops: [[255, 60, 40], [255, 150, 40], [255, 230, 120], [200, 40, 90]],
+    fx: [255, 190, 90], mark: [255, 230, 120], focus: [255, 246, 170], hud: [255, 172, 64], hud2: [255, 240, 150], power: [255, 214, 90], back: [206, 76, 44] },
+  ocean: { name: 'Deep sea', cost: 5, stops: [[48, 112, 255], [40, 210, 255], [120, 255, 220], [96, 92, 250]],
+    fx: [100, 255, 226], mark: [180, 255, 240], focus: [214, 255, 246], hud: [52, 206, 255], hud2: [130, 255, 204], power: [120, 255, 200], back: [34, 112, 214] },
+  candy: { name: 'Candy', cost: 5, stops: [[255, 150, 210], [170, 230, 255], [255, 240, 160], [200, 170, 255]],
+    fx: [170, 230, 255], mark: [255, 240, 160], focus: [255, 250, 200], hud: [255, 170, 222], hud2: [255, 240, 160], power: [190, 255, 214], back: [164, 120, 220] },
+  forest: { name: 'Forest', cost: 5, stops: [[60, 220, 110], [190, 240, 90], [255, 200, 90], [40, 170, 150]],
+    fx: [170, 255, 150], mark: [255, 208, 100], focus: [255, 246, 160], hud: [110, 232, 130], hud2: [255, 214, 110], power: [255, 196, 96], back: [48, 144, 84] },
+  starlight: { name: 'Starlight', cost: 5, stops: [[255, 104, 56], [255, 214, 150], [255, 255, 255], [130, 176, 255]],
+    fx: [160, 200, 255], mark: [255, 224, 170], focus: [255, 255, 255], hud: [146, 188, 255], hud2: [255, 214, 150], power: [255, 236, 206], back: [74, 92, 196] },
+  ultraviolet: { name: 'Ultraviolet', cost: 5, stops: [[150, 72, 255], [232, 160, 255], [108, 76, 240], [255, 84, 236]],
+    fx: [214, 150, 255], mark: [255, 160, 244], focus: [246, 220, 255], hud: [180, 124, 255], hud2: [255, 160, 244], power: [236, 180, 255], back: [112, 54, 224] },
+  sakura: { name: 'Sakura', cost: 5, stops: [[255, 160, 196], [255, 236, 242], [168, 224, 150], [238, 104, 160]],
+    fx: [255, 190, 216], mark: [255, 236, 242], focus: [255, 246, 250], hud: [255, 166, 206], hud2: [186, 236, 168], power: [180, 236, 160], back: [204, 104, 152] },
+  aurora: { name: 'Aurora', cost: 6, stops: [[60, 255, 170], [80, 200, 255], [180, 120, 255], [60, 255, 230]],
+    fx: [90, 255, 214], mark: [200, 160, 255], focus: [214, 255, 230], hud: [70, 255, 180], hud2: [196, 160, 255], power: [120, 220, 255], back: [40, 146, 150] },
+  neon: { name: 'Neon', cost: 6, stops: [[255, 0, 160], [0, 255, 240], [255, 240, 0], [138, 60, 255]],
+    fx: [0, 255, 240], mark: [255, 240, 0], focus: [255, 255, 90], hud: [0, 240, 255], hud2: [255, 240, 0], power: [180, 255, 20], back: [164, 20, 214] },
+  quark: { name: 'Colour charge', cost: 6, stops: [[255, 72, 72], [70, 240, 110], [84, 130, 255], [245, 245, 255]],
+    fx: [245, 245, 255], mark: [255, 226, 90], focus: [255, 255, 255], hud: [118, 166, 255], hud2: [110, 245, 140], power: [240, 240, 255], back: [84, 94, 156] },
+  synth: { name: 'Synthwave', cost: 6, stops: [[255, 60, 172], [255, 158, 84], [140, 84, 255], [44, 206, 255]],
+    fx: [60, 220, 255], mark: [255, 180, 90], focus: [255, 226, 130], hud: [60, 214, 255], hud2: [255, 166, 90], power: [255, 130, 206], back: [184, 48, 186] },
+  infrared: { name: 'Infrared', cost: 7, stops: [[130, 56, 214], [236, 44, 112], [255, 146, 20], [255, 250, 180]],
+    fx: [255, 170, 60], mark: [255, 250, 180], focus: [255, 255, 220], hud: [255, 162, 50], hud2: [255, 246, 170], power: [255, 220, 110], back: [132, 42, 164] },
+  hubble: { name: 'Hubble', cost: 7, stops: [[30, 190, 195], [255, 176, 66], [255, 236, 190], [56, 124, 196]],
+    fx: [70, 220, 220], mark: [255, 200, 110], focus: [255, 240, 200], hud: [60, 208, 212], hud2: [255, 196, 100], power: [255, 214, 140], back: [40, 108, 168] },
+  cmb: { name: 'Microwave sky', cost: 7, stops: [[64, 98, 240], [90, 214, 245], [255, 226, 100], [236, 74, 48]],
+    fx: [100, 220, 250], mark: [255, 230, 120], focus: [255, 244, 170], hud: [96, 196, 255], hud2: [255, 226, 100], power: [255, 186, 100], back: [54, 92, 224] },
+  nobel: { name: 'Gold medal', cost: 10, stops: [[255, 210, 84], [255, 246, 206], [214, 150, 48], [255, 184, 60]],
+    fx: [255, 224, 130], mark: [255, 246, 206], focus: [255, 252, 220], hud: [255, 200, 76], hud2: [255, 248, 206], power: [255, 232, 150], back: [168, 118, 40] },
 };
 
 // ----- bullet trails -----

@@ -361,10 +361,11 @@ const Game = {
       const first = !Save.d.beaten[b.type], openBefore = Save.unlocked('endless'), progBefore = Save.unlocked('programme');
       Save.d.beaten[b.type] = (Save.d.beaten[b.type] || 0) + 1; (Save.d.bossOn || (Save.d.bossOn = {}))[this.diffId] = true;
       if (first) { const n = Save.award(150 * this.D.cites); this.later(1500, () => UI.note('First defeat of ' + b.bossDef.name, '+' + n + ' citations.')); }
-      const gift = first && Object.values(CAT_SKINS).find(c => c.boss === b.type); if (gift) this.later(2100, () => UI.note('New cat', gift.name + ' is now a cat in your cabinet.'));
       if (!progBefore && Save.unlocked('programme')) this.later(3400, () => UI.note('Unlocked', 'The Research programme: a branching map of experiments, played on Graduate or harder.', 7000));
       if (!openBefore && Save.unlocked('endless')) this.later(4200, () => UI.note('Unlocked', 'Endless and Boss rush: three bosses beaten. Find them on the title page.', 7000));
+      const hadCat = Save.bossCat(b.type);
       const r = diffRank(this.diffId); for (let k = r; k >= 0; k--) Ach.unlock('b_' + b.type + (k ? '_' + (k + 1) : ''), false, k !== r); // this volume, and every easier one
+      const gift = !hadCat && Save.bossCat(b.type) && Object.values(CAT_SKINS).find(c => c.boss === b.type); if (gift) this.later(2100, () => UI.note('New cat', gift.name + ' is now a cat in your cabinet.'));
       if (this.bossHits === 0) { Ach.unlock('flawless'); Save.medal('flawless:' + b.type + ':' + this.diffId, 1, `${b.bossDef.name} beaten without being measured once (${this.D.name}).`); }
       if (this.stats.bossDmg > 0 && this.stats.windowDmg / this.stats.bossDmg > 0.6) Ach.unlock('window');
       if (!Save.d.tracks[b.type]) { Save.d.tracks[b.type] = true; this.later(2600, () => UI.note('Track unlocked', `${b.bossDef.name}’s theme is now in the music player.`)); }
@@ -569,7 +570,7 @@ const Game = {
     this.stats.pickups++;
     // a few words beside the cat, then an icon in the tray at the bottom (nothing in the middle of the screen)
     const POWER = {
-      cool: () => { P.coh = Math.min(CFG.coh.max, P.coh + 14); Hints.say('+14 coherence', COLS.ice || '#bfe9ff', 0.8); return 'pickup'; },
+      cool: () => { P.coh = Math.min(CFG.coh.max, P.coh + 14); Hints.say('+14 coherence', Save.d.cos.pal === 'default' ? '#bfe9ff' : PAL_CSS[PI_.cool], 0.8); return 'pickup'; },
       H: () => { // stacks: every Ĥ⁺ adds a qubit (up to 256 cats) and refreshes the timer
         const was = P.boost > 0 ? P.boostQ : 0; P.boostQ = Math.min(4, was + 1); P.boost = 14 * du; Hints.grant('boost');
         Hints.say('Ĥ⁺ · up to ' + (1 << P.maxQ()) + ' cats', COLS.gold);
@@ -582,7 +583,7 @@ const Game = {
       C: () => { this.lives = Math.min(99, this.lives + 1); Hints.say('+1 life', COLS.gold); return 'life'; },
     };
     Audio2.sfx(POWER[p.kind]() || 'power');
-    FX.burst(p.x, p.y, 16, 200, p.kind === 'cool' ? PI_.ice : PI_.gold, { life: 0.5 });
+    FX.burst(p.x, p.y, 16, 200, p.kind === 'cool' ? PI_.cool : PI_.power, { life: 0.5 });
   },
 
   // ----- scoring & outcomes -----

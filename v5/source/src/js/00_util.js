@@ -119,6 +119,7 @@ function phaseRGB(phi) {
 const PHASE_N = 32;
 const phaseIndex = phi => Math.round(((((phi % TAU) + TAU) % TAU) / TAU) * PHASE_N) % PHASE_N;
 const rgbStr = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+const hexStr = c => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
 const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const mixRGB = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
@@ -131,6 +132,11 @@ const COL_DEFAULT = {
   magenta: [255, 63, 180], grid: [62, 50, 128], gridHot: [150, 128, 255], void: [12, 10, 24],
   black: [0, 0, 0], blood: [200, 20, 50],
 };
+// Jobs that a palette from the cabinet may recolour. Without one, each is the named colour it always was:
+//   fx superposition effects (perfect fold, respawn, shield)   mark halos and rings on special cats   focus, dot the focus ring and hit dot
+//   hud, hud2 the HUD's two accents (fine, careful; red stays red)   power, cool power-ups and coherence drops
+const ROLES = { fx: 'cyan', mark: 'gold', focus: 'cyan', dot: [255, 243, 107], hud: COL_DEFAULT.cyan, hud2: COL_DEFAULT.gold, power: 'gold', cool: 'ice' };
+const roleRGB = (look, k, named = COL_DEFAULT) => (look && (look[k] || look[{ dot: 'focus', cool: 'fx' }[k]])) || (typeof ROLES[k] === 'string' ? named[ROLES[k]] : ROLES[k]);
 const COL = {}; for (const k in COL_DEFAULT) COL[k] = COL_DEFAULT[k].slice();
 // Colour-vision modes remap the named hazards and the phase wheel. Shapes and outlines carry meaning too.
 const CB_MODES = {
@@ -142,10 +148,11 @@ const CB_MODES = {
 };
 // Palette: [0..PHASE_N) phase hues, then named colours. Rebuilt in place when the palette changes.
 const PAL = [], PAL_CSS = [], PI_ = {};
-function buildPalette(mode, phaseOverride) {
+function buildPalette(mode, look) { // look: a palette from the cabinet
   const m = CB_MODES[mode] || null;
-  PHASE_STOPS = (phaseOverride || (m && m.phase) || PHASE_DEFAULT).map(c => c.slice());
+  PHASE_STOPS = ((look && look.stops) || (m && m.phase) || PHASE_DEFAULT).map(c => c.slice());
   for (const k in COL_DEFAULT) COL[k] = ((m && m.col && m.col[k]) || COL_DEFAULT[k]).slice();
+  for (const k in ROLES) COL[k] = roleRGB(look, k, COL).slice();
   PAL.length = 0;
   for (let i = 0; i < PHASE_N; i++) PAL.push(phaseRGB((i / PHASE_N) * TAU));
   for (const k of Object.keys(COL)) { PI_[k] = PAL.length; PAL.push(COL[k]); }

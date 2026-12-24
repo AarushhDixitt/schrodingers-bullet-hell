@@ -183,7 +183,7 @@ const Player = {
     let k = 1;
     if (this.perfect) {
       Game.stats.perfect++;
-      Feed.add('Perfect fold', 'cyan', N + ' cats'); FX.ring(this.x, this.y, 20, 140, 0.4, PI_.cyan, 5);
+      Feed.add('Perfect fold', 'cyan', N + ' cats'); FX.ring(this.x, this.y, 20, 140, 0.4, PI_.fx, 5);
       Audio2.sfx('perfect'); Input.rumble(0.45, 140); Game.slowmo(0.32, 0.35);
       this.invuln = Math.max(this.invuln, 0.35);
       if (now - this.lastPerfect > F.perfectCd) { k = F.perfectBlast; this.coh = Math.min(CFG.coh.max, this.coh + F.perfectRefund); if (Mods.kickback) { this.splitCd = 0; this.kick = 3; } }
@@ -214,7 +214,7 @@ const Player = {
       this.invuln = 1.4; Bullets.clearNear(this.x, this.y, 360, 0);
       Game.banner('QUANTUM IMMORTALITY', 'You only experience the branch where you survived.' + (Mods.immortal ? ' ' + Mods.immortal + ' left.' : ''), 2);
       Game.post.flash = [0.6, 0.9, 1, 0.6]; Game.slowmo(0.8, 0.15); Audio2.sfx('life'); Ach.unlock('insured');
-      FX.ring(this.x, this.y, 10, 260, 0.8, PI_.gold, 5);
+      FX.ring(this.x, this.y, 10, 260, 0.8, PI_.mark, 5);
       return;
     }
     Game.recordOutcome(hit ? pHit : 1 - pHit);
@@ -318,7 +318,7 @@ const Player = {
     const p = this.safeSpot(); this.reset(p.x, p.y);
     Object.assign(this, keep, { invuln: CFG.player.invulnRespawn });
     Game.addScore(Bullets.clearNear(this.x, this.y, 420) * 5, this.x, this.y, null, true);
-    FX.ring(this.x, this.y, 10, 180, 0.7, PI_.cyan, 4); Grid.impulse(this.x, this.y, 500, 300); Audio2.sfx('respawn');
+    FX.ring(this.x, this.y, 10, 180, 0.7, PI_.fx, 4); Grid.impulse(this.x, this.y, 500, 300); Audio2.sfx('respawn');
   },
 
   // ----- per-step update -----
@@ -350,7 +350,7 @@ const Player = {
     this.invuln = Math.max(0, this.invuln - dt); this.happyT = Math.max(0, this.happyT - dt);
     if (this.boost > 0 && (this.boost -= dt) <= 0) { if (this.nq > this.maxQ()) this.measureFull('Boost expired'); this.boostQ = 0; }
     for (const t of ['pierce', 'fridge', 'echo', 'kick', 'shieldCd']) if (this[t] > 0) this[t] -= dt;
-    if (Mods.zeno) { this.still = mx || my ? 0 : this.still + dt; if (!this.shield && this.still > 0.5 && this.shieldCd <= 0) { this.shield = true; FX.ring(this.x, this.y, 10, 40, 0.4, PI_.cyan, 2); Audio2.sfx('pickup'); } }
+    if (Mods.zeno) { this.still = mx || my ? 0 : this.still + dt; if (!this.shield && this.still > 0.5 && this.shieldCd <= 0) { this.shield = true; FX.ring(this.x, this.y, 10, 40, 0.4, PI_.fx, 2); Audio2.sfx('pickup'); } }
     this.blinkT -= dt; if (this.blinkT < -0.12) this.blinkT = 1.5 + Math.random() * 3;
     this.coherence(dt);
     // formation (focus pulls the cats in tight)
@@ -463,8 +463,8 @@ const Player = {
       if (deco > 0) { x += (Math.random() - 0.5) * 6 * deco; y += (Math.random() - 0.5) * 6 * deco; }
       ctx.globalAlpha = flick * (b.grace > 0 ? 0.45 : 1) * (this.n === 1 ? 1 : Settings.highVis !== false ? clamp(0.62 + 0.38 * Math.sqrt(this.prob(b) * this.n) * (0.7 + 0.3 * b.sc), 0.5, 1) : clamp(0.42 + 0.58 * Math.sqrt(this.prob(b) * this.n) * (0.7 + 0.3 * b.sc), 0.25, 1)) * (deco > 0 && Math.random() < deco * 0.25 ? 0.4 : 1);
       Mass.stretched(ctx, x, y, b.px, b.py, () => ctx.drawImage(catSprite(this.ci(b), variant), x - s / 2, y - s * 0.52, s, s));
-      if (!many && Lineage.vets.has(b.name)) { // a veteran of earlier runs: a small gold halo
-        ctx.strokeStyle = PAL_CSS[PI_.gold]; ctx.lineWidth = 1.6;
+      if (!many && Lineage.vets.has(b.name)) { // a veteran of earlier runs: a small halo
+        ctx.strokeStyle = PAL_CSS[PI_.mark]; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.ellipse(x, y - s * 0.62, s * 0.24, s * 0.07, 0, 0, TAU); ctx.stroke();
       }
     }
@@ -472,9 +472,9 @@ const Player = {
     // hitbox dots (brighter and ringed while focusing)
     const big = Settings.bigDots || this.focusK > 0.5, hr = CFG.player.hitR * (big ? 1 : 0.6) * (Game.mode === 'arcade' ? Game.D.hitR : 1);
     if (big) { ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5; for (const b of bs) { ctx.beginPath(); ctx.arc(ix(b.px), iy(b.py), hr + 1, 0, TAU); ctx.stroke(); } }
-    ctx.fillStyle = big ? '#fff36b' : '#fff';
+    ctx.fillStyle = big ? PAL_CSS[PI_.dot] : '#fff';
     for (const b of bs) { if (b.grace > 0) continue; ctx.beginPath(); ctx.arc(ix(b.px), iy(b.py), hr, 0, TAU); ctx.fill(); }
-    if (this.focusK > 0.05) { ctx.globalAlpha = 0.5 * this.focusK; Tele.ring(ctx, ix(this.x), iy(this.y), SPREAD[this.nq] * CFG.player.focusSpread + 22, COL.cyan, 0.5, [3, 5], 1.2); ctx.globalAlpha = 1; }
-    if (this.shield) { halo(ctx, PI_.cyan, ix(this.x), iy(this.y), 46, 0.35); Tele.ring(ctx, ix(this.x), iy(this.y), 30, COL.cyan, 0.7, [], 2); }
+    if (this.focusK > 0.05) { ctx.globalAlpha = 0.5 * this.focusK; Tele.ring(ctx, ix(this.x), iy(this.y), SPREAD[this.nq] * CFG.player.focusSpread + 22, COL.focus, 0.5, [3, 5], 1.2); ctx.globalAlpha = 1; }
+    if (this.shield) { halo(ctx, PI_.fx, ix(this.x), iy(this.y), 46, 0.35); Tele.ring(ctx, ix(this.x), iy(this.y), 30, COL.fx, 0.7, [], 2); }
   },
 };

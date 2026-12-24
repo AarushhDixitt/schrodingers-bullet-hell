@@ -146,6 +146,7 @@ const Save = {
     if (!(d.life.runs > 0) && d.last.diff === 'graduate') d.last.diff = 'undergrad'; // never played: start where the game is easiest to learn
     Notes.migrate(d);
     d.v = 4; this.d = d;
+    const worn = CAT_SKINS[d.cos.skin]; if (worn && worn.boss && !this.bossCat(worn.boss)) d.cos.skin = 'classic'; // for a short while any win was enough
   },
   // grant-office upgrades apply, except in the daily experiment, where everyone starts equal
   upgOn() { return !!(this.d && this.d.useUpg) && !Game.daily; },
@@ -157,6 +158,9 @@ const Save = {
   clearedFor(diff) { return DIFF_IDS.some(k => diffRank(k) >= diffRank(diff) && this.d.cleared[k]); },
   maxReached() { return Math.max(...DIFF_IDS.map(k => this.reached(k))); },
   unlocked(what) { const u = this.d.unlock; return what === 'nobel' ? u.nobel || this.clearedFor('reviewer2') : what === 'programme' ? u.programme || this.bossesBeaten() >= 1 || this.bossOnGraduate() : u[what] || this.clearedFor('undergrad') || ((what === 'endless' || what === 'rush') && this.bossesBeaten() >= 3); },
+  // has this boss been beaten on that difficulty or harder? Its papers know: one volume for each
+  beatenOn(boss, diff) { const k = diffRank(diff); return !!this.d.ach['b_' + boss + (k ? '_' + (k + 1) : '')]; },
+  bossCat(boss) { return this.beatenOn(boss, BOSS_CAT_DIFF); },
   bossesBeaten() { return Object.values(this.d.beaten || {}).filter(n => n > 0).length; },
   // a boss beaten on Graduate or harder (or, for older saves, a campaign chapter past I reached there)
   bossOnGraduate() { const g = diffRank('graduate'), B = this.d.bossOn || {}; return DIFF_IDS.some(id => diffRank(id) >= g && (B[id] || (this.d.reached[id] || 1) >= 2 || this.d.cleared[id])); },
@@ -219,9 +223,11 @@ const Save = {
 
 // the cosmetic look (skin, palette) and colour-blind mode, applied to the sprite caches
 function applyLook() {
-  const c = Save.d ? Save.d.cos : { skin: 'classic', pal: 'default' }, P = PALETTES[c.pal];
+  const c = Save.d ? Save.d.cos : { skin: 'classic', pal: 'default' }, P = Settings.cb && Settings.cb !== 'off' ? null : PALETTES[c.pal]; // a colour-blind mode comes first
   CAT_SKIN = CAT_SKINS[c.skin] ? c.skin : 'classic';
-  buildPalette(Settings.cb || 'off', Settings.cb && Settings.cb !== 'off' ? null : P && P.stops);
+  buildPalette(Settings.cb || 'off', P);
+  COLS.cyan = hexStr(COL.hud); COLS.gold = hexStr(COL.hud2); HUDX.tint = P && P.hud ? COL.hud : null;
+  const back = P && P.back ? P.back.join() : ''; if (back !== Theme.back) { Theme.back = back; Theme.again(1); }
 }
 
 const Ach = {
