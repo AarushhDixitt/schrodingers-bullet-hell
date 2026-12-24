@@ -8,6 +8,18 @@ const b64 = f => fs.readFileSync(path.join(root, 'fonts', f)).toString('base64')
 
 let html = fs.readFileSync(src('template.html'), 'utf8');
 
+// The Text size setting: write plain px sizes in template.html, and every one of them is made to follow --fs here, with
+// --fmin as the smallest size on touch screens. The one-page paper sizes (in --u) follow --ft where the text wraps and --fl
+// where it is a label on one line, so UI.fitPaper can take each back on its own; its title, stamp and round buttons keep their size.
+html = html.replace(/<style>([\s\S]*?)<\/style>/, (m, css) => '<style>' + css.replace(/([^{};]*)\{([^{}]*)\}/g, (rule, sel, body) => {
+  if (/@font-face/.test(sel)) return rule;
+  const v = /abstract|pp-meta|figcaption|rp-refs|rp-hist p|rp-hist .on p/.test(sel) ? '--ft' : /h1|pp-bar|btn-primary|pp-side|pp-stamp|pp-mode|\.ket/.test(sel) ? '' : '--fl';
+  return sel + '{' + body
+    .replace(/(font-size:|font:[^;]*?)([\d.]+)px/g, (x, a, n) => a + (/var\(--u\)|clamp|min\(/.test(a) ? n + 'px' : `max(var(--fmin),calc(${n}px * var(--fs)))`))
+    .replace(/font-size:calc\(([\d.]+)px \* var\(--k,1\)\)/g, 'font-size:calc($1px * var(--k,1) * var(--fs))') // notebook pages
+    .replace(/font-size:calc\(([^;]*var\(--u\)[^;]*)\)(?=[;}]|$)/g, (x, e) => v ? `font-size:calc((${e}) * var(${v}))` : x) + '}';
+}) + '</style>');
+
 // Subset fonts to exactly the glyphs the game uses.
 import { execFileSync } from 'node:child_process';
 {

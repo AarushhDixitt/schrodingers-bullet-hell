@@ -75,8 +75,9 @@ const LabNotes = {
     const set = k => { for (const p of pages) { p.style.setProperty('--k', k); p.style.setProperty('--lh', Math.round(28 * k) + 'px'); } };
     set(1); if (tabs) tabs.classList.remove('tight', 'tighter', 'icons');
     if (innerWidth <= 900 || !pages.length) return;
+    const low = innerHeight < 520 || textScale() > 1 ? 0.88 : 0.58; // a page that would get too small to read scrolls instead
     const over = () => pages.some(p => p.scrollHeight > p.clientHeight + 1);
-    for (let k = 0.98; over() && k >= 0.58; k -= 0.02) set(+k.toFixed(2));
+    for (let k = 0.98; over() && k >= low; k -= 0.02) set(+k.toFixed(2));
     if (tabs && tabs.scrollHeight > tabs.clientHeight + 1) { tabs.classList.add('tight'); if (tabs.scrollHeight > tabs.clientHeight + 1) tabs.classList.add('tighter'); if (tabs.scrollHeight > tabs.clientHeight + 1) tabs.classList.add('icons'); }
   },
   // an open spread: the left page, the right page, and a tab for every entry sticking out of the right edge

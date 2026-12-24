@@ -44,6 +44,8 @@ const SETTINGS_UI = [
   ]],
   ['Controls', () => { const C = CONTROL_ROWS; return Input.touchMode || matchMedia('(pointer:coarse)').matches ? [...C.press, ...C.touch, ...C.buzz, ...C.keys] : [...C.press, ...C.keys, ...C.buzz, ...C.touch]; }],
   ['Display', [
+    'Text',
+    ['seg', 'textSize', 'Text size', null, { opts: [[0.9, 'Small', 'Smaller text in menus and in the HUD.'], [1, 'Normal', 'The standard size, a little bigger on touch screens.'], [1.15, 'Large', 'Bigger text in menus and in the HUD.'], [1.3, 'Max', 'The biggest text. Some menus scroll more.']] }],
     'Speed',
     ['seg', 'quality', 'Quality', null, { opts: [['auto', 'Auto', 'Sharp, and lowers the resolution by itself if the game slows down.'], ['high', 'High', 'Always sharp, even if the game slows down.'], ['medium', 'Med', 'A little softer, and lighter on your device.'], ['low', 'Low', 'The softest picture, and the fastest.']], get: () => R.quality, set: v => { R.quality = v; R.dyn = 1; store('quality', v); resizeRenderer(); } }],
     ['tog', 'fps', 'Show frame rate', null, { says: ['Frames per second are in the bottom corner.', 'No frame rate on screen.'] }],
@@ -253,6 +255,8 @@ const Screens = {
     if (k === 'theme') { const d = Director.def; if (Game.mode === 'arcade' && d) { if (Game.variant === 'endless') Theme.endless(Game.wave, 1); else Theme.chapter((d.chapter || 1) - 1, 1); } else Theme.chapter(0, 1); }
     if (k === 'lefty') { document.body.classList.toggle('lefty', !!Settings.lefty); TouchLayout.apply(); }
     if (k === 'btnLabels') TouchLayout.apply();
+    if (k === 'hudScale') applyTextSize();
+    if (k === 'textSize') { applyTextSize(); UI.fitScreens(); this.snapPage(); }
     if (k === 'cb') { applyLook(); Guide.drawn = false; }
     if (k === 'bulletOutline') spriteCache.clear();
     if (k === 'voiceName') Audio2.voice = null;

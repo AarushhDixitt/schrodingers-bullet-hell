@@ -136,14 +136,18 @@ const UI = {
   // the title and the references are laid out in units of the window (see .preprint), so they fit as they are; if a font or a long
   // word still pushes something out, make the unit a little smaller
   fitPaper(p) {
-    p.style.removeProperty('--tk');
-    const wide = '.pp-tog,.pp-gear,.pp-back,.pp-dates,h1>span,.ket,.toc-i,.toc-i .tx,.pp-mode,.pp-link,.pp-go .ct,.pp-new>span', tall = '.abstract,.pp-meta,.pp-play,.toc,.pp-foot,.rp-refs,.rp-hist';
+    for (const v of ['--tk', '--ft', '--fl']) p.style.removeProperty(v);
+    const wide = '.pp-tog,.pp-gear,.pp-back,.pp-dates,h1>span,.ket,.toc-i,.toc-i .tx,.pp-mode,.pp-link,.pp-go .ct,.pp-new>span,.rp-tabs button,.rp-nav b,.rp-nav span', tall = '.abstract,.pp-meta,.pp-play,.toc,.pp-foot,.rp-refs,.rp-hist';
     const over = () => {
       const b = p.getBoundingClientRect(), cs = getComputedStyle(p), x = b.right - parseFloat(cs.paddingRight) + 1;
       return p.scrollHeight > p.clientHeight + 1 || [...p.querySelectorAll(wide)].some(e => e.offsetParent && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline-block' || e.getBoundingClientRect().right > x))
         || [...p.querySelectorAll(tall)].some(e => e.offsetParent && (e.scrollHeight > e.clientHeight + 2 || e.getBoundingClientRect().bottom > b.bottom + 1));
     };
-    for (let k = 0.98; k > 0.7 && over(); k -= 0.02) p.style.setProperty('--tk', k.toFixed(2));
+    // bigger text first takes the room that is there: the labels on one line, then the text that wraps. If the plain size does not fit, all of it shrinks
+    const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fb') || 1) * textScale(), set = (v, k) => p.style.setProperty(v, k.toFixed(3));
+    const base = Math.min(1, top); set('--ft', base); set('--fl', base);
+    for (let k = 0.98; k > 0.7 && over(); k -= 0.02) set('--tk', k);
+    for (const v of ['--fl', '--ft']) for (let k = top; k > base; k -= 0.02) { set(v, k); if (!over()) break; set(v, base); }
     this.fig = null;
   },
   // where Figure 1 is, in scene pixels from the middle of the screen: the camera keeps the cats in the middle of it

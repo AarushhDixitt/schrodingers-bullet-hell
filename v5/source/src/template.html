@@ -13,6 +13,13 @@
 @font-face{font-family:"Qscrawl";src:url(data:font/woff2;base64,{{FONT_SCRAWL}}) format("woff2");font-weight:400;font-style:normal;font-display:block}
 @font-face{font-family:"Qmono";src:url(data:font/woff2;base64,{{FONT_QMONO}}) format("woff2");font-weight:100 800;font-style:normal;font-display:block}
 
+/* text size: --ts is the setting (Settings.textSize), and touch screens start a little bigger. build.mjs puts --fs into every font size */
+:root{--ts:1;--fb:1;--fs:calc(var(--ts) * var(--fb));--fmin:0px;--ft:1;--fl:1}
+@media (pointer:coarse){:root{--fb:1.1;--fmin:11px}}
+/* narrow tables and rows of buttons stop growing a little earlier */
+.npage,.seg,.panel .actions,.nb-tabs,.map-legend,#scr-setup .panel,#scr-over .panel{--fs:min(var(--ts) * var(--fb),1.2)}
+#touch{--fs:1;--fmin:0px} /* the buttons have their own size in the touch layout */
+
 :root{
   color-scheme: dark;
   /* the void inside the box */
@@ -168,7 +175,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .preprint .pp-new{position:relative;isolation:isolate;height:auto;border:0;border-radius:999px;background:var(--void);color:var(--chalk);font-family:var(--mono);font-weight:600;font-size:calc(12 * var(--u));white-space:nowrap}
 .pp-new>span{display:block}
 .pp-modes{display:grid;grid-template-columns:.98fr .87fr 1.29fr;gap:calc(8 * var(--u))}
-.preprint .pp-mode{display:flex;align-items:center;justify-content:center;gap:calc(6 * var(--u));height:calc(42 * var(--u));border:1px solid rgba(255,207,74,.5);border-radius:999px;color:var(--psi-1);font-family:var(--mono);font-size:calc(10.5 * var(--u));white-space:nowrap}
+.preprint .pp-mode{display:flex;align-items:center;justify-content:center;gap:calc(6 * var(--u));height:calc(42 * var(--u));border:1px solid rgba(255,207,74,.5);border-radius:999px;color:var(--psi-1);font-family:var(--mono);font-size:calc(11.5 * var(--u));white-space:nowrap}
 .pp-mode svg.ico{width:calc(15 * var(--u));height:calc(15 * var(--u))}
 .preprint .pp-mode:hover{border-color:var(--psi-1);background:rgba(255,207,74,.07)}
 .preprint .pp-mode.locked{color:var(--dim);border-color:var(--rule)}
@@ -241,13 +248,14 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .abstract{font-size:calc(13.6 * var(--u));line-height:1.34}
   .pp-meta{font-size:calc(13 * var(--u))}
   .pp-meta .sj{display:none}
+  .pp-meta{padding-bottom:calc(4 * var(--u))}
   .pp-play{gap:calc(8 * var(--u))}
   .preprint .btn-primary{height:calc(44 * var(--u))}
-  .preprint .pp-mode{height:calc(38 * var(--u))}
+  .preprint .pp-mode{height:calc(38 * var(--u));font-size:calc(10.8 * var(--u))}
   .toc{gap:calc(6 * var(--u))}
-  .preprint .toc-i{height:calc(37 * var(--u));gap:calc(6 * var(--u));font-size:calc(14.2 * var(--u))}
+  .preprint .toc-i{height:calc(37 * var(--u));gap:calc(6 * var(--u));font-size:calc(13.9 * var(--u))}
   .preprint .toc-i svg.ico{width:calc(19 * var(--u));height:calc(19 * var(--u))}
-  .toc-i small{font-size:calc(11.2 * var(--u))}
+  .toc-i small{font-size:calc(11 * var(--u))}
   .pp-foot{margin:0!important}
   .preprint .pp-link{height:calc(30 * var(--u))}
   .pp-side{display:block}
@@ -321,6 +329,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .rp-body,.rp-hist{grid-area:body;color:#c9c2ea}
 .rp-body{display:grid;grid-template:auto minmax(0,1fr) / minmax(0,1fr);min-height:0}
 .rp-nav{display:flex;align-items:center;gap:calc(4 * var(--u));height:calc(42 * var(--u));font-size:calc(15 * var(--u))}
+.rp-tabs button,.rp-nav b,.rp-nav span{white-space:nowrap}
 .rp-nav b{margin-right:auto;font-style:italic;color:var(--psi-1)}
 .rp-nav span{min-width:calc(46 * var(--u));text-align:center;font-size:.9em;color:var(--dim)}
 .preprint .rp-nav button{display:grid;place-items:center;width:calc(44 * var(--u));height:calc(42 * var(--u));transition:opacity .2s}
@@ -548,8 +557,9 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   /* a switch sits beside its name, and all the tabs fit without scrolling */
   .set-page .srow{align-content:start}
   .set-page .srow.sw{grid-template-columns:minmax(0,1fr) auto}
-  .nb-set .nb-tabs{gap:2px;padding-inline:4px}
-  .nb-set .nb-tabs .tab{flex:1 1 auto;justify-content:center;padding-inline:3px;letter-spacing:0;font-size:min(10px,2.15vw)}
+  .nb-set .nb-tabs{gap:3px;padding-inline:6px;flex-wrap:wrap} /* two rows of tabs, so the words can be read */
+  .nb-set .nb-tabs .tab{flex:1 1 21%;justify-content:center;padding-inline:3px;letter-spacing:.02em;font-size:10.5px}
+  .nb-set .nb-tabs .tab:nth-child(n+5){flex-basis:28%}
   .nb-set .nb-tabs .tno{display:none}
 }
 @media (max-height:520px){.set-page .pg-note{display:none}.nb-set .set-kick{display:none}}
@@ -664,7 +674,9 @@ body.btnedit #touch .tbtn.be-sel small{color:var(--psi-1)}
 body.playing:not(.touchplay) #toast{bottom:max(108px, calc(env(safe-area-inset-bottom, 0px) + 96px))}
 #toast b{color:var(--psi-1);font-weight:600}
 body.touchplay #toast{bottom:max(196px, calc(env(safe-area-inset-bottom, 0px) + 188px))}
-@media (max-height:520px){body.touchplay #toast{bottom:max(12px, env(safe-area-inset-bottom, 0px));max-width:calc(100vw - 580px);min-width:260px;font-size:12px;padding:8px 12px}}
+@media (max-height:520px){body.touchplay #toast{bottom:max(12px, env(safe-area-inset-bottom, 0px));max-width:calc(100vw - 620px);min-width:260px;font-size:12px;padding:8px 12px}
+  /* sideways: between the wavefunction panel, which grows with the HUD (--hud), and the buttons */
+  body.touchplay:not(.lefty) #toast{left:calc(max(16px, var(--sl) + 8px) + 238px * var(--hud,1));right:calc(var(--gutter-r) + 156px);transform:none;width:fit-content;margin-inline:auto;max-width:none;min-width:0}}
 #probe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;
   padding:var(--st) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 /* ——— the boot: a gold box drops in and shakes, its flaps fold open, a cat in two states rises out of it, and then it is
@@ -1309,6 +1321,10 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
   #scr-setup .tabs{display:grid;grid-template-columns:1fr 1.12fr .92fr 1fr;gap:6px;margin:0 0 10px;padding:0}
   #scr-setup .tab{padding:11px 0;font-size:10.5px;letter-spacing:.01em;text-align:center}
   #scr-setup .tab .lw{display:none}
+  #setup-body .dcard small{white-space:nowrap;letter-spacing:-.02em;word-spacing:-.12em}#setup-body .dcard b{white-space:nowrap}
+  #scr-setup .sec-h{margin:9px 0 6px}#scr-setup .dcard{padding:7px 9px;gap:2px}#scr-setup .chap{padding:5px 8px}#scr-setup .mode-note{line-height:1.38}
+  .ntable th{letter-spacing:0;padding-right:6px}.ntable td{padding-right:6px}.ntable :is(th,td):last-child{padding-right:0}
+  #scr-grants .actions .btn{letter-spacing:.03em;padding-left:12px;padding-right:12px}
   .dcard small{letter-spacing:0}
   .rec-line{font-size:11.5px;line-height:1.4;min-height:2.8em}
   #scr-pause .panel{max-width:none}
@@ -1322,7 +1338,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
   .perk-list{gap:5px;margin-top:0}.perk-list span{padding:2px 8px;font-size:10.5px;letter-spacing:0}.perk-list span i{margin-right:4px}
   #scr-pause .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   #scr-pause .actions .btn-primary{grid-column:1 / -1;padding:13px}
-  #scr-pause .actions .btn{padding:11px 0;letter-spacing:.05em}
+  #scr-pause .actions .btn{padding:11px 0;letter-spacing:.02em}
   #scr-pause .settings{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:4px;margin:10px 0 0!important;padding:4px 0 0;overflow:visible}
   #scr-pause .chip{border:0;padding:10px 0;letter-spacing:.04em}
   :is(#scr-choice,#scr-room) .sub{margin-bottom:8px;font-size:14.5px;line-height:1.35}
@@ -1339,7 +1355,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
   #scr-setup .tabs{grid-area:1 / 2;align-self:center;margin:0}
   #b-setup-back{grid-area:1 / 3;align-self:center}
   #mode-note{grid-area:2 / 1 / 3 / -1;margin:8px 0 0;max-width:none;font-size:13px;line-height:1.4}
-  #setup-body:not([hidden]){grid-area:3 / 1 / 4 / -1;display:grid;grid-template-columns:1fr 1.25fr;column-gap:24px;align-content:start}
+  #setup-body:not([hidden]){grid-area:3 / 1 / 4 / -1;display:grid;grid-template:auto 1fr auto / 1fr 1.25fr;column-gap:24px;align-content:start}
   #setup-body>.sec-h{grid-area:1 / 1}
   #setup-body .diffs{grid-area:2 / 1;grid-template-columns:1fr 1fr;gap:6px}
   #setup-body #chap-wrap{grid-area:1 / 2 / 3 / 3}

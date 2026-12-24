@@ -78,14 +78,14 @@ async function boot() {
   setupRenderer();
   initInput($('stage'));
   Game.init();
-  UI.init(); Photo.init(); Dropdowns.init(); try { document.fonts.ready.then(() => UI.fitScreens()); } catch (e) {}
+  applyTextSize(); UI.init(); Photo.init(); Dropdowns.init(); try { document.fonts.ready.then(() => UI.fitScreens()); } catch (e) {}
   { // fit a menu when it opens (and on resize, below), never while its text changes under you
     let ft = 0; const mo = new MutationObserver(ms => { if (!ms.some(m => m.target.classList && m.target.classList.contains('screen') && !m.target.hidden)) return; cancelAnimationFrame(ft); ft = requestAnimationFrame(() => UI.fitScreens()); });
     for (const sc of document.querySelectorAll('.screen')) mo.observe(sc, { attributes: true, attributeFilter: ['hidden'] });
     for (const ms of [400, 1500]) setTimeout(() => UI.fitScreens(), ms); } try { document.fonts.ready.then(() => UI.fitTitle()); } catch (e) {}
   Calib.init(); applyLook();
   let rt = 0;
-  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { resizeRenderer(); UI.fitScreens(); if (LabNotes.isOpen) LabNotes.fit(); }, 60); });
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { resizeRenderer(); applyTextSize(); UI.fitScreens(); if (LabNotes.isOpen) LabNotes.fit(); }, 60); });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resizeRenderer, 60); });
   try {
     if (document.fonts && document.fonts.load) {

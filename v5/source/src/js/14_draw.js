@@ -226,7 +226,7 @@ function withAlpha(c, a, fn) {
 }
 // the setup on the title screen: only the parts being arranged, with stand-in contents
 function drawSetupParts(c) {
-  const S = clamp(Settings.hudScale || 1, 0.6, 1.6); HUD_S = S; c.setTransform(R.hs * S, 0, 0, R.hs * S, 0, 0);
+  const S = hudSize(); HUD_S = S; c.setTransform(R.hs * S, 0, 0, R.hs * S, 0, 0);
   HUDX.on = Settings.highVis !== false;
   const Wc = R.cssW / S, Hc = R.cssH / S, I = R.insets, narrow = Wc < 640, short = !narrow && Hc < 520;
   const L = Math.max(16, I.l + 8) / S, Rr = Wc - Math.max(16, I.r + 8) / S, T = Math.max(14, I.t + 8) / S, B = Hc - Math.max(14, I.b + 8) / S;
@@ -259,7 +259,7 @@ function drawHUD() {
   drawTouch(c);
   if (Game.state === 'playing' && Input.mouse.has && !Input.touchMode && !Settings.autoAim) drawReticle(c, Input.mouse.x, Input.mouse.y);
   // the chrome scales with the HUD-size setting
-  const S = clamp(Settings.hudScale || 1, 0.6, 1.6); HUD_S = S; c.setTransform(R.hs * S, 0, 0, R.hs * S, 0, 0);
+  const S = hudSize(); HUD_S = S; c.setTransform(R.hs * S, 0, 0, R.hs * S, 0, 0);
   HUDX.on = Settings.highVis !== false; if (HUDX.on) COLS.dim = '#c4bde8';
   const Wc = R.cssW / S, Hc = R.cssH / S, I = R.insets;
   // high visibility: dark scrims along the top and bottom edges, so the HUD never sits on bright grid or nebula

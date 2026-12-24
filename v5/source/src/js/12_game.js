@@ -4,13 +4,18 @@ const Settings = {
   vol: 0.85, musicVol: 0.6, sfxVol: 0.9, fx: 1, flashes: true, theme: 'auto', slowmo: true, popups: true, bigDots: false, lefty: false, hints: true, fps: false, ctext: 'min', strip: true, bossCam: true, calmBg: true, hudPsi: 1, hudStrip: 1, hudFeed: 1, highVis: true, shots: 0.55,
   gridWarp: true, camRotate: true, pixelate: true, bulletOutline: 'dark', keys: null, cb: 'off', vibrate: true, vibAmt: 1, uiHaptics: true, uiSounds: true,
   hudScale: 1, hudMinimal: false, odds: true, splits: false, announcer: 'some', voiceName: '', musicPick: 'auto', aimAssist: 0.6, btnPos: null, btnSize: 1,
-  btnLabels: false, hudPos: null, alpha: null, bePanel: null, beCollapsed: false, labPos: null, countdown: true, focusMode: 'hold', sprintMode: 'hold', pad: null, bend: 'all',
+  btnLabels: false, hudPos: null, alpha: null, bePanel: null, beCollapsed: false, labPos: null, textSize: 1, countdown: true, focusMode: 'hold', sprintMode: 'hold', pad: null, bend: 'all',
 };
 (() => {
   const s = store('settings'); if (s) Object.assign(Settings, s);
   if (s && !(s.sv >= 52)) { Settings.bulletOutline = 'dark'; Settings.highVis = true; Settings.calmBg = true; } // v5.2: readability defaults for everyone once
   Settings.sv = 52; delete Settings.hudOutline;
 })();
+// Text size: menus follow --ts, and the HUD grows half as much, because it has to leave room to play. Touch screens start a little bigger (see --fb in template.html).
+const COARSE = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+const textScale = () => clamp(+Settings.textSize || 1, 0.8, 1.4), hudRoom = () => Math.max(1, Math.min(innerWidth / 380, innerHeight / 375)),
+  hudSize = () => clamp((Settings.hudScale || 1) * Math.min((1 + (textScale() - 1) * 0.5) * (COARSE ? 1.06 : 1), hudRoom()), 0.6, 1.6);
+const applyTextSize = () => { const s = document.documentElement.style; s.setProperty('--ts', textScale()); s.setProperty('--hud', hudSize()); };
 const saveSettings = () => store('settings', Settings);
 
 // ---------- the game ----------
