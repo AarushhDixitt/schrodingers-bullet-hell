@@ -28,13 +28,15 @@ await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
     for (const id in QCAT.LAWS) fits(() => C.law(id));
     for (const o of ['15/16', '43.75%', '']) fits(() => C.hit('Schrodingers', o, !!o));
     fits(() => C.say(1, 1, ['256 cats folded into one, taking 128 enemies with them.']));
-    return { k, n, near: near / k, said: said.size, cut: [...cut], same: was === keep(), S: { splits: G.stats.splits, folds: G.stats.folds, hits: G.stats.measurements } };
+    const same = was === keep(), speed = [QCAT.Mods.speed], S = { splits: G.stats.splits, folds: G.stats.folds, hits: G.stats.measurements }; G.newRun('arcade'); speed.push(QCAT.Mods.speed);
+    return { k, n, near: near / k, said: said.size, cut: [...cut], same, speed, S };
   });
   const top = Math.max(...Object.values(r.n)) / r.k;
   ok(name + ': the number of cats keeps changing', Object.keys(r.n).length >= 3 && top < 0.75, JSON.stringify(r.n));
   ok(name + ': it splits, folds and gets hit', r.S.splits > 3 && r.S.folds > 0 && r.S.hits > 0, JSON.stringify(r.S));
   ok(name + ': there are enemies in the window', r.near > 0.5, r.near.toFixed(1) + ' on average');
   ok(name + ': the caption changes and is never cut off', r.said >= 6 && !r.cut.length, r.said + ' lines' + (r.cut.length ? ' CUT: ' + r.cut.join(' | ') : ''));
+  ok(name + ': its cats move 5% slower, a real run does not', r.speed[0] === 0.95 && r.speed[1] === 1, r.speed.join(' then '));
   ok(name + ': nothing is saved, no errors', r.same && !errs.length, errs.join());
 }));
 await b.close();

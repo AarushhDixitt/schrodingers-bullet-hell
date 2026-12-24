@@ -123,6 +123,7 @@ const Mods = {
   newRun(on) { this.perks = {}; this.school = null; this.on = on; this.immortal = on && Save.upgOn() ? (Save.d.upg.luck || 0) : 0; this.compute(); },
   compute() {
     Object.assign(this, MOD_BASE); Calib.tune(this);
+    if (Game.mode === 'attract') this.speed *= 0.95; // Figure 1 on the title: a little slower, so you can follow the fight
     if (!this.on) return;
     if (Save.upgOn()) {
       const l = k => Save.d.upg[k] || 0;
