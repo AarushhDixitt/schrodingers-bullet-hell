@@ -149,7 +149,7 @@ BOSS_DEFS.cyclotron = {
     ctx.globalCompositeOperation = 'source-over';
     drawDees(ctx, b.x, b.y, b.rot, b.t, 1, b.flash > 0);
     if (b.quench > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(b.t * 30); ctx.drawImage(softSprite(PI_.white, 64), b.x - 90, b.y - 90, 180, 180); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
-    ctx.font = fontMono(11, 600); ctx.textAlign = 'center'; ctx.fillStyle = '#cfe9ff'; ctx.fillText('B = ' + b.B.toFixed(2) + ' T', b.x, b.y + 92);
+    ctx.font = fontHud(11, 600); ctx.textAlign = 'center'; ctx.fillStyle = '#cfe9ff'; ctx.fillText('B = ' + b.B.toFixed(2) + ' T', b.x, b.y + 92);
   },
   iconDraw(b, ctx, t) { drawDees(ctx, 0, 0, t * 0.6, t, 0.95); ctx.strokeStyle = 'rgba(140,212,255,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let k = 0; k < 160; k++) { const a = k * 0.16 + t * 2, r = 6 + k * 0.62; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.stroke(); },
   onDeath(b) {
@@ -173,7 +173,7 @@ function drawApparatus(ctx, b, s = 1) {
   ctx.fillStyle = '#2b2448'; ctx.fillRect(-20, -22, 76, 84); ctx.strokeStyle = '#9a93c4'; ctx.strokeRect(-20, -22, 76, 84);
   ctx.fillStyle = '#e9e3c8'; ctx.beginPath(); ctx.arc(18, 12, 26, PI, TAU); ctx.fill();
   const na = PI + 0.25 + (b.needle || 0) * 2.6; ctx.strokeStyle = '#c0182a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(18, 12); ctx.lineTo(18 + Math.cos(na) * 22, 12 + Math.sin(na) * 22); ctx.stroke();
-  ctx.font = fontMono(11, 700); ctx.textAlign = 'center'; ctx.fillStyle = '#8cffb0'; ctx.fillText(String(b.count || 0).padStart(4, '0'), 18, 44);
+  ctx.font = fontHud(11, 700); ctx.textAlign = 'center'; ctx.fillStyle = '#8cffb0'; ctx.fillText(String(b.count || 0).padStart(4, '0'), 18, 44);
   ctx.save(); ctx.translate(100, -30); ctx.rotate(b.hamA ?? -0.9); // hammer
   ctx.fillStyle = '#7b5a33'; ctx.fillRect(0, -5, 110, 10); ctx.fillStyle = '#9aa3b8'; ctx.fillRect(96, -24, 34, 48); ctx.strokeStyle = '#2a2140'; ctx.lineWidth = 2; ctx.strokeRect(96, -24, 34, 48);
   ctx.restore(); dot(ctx, 100, -30, 8, '#2a2140');
@@ -183,7 +183,7 @@ function drawApparatus(ctx, b, s = 1) {
     ctx.strokeStyle = 'rgba(220,240,255,.85)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 8, 32, -PI / 2 + 0.32, -PI / 2 - 0.32 + TAU); ctx.lineTo(-10, -50); ctx.lineTo(10, -50); ctx.closePath(); ctx.stroke();
     ctx.fillStyle = '#c9a36b'; ctx.fillRect(-11, -58, 22, 9);
     for (let k = 0; k < 3; k++) dot(ctx, -10 + k * 9, 26 - ((t * 30 + k * 13) % 30), 2.5, 'rgba(180,255,190,.7)');
-    ctx.font = fontMono(9, 700); ctx.fillStyle = '#d9ffe0'; ctx.fillText('HCN', 0, 2);
+    ctx.font = fontHud(9, 700); ctx.fillStyle = '#d9ffe0'; ctx.fillText('HCN', 0, 2);
   } else { ctx.strokeStyle = 'rgba(220,240,255,.6)'; ctx.lineWidth = 2; ctx.beginPath(); [[-30, 30], [-22, 4], [-12, 18], [-4, -6], [6, 14], [16, 0], [30, 30]].forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
   ctx.restore(); ctx.restore();
 }
@@ -258,7 +258,7 @@ BOSS_DEFS.apparatus = {
   touch(b, x, y, hr) { const rx = x - b.x, ry = y - b.y; return Math.abs(rx) < 240 + hr && ry > -50 - hr && ry < 75 + hr; },
   aimPoint: b => ({ x: b.x - 170, y: b.y + 34 }),
   camTop: b => b.y - 80,
-  hud(b, c, x, y) { c.font = fontMono(10, 600); c.textAlign = 'center'; c.fillStyle = b.deadT > 0 ? '#60ff9c' : '#9a93c4'; c.fillText(b.deadT > 0 ? 'COUNTER DEAD · WEAK' : b.spike > 0 ? 'ACTIVITY SPIKE · DEAD TIME NEXT' : 'GEIGER COUNT ' + (b.count || 0), x, y); },
+  hud(b, c, x, y) { c.font = fontHud(10, 600); c.textAlign = 'center'; c.fillStyle = b.deadT > 0 ? '#60ff9c' : '#9a93c4'; c.fillText(b.deadT > 0 ? 'COUNTER DEAD · WEAK' : b.spike > 0 ? 'ACTIVITY SPIKE · DEAD TIME NEXT' : 'GEIGER COUNT ' + (b.count || 0), x, y); },
   draw(b, ctx) {
     if (b.box) { // the walls of the box
       const B0 = b.box; ctx.fillStyle = 'rgba(58,42,24,.92)';
@@ -276,7 +276,7 @@ BOSS_DEFS.apparatus = {
       const r = [[B0.x0, 0, mx - B0.x0, B0.y1], [mx, 0, B0.x1 - mx, B0.y1], [B0.x0, 0, B0.x1 - B0.x0, my], [B0.x0, my, B0.x1 - B0.x0, B0.y1 - my]][V.side];
       ctx.fillStyle = `rgba(255,59,85,${0.08 + 0.18 * f + 0.06 * Math.sin(b.t * (8 + 20 * f))})`; ctx.fillRect(...r);
       ctx.strokeStyle = 'rgba(255,59,85,.8)'; ctx.lineWidth = 4; ctx.setLineDash([16, 12]); ctx.strokeRect(...r); ctx.setLineDash([]);
-      txt(ctx, 'VERDICT IN ' + Math.max(0, V.dur - V.t).toFixed(1), r[0] + r[2] / 2, r[1] + r[3] / 2, fontMono(26, 700), '#ff3b55', 'center', 3);
+      txt(ctx, 'VERDICT IN ' + Math.max(0, V.dur - V.t).toFixed(1), r[0] + r[2] / 2, r[1] + r[3] / 2, fontHud(26, 700), '#ff3b55', 'center', 3);
     }
     for (const g of b.gammas) Tele.beam(ctx, sx, sy, g.a, 1600, 6, [210, 255, 210], g.t < warn ? 1 : 2, b.t);
     for (const s of b.slams) { // hammer strikes: a shadow, then the head comes down

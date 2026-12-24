@@ -57,7 +57,7 @@ const EVENTS = {
       }
       ctx.globalCompositeOperation = 'source-over';
       Tele.line(ctx, x - 80, top, x + 80, top, COL.cyan, 0.8, 2, []); Tele.line(ctx, x - 80, bot, x + 80, bot, COL.cyan, 0.8, 2, []);
-      if (warn) txt(ctx, 'FLARE IN ' + v.go.toFixed(1), x, top - 18, fontMono(14, 700), '#ffba48', 'center');
+      if (warn) txt(ctx, 'FLARE IN ' + v.go.toFixed(1), x, top - 18, fontHud(14, 700), '#ffba48', 'center');
     },
   },
   supernova: {
@@ -76,7 +76,7 @@ const EVENTS = {
       const f = 1 - v.fuse / (Game.tele() * 3), x = ix(v.x), y = iy(v.y), r = 14 + 26 * f + Math.sin(Game.rt * (10 + 30 * f)) * 4 * f;
       halo(ctx, PI_.gold, x, y, r * 5, 0.5 + 0.5 * f); dot(ctx, x, y, r, '#fff6d8');
       Tele.ring(ctx, x, y, 60 + 300 * (1 - f), COL.gold, 0.3 + 0.5 * f);
-      txt(ctx, v.fuse.toFixed(1), x, y - r - 14, fontMono(14, 700), '#ffcf4a', 'center');
+      txt(ctx, v.fuse.toFixed(1), x, y - r - 14, fontHud(14, 700), '#ffcf4a', 'center');
     },
     post(v, P) { if (!v.boom) { const [sx, sy] = worldToScene(ix(v.x), iy(v.y)); P.lenses.push({ x: sx, y: sy, e: 20 * cam.zoom, hz: 0 }); } },
   },

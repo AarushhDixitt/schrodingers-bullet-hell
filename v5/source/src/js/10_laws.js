@@ -101,7 +101,7 @@ const LAWS = {
         ctx.beginPath(); ctx.rect(x - 13, y - 9, 26, 22); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(x - 13, y - 9); ctx.lineTo(x - 6, y - 16); ctx.lineTo(x + 20, y - 16); ctx.lineTo(x + 13, y - 9); ctx.closePath(); ctx.fillStyle = '#3a2f55'; ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(x + 13, y + 13); ctx.lineTo(x + 20, y + 6); ctx.lineTo(x + 20, y - 16); ctx.stroke();
-        ctx.font = '700 14px Qmono, monospace'; ctx.fillStyle = '#ffcf4a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', x, y + 2);
+        ctx.font = fontHud(14, 700); ctx.fillStyle = '#ffcf4a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', x, y + 2);
         ctx.strokeStyle = rgba(COL.white, 0.4); ctx.beginPath(); ctx.arc(x, y, 22, -PI / 2, -PI / 2 + TAU * (1 - sh)); ctx.stroke();
       }
     },
@@ -136,7 +136,7 @@ const LAWS = {
       ctx.fillStyle = s.next >= 0 ? '#ff3b55' : '#ffba48'; ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(4, -12); ctx.lineTo(4, -5); ctx.lineTo(-18, -5); ctx.lineTo(-18, 5); ctx.lineTo(4, 5); ctx.lineTo(4, 12); ctx.closePath(); ctx.fill();
       ctx.restore(); ctx.globalAlpha = 1;
     },
-    hud(s, ctx, x, y) { txt(ctx, s.next >= 0 ? 'FLOOR TURNS ' + this.NAMES[s.next] + ' IN ' + Math.ceil(s.t) : 'g ↓ ' + this.NAMES[s.dir].toLowerCase() + ' · turns in ' + Math.ceil(s.t), x, y, fontMono(13, 700), s.next >= 0 ? '#ff3b55' : '#ece7ff', 'center'); },
+    hud(s, ctx, x, y) { txt(ctx, s.next >= 0 ? 'FLOOR TURNS ' + this.NAMES[s.next] + ' IN ' + Math.ceil(s.t) : 'g ↓ ' + this.NAMES[s.dir].toLowerCase() + ' · turns in ' + Math.ceil(s.t), x, y, fontHud(13, 700), s.next >= 0 ? '#ff3b55' : '#ece7ff', 'center'); },
   },
   duality: {
     name: 'Wave–Particle Duality', eq: 'λ = h / p', line: 'Your bullets are now waves. Also particles. It depends who is asking.',
@@ -178,7 +178,7 @@ const LAWS = {
       Game.banner(g + ' GATE', { X: 'Bit flip: the universe is mirrored.', Z: 'Phase flip: every bullet reverses.', Y: 'Both. Good luck.' }[g], 1.1);
       Audio2.sfx('gate');
     },
-    hud(s, ctx, x, y) { if (s.t < 2.2) { ctx.font = '700 15px Qmono, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = Math.sin(Game.rt * 20) > 0 ? '#ff3b55' : '#ece7ff'; ctx.fillText(s.gate + ' GATE IN ' + Math.ceil(s.t), x, y); } },
+    hud(s, ctx, x, y) { if (s.t < 2.2) { ctx.font = fontHud(15, 700); ctx.textAlign = 'center'; ctx.fillStyle = Math.sin(Game.rt * 20) > 0 ? '#ff3b55' : '#ece7ff'; ctx.fillText(s.gate + ' GATE IN ' + Math.ceil(s.t), x, y); } },
   },
   propertime: {
     name: 'Proper Time', eq: 'dτ = dt · √(1 − v²/c²)', line: 'The faster you move, the faster everything else moves. Stand still to slow the universe.',

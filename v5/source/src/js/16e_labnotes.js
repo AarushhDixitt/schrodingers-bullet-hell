@@ -34,6 +34,27 @@ const NB_SECTIONS = [
 ];
 // a long duration, the way you would write it down: 2 h 13 min, 4 min 05 s
 const fmtDur = t => { t = Math.round(t || 0); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = t % 60; return h ? h + ' h ' + m + ' min' : m ? m + ' min ' + String(sec).padStart(2, '0') + ' s' : sec + ' s'; };
+// A font writes every word the same way and a hand never does: each word gets its own small tilt, height and ink.
+// The words stay whole and on the line, so it reads as easily as before. The same words always come out the same.
+function handwrite(els, underline) {
+  for (const e of els) {
+    if (e.dataset.hw) continue; e.dataset.hw = 1;
+    const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), texts = []; while (walk.nextNode()) if (!walk.currentNode.parentElement.closest('.cstamp,.bar')) texts.push(walk.currentNode);
+    let h = 7; const roll = () => { h = (Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9) | 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296 - 0.5; };
+    for (const t of texts) {
+      const f = document.createDocumentFragment();
+      for (const part of t.data.split(/(\s+)/)) {
+        if (!part.trim()) { if (part) f.append(part); continue; }
+        for (const ch of part) h = (h * 31 + ch.codePointAt(0)) | 0;
+        const w = el('span', 'w', part), k = Math.min(1, 5 / part.length); // a long word swings less
+        w.style.cssText = `--wr:${(roll() * 3.4 * k).toFixed(2)}deg;--wy:${(roll() * 2.2).toFixed(2)}px;--wo:${(0.93 + roll() * 0.14).toFixed(2)}`;
+        f.append(w);
+      }
+      t.replaceWith(f);
+    }
+    if (underline) e.classList.add('inkh');
+  }
+}
 const LabNotes = {
   vol: 'obs', sec: 'matter', last: {}, cur: {}, raf: 0, lastT: 0,
   open(from, sec, id) {
@@ -67,6 +88,8 @@ const LabNotes = {
     const pane = $('nb-pane'); pane.innerHTML = ''; pane.scrollTop = 0;
     const s = this.section(this.sec);
     if (s.ids) this.subjects(pane, s); else this.records(pane, s);
+    const inked = q => pane.querySelectorAll(q.split(',').map(x => '.npage ' + x).join());
+    handwrite(inked('.ptitle,h5'), true); handwrite(inked('p.hand,.obs li:not(.blank),.concl,p.pending,.scrawl,.seen,.pkind,.ntable th,.ntable td,.rec-note'));
     this.fit();
   },
   // no scroll bars on a big screen: write smaller (tighter ruling, smaller hand) until both pages fit, the same on both

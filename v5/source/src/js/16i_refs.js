@@ -79,7 +79,7 @@ const OFL = 'https://openfontlicense.org';
 const CREDITS = [
   ['Idea, design and playtesting', 'AarushhDixitt', 'https://github.com/AarushhDixitt/schrodingers-bullet-hell'],
   ['Code, art, music and writing', 'Claude, by Anthropic', 'https://www.anthropic.com/claude'],
-  ['Typefaces', 'STIX Two, Martian Mono, Caveat and Reenie Beanie', OFL, 'SIL Open Font License'],
+  ['Typefaces', 'STIX Two, Playfair Display, Chakra Petch, Martian Mono, Caveat and Reenie Beanie', OFL, 'SIL Open Font License'],
   ['Physics', 'the people and papers under References'],
 ];
 

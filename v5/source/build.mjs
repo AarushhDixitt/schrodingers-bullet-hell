@@ -56,6 +56,25 @@ import { execFileSync } from 'node:child_process';
     // handwriting (Caveat for notes, Reenie Beanie for scrawled margins): Latin only, so subset to what they have
     const latin = [...text].filter(ch => ch.codePointAt(0) < 0x2000 || '‘’“”–—…•′″'.includes(ch)).join('');
     for (const [i, o] of [['hand.input.woff2', 'hand.woff2'], ['hand-bold.input.woff2', 'hand-bold.woff2'], ['scrawl.input.woff2', 'scrawl.woff2']]) execFileSync('pyftsubset', [path.join(F, i), '--text=' + latin, '--flavor=woff2', '--output-file=' + path.join(F, o), '--layout-features=kern,liga,calt', '--no-hinting']);
+    // Chakra Petch for the words and numbers during a run, Playfair Display for the title and nothing else, so only its letters
+    for (const [i, o] of [['hud.input.woff2', 'hud.woff2'], ['hud-bold.input.woff2', 'hud-bold.woff2']]) execFileSync('pyftsubset', [path.join(F, i), '--text=' + text, '--flavor=woff2', '--output-file=' + path.join(F, o), '--layout-features=kern,ccmp,mark,mkmk', '--no-hinting']);
+    execFileSync('pyftsubset', [path.join(F, 'title.input.woff2'), '--text=Schrödinger’s Bullet Hell', '--flavor=woff2', '--output-file=' + path.join(F, 'title.woff2'), '--layout-features=kern,liga', '--no-hinting']);
+    // all digits as wide as each other, or the score shakes while it counts; and neither subset may keep its font's reserved name
+    execFileSync('python3', ['-c', `
+import sys
+from fontTools.ttLib import TTFont
+for p in sys.argv[1:]:
+    f = TTFont(p); name = 'Qtitle' if p.endswith('title.woff2') else 'Qhud'
+    if name == 'Qhud':
+        c, h, g = f.getBestCmap(), f['hmtx'], f['glyf']; w = max(h[c[d]][0] for d in range(48, 58))
+        for d in range(48, 58):
+            n = c[d]; a, l = h[n]; dx = (w - a) // 2; g[n].coordinates.translate((dx, 0)); g[n].recalcBounds(g); h[n] = (w, l + dx)
+        for t in ('GPOS',):
+            if t in f: del f[t]
+    for r in f['name'].names:
+        if r.nameID in (1, 3, 4, 6, 16): r.string = name
+    f.flavor = 'woff2'; f.save(p)
+`, path.join(F, 'hud.woff2'), path.join(F, 'hud-bold.woff2'), path.join(F, 'title.woff2')]);
     // the math face is only a fallback: keep just the glyphs the text or mono faces lack
     const missing = execFileSync('python3', ['-c', `
 import sys
@@ -92,6 +111,9 @@ const fonts = {
   FONT_HAND: b64('hand.woff2'),
   FONT_HAND_BOLD: b64('hand-bold.woff2'),
   FONT_SCRAWL: b64('scrawl.woff2'),
+  FONT_HUD: b64('hud.woff2'),
+  FONT_HUD_BOLD: b64('hud-bold.woff2'),
+  FONT_TITLE: b64('title.woff2'),
 };
 for (const [k, v] of Object.entries(fonts)) html = html.split('{{' + k + '}}').join(v);
 

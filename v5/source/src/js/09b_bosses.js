@@ -120,7 +120,7 @@ BOSS_DEFS.maxwell = {
     const mine = Player.x < b.wx ? 0 : 1;
     c.font = fontSerif(16); c.textAlign = 'center'; c.fillStyle = '#ece7ff';
     c.fillText(`your side ${Math.round(b.T[mine])} K   ·   other side ${Math.round(b.T[1 - mine])} K`, x, y);
-    c.font = fontMono(10, 600); c.fillStyle = b.erase > 0 ? '#4cf2ff' : '#9a93c4';
+    c.font = fontHud(10, 600); c.fillStyle = b.erase > 0 ? '#4cf2ff' : '#9a93c4';
     c.fillText(b.erase > 0 ? 'ERASING MEMORY · WEAK' : `DEMON MEMORY ${Math.min(MEMORY, b.bits)} / ${MEMORY} BITS · SHOOT MOLECULES TO FILL IT`, x, y + 18);
     const w = 260; c.fillStyle = 'rgba(236,231,255,.12)'; c.fillRect(x - w / 2, y + 26, w, 4); c.fillStyle = b.erase > 0 ? '#4cf2ff' : '#ff3b55'; c.fillRect(x - w / 2, y + 26, w * Math.min(1, b.erase > 0 ? b.erase / 4 : b.bits / MEMORY), 4);
   },
@@ -141,13 +141,13 @@ BOSS_DEFS.maxwell = {
     if (ph > 1) for (const y0 of [b.dy - half, b.dy + half - ph]) { ctx.fillRect(b.wx - 7, y0, 14, ph); ctx.strokeRect(b.wx - 7, y0, 14, ph); } // sliding panels
     if (op > 0.5) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 * op; ctx.drawImage(softSprite(PI_.gold, 64), b.wx - 50, b.dy - half, 100, b.doorH); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     ctx.strokeStyle = '#8f88b8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.wx, b.y); ctx.lineTo(b.wx + 30 * (Player.x >= b.wx ? 1 : -1), (b.y + b.dy) / 2); ctx.lineTo(b.wx, b.dy + (b.dy > b.y ? -half : half)); ctx.stroke(); // lever
-    ctx.font = fontMono(12, 600); ctx.textAlign = 'center'; // memory tape
+    ctx.font = fontHud(12, 600); ctx.textAlign = 'center'; // memory tape
     ctx.fillStyle = b.erase > 0 ? (Math.sin(b.t * 30) > 0 ? '#4cf2ff' : 'rgba(76,242,255,.3)') : 'rgba(236,231,255,.7)';
     ctx.fillText(b.erase > 0 ? 'kT ln 2 · kT ln 2 · kT ln 2' : b.tape.slice(-22).padStart(22, '·'), b.x, b.y - 74);
     halo(ctx, b.erase > 0 ? PI_.ice : PI_.red, b.x, b.y, 110, 0.35);
     demonFace(ctx, b.x + (b.erase > 0 ? Math.sin(b.t * 40) * 2 : 0), b.y, 1, b.lookA || 0, b.erase > 0, b.t);
   },
-  iconDraw(b, ctx, t) { demonFace(ctx, 0, 6, 1.15, t * 1.3, Math.sin(t * 0.5) > 0.85, t); ctx.font = fontMono(11, 600); ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(236,231,255,.7)'; ctx.fillText('0110100111', 0, -64); },
+  iconDraw(b, ctx, t) { demonFace(ctx, 0, 6, 1.15, t * 1.3, Math.sin(t * 0.5) > 0.85, t); ctx.font = fontHud(11, 600); ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(236,231,255,.7)'; ctx.fillText('0110100111', 0, -64); },
   cleanup() { Game.wall = null; },
   onDeath(b) {
     Game.wall = null;
@@ -250,7 +250,7 @@ BOSS_DEFS.slit = {
     }
     S.forEach((sx, k) => {
       halo(ctx, PI_.cyan, sx, b.by, 30, 0.8, glowSprite);
-      if (k === b.obs && !b.single) { ctx.strokeStyle = '#ffcf4a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(sx, b.by, 34, 18, 0, 0, TAU); ctx.stroke(); ctx.font = fontMono(10, 700); ctx.textAlign = 'center'; ctx.fillStyle = '#ffcf4a'; ctx.fillText('WATCHED', sx, b.by + 40); }
+      if (k === b.obs && !b.single) { ctx.strokeStyle = '#ffcf4a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(sx, b.by, 34, 18, 0, 0, TAU); ctx.stroke(); ctx.font = fontHud(10, 700); ctx.textAlign = 'center'; ctx.fillStyle = '#ffcf4a'; ctx.fillText('WATCHED', sx, b.by + 40); }
     });
   },
   iconDraw(b, ctx, t) {

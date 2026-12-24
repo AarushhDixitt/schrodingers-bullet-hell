@@ -12,7 +12,7 @@ const ACT_TOUCH_ID = { split: 't-split', fold: 't-fold', focus: 't-focus', dash:
 function actCap(act) { return Input.touchMode ? ACT_TOUCH[act] : Input.padActive ? PAD_NAMES[Input.pads[act][0]] : CAP((Input.binds[act] || [])[0] || ''); }
 // a key drawn as a keycap; returns its width
 function drawCap(c, label, x, y, h = 22, col = COLS.chalk, align = 'center') {
-  c.font = fontMono(h * 0.5, 700); const w = Math.max(h, c.measureText(label).width + h * 0.7);
+  c.font = fontHud(h * 0.5, 700); const w = Math.max(h, c.measureText(label).width + h * 0.7);
   const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
   c.fillStyle = 'rgba(12,10,24,.9)'; c.strokeStyle = col; c.lineWidth = 1.5;
   c.beginPath(); if (c.roundRect) c.roundRect(x0, y - h / 2, w, h, 5); else c.rect(x0, y - h / 2, w, h); c.fill(); c.stroke();
@@ -87,14 +87,14 @@ const Hints = {
     const L = this.label;
     if (L) {
       const a = L.t < 0.12 ? L.t / 0.12 : L.t > L.dur - 0.3 ? Math.max(0, (L.dur - L.t) / 0.3) : 1;
-      c.globalAlpha = a; c.font = fontMono(11.5, 700); const w = c.measureText(L.text).width + 16;
+      c.globalAlpha = a; c.font = fontHud(11.5, 700); const w = c.measureText(L.text).width + 16;
       c.fillStyle = 'rgba(10,8,22,.85)'; c.fillRect(x - w / 2, y - 66, w, 20); c.fillStyle = L.col; c.fillRect(x - w / 2, y - 66, 2, 20);
-      txt(c, L.text, x, y - 52, fontMono(11.5, 700), L.col, 'center'); c.globalAlpha = 1;
+      txt(c, L.text, x, y - 52, fontHud(11.5, 700), L.col, 'center'); c.globalAlpha = 1;
     } else if (this.tip) {
       const T = this.tip, a = Math.min(1, T.t / 0.2, (T.dur - T.t) / 0.3), pulse = 1 + 0.08 * Math.sin(Game.rt * 9);
       c.globalAlpha = a; c.save(); c.translate(x, y + 62); c.scale(pulse, pulse);
       const w = drawCap(c, actCap(T.act), 0, 0, 24, COLS.gold, 'right');
-      txt(c, ' ' + ACT_VERB[T.act], 6, 5, fontMono(13, 700), COLS.gold, 'left'); c.restore(); c.globalAlpha = 1;
+      txt(c, ' ' + ACT_VERB[T.act], 6, 5, fontHud(13, 700), COLS.gold, 'left'); c.restore(); c.globalAlpha = 1;
       if (Input.touchMode) { const b = $(ACT_TOUCH_ID[T.act]); if (b) b.classList.add('t-pulse'); }
     }
     if (!this.tip && Input.touchMode && Game.mode !== 'tutorial') for (const id of Object.values(ACT_TOUCH_ID)) { const b = $(id); if (b && b.classList.contains('t-pulse')) b.classList.remove('t-pulse'); }
@@ -105,8 +105,8 @@ const Hints = {
     let top = B; const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }, grow = (x0, y0, x1, y1) => { box.x0 = Math.min(box.x0, x0); box.y0 = Math.min(box.y0, y0); box.x1 = Math.max(box.x1, x1); box.y1 = Math.max(box.y1, y1); };
     if (!Input.touchMode && Settings.strip !== false) {
       const r = this.ready(), acts = ['split', 'fold', 'focus', 'dash'], h = 22, gap = 14;
-      c.font = fontMono(10.5, 700);
-      const widths = acts.map(a => { c.font = fontMono(11, 700); const kw = Math.max(h, c.measureText(actCap(a)).width + h * 0.7); c.font = fontMono(10.5, 700); return kw + 6 + c.measureText(ACT_VERB[a].toUpperCase()).width; });
+      c.font = fontHud(10.5, 700);
+      const widths = acts.map(a => { c.font = fontHud(11, 700); const kw = Math.max(h, c.measureText(actCap(a)).width + h * 0.7); c.font = fontHud(10.5, 700); return kw + 6 + c.measureText(ACT_VERB[a].toUpperCase()).width; });
       const total = widths.reduce((s, w) => s + w, 0) + gap * (acts.length - 1);
       let x = Wc / 2 - total / 2;
       const y = B - h / 2;
@@ -116,7 +116,7 @@ const Hints = {
         const col = bad ? COLS.red : act ? COLS.cyan : on ? COLS.chalk : 'rgba(154,147,196,.45)';
         c.globalAlpha = on || bad ? 1 : 0.7;
         const kw = drawCap(c, actCap(a), x, y, h, col, 'left');
-        txt(c, ACT_VERB[a].toUpperCase(), x + kw + 6, y + 4, fontMono(10.5, 700), col, 'left', 1.2);
+        txt(c, ACT_VERB[a].toUpperCase(), x + kw + 6, y + 4, fontHud(10.5, 700), col, 'left', 1.2);
         x += widths[i] + gap;
       });
       c.globalAlpha = 1; top = B - h - 10;
@@ -151,7 +151,7 @@ const Hints = {
       c.fillStyle = 'rgba(12,10,24,.72)'; c.beginPath(); c.arc(L + 13, y, 13, 0, TAU); c.fill();
       c.strokeStyle = COLS.gold; c.lineWidth = 1.4; c.stroke();
       txt(c, g, L + 13, y + 5, fontSerif(g.length > 2 ? 10 : 13, 700), COLS.gold, 'center');
-      if (!narrow) { const nm = LAWS[id].name.toUpperCase(); c.font = fontMono(9.5, 700); setLS(c, 1.2); const w = c.measureText(nm).width; setLS(c, 0); c.fillStyle = 'rgba(10,8,22,.72)'; c.fillRect(L + 27, y - 9, w + 12, 18); txt(c, nm, L + 32, y + 4, fontMono(9.5, 700), COLS.gold, 'left', 1.2); }
+      if (!narrow) { const nm = LAWS[id].name.toUpperCase(); c.font = fontHud(9.5, 700); setLS(c, 1.2); const w = c.measureText(nm).width; setLS(c, 0); c.fillStyle = 'rgba(10,8,22,.72)'; c.fillRect(L + 27, y - 9, w + 12, 18); txt(c, nm, L + 32, y + 4, fontHud(9.5, 700), COLS.gold, 'left', 1.2); }
     });
   },
 };

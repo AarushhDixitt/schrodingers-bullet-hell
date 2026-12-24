@@ -99,7 +99,7 @@ async function boot() {
   try {
     if (document.fonts && document.fonts.load) {
       await Promise.race([
-        Promise.all(['400 16px Qtext', 'italic 400 16px Qtext', '700 16px Qtext', 'italic 700 16px Qtext', '400 16px Qmath', '500 16px Qmono', '700 16px Qmono'].map(f => document.fonts.load(f, 'Aψ⟩'))),
+        Promise.all(['400 16px Qtext', 'italic 400 16px Qtext', '700 16px Qtext', 'italic 700 16px Qtext', '400 16px Qmath', '500 16px Qmono', '700 16px Qmono', '600 16px Qhud', '700 16px Qhud', 'italic 900 16px Qtitle', 'italic 500 16px Qtitle', '400 16px Qhand', '600 16px Qhand', '400 16px Qscrawl'].map(f => document.fonts.load(f, 'Aψ⟩'))),
         new Promise(r => setTimeout(r, 1500)),
       ]);
     }
@@ -114,7 +114,7 @@ async function boot() {
 window.QCAT = {
   CAT_SKINS, TRAILS, PALETTES, catSprite, drawCat, applyLook, ACH_BY, COL, COLS, PAL, PI_, ROLES,
   RunSave,
-  Boot, Haptics, Game, Player, Caption, Bullets, Anom, Director, Bot, FX, Grid, R, cam, Audio2, UI, Settings, ANOMS: LAWS, LAWS, BOSS_DEFS, EB, PB, Fields, Mass, ET, Input, Save, Mods, Theme, Screens, PERKS, UPGRADES, ACH, GROUPS, Holes, Events, ELITE_IDS, EVENT_IDS, Calib, Splits, SCHOOLS, Tutorial, Guide, Feed, TouchLayout, NOTES, Notes, ATK_NAMES, HOLE_CLASS, holeProps, LabNotes, Programme, Lineage, Photo, Announce, Hints, Flavour, CAMPAIGN, Daily, Seeded,
+  Boot, NOTES, Haptics, Game, Player, Caption, Bullets, Anom, Director, Bot, FX, Grid, R, cam, Audio2, UI, Settings, ANOMS: LAWS, LAWS, BOSS_DEFS, EB, PB, Fields, Mass, ET, Input, Save, Mods, Theme, Screens, PERKS, UPGRADES, ACH, GROUPS, Holes, Events, ELITE_IDS, EVENT_IDS, Calib, Splits, SCHOOLS, Tutorial, Guide, Feed, TouchLayout, NOTES, Notes, ATK_NAMES, HOLE_CLASS, holeProps, LabNotes, Programme, Lineage, Photo, Announce, Hints, Flavour, CAMPAIGN, Daily, Seeded,
   debug: {
     start(n = 1, mode = 'arcade', opts) { UI.start(n, mode, opts); },
     bot(on = true) { Bot.on = on; },

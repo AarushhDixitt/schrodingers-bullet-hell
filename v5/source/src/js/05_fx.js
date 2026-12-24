@@ -135,7 +135,7 @@ const FX = {
       if (sx < -200 || sy < -100 || sx > R.cssW + 200 || sy > R.cssH + 100) continue;
       ctx.save(); ctx.translate(sx, sy); if (t.rot) ctx.rotate(t.rot); ctx.scale(sc, sc);
       ctx.globalAlpha = a;
-      ctx.font = (t.font === 'serif' ? `italic ${t.weight} ${t.size}px Qtext, Qmath, serif` : `${t.weight} ${t.size}px Qmono, Qmath, monospace`);
+      ctx.font = (t.font === 'serif' ? `italic ${t.weight} ${t.size}px Qtext, Qmath, serif` : fontHud(t.size, t.weight));
       ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(t.str, 1.5, 2);
       ctx.fillStyle = typeof t.col === 'number' ? PAL_CSS[t.col] : t.col; ctx.fillText(t.str, 0, 0);
       ctx.restore();

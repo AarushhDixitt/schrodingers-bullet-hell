@@ -116,7 +116,7 @@ Object.assign(ET, {
     draw(e, ctx, x, y) {
       const [ax, ay] = this.half(e, 0), [bx, by] = this.half(e, 1), ox = x - e.x, oy = y - e.y, now = Game.t;
       ctx.strokeStyle = rgba(COL.cyan, 0.6); ctx.lineWidth = 2; gluon(ctx, ax + ox, ay + oy, bx - ax, by - ay, e.t);
-      for (const [k, hx, hy] of [[0, ax, ay], [1, bx, by]]) { const lit = now - e.hitT[k] < 0.35; halo(ctx, PI_.cyan, hx + ox, hy + oy, 72, lit ? 0.9 : 0.35); dot(ctx, hx + ox, hy + oy, 19, lit ? '#fff' : PAL_CSS[PI_.cyan]); txt(ctx, k ? '↓' : '↑', hx + ox, hy + oy + 7, fontMono(18, 700), '#0c0a18', 'center'); }
+      for (const [k, hx, hy] of [[0, ax, ay], [1, bx, by]]) { const lit = now - e.hitT[k] < 0.35; halo(ctx, PI_.cyan, hx + ox, hy + oy, 72, lit ? 0.9 : 0.35); dot(ctx, hx + ox, hy + oy, 19, lit ? '#fff' : PAL_CSS[PI_.cyan]); txt(ctx, k ? '↓' : '↑', hx + ox, hy + oy + 7, fontHud(18, 700), '#0c0a18', 'center'); }
       if (e.mT > 0) Tele.ring(ctx, x, y, 190, COL.cyan, 0.6, [4, 6], 2);
     },
   },
@@ -130,6 +130,6 @@ function drawEliteBars(c) {
     if (x < -80 || x > R.cssW + 80 || by < -40 || by > R.cssH + 40) continue;
     c.fillStyle = 'rgba(12,10,24,.8)'; c.fillRect(x - w / 2 - 2, by - 2, w + 4, 9);
     c.fillStyle = PAL_CSS[PI_.gold]; c.fillRect(x - w / 2, by, w * clamp(e.hp / e.maxHp, 0, 1), 5);
-    txt(c, e.def.info[0].toUpperCase(), x, by - 7, fontMono(10.5, 700), '#ffcf4a', 'center', 1.2);
+    txt(c, e.def.info[0].toUpperCase(), x, by - 7, fontHud(10.5, 700), '#ffcf4a', 'center', 1.2);
   }
 }

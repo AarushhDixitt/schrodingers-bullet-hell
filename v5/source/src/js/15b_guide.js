@@ -47,6 +47,8 @@ const Guide = {
     for (const [k, S] of Object.entries(SCHOOLS)) this.card('g-schools', null, S.icon + ' ' + S.name, '', [S.sig, 'Cost: ' + S.cost, 'Only offered to this school: ' + PERKS.filter(p => p.school === k).map(p => p.name).join(', ') + '.'], { eq: S.motto });
     for (const g of document.querySelectorAll('#scr-guide .cards:not(.one)')) balanceGrid(g);
     const tl = $('g-tips'); for (const t of TIPS) { const li = document.createElement('li'); const s = document.createElement('span'); s.textContent = t; li.append(s); tl.append(li); }
+    const on = q => $('scr-guide').querySelectorAll(q);
+    handwrite(on('.manual h3,.manual .lede'), true); handwrite(on('.manual .card h4,.manual dt,.manual th'));
     for (const id of GUIDE_TABS) $('tab-' + id).addEventListener('click', () => this.select(id));
     $('tab-idea').parentElement.addEventListener('keydown', e => {
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
@@ -132,7 +134,7 @@ const Guide = {
       pts.sort((a, b) => a.depth - b.depth);
       const s0 = Math.min(30, h * 0.24) * (nq >= 3 ? 0.85 : 1);
       for (const p of pts) { const s = s0 * p.sc; c.drawImage(catSprite(p.ci, 0), p.x - s / 2, p.y - s * 0.52, s, s); }
-      c.font = fontMono(10.5, 600); c.fillStyle = '#9a93c4';
+      c.font = fontHud(10.5, 600); c.fillStyle = '#9a93c4';
       c.fillText((1 << nq) + (nq ? ' cats' : ' cat'), cx, h - 10);
       if (gi < groups.length - 1) {
         const ax = gw * (gi + 1); c.strokeStyle = 'rgba(236,231,255,.45)'; c.lineWidth = 1.5;

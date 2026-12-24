@@ -35,6 +35,6 @@ The `test/` scripts drive the game in a headless browser with Playwright (`npx p
 
 - **Creative direction & playtesting:** Aarush Dixit ("Risen", AarushhDixitt): concept, design decisions, feature ideas, testing and feedback.
 - **Code, art, music and writing:** Claude (Anthropic).
-- **Fonts:** STIX Two, Martian Mono, Caveat, Reenie Beanie (SIL Open Font License, see `source/fonts/`).
+- **Fonts:** STIX Two, Playfair Display (the title), Chakra Petch (text during a run), Martian Mono, Caveat, Reenie Beanie (SIL Open Font License, see `source/fonts/`).
 - **Recordings:** the meows, camera shutter, glass, dice and cardboard box come from people on Freesound (CC0 and CC BY 4.0). [`v5/source/sounds/`](v5/source/sounds/README.md) says whose they are.
 - Physics quotes and references are to the real people and papers named.

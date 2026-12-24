@@ -77,10 +77,10 @@ const Calib = {
   },
   hud(c, x, y, al = 'right') {
     if (!this.on) return;
-    txt(c, this.L.tag, x, y, fontMono(10, 800), '#ff3b55', al, 2);
+    txt(c, this.L.tag, x, y, fontHud(10, 800), '#ff3b55', al, 2);
     const b = Game.boss; if (!this.v.boss || !b || b.dead) return;
     const w = Game.bossWindow(b);
-    txt(c, `${b.atk ? (ATK_NAMES[b.type] || {})[b.atk] || b.atk : '—'} · t ${(b.at || 0).toFixed(1)} · ${w ? 'WINDOW ' + w : 'armoured'} · hp ${Math.ceil(b.hp)}/${b.maxHp}`, x, y + 16, fontMono(10, 600), w ? '#60ff9c' : '#ece7ff', al);
+    txt(c, `${b.atk ? (ATK_NAMES[b.type] || {})[b.atk] || b.atk : '—'} · t ${(b.at || 0).toFixed(1)} · ${w ? 'WINDOW ' + w : 'armoured'} · hp ${Math.ceil(b.hp)}/${b.maxHp}`, x, y + 16, fontHud(10, 600), w ? '#60ff9c' : '#ece7ff', al);
   },
   // the panel
   panel(force) {

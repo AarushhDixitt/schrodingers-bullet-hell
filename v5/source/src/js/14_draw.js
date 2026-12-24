@@ -4,7 +4,10 @@ const NEBULA = [{ x: 0.2, y: 0.3, s: 0.9 }, { x: 0.75, y: 0.65, s: 1.1 }, { x: 0
 // while the HUD is drawn with the high-contrast setting: no text smaller than 11 px (13 px for the serif), dim text brighter,
 // and every line gets a dark outline so it reads over the grid and the nebula
 const HUDX = { on: false, dim: '#9a93c4', tint: null }, dimHud = hex => HUDX.tint ? rgbStr(mixRGB([1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), HUDX.tint, 0.3)) : hex; // labels lean towards the palette
-const fontMono = (s, w = 500) => `${HUDX.on ? Math.max(w, 600) : w} ${HUDX.on ? Math.max(s, 11) : s}px Qmono, Qmath, ui-monospace, monospace`;
+// Chakra Petch, for labels and numbers during a run. It is narrower than Martian Mono, so the same size asks for a bit more of it.
+const fontHud = (s, w = 600) => `${w < 700 ? 600 : 700} ${+((HUDX.on ? Math.max(s, 11) : s) * 1.14).toFixed(2)}px Qhud, Qmono, Qmath, ui-monospace, monospace`;
+// the name of a wave or a boss, written by hand as on a blackboard; Caveat is small for its size, so it asks for more
+const fontName = s => `600 ${+(s * 1.26).toFixed(2)}px Qhand, Qtext, Qmath, cursive`;
 const fontSerif = (s, w = 400, it = true) => `${it ? 'italic ' : ''}${w} ${HUDX.on ? Math.max(s, 13) : s}px Qtext, Qmath, "Times New Roman", serif`;
 function hudStroke(c, s, x, y) { if (!HUDX.on) return; c.lineJoin = 'round'; c.lineWidth = 3.2; c.strokeStyle = 'rgba(8,6,18,.82)'; c.strokeText(s, x, y); }
 function setLS(ctx, px) { if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; }
@@ -126,7 +129,7 @@ function drawEnemies(ctx, vr) {
     if (e.firstT > 0 && !e.spawning) { // never seen before: a ring and its name, for a moment
       e.firstT -= Game.realDt; const k = clamp(e.firstT / 1.6, 0, 1), rr = e.r + 10 + (1 - k) * 8;
       ctx.globalAlpha = Math.min(1, k * 2.5); mark('rgba(255,207,74,.95)', 2.2, rr, [5, 4]);
-      txt(ctx, (ET[e.type] ? ET[e.type].info[0] : e.type).toUpperCase(), x, y - rr - 9, fontMono(12, 700), COLS.gold, 'center', 1.6); ctx.globalAlpha = 1;
+      txt(ctx, (ET[e.type] ? ET[e.type].info[0] : e.type).toUpperCase(), x, y - rr - 9, fontHud(12, 700), COLS.gold, 'center', 1.6); ctx.globalAlpha = 1;
     }
   }
   if (Game.zaps.length) {
@@ -277,22 +280,22 @@ function drawHUD() {
   if (Game.countT > 0) drawCountdown(c, Wc, Hc);
 
   // score
-  txt(c, 'SCORE', L, T + 10, fontMono(10, 500), COLS.dim, 'left', 1.8);
+  txt(c, 'SCORE', L, T + 10, fontHud(10, 500), COLS.dim, 'left', 1.8);
   const sc = fmtInt(Game.score), sy = T + (small ? 34 : 40);
-  txt(c, sc, L, sy, fontMono(small ? 20 : 26, 700), COLS.chalk);
-  txt(c, '×' + Game.mult.toFixed(2), L + c.measureText(sc).width + 10, sy, fontMono(small ? 12 : 15, 600), COLS.gold);
+  txt(c, sc, L, sy, fontHud(small ? 20 : 26, 700), COLS.chalk);
+  txt(c, '×' + Game.mult.toFixed(2), L + c.measureText(sc).width + 10, sy, fontHud(small ? 12 : 15, 600), COLS.gold);
   if (Game.mode === 'lab') txt(c, 'Laboratory · infinite lives', L, T + (small ? 54 : 62), fontSerif(14), COLS.dim);
   else if (Game.mode === 'tutorial') txt(c, 'Orientation', L, T + (small ? 54 : 62), fontSerif(14), COLS.dim);
-  else if (arcade && Game.variant === 'programme') { const yy = T + (narrow ? 76 : small ? 54 : 62); canvasIcon(c, 'fund', L, yy - 12, 15, COLS.gold); txt(c, Programme.hudLine(), L + 20, yy, fontMono(11, 600), COLS.gold); } // on a phone, below the lives
-  else if (arcade && !narrow && !mini && !(short && Game.boss)) txt(c, D.name.toUpperCase() + (Game.daily ? ' · DAILY' : Game.variant === 'endless' ? ' · ENDLESS' : Game.variant === 'rush' ? ' · BOSS RUSH' : '') + (Mods.school ? ' · ' + SCHOOLS[Mods.school].name.toUpperCase() : ''), L, T + (short ? 52 : 60), fontMono(9.5, 600), PAL_CSS[PI_[D.col]], 'left', 1.4);
+  else if (arcade && Game.variant === 'programme') { const yy = T + (narrow ? 76 : small ? 54 : 62); canvasIcon(c, 'fund', L, yy - 12, 15, COLS.gold); txt(c, Programme.hudLine(), L + 20, yy, fontHud(11, 600), COLS.gold); } // on a phone, below the lives
+  else if (arcade && !narrow && !mini && !(short && Game.boss)) txt(c, D.name.toUpperCase() + (Game.daily ? ' · DAILY' : Game.variant === 'endless' ? ' · ENDLESS' : Game.variant === 'rush' ? ' · BOSS RUSH' : '') + (Mods.school ? ' · ' + SCHOOLS[Mods.school].name.toUpperCase() : ''), L, T + (short ? 52 : 60), fontHud(9.5, 600), PAL_CSS[PI_[D.col]], 'left', 1.4);
 
   // lives
   if (arcade) {
     const n = Game.lives, s = narrow ? 13 : short ? 15 : 19;
     for (let k = 0; k < 9; k++) { c.globalAlpha = k < n ? 1 : 0.28; c.drawImage(catSprite(k < n ? 0 : PI_.dim, k < n ? 0 : 2), narrow ? L + k * (s + 2) : RrTop - (k + 1) * (s + 3) + 3, narrow ? T + 44 : T, s, s); }
     c.globalAlpha = 1;
-    if (n > 9) { if (narrow) txt(c, '+' + (n - 9), L + 9 * (s + 2) + 4, T + 44 + s - 2, fontMono(11, 600), COLS.chalk); else txt(c, '+' + (n - 9), RrTop - 9 * (s + 3) - 6, T + s - 3, fontMono(11, 600), COLS.chalk, 'right'); }
-    if (!small && !mini) txt(c, Game.stats.survived + ' MEASUREMENTS SURVIVED' + (Input.padActive ? ' · 🎮' : ''), RrTop, T + s + 16, fontMono(9.5, 500), COLS.dim, 'right', 1.2);
+    if (n > 9) { if (narrow) txt(c, '+' + (n - 9), L + 9 * (s + 2) + 4, T + 44 + s - 2, fontHud(11, 600), COLS.chalk); else txt(c, '+' + (n - 9), RrTop - 9 * (s + 3) - 6, T + s - 3, fontHud(11, 600), COLS.chalk, 'right'); }
+    if (!small && !mini) txt(c, Game.stats.survived + ' MEASUREMENTS SURVIVED' + (Input.padActive ? ' · 🎮' : ''), RrTop, T + s + 16, fontHud(9.5, 500), COLS.dim, 'right', 1.2);
   }
   if (Game.mode === 'lab') Calib.hud(c, L, T + (small ? 74 : 84), 'left'); // the lab panel sits top right
   else Calib.hud(c, RrTop, T + (arcade ? 56 : 14));
@@ -300,8 +303,8 @@ function drawHUD() {
   // wave label
   const d = Director.def, boss = Game.boss && !Game.boss.dead ? Game.boss : null;
   if (d && arcade && !Game.card) {
-    if (narrow) { txt(c, waveLabel(d), Rr, T + 66, fontMono(10, 600), COLS.gold, 'right', 1.6); if (!d.boss) para(c, d.name, Rr, T + 82, Wc * 0.5, 15, fontSerif(12.5), COLS.chalk, 'right'); }
-    else { txt(c, waveLabel(d), Wc / 2, T + 10, fontMono(10.5, 600), COLS.gold, 'center', 2); if (!d.boss) txt(c, d.name, Wc / 2, T + (short ? 29 : 32), fontSerif(short ? 15 : 17), COLS.chalk, 'center'); }
+    if (narrow) { txt(c, waveLabel(d), Rr, T + 66, fontHud(10, 600), COLS.gold, 'right', 1.6); if (!d.boss) para(c, d.name, Rr, T + 82, Wc * 0.5, 15, fontSerif(12.5), COLS.chalk, 'right'); }
+    else { txt(c, waveLabel(d), Wc / 2, T + 10, fontHud(10.5, 600), COLS.gold, 'center', 2); if (!d.boss) txt(c, d.name, Wc / 2, T + (short ? 29 : 32), fontSerif(short ? 15 : 17), COLS.chalk, 'center'); }
     if (Game.variant === 'rush' && !narrow) drawRushStrip(c, Wc / 2, T + 18, d);
   }
   if (Game.mode === 'lab' && !boss) {
@@ -314,14 +317,14 @@ function drawHUD() {
   let readY = narrow ? T + 140 : short ? T + 52 : T + 58;
   if (boss && Director.phase !== 'bossIntro') {
     const bw = Math.min(560, Wc - 2 * L - (narrow ? 0 : 260)), bx = Wc / 2 - bw / 2, by = bossY, win = Game.bossWindow(boss);
-    txt(c, boss.bossDef.name, Wc / 2, by - 8, fontSerif(narrow ? 14.5 : 20, 700), COLS.chalk, 'center');
+    txt(c, boss.bossDef.name, Wc / 2, by - 8, fontName(narrow ? 14.5 : 20), COLS.chalk, 'center');
     c.fillStyle = 'rgba(236,231,255,.12)'; c.fillRect(bx, by, bw, 7);
     const g = c.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, rgbStr(PHASE_STOPS[PHASE_STOPS.length >> 1])); g.addColorStop(0.5, COLS.gold); g.addColorStop(1, COLS.cyan);
     c.fillStyle = g; c.fillRect(bx, by, bw * clamp(boss.hp / boss.maxHp, 0, 1), 7);
     c.fillStyle = '#0c0a18'; for (const tk of boss.bossDef.phases || [0.5, 0.25]) c.fillRect(bx + bw * tk - 1, by - 2, 2, 11);
     if (win) { c.strokeStyle = `rgba(96,255,156,${0.6 + 0.4 * Math.sin(Game.rt * 12)})`; c.lineWidth = 2; c.strokeRect(bx - 3, by - 3, bw + 6, 13); }
-    txt(c, win ? '◆ WEAK · ' + win : 'ARMOURED', bx, by + 21, fontMono(10, 700), win ? '#60ff9c' : COLS.dim, 'left', 1.4);
-    if (boss.atkName) { boss.atkNameT = (boss.atkNameT || 0) + Game.realDt; c.globalAlpha = boss.atkNameT < 2.5 ? 1 : 0.55; txt(c, boss.atkName.toUpperCase(), bx + bw, by + 21, fontMono(10, 700), boss.atkNameT < 2.5 ? COLS.gold : COLS.dim, 'right', 1.4); c.globalAlpha = 1; }
+    txt(c, win ? '◆ WEAK · ' + win : 'ARMOURED', bx, by + 21, fontHud(10, 700), win ? '#60ff9c' : COLS.dim, 'left', 1.4);
+    if (boss.atkName) { boss.atkNameT = (boss.atkNameT || 0) + Game.realDt; c.globalAlpha = boss.atkNameT < 2.5 ? 1 : 0.55; txt(c, boss.atkName.toUpperCase(), bx + bw, by + 21, fontHud(10, 700), boss.atkNameT < 2.5 ? COLS.gold : COLS.dim, 'right', 1.4); c.globalAlpha = 1; }
     let subOn = false;
     if (Game.bossSub && !mini) { const a = clamp(3 - (Game.bossSub.t += Game.realDt), 0, 1); if (a > 0) { subOn = true; c.globalAlpha = a; const ls = para(c, Game.bossSub.text, Wc / 2, by + 40, Wc - 2 * L, narrow ? 15 : 17, fontSerif(narrow ? 12 : 15), COLS.dim, 'center'); c.globalAlpha = 1; Game.bossSub.lines = ls.length; } }
     readY = by + (subOn ? 45 + 17 * (Game.bossSub.lines || 1) : 42);
@@ -357,9 +360,9 @@ function drawHUD() {
   if (Announce.cur && Announce.cur.kind === 'banner' && !TouchLayout.editing) drawBanner(c, Announce.cur, Wc, Hc);
   if (Game.card && !TouchLayout.editing) drawCard(c, Game.card, Wc, Hc);
   if (Game.mode === 'tutorial') Tutorial.hud(c, Wc, Hc, B);
-  if (Player.dead && Game.state === 'playing' && Game.dyingT <= 0 && Game.mode !== 'attract') txt(c, 'RE-ENTERING SUPERPOSITION…', Wc / 2, Hc * 0.62, fontMono(12, 600), COLS.chalk, 'center', 2.5);
+  if (Player.dead && Game.state === 'playing' && Game.dyingT <= 0 && Game.mode !== 'attract') txt(c, 'RE-ENTERING SUPERPOSITION…', Wc / 2, Hc * 0.62, fontHud(12, 600), COLS.chalk, 'center', 2.5);
   HUDX.on = false; COLS.dim = HUDX.dim;
-  if (Game.showFps || Settings.fps) txt(c, (1000 / R.frameMs).toFixed(0) + ' fps · ' + R.sw + '×' + R.sh + ' · ' + EB.n + '/' + PB.n + ' · ' + FX.n, Settings.splits ? L + 260 : Rr, B, fontMono(10), COLS.dim, Settings.splits ? 'left' : 'right');
+  if (Game.showFps || Settings.fps) txt(c, (1000 / R.frameMs).toFixed(0) + ' fps · ' + R.sw + '×' + R.sh + ' · ' + EB.n + '/' + PB.n + ' · ' + FX.n, Settings.splits ? L + 260 : Rr, B, fontHud(10), COLS.dim, Settings.splits ? 'left' : 'right');
   c.textAlign = 'left';
 }
 
@@ -427,7 +430,7 @@ function drawDanger(c) {
   const [x, y] = worldToCss(ix(P.x), iy(P.y)), n = P.n, lift = (SPREAD[P.nq] || 0) * cam.zoom / R.rs + 34;
   const p = n === 1 ? 1 : 1 / n, col = p >= 0.5 ? RISK.bad : p >= 0.2 ? RISK.low : RISK.ok;
   c.globalAlpha = clamp(P.danger * 1.6, 0, 1);
-  c.textBaseline = 'middle'; txt(c, n === 1 ? 'HIT = DEAD' : 'P(dead) ' + fmtFrac(p), x, y - lift, fontMono(n === 1 ? 12 : 13, 700), col, 'center', 1.2); c.textBaseline = 'alphabetic';
+  c.textBaseline = 'middle'; txt(c, n === 1 ? 'HIT = DEAD' : 'P(dead) ' + fmtFrac(p), x, y - lift, fontHud(n === 1 ? 12 : 13, 700), col, 'center', 1.2); c.textBaseline = 'alphabetic';
   c.globalAlpha = 1;
 }
 function drawTouchHint(c, Wc, Hc, L, Rr, short) {
@@ -435,7 +438,7 @@ function drawTouchHint(c, Wc, Hc, L, Rr, short) {
   const zone = (x0, x1, title, sub) => {
     c.globalAlpha = a * 0.9; c.fillStyle = 'rgba(12,10,24,.35)'; c.fillRect(x0, top, x1 - x0, bot - top);
     c.setLineDash([6, 8]); c.strokeStyle = 'rgba(236,231,255,.45)'; c.lineWidth = 1.5; c.strokeRect(x0 + 0.5, top + 0.5, x1 - x0 - 1, bot - top - 1); c.setLineDash([]);
-    setLS(c, 1.6); const n = para(c, title, (x0 + x1) / 2, (top + bot) / 2 - 6, x1 - x0 - 20, 16, fontMono(11.5, 700), COLS.chalk).length; setLS(c, 0);
+    setLS(c, 1.6); const n = para(c, title, (x0 + x1) / 2, (top + bot) / 2 - 6, x1 - x0 - 20, 16, fontHud(11.5, 700), COLS.chalk).length; setLS(c, 0);
     para(c, sub, (x0 + x1) / 2, (top + bot) / 2 + 14 + (n - 1) * 16, x1 - x0 - 20, 16, fontSerif(13), '#b9b1de');
   };
   zone(L, Wc / 2 - 8, 'DRAG HERE TO MOVE', 'Your thumb is the joystick.');
@@ -463,10 +466,10 @@ function drawPsiPanel(c, L, B, narrow, short) {
   // header: |ψ⟩ and the cats on the left, the odds a hit kills you on the right
   const hy = Y0 + band + gHead, n = P.dead ? 0 : P.n;
   txt(c, '|ψ⟩', x, hy + 22, fontSerif(22), COLS.chalk);
-  txt(c, P.dead ? '|dead⟩' : n === 1 ? '1 cat' : n + ' cats', x + 42, hy + 13, fontMono(12.5, 700), COLS.chalk);
-  if (pw >= 200) txt(c, P.dead ? 'collapsed' : n === 1 ? 'classical' : P.nq + ' qubit' + (P.nq > 1 ? 's' : ''), x + 42, hy + 29, fontMono(10, 600), COLS.dim);
+  txt(c, P.dead ? '|dead⟩' : n === 1 ? '1 cat' : n + ' cats', x + 42, hy + 13, fontHud(12.5, 700), COLS.chalk);
+  if (pw >= 200) txt(c, P.dead ? 'collapsed' : n === 1 ? 'classical' : P.nq + ' qubit' + (P.nq > 1 ? 's' : ''), x + 42, hy + 29, fontHud(10, 600), COLS.dim);
   const odds = P.dead || P.n === 1 ? '1' : fmtFrac(1 / P.n), oc = P.dead || P.n === 1 ? RISK.bad : P.n <= 2 ? RISK.low : RISK.ok;
-  txt(c, odds, x + pw, hy + 15, fontMono(short ? 16 : 19, 700), oc, 'right');
+  txt(c, odds, x + pw, hy + 15, fontHud(short ? 16 : 19, 700), oc, 'right');
   txt(c, pw >= 200 ? 'P(dead | hit)' : 'P(dead|hit)', x + pw, hy + 31, fontSerif(11.5), COLS.dim, 'right');
   // amplitudes: one bar per basis state (a solid strip once there are too many to draw one by one)
   const ay = hy + headH + gHist, slots = P.dead ? 1 : 1 << P.nq, gap = slots > 16 ? 1 : 3, bw = (pw - gap * (slots - 1)) / slots;
@@ -481,18 +484,18 @@ function drawPsiPanel(c, L, B, narrow, short) {
   c.fillStyle = 'rgba(92,80,150,.5)'; c.fillRect(x, ay + histH + Math.round(gCoh / 2) - 0.5, pw, 1);
   // coherence: label and time left on one line, then the bar
   const ly = ay + histH + gCoh + labH, by = ly + gBar;
-  txt(c, 'COHERENCE', x, ly, fontMono(10.5, 700), low ? COLS.red : COLS.chalk, 'left', 1.4);
-  txt(c, P.fridge > 0 ? (pw >= 200 ? '15 mK · ' : '') + (P.fridge > 1e6 ? '∞' : P.fridge.toFixed(0) + 's') : P.nq > 0 ? (pw >= 200 ? 'T₂ ≈ ' : '') + (P.drain > 0 ? P.coh / P.drain : 0).toFixed(1) + ' s' : P.coh < CFG.coh.max ? 'cooling' : 'ready', x + pw, ly, fontMono(11, 700), cc, 'right');
+  txt(c, 'COHERENCE', x, ly, fontHud(10.5, 700), low ? COLS.red : COLS.chalk, 'left', 1.4);
+  txt(c, P.fridge > 0 ? (pw >= 200 ? '15 mK · ' : '') + (P.fridge > 1e6 ? '∞' : P.fridge.toFixed(0) + 's') : P.nq > 0 ? (pw >= 200 ? 'T₂ ≈ ' : '') + (P.drain > 0 ? P.coh / P.drain : 0).toFixed(1) + ' s' : P.coh < CFG.coh.max ? 'cooling' : 'ready', x + pw, ly, fontHud(11, 700), cc, 'right');
   c.fillStyle = 'rgba(236,231,255,.1)'; rrect(c, x, by, pw, barH, barH / 2); c.fill();
   if (f > 0) { c.save(); c.shadowColor = cc; c.shadowBlur = low ? 10 + 6 * Math.sin(Game.rt * 10) : 7; c.fillStyle = cc; rrect(c, x, by, Math.max(barH, pw * f), barH, barH / 2); c.fill(); c.restore(); }
   c.fillStyle = 'rgba(10,8,22,.55)'; for (const q of [0.25, 0.5, 0.75]) c.fillRect(x + pw * q - 0.75, by + 2, 1.5, barH - 4);
   // mass, and while a black hole is about, how heavy a hole you can still outrun
   const my = by + barH + massH, lim = Mass.outruns(n), kg = Math.max(1, n) * Mass.KG + ' kg';
-  txt(c, pw >= 200 ? 'MASS ' + kg : kg, x, my, fontMono(10, 700), COLS.chalk);
-  if (n && Holes.list.length) txt(c, (pw >= 250 ? 'outruns ' : '') + (lim === Infinity ? 'any hole' : lim < 0.3 ? 'no hole' : '< ' + fmtMass(+lim.toPrecision(2)) + ' M☉'), x + pw, my, fontMono(10, 700), P.held ? COLS.red : COLS.dim, 'right');
+  txt(c, pw >= 200 ? 'MASS ' + kg : kg, x, my, fontHud(10, 700), COLS.chalk);
+  if (n && Holes.list.length) txt(c, (pw >= 250 ? 'outruns ' : '') + (lim === Infinity ? 'any hole' : lim < 0.3 ? 'no hole' : '< ' + fmtMass(+lim.toPrecision(2)) + ' M☉'), x + pw, my, fontHud(10, 700), P.held ? COLS.red : COLS.dim, 'right');
   const y = Y0;
   let py = y - 12; // power-ups (and insurance left)
-  const line = (s, col) => { txt(c, s, x, py, fontMono(10.5, 600), col); py -= 16; };
+  const line = (s, col) => { txt(c, s, x, py, fontHud(10.5, 600), col); py -= 16; };
   if (Mods.immortal > 0 && Game.mode === 'arcade') line('∞ quantum immortality × ' + Mods.immortal, COLS.gold);
   if (Mods.school === 'qb' && Game.mode === 'arcade') line('ℚ rerolls this wave · ' + P.rerolls, '#8cd4ff');
   if (P.shield) line('⊡ Zeno shield ready', COLS.cyan);
@@ -514,9 +517,9 @@ function drawOffscreen(c, Wc, Hc) {
       c.save(); c.translate(ex, ey); c.rotate(a); c.fillStyle = COLS.red; c.strokeStyle = '#0c0a18'; c.lineWidth = 3;
       c.beginPath(); c.moveTo(s, 0); c.lineTo(-s * 0.8, -s * 0.75); c.lineTo(-s * 0.35, 0); c.lineTo(-s * 0.8, s * 0.75); c.closePath(); c.stroke(); c.fill(); c.restore();
       const lab = e.bossDef.name + ' · ' + Math.ceil(100 * clamp(e.hp / e.maxHp, 0, 1)) + '%';
-      c.font = fontMono(11, 700); const w = c.measureText(lab).width + 14, lx = clamp(ex - Math.cos(a) * 34 - w / 2, 8, Wc - w - 8), ly = clamp(ey - Math.sin(a) * 30 - 10, 8, Hc - 28);
+      c.font = fontHud(11, 700); const w = c.measureText(lab).width + 14, lx = clamp(ex - Math.cos(a) * 34 - w / 2, 8, Wc - w - 8), ly = clamp(ey - Math.sin(a) * 30 - 10, 8, Hc - 28);
       c.fillStyle = 'rgba(10,8,22,.88)'; c.fillRect(lx, ly, w, 20); c.fillStyle = COLS.red; c.fillRect(lx, ly, 2, 20);
-      txt(c, lab, lx + 8, ly + 14, fontMono(11, 700), COLS.chalk, 'left');
+      txt(c, lab, lx + 8, ly + 14, fontHud(11, 700), COLS.chalk, 'left');
       continue;
     }
     c.save(); c.translate(cx + dx * k, cy + dy * k); c.rotate(Math.atan2(dy, dx));
@@ -537,8 +540,8 @@ function drawMeasurement(c, Wc, Hc) {
   c.fillStyle = 'rgba(12,10,24,.82)'; c.fillRect(x - 12, y - 44, bw + 24, bh + 78);
   c.strokeStyle = bad ? 'rgba(255,59,85,.9)' : 'rgba(58,49,102,1)'; c.lineWidth = bad ? 2 : 1; c.strokeRect(x - 11.5, y - 43.5, bw + 23, bh + 77);
   const big = m.kind === 'hit' ? fmtFrac(m.p) : m.kind === 'region' ? fmtFrac(m.p) : '1 of ' + m.n;
-  txt(c, { hit: 'P(DEAD)', region: 'OBSERVED · P(' + (m.labelYes || 'HERE') + ')', full: 'DECOHERENCE' }[m.kind], x, y - 28, fontMono(9.5, 700), COLS.dim, 'left', 1.6);
-  txt(c, big, x + bw, y - 10, fontMono(24, 800), m.kind === 'hit' && bad ? RISK.bad : m.kind !== 'hit' || m.p >= 0.2 ? RISK.low : RISK.ok, 'right');
+  txt(c, { hit: 'P(DEAD)', region: 'OBSERVED · P(' + (m.labelYes || 'HERE') + ')', full: 'DECOHERENCE' }[m.kind], x, y - 28, fontHud(9.5, 700), COLS.dim, 'left', 1.6);
+  txt(c, big, x + bw, y - 10, fontHud(24, 800), m.kind === 'hit' && bad ? RISK.bad : m.kind !== 'hit' || m.p >= 0.2 ? RISK.low : RISK.ok, 'right');
   if (m.kind === 'full') for (let i = 0; i < m.n; i++) { c.fillStyle = PAL_CSS[Math.floor(i / m.n * PHASE_N) % PHASE_N]; c.fillRect(x + i * bw / m.n + 0.5, y, bw / m.n - 1, bh); }
   else { const w0 = bw * (1 - m.p); c.fillStyle = RISK.ok; c.fillRect(x, y, w0, bh); c.fillStyle = m.kind === 'hit' ? RISK.bad : RISK.low; c.fillRect(x + w0, y, bw - w0, bh); }
   const nx = x + u * bw;
@@ -554,7 +557,7 @@ function drawMeasurement(c, Wc, Hc) {
 // one message, held still on a dark plate so the bullets behind it never make it hard to read
 function drawBanner(c, bn, Wc, Hc) {
   // 'narrow' here means any phone, upright (narrow) or on its side (short)
-  const narrow = Wc < 640 || Hc < 520, tf = fontMono(narrow ? 14.5 : 27, 700), sf = fontSerif(narrow ? 13 : 17.5), mw = Math.min(600, Wc - 48), lh = narrow ? 18 : 23;
+  const narrow = Wc < 640 || Hc < 520, tf = fontHud(narrow ? 14.5 : 27, 700), sf = fontSerif(narrow ? 13 : 17.5), mw = Math.min(600, Wc - 48), lh = narrow ? 18 : 23;
   const a = bn.t < 0.15 ? bn.t / 0.15 : bn.t > bn.dur - 0.35 ? Math.max(0, (bn.dur - bn.t) / 0.35) : 1;
   c.font = sf; const lines = bn.sub ? wrapText(c, bn.sub, mw).slice(0, narrow ? 2 : 3) : [];
   setLS(c, narrow ? 2 : 3); c.font = tf; const tw = c.measureText(bn.title).width; setLS(c, 0);
@@ -571,33 +574,33 @@ function drawBanner(c, bn, Wc, Hc) {
 function drawCard(c, cd, Wc, Hc) {
   const f = cd.t / cd.dur, a = f < 0.08 ? f / 0.08 : cd.t > cd.dur - CARD_FADE ? Math.max(0, (cd.dur - cd.t) / CARD_FADE) : 1, narrow = Wc < 640 || Hc < 520, mw = Wc - 48;
   if (!cd.exp) { // a wave: three short lines on a plate, then out of the way (sideways, the plate stays clear of the score and the pause button)
-    const y0 = Hc * (Hc < 520 ? 0.22 : 0.3), size = Math.min(narrow ? 22 : 46, Wc / 15, Hc / 10), room = Wc - (Hc < 520 ? 256 : 80), lf = fontSerif(narrow ? 13.5 : 18), gf = fontMono(narrow ? 10.5 : 12, 700);
+    const y0 = Hc * (Hc < 520 ? 0.22 : 0.3), size = Math.min(narrow ? 22 : 46, Wc / 15, Hc / 10), room = Wc - (Hc < 520 ? 256 : 80), lf = fontSerif(narrow ? 13.5 : 18), gf = fontHud(narrow ? 10.5 : 12, 700);
     c.font = gf; setLS(c, 3); const gl = wrapTag(c, cd.tag || 'WAVE ' + cd.n, room), gw = Math.max(...gl.map(l => c.measureText(l).width)); setLS(c, 0);
     const y = y0 + (gl.length - 1) * 16; // the name's place: extra tag lines push it down, and the plate grows with them
-    c.font = fontSerif(size, 700); const nl = wrapText(c, cd.name, mw).slice(0, 2);
+    c.font = fontName(size); const nl = wrapText(c, cd.name, mw).slice(0, 2);
     c.font = lf; const ll = cd.line ? wrapText(c, cd.line, Math.min(620, room)).slice(0, 4) : [];
-    const w = Math.min(Wc - 24, Math.max(...nl.map(l => { c.font = fontSerif(size, 700); return c.measureText(l).width; }), ...ll.map(l => { c.font = lf; return c.measureText(l).width; }), gw, 260) + 56);
-    const h = 40 + (gl.length - 1) * 16 + nl.length * size * 1.05 + ll.length * 24 + 12;
+    const w = Math.min(Wc - 24, Math.max(...nl.map(l => { c.font = fontName(size); return c.measureText(l).width; }), ...ll.map(l => { c.font = lf; return c.measureText(l).width; }), gw, 260) + 56);
+    const h = 40 + (gl.length - 1) * 16 + nl.length * size * 1.05 + ll.length * 24 + 17;
     c.globalAlpha = a * 0.88; c.fillStyle = 'rgba(10,8,22,.86)'; c.fillRect(Wc / 2 - w / 2, y0 - 30, w, h);
     c.globalAlpha = a; c.fillStyle = cd.boss ? '#ff3fb4' : COLS.gold; c.fillRect(Wc / 2 - w / 2, y0 - 30, w, 2);
     gl.forEach((l, i) => txt(c, l, Wc / 2, y0 - 6 + i * 16, gf, cd.boss ? '#ff3fb4' : COLS.gold, 'center', 3));
     c.shadowColor = cd.boss ? 'rgba(255,63,180,.55)' : rgba(COL.hud, 0.45); c.shadowBlur = 20;
-    c.textAlign = 'center'; c.font = fontSerif(size, 700); c.fillStyle = COLS.chalk; nl.forEach((l, i) => c.fillText(l, Wc / 2, y + size * 0.95 + i * size * 1.05)); c.shadowBlur = 0;
-    const ly = y + size * 0.95 + (nl.length - 1) * size * 1.05 + 30;
+    c.textAlign = 'center'; c.font = fontName(size); c.fillStyle = COLS.chalk; nl.forEach((l, i) => c.fillText(l, Wc / 2, y + size * 0.95 + 5 + i * size * 1.05)); c.shadowBlur = 0;
+    const ly = y + size * 0.95 + 5 + (nl.length - 1) * size * 1.05 + 30;
     c.font = lf; c.fillStyle = '#d6cff4'; ll.forEach((l, i) => c.fillText(l, Wc / 2, ly + i * 24));
     c.globalAlpha = 1; return;
   }
   // a new experiment, between waves: aim and method, set out like a lab sheet, with its epigraph
   const y = Hc * (Hc < 520 ? 0.16 : 0.24);
   c.globalAlpha = a; c.textAlign = 'center';
-  setLS(c, 5); c.font = fontMono(narrow ? 11 : 13, 700); c.fillStyle = COLS.gold;
+  setLS(c, 5); c.font = fontHud(narrow ? 11 : 13, 700); c.fillStyle = COLS.gold;
   const tl = wrapTag(c, cd.tag || 'WAVE ' + cd.n, Wc - 40); tl.forEach((l, i) => c.fillText(l, Wc / 2, y - (tl.length - 1 - i) * 16)); setLS(c, 0);
   const size = Math.min(narrow ? 24 : 56, Wc / 15, Hc / 9);
   c.shadowColor = rgba(COL.hud, 0.45); c.shadowBlur = 24;
-  const nl = para(c, cd.name, Wc / 2, y + size + 6, mw, size * 1.05, fontSerif(size, 700), COLS.chalk); c.shadowBlur = 0;
-  let yy = y + size + 6 + (nl.length - 1) * size * 1.05;
+  const nl = para(c, cd.name, Wc / 2, y + size + 12, mw, size * 1.05, fontName(size), COLS.chalk); c.shadowBlur = 0;
+  let yy = y + size + 12 + (nl.length - 1) * size * 1.05;
   if (cd.line) yy += 28 + (para(c, cd.line, Wc / 2, yy + 28, Math.min(640, mw), narrow ? 19 : 23, fontSerif(narrow ? 13.5 : 17.5), COLS.soft).length - 1) * (narrow ? 19 : 23);
-  const w = Math.min(620, mw), lab = (k, txtS, yy0) => { txt(c, k, Wc / 2 - w / 2, yy0, fontMono(10.5, 700), COLS.gold, 'left', 1.6); return para(c, txtS, Wc / 2 - w / 2 + 78, yy0, w - 78, 21, fontSerif(narrow ? 13 : 16.5), COLS.chalk, 'left').length; };
+  const w = Math.min(620, mw), lab = (k, txtS, yy0) => { txt(c, k, Wc / 2 - w / 2, yy0, fontHud(10.5, 700), COLS.gold, 'left', 1.6); return para(c, txtS, Wc / 2 - w / 2 + 78, yy0, w - 78, 21, fontSerif(narrow ? 13 : 16.5), COLS.chalk, 'left').length; };
   c.font = fontSerif(narrow ? 13 : 16.5); const n1 = wrapText(c, cd.exp.aim, w - 78).length, n2 = wrapText(c, cd.exp.method, w - 78).length, hgt = (n1 + n2) * 21 + 34;
   c.globalAlpha = a * 0.9; c.fillStyle = 'rgba(12,10,24,.78)'; c.fillRect(Wc / 2 - w / 2 - 14, yy + 14, w + 28, hgt); c.strokeStyle = rgba(COL.hud2, 0.35); c.lineWidth = 1; c.strokeRect(Wc / 2 - w / 2 - 13.5, yy + 14.5, w + 27, hgt - 1);
   c.globalAlpha = a; const k1 = lab('AIM', cd.exp.aim, yy + 36); lab('METHOD', cd.exp.method, yy + 36 + k1 * 21 + 6);
@@ -608,7 +611,7 @@ function drawCard(c, cd, Wc, Hc) {
     txt(c, '— ' + who, Wc / 2 + ew / 2, ey + nq * 21 + 4, fontSerif(narrow ? 12.5 : 14, 400, true), COLS.dim, 'right');
     ey += nq * 21 + 34;
   }
-  if (cd.t > 0.8) { c.globalAlpha = a * (0.55 + 0.3 * Math.sin(Game.rt * 4)); txt(c, Input.touchMode ? 'TAP TO BEGIN' : 'PRESS ANY KEY TO BEGIN', Wc / 2, Math.min(Hc - 30, ey), fontMono(10.5, 700), COLS.dim, 'center', 2.4); }
+  if (cd.t > 0.8) { c.globalAlpha = a * (0.55 + 0.3 * Math.sin(Game.rt * 4)); txt(c, Input.touchMode ? 'TAP TO BEGIN' : 'PRESS ANY KEY TO BEGIN', Wc / 2, Math.min(Hc - 30, ey), fontHud(10.5, 700), COLS.dim, 'center', 2.4); }
   c.textAlign = 'center'; c.globalAlpha = 1;
 }
 

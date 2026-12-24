@@ -25,7 +25,7 @@ const Splits = {
     const L = Game.stats.waveTimes.slice(-5), w = 200, lh = 17, now = Game.stats.time - (Director.t0 || 0), r = Game.counts() ? this.rec() : null;
     const rows = L.length + 2, y0 = B - rows * lh - 10, x0 = Rr - w;
     c.fillStyle = 'rgba(12,10,24,.6)'; c.fillRect(x0 - 8, y0 - 14, w + 16, rows * lh + 16);
-    const row = (i, a, b, d, col) => { const y = y0 + i * lh; txt(c, a, x0, y, fontMono(11, 600), COLS.dim); txt(c, b, x0 + 110, y, fontMono(11, 600), COLS.chalk, 'right'); if (d) txt(c, d, Rr, y, fontMono(11, 700), col, 'right'); };
+    const row = (i, a, b, d, col) => { const y = y0 + i * lh; txt(c, a, x0, y, fontHud(11, 600), COLS.dim); txt(c, b, x0 + 110, y, fontHud(11, 600), COLS.chalk, 'right'); if (d) txt(c, d, Rr, y, fontHud(11, 700), col, 'right'); };
     const dd = d => d === null ? ['', COLS.dim] : [(d <= 0 ? '−' : '+') + Math.abs(d).toFixed(1), d <= 0 ? '#60ff9c' : '#ff3b55'];
     L.forEach((s, i) => { const [t, col] = dd(s.d); row(i, 'WAVE ' + s.n, fmtSplit(s.t), s.gold ? '★ ' + (t || 'gold') : t, s.gold ? COLS.gold : col); });
     const n = Director.def.n, pbAt = r && r.pb[n] !== undefined ? r.pb[n] : null, cur = (L.length ? L[L.length - 1].cum : 0) + now;

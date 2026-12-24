@@ -96,10 +96,10 @@ BOSS_DEFS.bell = {
   touch(b, x, y, hr) { if (BK.circle(b, x, y, 50 + hr)) return true; for (const k of [0, 1]) { const [dx, dy] = BOSS_DEFS.bell.det(b, k); if ((x - dx) ** 2 + (y - dy) ** 2 < (26 + hr) ** 2) return true; } return false; },
   aimPoint(b, x, y) { const pts = [{ x: b.x, y: b.y }, ...[0, 1].map(k => { const [px, py] = BOSS_DEFS.bell.det(b, k); return { x: px, y: py }; })]; return pts.reduce((a, p) => ((p.x - x) ** 2 + (p.y - y) ** 2 < (a.x - x) ** 2 + (a.y - y) ** 2 ? p : a)); },
   hud(b, c, x, y) {
-    c.font = fontMono(10, 600); c.textAlign = 'center'; c.fillStyle = b.violT > 0 ? '#60ff9c' : '#9a93c4';
+    c.font = fontHud(10, 600); c.textAlign = 'center'; c.fillStyle = b.violT > 0 ? '#60ff9c' : '#9a93c4';
     c.fillText(b.violT > 0 ? 'S = 2√2 > 2 · VIOLATED' : 'BELL TEST · HIT BOTH DETECTORS TOGETHER', x, y);
     const s = 13, x0 = x - s - 2, y0 = y + 6;
-    for (let i = 0; i < 4; i++) { const cx = x0 + (i & 1) * (s + 4), cy = y0 + (i >> 1) * (s + 4); c.fillStyle = b.grid[i] ? '#ece7ff' : 'rgba(236,231,255,.12)'; c.fillRect(cx, cy, s, s); c.fillStyle = b.grid[i] ? '#0c0a18' : '#9a93c4'; c.font = fontMono(7.5, 700); c.fillText(BELL_SET[0][i >> 1] + BELL_SET[1][i & 1], cx + s / 2, cy + s / 2 + 3); }
+    for (let i = 0; i < 4; i++) { const cx = x0 + (i & 1) * (s + 4), cy = y0 + (i >> 1) * (s + 4); c.fillStyle = b.grid[i] ? '#ece7ff' : 'rgba(236,231,255,.12)'; c.fillRect(cx, cy, s, s); c.fillStyle = b.grid[i] ? '#0c0a18' : '#9a93c4'; c.font = fontHud(7.5, 700); c.fillText(BELL_SET[0][i >> 1] + BELL_SET[1][i & 1], cx + s / 2, cy + s / 2 + 3); }
   },
   drawDet(ctx, b, k, x, y) {
     const s = b.set[k], col = COL[BELL_COL[k][s]], lit = b.t - b.hitT[k] < 0.25;
@@ -228,7 +228,7 @@ addExtra('maxwell', [{ id: 'szilard', diff: 'postdoc', phase: 1 }, { id: 'landau
     tick(b, dt) {
       for (let i = (b.marks || []).length - 1; i >= 0; i--) { const m = b.marks[i]; if ((m.t += dt) < m.dur) continue; b.marks.splice(i, 1); Bullets.ring(m.x, m.y, 10, 170, { col: PI_.red, r: 6.5 }, Math.random() * TAU); Player.hit(Player.near(m.x, m.y, 34), 'Maxwell’s Demon'); FX.ring(m.x, m.y, 5, 60, 0.3, PI_.red, 3); }
     },
-    draw(b, ctx) { for (const m of b.marks || []) { const f = m.t / m.dur; Tele.ring(ctx, m.x, m.y, 34 + 40 * (1 - f), COL.red, 0.3 + 0.6 * f, [4, 5], 2); txt(ctx, '1', m.x, m.y + 5, fontMono(13, 700), rgba(COL.red, 0.8), 'center'); } },
+    draw(b, ctx) { for (const m of b.marks || []) { const f = m.t / m.dur; Tele.ring(ctx, m.x, m.y, 34 + 40 * (1 - f), COL.red, 0.3 + 0.6 * f, [4, 5], 2); txt(ctx, '1', m.x, m.y + 5, fontHud(13, 700), rgba(COL.red, 0.8), 'center'); } },
   },
 }, { szilard: 'Szilárd Engine', landauer: 'Landauer’s Bill' });
 

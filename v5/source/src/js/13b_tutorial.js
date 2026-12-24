@@ -98,20 +98,20 @@ const Tutorial = {
     // progress dots
     const n = TUT.length, dw = 14;
     for (let i = 0; i < n; i++) { c.fillStyle = i < this.k || (i === this.k && ok) ? COLS.green || '#60ff9c' : i === this.k ? COLS.cyan : 'rgba(236,231,255,.22)'; c.beginPath(); c.arc(cx - (n - 1) * dw / 2 + i * dw, y - 34, i === this.k ? 4 : 3, 0, TAU); c.fill(); }
-    txt(c, st.t.toUpperCase(), cx, y - 46, fontMono(10, 700), ok ? '#60ff9c' : COLS.cyan, 'center', 1.8);
+    txt(c, st.t.toUpperCase(), cx, y - 46, fontHud(10, 700), ok ? '#60ff9c' : COLS.cyan, 'center', 1.8);
     // the key and a few words
     const words = ok && st.after ? st.after : ok ? 'done' : (typeof st.say === 'function' ? st.say(s) : st.say);
     const cap = ok ? '✓' : st.act ? actCap(st.act) : st.cap ? st.cap() : '';
     c.font = fontSerif(19); const ww = c.measureText(words).width;
-    c.font = fontMono(14, 700); const cw = cap ? Math.max(34, c.measureText(cap).width + 24) + 12 : 0;
+    c.font = fontHud(14, 700); const cw = cap ? Math.max(34, c.measureText(cap).width + 24) + 12 : 0;
     const w = cw + ww + 36, h = 50, x0 = cx - w / 2;
     c.fillStyle = 'rgba(10,8,22,.84)'; c.beginPath(); if (c.roundRect) c.roundRect(x0, y - h / 2, w, h, 12); else c.rect(x0, y - h / 2, w, h); c.fill();
     c.strokeStyle = ok ? '#60ff9c' : 'rgba(76,242,255,.5)'; c.lineWidth = 1.5; c.stroke();
     if (cap) { const p = ok ? 1 : 1 + 0.06 * Math.sin(Game.rt * 8); c.save(); c.translate(x0 + 18 + (cw - 12) / 2, y); c.scale(p, p); drawCap(c, cap, 0, 0, 34, ok ? '#60ff9c' : COLS.gold); c.restore(); }
     txt(c, words, x0 + 18 + cw, y + 7, fontSerif(19), ok ? '#60ff9c' : COLS.chalk, 'left');
-    if (st.hold && !ok && !Input.touchMode) txt(c, actHow(st.act) === 'hold' ? 'hold it down' : 'press it once', cx, y + h / 2 + 16, fontMono(9.5, 700), COLS.dim, 'center', 1.4);
-    else if (st.sub && !ok && Player.n >= 2) txt(c, st.sub, cx, y + h / 2 + 16, fontMono(9.5, 700), COLS.dim, 'center', 1.4);
-    if (s.t > 40 && !ok) txt(c, 'moving on in ' + Math.ceil(60 - s.t) + 's', cx, y + h / 2 + 30, fontMono(9.5, 700), COLS.dim, 'center', 1.4);
+    if (st.hold && !ok && !Input.touchMode) txt(c, actHow(st.act) === 'hold' ? 'hold it down' : 'press it once', cx, y + h / 2 + 16, fontHud(9.5, 700), COLS.dim, 'center', 1.4);
+    else if (st.sub && !ok && Player.n >= 2) txt(c, st.sub, cx, y + h / 2 + 16, fontHud(9.5, 700), COLS.dim, 'center', 1.4);
+    if (s.t > 40 && !ok) txt(c, 'moving on in ' + Math.ceil(60 - s.t) + 's', cx, y + h / 2 + 30, fontHud(9.5, 700), COLS.dim, 'center', 1.4);
     c.globalAlpha = 1;
   },
 };

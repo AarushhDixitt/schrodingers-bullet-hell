@@ -266,7 +266,7 @@ const BOSS_DEFS = {
       [[34, 5], [52, 3.5], [64, 1.6]].forEach(([l, w], k) => { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(b.handA[k]) * l, Math.sin(b.handA[k]) * l); ctx.stroke(); });
       dot(ctx, 0, 0, 6, PAL_CSS[PI_.gold]);
       ctx.restore();
-      if (b.rewindT > 0) { ctx.font = '700 28px Qmono, monospace'; ctx.fillStyle = '#4cf2ff'; ctx.fillText('◀◀', x, y + 120); }
+      if (b.rewindT > 0) { ctx.font = fontHud(28, 700); ctx.fillStyle = '#4cf2ff'; ctx.fillText('◀◀', x, y + 120); }
       if (b.confused > 0) { ctx.font = 'italic 400 26px Qtext, Qmath, serif'; ctx.fillStyle = '#fff'; for (let k = 0; k < 3; k++) ctx.fillText('?', x + Math.cos(b.t * 3 + k * 2.1) * 110, y - 100 + Math.sin(b.t * 5 + k) * 10); }
     },
     onDeath(b) {
@@ -387,7 +387,7 @@ const BOSS_DEFS = {
           if (n[2] > 0.3) { const c = proj(f.c.map(v => v * 1.25)); ctx.font = `700 ${Math.round(22 * n[2])}px Qtext, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = f.v === 20 ? PAL_CSS[PI_.gold] : f.v === 1 ? PAL_CSS[PI_.red] : '#fff'; ctx.fillText(String(f.v), c[0], c[1]); }
         }
       }
-      if (b.stun > 0) { ctx.font = '700 18px Qmono, monospace'; ctx.fillStyle = PAL_CSS[PI_.red]; ctx.textAlign = 'center'; ctx.fillText('STUNNED', x, y - 110); }
+      if (b.stun > 0) { ctx.font = fontHud(18, 700); ctx.fillStyle = PAL_CSS[PI_.red]; ctx.textAlign = 'center'; ctx.fillText('STUNNED', x, y - 110); }
     },
     onDeath(b) {
       for (let k = 0; k < 60; k++) FX.spawn(b.x + rand(-60, 60), b.y + rand(-60, 60), rand(-400, 400), rand(-400, 400), rand(0.8, 1.6), rand(5, 10), pick([PI_.white, PI_.red, PI_.gold]), 2, 1.5);
