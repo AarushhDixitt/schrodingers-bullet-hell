@@ -27,7 +27,7 @@ const Input = {
   setPad(b) { this.pads = {}; for (const k in PAD_DEFAULT) this.pads[k] = (b && Array.isArray(b[k]) && b[k].length ? b[k] : PAD_DEFAULT[k]).slice(); },
   // controller rumble and phone vibration, scaled by the setting
   rumble(strong, ms = 120) {
-    if (!Settings.vibrate) return;
+    if (!Settings.vibrate || Game.mode === 'attract') return; // not for the title's demo
     const k = Settings.vibAmt ?? 1;
     try { const a = this.pad && this.pad.vibrationActuator; if (a && a.playEffect && this.padActive) a.playEffect('dual-rumble', { duration: ms, strongMagnitude: clamp(strong * k, 0, 1), weakMagnitude: clamp(strong * k * 0.6, 0, 1) }); } catch (e) { /* no rumble */ }
     Haptics.rumble(strong, ms); // phones (and iPhones, as ticks)

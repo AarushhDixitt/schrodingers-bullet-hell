@@ -181,7 +181,7 @@ const Player = {
     this.coh = Math.min(CFG.coh.max, this.coh + CFG.coh.foldRefund * N);
     this.foldCd = F.cd * Mods.foldCd; this.invuln = Math.max(this.invuln, F.invulnAfter);
     let k = 1;
-    if (this.perfect && Game.mode !== 'attract') {
+    if (this.perfect) {
       Game.stats.perfect++;
       Feed.add('Perfect fold', 'cyan', N + ' cats'); FX.ring(this.x, this.y, 20, 140, 0.4, PI_.cyan, 5);
       Audio2.sfx('perfect'); Input.rumble(0.45, 140); Game.slowmo(0.32, 0.35);
@@ -454,7 +454,7 @@ const Player = {
     ctx.globalAlpha = 1;
     // cats, far to near
     const base = s0 * CATSCALE[this.nq], variant = this.happyT > 0 ? 3 : this.blinkT < 0 ? 1 : 0;
-    const flick = this.invuln > 0 && Game.mode !== 'attract' && !this.meas && this.folding <= 0 ? (Math.sin(Game.rt * 40) > 0 ? 0.45 : 1) : 1, deco = this.nq > 0 ? clamp(1 - this.coh / 35, 0, 1) : 0;
+    const flick = this.invuln > 0 && !this.meas && this.folding <= 0 ? (Math.sin(Game.rt * 40) > 0 ? 0.45 : 1) : 1, deco = this.nq > 0 ? clamp(1 - this.coh / 35, 0, 1) : 0;
     for (const b of many ? bs : bs.slice().sort((a, c) => a.depth - c.depth)) {
       const s = base * b.sc * (1 + b.flash * 0.6);
       let x = ix(b.px), y = iy(b.py);

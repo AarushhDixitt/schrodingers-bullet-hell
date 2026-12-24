@@ -46,7 +46,6 @@ const UI = {
     withIcon('p-guide', 'book'); withIcon('p-notes', 'notes'); withIcon('p-settings', 'dial');
     // the reviewers take turns
     this.reviewK = 0; setInterval(() => this.nextReview(), 9000);
-    setInterval(() => { if (Game.state === 'title' && !$('scr-title').hidden) $('fig-n').textContent = Player.n || 1; }, 500);
     on('b-guide', () => Guide.show('scr-title'));
     on('b-tutorial', () => this.start(1, 'tutorial'));
     on('b-cabinet', () => Screens.cabinet('scr-title'));

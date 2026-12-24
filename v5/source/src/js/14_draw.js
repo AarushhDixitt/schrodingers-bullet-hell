@@ -158,7 +158,7 @@ function buildPost() {
   out.bloom *= 0.35 + 0.65 * fx; out.ca *= fx; out.grain *= fx; out.scan *= fx; out.vignette *= 0.5 + 0.5 * fx;
   if (!Settings.flashes) { out.flash = [P.flash[0], P.flash[1], P.flash[2], Math.min(0.18, P.flash[3])]; out.glitch = Math.min(out.glitch, 0.2); out.invert = Math.min(out.invert, 0.25); }
   out.sat = Game.state === 'over' || Game.dyingT > 0 ? 0.35 : Game.state === 'paused' ? 0.45 : Player.meas && Player.meas.kind !== 'region' ? 0.7 : 1;
-  if (Game.state === 'title') out.vignette = 0.45; // Figure 1 is off to one side: keep its corners bright
+  if (Game.state === 'title') { out.vignette = 0.45; out.flash = [out.flash[0], out.flash[1], out.flash[2], Math.min(0.16, out.flash[3])]; out.glitch = Math.min(out.glitch, 0.2); } // Figure 1 is off to one side: keep its corners bright, and its flashes low beside text
   return out;
 }
 

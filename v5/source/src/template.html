@@ -152,7 +152,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .pp-win::before{bottom:0}.pp-win::after{top:0}
 .pp-win i::before,.pp-win i::after{top:0;bottom:0;width:calc(6 * var(--u));background:repeating-linear-gradient(180deg,rgba(236,231,255,.75) 0 1px,transparent 1px 20%)}
 .pp-win i::before{left:0}.pp-win i::after{right:0}
-.pp-fig figcaption{position:relative;z-index:1;font-size:calc(13.5 * var(--u));line-height:1.25;color:#c9c2ea}
+.pp-fig figcaption{position:relative;z-index:1;font-size:calc(13.5 * var(--u));line-height:1.25;color:#c9c2ea;height:1.25em;overflow:hidden}
+#fig-txt b{font-weight:600}#fig-txt .dead{color:var(--psi-2)}#fig-txt .alive{color:var(--psi-0)}
 /* play */
 .pp-play{grid-area:play;display:flex;flex-direction:column;gap:calc(9 * var(--u))}
 .preprint .btn-primary{width:100%;height:calc(50 * var(--u));display:flex;align-items:center;justify-content:center;gap:calc(10 * var(--u));background:var(--void);font-family:var(--mono);font-size:calc(15 * var(--u))}
@@ -266,6 +267,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 }
 /* upright with height to spare: the sections get part of it, the figure the rest */
 @media (orientation:portrait){
+  .pp-fig figcaption{height:2.5em}
   .preprint:not(.rp){padding-bottom:calc(6 * var(--u) + .55 * var(--sb))} /* the last line is short text, so it can sit beside the home bar's strip */
   .toc{--tb:clamp(calc(43 * var(--u)),calc(43 * var(--u) + (100dvh - var(--st) - var(--sb) - 705 * var(--u)) * .28),calc(60 * var(--u)))}
   .preprint .toc-i{height:var(--tb);font-size:calc(var(--tb) * .07 + 12.3 * var(--u))}
@@ -1414,7 +1416,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
       <dt id="best-h" hidden>Best result:</dt><dd id="best" hidden></dd>
       <dt class="rv" id="review-who">Reviewer 2:</dt><dd class="rv" id="review-t">The authors should split earlier.</dd>
     </dl>
-    <figure class="pp-fig"><div class="pp-win" id="fig-win"><i></i></div><figcaption><b>Figure 1.</b> A cat in superposition, <i>n</i>&nbsp;=&nbsp;<span id="fig-n">4</span>. Live simulation.</figcaption></figure>
+    <figure class="pp-fig"><div class="pp-win" id="fig-win"><i></i></div><figcaption><b>Figure 1.</b> <span id="fig-txt">A cat in superposition. Live simulation.</span></figcaption></figure>
     <div class="pp-play">
       <div class="pp-go" id="pp-go">
         <button id="b-continue" hidden></button>

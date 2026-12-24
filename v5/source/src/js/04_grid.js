@@ -45,7 +45,7 @@ const Grid = {
     }
   },
   // + pushes away, - pulls in
-  impulse(cx, cy, force, r) { this.near(cx, cy, r, (k, dx, dy, d) => { const f = force * (1 - d / r) ** 2 / d; this.vx[k] += dx * f; this.vy[k] += dy * f; }); },
+  impulse(cx, cy, force, r) { if (Game.mode === 'attract') force *= 0.55; this.near(cx, cy, r, (k, dx, dy, d) => { const f = force * (1 - d / r) ** 2 / d; this.vx[k] += dx * f; this.vy[k] += dy * f; }); },
   attract(cx, cy, strength, r, dt) { this.near(cx, cy, r, (k, dx, dy, d) => { const f = strength * (1 - d / r) / (1 + d * 0.02) * dt / (d + 1); this.vx[k] -= dx * f; this.vy[k] -= dy * f; }, true); },
   wake(cx, cy, vx, vy, r) { this.near(cx, cy, r, (k, dx, dy, d) => { const f = 1 - d / r; this.vx[k] += vx * f; this.vy[k] += vy * f; }); },
   // gravity wells: spacetime is stretched toward every black hole and every heavy thing (Mass.wells), the more the heavier it is. Drawn on top of the springs.

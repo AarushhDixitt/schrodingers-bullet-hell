@@ -81,7 +81,7 @@ const Game = {
     }
     else if (mode === 'lab') { this.wave = 6; this.setDifficulty(6); Theme.chapter(0, 1.5); Audio2.setKey(0); Audio2.music('wave', 6); this.banner('THE LABORATORY', 'Toggle laws of physics on the right.', 2.2); }
     else if (mode === 'tutorial') { this.wave = 1; this.setDifficulty(1); this.lives = 99; Theme.chapter(0, 1.5); Audio2.music('tutorial', 1); Tutorial.start(); }
-    else if (mode === 'attract') { this.wave = 4; this.setDifficulty(3); Attract.reset(); Player.invuln = 1e9; this.state = 'title'; Audio2.setKey(0); }
+    else if (mode === 'attract') { this.wave = 4; this.setDifficulty(8); this.hpMul *= 1.8; this.state = 'title'; Attract.reset(); Audio2.setKey(0); }
     UI.onRunStart(mode);
   },
   setDifficulty(L) {
@@ -531,7 +531,7 @@ const Game = {
 
   // ----- pickups -----
   drop(e) {
-    if (e.noDrop || this.mode === 'attract') return;
+    if (e.noDrop) return;
     this.dropPity += Mods.drops;
     const dr = Seeded.g('drop');
     if (dr() < (0.06 + e.r / 260) * (0.8 + 0.2 * Mods.drops)) this.spawnPickup('cool', e.x, e.y);
