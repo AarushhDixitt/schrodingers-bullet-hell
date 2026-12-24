@@ -301,13 +301,26 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .preprint .rp-tabs button{height:calc(46 * var(--u));margin-bottom:-1px;border-bottom:2px solid transparent;font-size:calc(17 * var(--u));color:var(--dim)}
 .preprint .rp-tabs button[aria-selected="true"]{color:var(--chalk);font-weight:700;border-color:var(--psi-2)}
 .rp-tabs small{font-weight:400;font-size:.76em;color:var(--dim)}
-.rp-refs,.rp-hist{grid-area:body;list-style:none;padding:calc(8 * var(--u)) 0 0;color:#c9c2ea}
-.rp-refs{display:flex;flex-direction:column;justify-content:space-evenly;font-size:calc(14.5 * var(--u));line-height:1.35}
+.rp-body,.rp-hist{grid-area:body;color:#c9c2ea}
+.rp-body{display:grid;grid-template:auto minmax(0,1fr) / minmax(0,1fr);min-height:0}
+.rp-nav{display:flex;align-items:center;gap:calc(4 * var(--u));height:calc(42 * var(--u));font-size:calc(15 * var(--u))}
+.rp-nav b{margin-right:auto;font-style:italic;color:var(--psi-1)}
+.rp-nav span{min-width:calc(46 * var(--u));text-align:center;font-size:.9em;color:var(--dim)}
+.preprint .rp-nav button{display:grid;place-items:center;width:calc(44 * var(--u));height:calc(42 * var(--u));transition:opacity .2s}
+.rp-nav button::before{content:"";width:calc(9 * var(--u));height:calc(9 * var(--u));border-left:2px solid var(--psi-0);border-bottom:2px solid var(--psi-0);transform:rotate(45deg)}
+.rp-nav #rp-next::before{transform:rotate(-135deg)}
+.preprint .rp-nav #rp-next{margin-right:calc(-12 * var(--u))}
+.rp-nav button:disabled{opacity:.25;cursor:default}
+/* the pages lie on top of each other, so all of them fit at one size and turning one is a fade */
+.rp-list{display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);min-height:0}
+.rp-refs{grid-area:1 / 1;min-height:0;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;justify-content:space-between;gap:calc(4 * var(--u));font-size:calc(14 * var(--u));line-height:1.3;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+.rp-refs.on{opacity:1;visibility:visible;transition:opacity .35s .1s,visibility 0s}
 .rp-refs li{display:flex;gap:calc(10 * var(--u))}
-.rp-refs .n{flex:none;color:var(--psi-0)}
+.rp-refs .n{flex:none;min-width:calc(26 * var(--u));color:var(--dim)}
 .rp-refs i{color:var(--chalk)}
-.rp-refs a{color:var(--psi-0);white-space:nowrap;text-underline-offset:2px}
-.rp-refs small{display:block;font-size:.86em;font-style:italic;color:var(--psi-1);opacity:.85}
+.rp-refs a{color:var(--psi-0);text-decoration-color:rgba(76,242,255,.4);text-underline-offset:2px}
+.rp-refs small{display:block;font-size:.88em;font-style:italic;color:var(--psi-1);opacity:.85}
+.rp-hist{list-style:none;padding:calc(8 * var(--u)) 0 0}
 .rp-hist .v{border-bottom:1px solid rgba(58,49,102,.7)}
 .preprint .rp-hist button{display:flex;align-items:center;gap:calc(12 * var(--u));width:100%;height:calc(44 * var(--u));text-align:left;font-size:calc(16 * var(--u));color:#d9d3f3}
 .preprint .rp-hist button b{min-width:calc(44 * var(--u));color:var(--psi-1)}
@@ -315,28 +328,33 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .rp-hist .on button::after{transform:rotate(45deg)}
 .rp-hist p{display:none;margin:0 0 calc(12 * var(--u));font-size:calc(14.5 * var(--u));line-height:1.42}
 .rp-hist .on p{display:block}
-.rp[data-tab="refs"] .rp-hist,.rp[data-tab="hist"] .rp-refs{display:none}
+.rp[data-tab="refs"] .rp-hist,.rp[data-tab="hist"] .rp-body{display:none}
 .rp-foot{grid-area:foot;padding-top:calc(8 * var(--u));font-size:calc(12 * var(--u));color:var(--faint)}
 @media (orientation:landscape){
   .preprint .rp-tabs button{height:calc(38 * var(--u))}
-  .rp-refs{display:grid;grid-template:repeat(4,auto) / 1fr 1fr;grid-auto-flow:column;column-gap:calc(34 * var(--u));align-content:space-evenly;font-size:calc(13.6 * var(--u));line-height:1.32}
+  .rp-nav{height:calc(32 * var(--u))}.preprint .rp-nav button{height:calc(32 * var(--u))}
+  .rp-refs{display:grid;grid-template:repeat(4,auto) / 1fr 1fr;grid-auto-flow:column;gap:calc(4 * var(--u)) calc(34 * var(--u));align-content:space-between;font-size:calc(13.2 * var(--u));line-height:1.28}
   .rp-hist{padding-right:52%}
   .preprint .rp-hist button{height:calc(34 * var(--u));font-size:calc(14.5 * var(--u))}
   .rp-hist .on button::after{transform:rotate(-45deg)}
   .rp-hist .on p{position:absolute;right:0;top:calc(14 * var(--u));width:46%;font-size:calc(13.6 * var(--u))}
   .rp-foot{padding-top:calc(4 * var(--u))}
 }
+/* very small windows: the PACS line makes room for the list */
+@media (max-width:700px) and (max-height:600px){.rp-foot{display:none}}
 @media (orientation:landscape) and (min-width:1000px) and (min-height:521px) and (pointer:fine){
   .preprint.rp{grid-template:"bar bar" auto "tabs tabs" auto "body hist" minmax(0,1fr) "foot foot" auto / minmax(0,1fr) minmax(0,1fr);column-gap:calc(64 * var(--u))}
   .preprint .pp-back{height:calc(36 * var(--u));font-size:calc(16 * var(--u));padding:0 calc(18 * var(--u))}
   .rp-tabs{display:grid;grid-template-columns:1fr 1fr;gap:calc(64 * var(--u));padding-top:calc(20 * var(--u));border:0}
   .preprint .rp-tabs button{height:calc(50 * var(--u));text-align:left;font-size:calc(20 * var(--u));font-weight:700;color:var(--chalk);border-bottom:1px solid var(--rule);pointer-events:none}
-  .rp[data-tab] .rp-refs{display:flex;justify-content:flex-start;gap:calc(17 * var(--u));padding-top:calc(16 * var(--u));font-size:calc(16.5 * var(--u));line-height:1.4}
+  .rp[data-tab] .rp-body{display:grid}
+  .rp-nav{height:calc(50 * var(--u));font-size:calc(17 * var(--u))}
+  .rp-refs{display:flex;font-size:calc(15.6 * var(--u));line-height:1.36}
   .rp[data-tab] .rp-hist{grid-area:hist;display:block;padding-right:0}
   .preprint .rp-hist button{height:calc(48 * var(--u));font-size:calc(17 * var(--u))}
   .rp-hist .on button::after{transform:rotate(45deg)}
   .rp-hist .on p{position:static;width:auto;font-size:calc(15.5 * var(--u));line-height:1.45}
-  .rp-foot{font-size:calc(14 * var(--u))}
+  .rp-foot{padding-top:calc(18 * var(--u));font-size:calc(14 * var(--u))}
 }
 .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 clamp(10px,2vh,16px)}
 .btn-primary{position:relative;border:0;padding:14px 24px;border-radius:999px;background:var(--void);cursor:pointer;
@@ -1409,18 +1427,13 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
   <article class="preprint rp" data-tab="refs">
     <header class="pp-bar"><b>arXiv</b><i aria-hidden="true">›</i><span>quant-ph</span><i aria-hidden="true">›</i><span>2611.20415</span><button class="pp-back" id="b-refs-back">Back to paper</button></header>
     <div class="rp-tabs" role="tablist">
-      <button role="tab" id="rt-refs" aria-selected="true">References <small>[7]</small></button>
+      <button role="tab" id="rt-refs" aria-selected="true">References <small id="rp-count"></small></button>
       <button role="tab" id="rt-hist" aria-selected="false">Revision history <small>[v5.4]</small></button>
     </div>
-    <ol class="rp-refs">
-      <li><span class="n">[1]</span><div>E. Schrödinger, Die gegenwärtige Situation in der Quantenmechanik, <i>Naturwissenschaften</i> <b>23</b>, 807 (1935). <a href="https://doi.org/10.1007/BF01491891" target="_blank" rel="noopener">doi</a><small>In the game: the cat</small></div></li>
-      <li><span class="n">[2]</span><div>A. Einstein, B. Podolsky and N. Rosen, Can quantum-mechanical description of physical reality be considered complete?, <i>Phys. Rev.</i> <b>47</b>, 777 (1935). <a href="https://doi.org/10.1103/PhysRev.47.777" target="_blank" rel="noopener">doi</a><small>In the game: entangled pairs</small></div></li>
-      <li><span class="n">[3]</span><div>H. Everett III, “Relative state” formulation of quantum mechanics, <i>Rev. Mod. Phys.</i> <b>29</b>, 454 (1957). <a href="https://doi.org/10.1103/RevModPhys.29.454" target="_blank" rel="noopener">doi</a><small>In the game: splitting</small></div></li>
-      <li><span class="n">[4]</span><div>J. S. Bell, On the Einstein Podolsky Rosen paradox, <i>Physics</i> <b>1</b>, 195 (1964). <a href="https://doi.org/10.1103/PhysicsPhysiqueFizika.1.195" target="_blank" rel="noopener">doi</a><small>In the game: nonlocality</small></div></li>
-      <li><span class="n">[5]</span><div>S. W. Hawking, Black hole explosions?, <i>Nature</i> <b>248</b>, 30 (1974). <a href="https://doi.org/10.1038/248030a0" target="_blank" rel="noopener">doi</a><small>In the game: black holes that shrink</small></div></li>
-      <li><span class="n">[6]</span><div>A. Aspect, P. Grangier and G. Roger, Experimental realization of Einstein-Podolsky-Rosen-Bohm Gedankenexperiment: a new violation of Bell’s inequalities, <i>Phys. Rev. Lett.</i> <b>49</b>, 91 (1982). <a href="https://doi.org/10.1103/PhysRevLett.49.91" target="_blank" rel="noopener">doi</a><small>In the game: nonlocality, again</small></div></li>
-      <li><span class="n">[7]</span><div>B. P. Abbott <i>et al.</i> (LIGO Scientific and Virgo Collaborations), Observation of gravitational waves from a binary black hole merger, <i>Phys. Rev. Lett.</i> <b>116</b>, 061102 (2016). <a href="https://doi.org/10.1103/PhysRevLett.116.061102" target="_blank" rel="noopener">doi</a><small>In the game: black hole mergers</small></div></li>
-    </ol>
+    <div class="rp-body">
+      <div class="rp-nav"><b id="rp-topic" aria-live="polite"></b><button id="rp-prev" aria-label="Previous page of references"></button><span id="rp-page"></span><button id="rp-next" aria-label="Next page of references"></button></div>
+      <div class="rp-list" id="rp-list"></div>
+    </div>
     <div class="rp-hist" id="rp-hist">
       <div class="v on"><button aria-expanded="true"><b>[v5.4]</b><span>Pick up where you left off</span></button><p>A run is saved at the start of every wave, and Continue on the title page picks it up again. A 3, 2, 1 before the run moves after a pause. Restart and Quit ask for a second press. Focus and sprint can be held or toggled. Controller buttons can be changed, and the game pauses if the controller disconnects.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v5.3]</b><span>A title page that fits</span></button><p>The title page and this one fit any screen without scrolling: a live Figure 1, a table with your best result, and plain names on the buttons with the section each one is in the paper. The demo cats no longer blink. Setting up a run and pausing fit without scrolling too.</p></div>

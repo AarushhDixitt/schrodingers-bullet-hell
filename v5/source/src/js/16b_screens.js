@@ -97,7 +97,7 @@ const Screens = {
     $('use-upg2').addEventListener('change', e => { Save.d.useUpg = e.target.checked; Save.write(); });
     on('b-refund', () => this.refund());
     on('b-refs-back', () => this.close('scr-refs'));
-    on('rt-refs', () => this.refsTab('refs')); on('rt-hist', () => this.refsTab('hist'));
+    on('rt-refs', () => this.refsTab('refs')); on('rt-hist', () => this.refsTab('hist')); RefPages.init();
     // one revision open at a time, so the page keeps its height
     $('rp-hist').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const v of $('rp-hist').children) { const on = v === b.parentNode; v.classList.toggle('on', on); v.firstElementChild.setAttribute('aria-expanded', String(on)); } UI.fitScreens(); });
   },
@@ -113,7 +113,7 @@ const Screens = {
     if (f === 'scr-title' || !f) UI.refreshTitle();
   },
   // ----- references and revision history -----
-  refs(from) { this.open('scr-refs', from); this.refsTab('refs'); $('b-refs-back').focus(); },
+  refs(from) { this.open('scr-refs', from); RefPages.go(0); this.refsTab('refs'); $('b-refs-back').focus(); },
   refsTab(k) { document.querySelector('.rp').dataset.tab = k; for (const t of ['refs', 'hist']) $('rt-' + t).setAttribute('aria-selected', String(t === k)); UI.fitScreens(); },
   // ----- new experiment -----
   setup(variant, from) {
