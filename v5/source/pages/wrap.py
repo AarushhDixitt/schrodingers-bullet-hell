@@ -36,7 +36,8 @@ REG = lambda up: f'''<script>if ('serviceWorker' in navigator && (location.proto
 mode = sys.argv[4] if len(sys.argv) > 4 else 'game'
 s = open(src, encoding='utf-8').read()
 if mode == 'game':
-    page = head(os.path.basename(os.path.dirname(os.path.abspath(out))) + '/', "Schrödinger's Bullet Hell") + s + '\n' + REG(up) + '\n</html>\n'
+    up6 = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'update.html'), encoding='utf-8').read()  # offers v6 in installed apps
+    page = head(os.path.basename(os.path.dirname(os.path.abspath(out))) + '/', "Schrödinger's Bullet Hell") + up6 + s + '\n' + REG(up) + '\n</html>\n'
 else:  # the version picker: it already has its own doctype and head; add the extra tags after <title>
     i = s.index('</title>') + len('</title>')
     extra = head('', "Schrödinger's Bullet Hell").split('<meta name="description"', 1)[1]

@@ -96,6 +96,7 @@ h2{margin:20px 0 8px;font:400 22px var(--hand);color:var(--dim);display:flex;ali
 h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--rule),transparent)}
 .vs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .v{display:flex;gap:12px;align-items:flex-start;text-decoration:none;color:var(--chalk);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;background:rgba(12,10,24,.55);transition:transform .15s,border-color .2s,background .2s}
+.v:first-child:nth-last-child(odd){grid-column:1/-1}
 .v:hover{transform:translateY(-2px);border-color:var(--c,var(--cyan));background:rgba(12,10,24,.8)}
 .v .ic{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;color:var(--c,var(--cyan));background:color-mix(in srgb,var(--c,var(--cyan)) 14%,transparent)}
 .v b{font:700 12px var(--mono);letter-spacing:.12em;color:var(--c,var(--cyan))}
@@ -128,11 +129,11 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
     </header>
 
     <div class="play">
-      <a class="btn go" href="v5/index.html">
+      <a class="btn go" href="v6/index.html">
         <span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 10.5l8.5 3.5 8.5-3.5"/><path d="M3.5 10.5v8l8.5 3.5 8.5-3.5v-8"/><path d="M12 14v8"/><path d="M8 7.5l-1-4 3 2.2h4l3-2.2-1 4"/><path d="M3.5 10.5l3-3M20.5 10.5l-3-3"/></svg></span>
-        <span><b>Open the box</b><small>v5 · the latest. Play this one.</small></span>
+        <span><b>Open the box</b><small>v6 · the latest. Play this one.</small></span>
       </a>
-      <a class="btn daily" href="v5/index.html?daily" id="daily">
+      <a class="btn daily" href="v6/index.html?daily" id="daily">
         <span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M10 13.2l1.6-1.1v6"/></svg></span>
         <span><b>Daily</b><small id="daily-d">Same run for everyone</small></span>
       </a>
@@ -140,6 +141,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 
     <h2>Earlier timelines</h2>
     <div class="vs">
+      <a class="v" href="v5/index.html">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg></span>
+        <span><b>V5</b><span>The daily experiment, an orchestra and a cabinet full of cats.</span></span>
+      </a>
       <a class="v" href="v4/index.html" style="--c:var(--pink)">
         <span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="2.8"/><circle cx="18.5" cy="12" r="2.8"/><path d="M8.3 12c1.2-3 2.4-3 3.7 0s2.5 3 3.7 0"/></svg></span>
         <span><b>V4</b><span>The Bell test, the research programme and lab notes.</span></span>

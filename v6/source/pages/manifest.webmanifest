@@ -3,7 +3,7 @@
   "name": "Schrödinger's Bullet Hell",
   "short_name": "Schrödinger",
   "description": "A bullet hell where you are a cat in quantum superposition. Split, fold, and survive being measured.",
-  "start_url": "./v5/",
+  "start_url": "./v6/",
   "scope": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
