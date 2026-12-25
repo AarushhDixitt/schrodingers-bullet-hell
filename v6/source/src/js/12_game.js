@@ -27,7 +27,7 @@ const Game = {
   enemies: [], spawns: [], triads: [], pickups: [], speech: [], card: null,
   boss: null, tx: W / 2, ty: H / 2,
   variant: 'campaign', diffId: 'graduate', level: 1, scoreMul: 1, runActive: false,
-  wall: null, box: null, zaps: [], bossHits: 0, waveSplits: 0, foldKills: 0, inFold: false, chainDepth: 0,
+  wall: null, box: null, zaps: [], blasts: [], bossHits: 0, waveSplits: 0, foldKills: 0, inFold: false, chainDepth: 0,
   enemySpeedMul: 1, fireRateMul: 1, hpMul: 1, bulletSpeedMul: 1,
   stats: null, post: null, toasts: new Set(), cohFlash: 0, dropPity: 0, dyingT: 0,
 
@@ -41,7 +41,7 @@ const Game = {
   init() { this.stats = this.freshStats(); this.post = this.freshPost(); Theme.init(); Grid.init(); },
   resetWorld() {
     if (this.boss && this.boss.bossDef.cleanup) this.boss.bossDef.cleanup(this.boss);
-    Object.assign(this, { enemies: [], spawns: [], triads: [], pickups: [], speech: [], zaps: [], card: null, boss: null, wall: null, box: null, timeScale: 1, slowT: 0, hitStop: 0, post: this.freshPost() });
+    Object.assign(this, { enemies: [], spawns: [], triads: [], pickups: [], speech: [], zaps: [], blasts: [], card: null, boss: null, wall: null, box: null, timeScale: 1, slowT: 0, hitStop: 0, post: this.freshPost() });
     Announce.clear(); Bullets.clear(); FX.clear(); Grid.reset(); Anom.clear(); Holes.clear(); Events.clear(); World.wrap = false;
     cam.rot = 0; Anom.unwind = false; cam.free = false;
   },
@@ -67,7 +67,7 @@ const Game = {
     this.nextLife = D.noExtra ? Infinity : 100000;
     this.stats.startWave = startWave;
     Mods.newRun(arcade);
-    Player.branches = []; Player.name = ''; Lineage.newRun(); Player.name = Flavour.name(true); Player.ghosts = []; Feed.clear(); Hints.reset(); Notes.pend = { sight: 0, obs: 0, hyp: 0, concl: 0 };
+    Player.branches = []; Player.name = ''; Player.fate = []; Lineage.newRun(); Player.name = Flavour.name(true); Player.ghosts = []; Feed.clear(); Hints.reset(); Notes.pend = { sight: 0, obs: 0, hyp: 0, concl: 0 };
     Player.reset(W / 2, H / 2 + 120);
     cam.x = Player.x; cam.y = Player.y;
     Director.def = null; Director.phase = 'idle'; Director.lastBoss = null;
@@ -219,6 +219,7 @@ const Game = {
     this.collidePlayerBullets();
     if (!Player.dead) this.collidePlayer();
     this.updatePickups(dt);
+    if (this.blasts.length) this.tickBlasts(dt);
     for (let i = this.zaps.length - 1; i >= 0; i--) if ((this.zaps[i].t += dt) > 0.22) this.zaps.splice(i, 1);
     FX.update(dt);
     if (this.enemies.some(e => e.dead)) this.enemies = this.enemies.filter(e => !e.dead);
@@ -315,10 +316,11 @@ const Game = {
       this.addScore(e.score * (e.zombie ? 1.5 : 1), x, y, e.elite ? e.def.name : null);
       if (!e.zombie) { Notes.obs('enemy:' + e.type, 'kill'); Notes.count('enemy:' + e.type); }
       this.drop(e);
-      if (Mods.emission && Player.nq > 0 && Seeded.r('drop') < Mods.emission) this.spawnPickup('cool', x, y);
+      if (Mods.emission && !Mods.noCool && Player.nq > 0 && Seeded.r('drop') < Mods.emission) this.spawnPickup('cool', x, y);
       if (e.elite) this.eliteDown(e);
       if (e.summoner && !e.summoner.dead && e.summoner === this.boss) this.summonHurt(e, e.summoner);
       if (this.inFold) this.foldKills++;
+      if (Mods.decay && this.blasts.length < 40) this.blasts.push({ x, y, t: 0, r: 80 + e.r * 0.8 });
       if (this.chainDepth < 4) {
         this.chainDepth++;
         if (Mods.chain && cause !== 'chain') this.chainArc(x, y, 2.5 * Mods.chain);
@@ -382,7 +384,8 @@ const Game = {
     this.post.flash = [1, 1, 1, 0.9]; this.post.glitch = 1;
     this.clearBulletsNear(b.x, b.y, 4000, true);
     this.addScore(b.score, b.x, b.y - 40, 'boss down');
-    for (let k = 0; k < 5; k++) this.spawnPickup(k === 0 ? pick(['H', 'T', 'F'], Seeded.g('power')) : 'cool', b.x + rand(-90, 90), b.y + rand(-60, 60));
+    this.blasts.length = 0;
+    for (let k = 0; k < (Mods.noCool ? 1 : 5); k++) this.spawnPickup(k === 0 ? pick(['H', 'T', 'F'], Seeded.g('power')) : 'cool', b.x + rand(-90, 90), b.y + rand(-60, 60));
     Audio2.sfx('bossDeath'); Audio2.say(b.bossDef.name.replace('’', '') + ' collapsed.', 2); Input.rumble(1, 600);
   },
   // killing something a boss summoned takes a slice of the boss's health, straight through its armour
@@ -417,8 +420,18 @@ const Game = {
     for (const e of this.enemies) if (!e.dead && !e.spawning && wdx(e.x - x) ** 2 + wdy(e.y - y) ** 2 < (r + e.r) ** 2) this.damageEnemy(e, dmg, e.x, e.y);
     if (hurtsPlayer) Player.hit(Player.near(x, y, r), 'annihilation');
   },
-  foldBlast(x, y, N, k0 = 1) {
-    const R2 = (130 + 70 * Math.log2(Math.max(2, N))) * Mods.foldR * Math.sqrt(k0), dmg = (4 + 2.6 * N) * Mods.foldDmg * k0;
+  // Vacuum decay: a ring where something died, then the explosion. It does not care whose cat is standing there
+  tickBlasts(dt) {
+    for (let i = this.blasts.length - 1; i >= 0; i--) {
+      const b = this.blasts[i]; if ((b.t += dt) < CFG.decay.fuse) continue;
+      this.blasts.splice(i, 1);
+      FX.ring(b.x, b.y, b.r * 0.3, b.r, 0.3, PI_.red, 5); FX.burst(b.x, b.y, 14, b.r * 2.6, [PI_.red, PI_.gold, PI_.white], { life: 0.4, size: 4 }); Grid.impulse(b.x, b.y, 300, b.r * 1.5); addTrauma(0.05); Audio2.explode(14);
+      for (const e of this.enemies) if (!e.dead && !e.spawning && wdx(e.x - b.x) ** 2 + wdy(e.y - b.y) ** 2 < (b.r + e.r) ** 2) this.damageEnemy(e, CFG.decay.dmg * Mods.dmg, e.x, e.y);
+      Player.hit(Player.near(b.x, b.y, b.r + this.hitR() * 0.5), 'vacuum decay');
+    }
+  },
+  foldBlast(x, y, N, k0 = 1, dmgK = 1) {
+    const R2 = (130 + 70 * Math.log2(Math.max(2, N))) * Mods.foldR * Math.sqrt(k0), dmg = (4 + 2.6 * N) * Mods.foldDmg * k0 * dmgK;
     this.inFold = true; this.foldKills = 0;
     FX.ring(x, y, 10, R2, 0.55, PI_.cyan, 7); FX.ring(x, y, 10, R2 * 0.75, 0.45, PI_.magenta, 4); FX.ring(x, y, 10, R2 * 1.1, 0.7, PI_.gold, 2);
     for (let k = 0; k < 4; k++) FX.burst(x, y, 16, R2 * 2.2, k * 8, { life: 0.55, size: 4 });
@@ -534,14 +547,14 @@ const Game = {
     }
     P.measureHit([...hitSet], 'bullet');
   },
-  hitR() { return CFG.player.hitR * (this.mode === 'arcade' ? this.D.hitR : 1); },
+  hitR() { return CFG.player.hitR * Mods.hitR * (this.mode === 'arcade' ? this.D.hitR : 1); },
 
   // ----- pickups -----
   drop(e) {
     if (e.noDrop) return;
-    this.dropPity += Mods.drops;
+    this.dropPity += Mods.drops * (1 + 0.1 * Player.has('lucky'));
     const dr = Seeded.g('drop');
-    if (dr() < (0.06 + e.r / 260) * (0.8 + 0.2 * Mods.drops)) this.spawnPickup('cool', e.x, e.y);
+    if (dr() < (0.06 + e.r / 260) * (0.8 + 0.2 * Mods.drops) && !Mods.noCool) this.spawnPickup('cool', e.x, e.y);
     if (this.dropPity >= 34 && dr() < 0.5) { this.dropPity = 0; this.spawnPickup(this.rollPower(), e.x, e.y); }
   },
   // the daily experiment uses one fixed table, so the k-th power-up is the same for everyone whatever state they are in
@@ -549,7 +562,7 @@ const Game = {
     const opts = ['H', 'T', 'F', 'E', 'S'], q = Player.boost > 0 ? Player.boostQ : 0; if (this.mode === 'arcade' && this.lives < 9) opts.push('C'); return weightedPick(opts, k => k === 'C' ? 0.3 : k === 'E' || k === 'S' ? 0.8 : k === 'H' ? (q >= 4 ? 0 : 1 / (1 << q)) : 1, Seeded.g('power')); },
   spawnPickup(kind, x, y) { this.pickups.push({ kind, x, y, vx: rand(-60, 60), vy: rand(-60, 60), t: 0, life: kind === 'cool' ? 14 : 24 }); Guide.firstSeen('pickup:' + kind); },
   updatePickups(dt) {
-    const mr = 270 * Mods.magnet, far = 520 * Mods.magnet;
+    const mag = Mods.magnet * (1 + 0.5 * Player.has('magnet')), mr = 270 * mag, far = 520 * mag;
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const p = this.pickups[i];
       if ((p.t += dt) > p.life) { this.pickups.splice(i, 1); continue; }
@@ -614,7 +627,7 @@ const Game = {
     // say plainly what happened: which cat, what got it, what the odds were, and what is left
     if (this.mode === 'arcade' || this.mode === 'lab') {
       const M = Player.meas && Player.meas.kind === 'hit' && Player.meas.out ? Player.meas : null, who = (M && M.b && M.b.name) || Player.name || 'The cat';
-      const odds = !M ? '' : M.p >= 0.999 ? 'it was the only cat' : 'a ' + fmtFrac(M.p) + ' chance it was this one';
+      const odds = !M ? '' : M.p >= 0.999 ? 'it was the only cat' : M.fixed ? (M.fixed === 'fatal' ? 'this hit was always fatal' : 'it needed ' + M.fixed + ' and you were ' + M.n) : 'a ' + fmtFrac(M.p) + ' chance it was this one';
       const left = this.mode !== 'arcade' ? '' : this.lives <= 0 ? 'no lives left' : this.lives === 1 ? 'last life' : this.lives + ' lives left';
       this.banner(this.mode === 'arcade' && this.lives <= 0 ? 'THE CAT IS DEAD' : 'COLLAPSED', [who + ' was ' + (CAUSE_TEXT[cause] || 'hit by ' + (CAUSE_SHORT[cause] || cause || 'a bullet')), odds, left].filter(Boolean).join(' · '), 2.2, 5);
     }

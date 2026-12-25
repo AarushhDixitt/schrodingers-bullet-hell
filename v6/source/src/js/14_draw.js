@@ -182,7 +182,7 @@ Game.render = function () {
     }
   } else Grid.draw(ctx, vr);
   drawArena(ctx);
-  Anom.each('drawUnder', ctx); Events.drawUnder(ctx); Holes.drawUnder(ctx);
+  Anom.each('drawUnder', ctx); Events.drawUnder(ctx); Holes.drawUnder(ctx); drawBlasts(ctx);
   drawPickups(ctx); drawSpawns(ctx);
   Bullets.drawPlayer(ctx, vr, planck);
   drawEnemies(ctx, vr);
@@ -290,7 +290,7 @@ function drawHUD() {
   if (Game.mode === 'lab') txt(c, 'Laboratory · infinite lives', L, T + (small ? 54 : 62), fontSerif(14), COLS.dim);
   else if (Game.mode === 'tutorial') txt(c, 'Orientation', L, T + (small ? 54 : 62), fontSerif(14), COLS.dim);
   else if (arcade && Game.variant === 'programme') { const yy = T + (narrow ? 76 : small ? 54 : 62); canvasIcon(c, 'fund', L, yy - 12, 15, COLS.gold); txt(c, Programme.hudLine(), L + 20, yy, fontHud(11, 600), COLS.gold); } // on a phone, below the lives
-  else if (arcade && !narrow && !mini && !(short && (Game.boss || Game.card))) { const s = D.name.toUpperCase() + (Game.daily ? ' · DAILY' : Game.variant === 'endless' ? ' · ENDLESS' : Game.variant === 'rush' ? ' · BOSS RUSH' : '') + (Mods.school ? ' · ' + SCHOOLS[Mods.school].name.toUpperCase() : ''); txt(c, s, L, T + (short ? 52 : 60), fontHud(9.5, 600), PAL_CSS[PI_[D.col]], 'left', 1.4); subR = L + c.measureText(s).width + s.length * 1.4; } // sideways, a wave card reaches up to this line
+  else if (arcade && !narrow && !mini && !(short && (Game.boss || Game.card))) { const S = Mods.school && SCHOOLS[Mods.school], run = D.name.toUpperCase() + (Game.daily ? ' · DAILY' : Game.variant === 'endless' ? ' · ENDLESS' : Game.variant === 'rush' ? ' · BOSS RUSH' : ''), end = s => { c.font = fontHud(9.5, 600); return L + c.measureText(s).width + s.length * 1.4; }; let s = run + (S ? ' · ' + S.name.toUpperCase() : ''); if (S && (short || end(s) > Wc / 2 - (Wc >= 1100 ? 294 : 194))) s = run + ' · ' + S.icon; txt(c, s, L, T + (short ? 52 : 60), fontHud(9.5, 600), PAL_CSS[PI_[D.col]], 'left', 1.4); subR = L + c.measureText(s).width + s.length * 1.4; } // sideways, a wave card reaches up to this line
 
   // lives
   if (arcade) {
@@ -434,10 +434,27 @@ function drawRushStrip(c, x, y, d) {
   for (let i = 0; i < N; i++) { const px = x + (i - (N - 1) / 2) * w; c.fillStyle = i < k ? COLS.gold : i === k ? (Math.sin(Game.rt * 6) > 0 ? '#ff3fb4' : '#ece7ff') : 'rgba(236,231,255,.2)'; c.fillRect(px - 5, y, 10, 4); }
 }
 
+// Vacuum decay: the ring marks exactly what the explosion will reach, and fills up until it goes off
+function drawBlasts(ctx) {
+  for (const b of Game.blasts) {
+    const k = clamp(b.t / CFG.decay.fuse, 0, 1), x = ix(b.x), y = iy(b.y);
+    ctx.globalAlpha = 0.1 + 0.16 * k; ctx.fillStyle = PAL_CSS[PI_.red]; ctx.beginPath(); ctx.arc(x, y, b.r * k, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    Tele.ring(ctx, x, y, b.r, PAL[PI_.red], 0.55 + 0.35 * k, [8, 7], 2);
+  }
+}
+// what the next hit does while you hold Superdeterminism: no odds, because it is already decided
+function drawFate(c, x, y, alpha) {
+  const ok = Player.safe(), need = Player.fateText(Player.fate[0]);
+  c.globalAlpha = alpha; c.textBaseline = 'middle';
+  txt(c, ok ? 'SAFE' : need === 'fatal' ? 'FATAL' : 'NEEDS ' + need.toUpperCase(), x, y, fontHud(13, 700), ok ? RISK.ok : RISK.bad, 'center', 1.2);
+  c.textBaseline = 'alphabetic'; c.globalAlpha = 1;
+}
+
 // the odds by your cats when a bullet is close: what a hit right now would cost
 function drawDanger(c) {
   const P = Player; if (P.dead || P.danger < 0.05 || P.meas) return;
   const [x, y] = worldToCss(ix(P.x), iy(P.y)), n = P.n, lift = (SPREAD[P.nq] || 0) * cam.zoom / R.rs + 34;
+  if (Mods.school === 'sd' && P.fate.length) return drawFate(c, x, y - lift, clamp(P.danger * 1.6, 0, 1));
   const p = n === 1 ? 1 : 1 / n, col = p >= 0.5 ? RISK.bad : p >= 0.2 ? RISK.low : RISK.ok;
   c.globalAlpha = clamp(P.danger * 1.6, 0, 1);
   c.textBaseline = 'middle'; txt(c, n === 1 ? 'HIT = DEAD' : 'P(dead) ' + fmtFrac(p), x, y - lift, fontHud(n === 1 ? 12 : 13, 700), col, 'center', 1.2); c.textBaseline = 'alphabetic';
@@ -478,9 +495,10 @@ function drawPsiPanel(c, L, B, narrow, short) {
   txt(c, '|ψ⟩', x, hy + 22, fontSerif(22), COLS.chalk);
   txt(c, P.dead ? '|dead⟩' : n === 1 ? '1 cat' : n + ' cats', x + 42, hy + 13, fontHud(12.5, 700), COLS.chalk);
   if (pw >= 200) txt(c, P.dead ? 'collapsed' : n === 1 ? 'classical' : P.nq + ' qubit' + (P.nq > 1 ? 's' : ''), x + 42, hy + 29, fontHud(10, 600), COLS.dim);
-  const odds = P.dead || P.n === 1 ? '1' : fmtFrac(1 / P.n), oc = P.dead || P.n === 1 ? RISK.bad : P.n <= 2 ? RISK.low : RISK.ok;
+  const sd = Mods.school === 'sd' && P.fate.length > 0 && !P.dead, safe = sd && P.safe();
+  const odds = sd ? (safe ? 'SAFE' : 'FATAL') : P.dead || P.n === 1 ? '1' : fmtFrac(1 / P.n), oc = sd ? (safe ? RISK.ok : RISK.bad) : P.dead || P.n === 1 ? RISK.bad : P.n <= 2 ? RISK.low : RISK.ok;
   txt(c, odds, x + pw, hy + 15, fontHud(short ? 16 : 19, 700), oc, 'right');
-  txt(c, pw >= 200 ? 'P(dead | hit)' : 'P(dead|hit)', x + pw, hy + 31, fontSerif(11.5), COLS.dim, 'right');
+  txt(c, sd ? 'next hit' : pw >= 200 ? 'P(dead | hit)' : 'P(dead|hit)', x + pw, hy + 31, fontSerif(11.5), COLS.dim, 'right');
   // amplitudes: one bar per basis state (a solid strip once there are too many to draw one by one)
   const ay = hy + headH + gHist, slots = P.dead ? 1 : 1 << P.nq, gap = slots > 16 ? 1 : 3, bw = (pw - gap * (slots - 1)) / slots;
   const byBits = new Map(); let maxA = 0; for (const br of P.branches) { byBits.set(br.bits, br); maxA = Math.max(maxA, Math.hypot(br.re, br.im)); }
@@ -506,7 +524,11 @@ function drawPsiPanel(c, L, B, narrow, short) {
   const y = Y0;
   let py = y - 12; // power-ups (and insurance left)
   const side = Input.touchMode, line = (s, col) => { txt(c, s, side ? x + pw : x, py, fontHud(10.5, 600), col, side ? 'right' : 'left'); py -= 16; }; // on a touch screen the focus button is above the left end
-  if (Mods.immortal > 0 && Game.mode === 'arcade') line('∞ quantum immortality × ' + Mods.immortal, COLS.gold);
+  if (Mods.immortal > 0 && Game.mode === 'arcade') line('∞ quantum immortality × ' + Mods.immortal + (Mods.school === 'sd' ? ' · no use now' : ''), Mods.school === 'sd' ? COLS.dim : COLS.gold);
+  if (sd) { // one hit in words, several as short as they go; on a phone without the start of the line
+    const l = P.fate.map(u => P.fateText(u)), many = l.length > 1, need = many ? l.join(', ').replace(/ cats(?=,)|exactly /g, '').replace(/ to /g, '–') : (l[0] === 'fatal' ? '' : 'needs ') + l[0], full = 'λ next hit' + (many ? 's' : '') + ' · ' + need;
+    c.font = fontHud(10.5, 600); line(c.measureText(full).width > pw ? 'λ ' + need : full, safe ? RISK.ok : RISK.bad);
+  }
   if (Mods.school === 'qb' && Game.mode === 'arcade') line('ℚ rerolls this wave · ' + P.rerolls, '#8cd4ff');
   if (P.shield) line('⊡ Zeno shield ready', COLS.cyan);
   if (P.foldCd > 0 && P.nq > 0) line('Ĥ† recharging', COLS.dim);
@@ -543,15 +565,16 @@ function drawOffscreen(c, Wc, Hc) {
 function drawMeasurement(c, Wc, Hc) {
   const m = Player.meas, f = clamp(m.t / m.dur, 0, 1);
   if (m.u === undefined) m.u = m.kind === 'full' ? (randi(0, m.n - 1) + rand(0.25, 0.75)) / m.n : m.out ? 1 - m.p + m.p * rand(0.2, 0.8) : (1 - m.p) * rand(0.15, 0.85);
-  const k = clamp(m.t / (m.dur * 0.55), 0, 1), u = clamp(m.u + Math.cos(k * PI * 5.5) * (1 - easeOutCubic(k)) * 0.45, 0, 1); // the needle wobbles, then settles
+  const k = m.fixed ? 1 : clamp(m.t / (m.dur * 0.55), 0, 1), u = clamp(m.u + Math.cos(k * PI * 5.5) * (1 - easeOutCubic(k)) * 0.45, 0, 1); // the needle wobbles, then settles
   const [cx, cy] = worldToCss(ix(m.x), iy(m.y)), bw = Math.min(220, Wc - 40), bh = 10, bad = m.kind === 'hit' && m.p >= 0.5;
   const x = clamp(cx - bw / 2, 16, Wc - bw - 16), y = clamp(cy - 92, 70, Hc - 120);
   c.globalAlpha = f < 0.06 ? f / 0.06 : f > 0.86 ? (1 - f) / 0.14 : 1;
   c.fillStyle = 'rgba(12,10,24,.82)'; c.fillRect(x - 12, y - 44, bw + 24, bh + 78);
   c.strokeStyle = bad ? 'rgba(255,59,85,.9)' : 'rgba(58,49,102,1)'; c.lineWidth = bad ? 2 : 1; c.strokeRect(x - 11.5, y - 43.5, bw + 23, bh + 77);
   const big = m.kind === 'hit' ? fmtFrac(m.p) : m.kind === 'region' ? fmtFrac(m.p) : '1 of ' + m.n;
-  txt(c, { hit: 'P(DEAD)', region: 'OBSERVED · P(' + (m.labelYes || 'HERE') + ')', full: 'DECOHERENCE' }[m.kind], x, y - 28, fontHud(9.5, 700), COLS.dim, 'left', 1.6);
-  txt(c, big, x + bw, y - 10, fontHud(24, 800), m.kind === 'hit' && bad ? RISK.bad : m.kind !== 'hit' || m.p >= 0.2 ? RISK.low : RISK.ok, 'right');
+  txt(c, { hit: m.fixed ? 'ALREADY DECIDED' : 'P(DEAD)', region: 'OBSERVED · P(' + (m.labelYes || 'HERE') + ')', full: 'DECOHERENCE' }[m.kind], x, y - 28, fontHud(9.5, 700), COLS.dim, 'left', 1.6);
+  if (m.fixed) txt(c, m.fixed === 'fatal' ? 'fatal' : 'needed ' + m.fixed, m.out ? x : x + bw, y - 13, fontHud(12, 700), m.out ? RISK.bad : RISK.ok, m.out ? 'left' : 'right'); // on the side where the needle isn't
+  else txt(c, big, x + bw, y - 10, fontHud(24, 800), m.kind === 'hit' && bad ? RISK.bad : m.kind !== 'hit' || m.p >= 0.2 ? RISK.low : RISK.ok, 'right');
   if (m.kind === 'full') for (let i = 0; i < m.n; i++) { c.fillStyle = PAL_CSS[Math.floor(i / m.n * PHASE_N) % PHASE_N]; c.fillRect(x + i * bw / m.n + 0.5, y, bw / m.n - 1, bh); }
   else { const w0 = bw * (1 - m.p); c.fillStyle = RISK.ok; c.fillRect(x, y, w0, bh); c.fillStyle = m.kind === 'hit' ? RISK.bad : RISK.low; c.fillRect(x + w0, y, bw - w0, bh); }
   const nx = x + u * bw;

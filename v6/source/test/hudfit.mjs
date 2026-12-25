@@ -35,6 +35,9 @@ await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
   }, [which, touch]);
   const card = await look('wave'); ok(name + ', the card: no texts overlap', card.card && card.n > 4 && !card.hit.length, card.n + ' texts ' + card.hit.join(' | '));
   const run = await look('run'); ok(name + ', the run: no texts overlap', !run.card && run.n > 4 && !run.hit.length, run.n + ' texts ' + run.hit.join(' | '));
+  // Superdeterminism adds a verdict and what the next three hits need
+  await p.evaluate(() => { const Q = QCAT; Q.Mods.school = 'sd'; Q.Mods.fateN = 3; Q.Player.fate = [0.1, 0.4, 0.3]; });
+  const fate = await look('run'); ok(name + ', a decided hit: no texts overlap', fate.n > 4 && !fate.hit.length, fate.n + ' texts ' + fate.hit.join(' | '));
   ok(name + ': no errors', !errs.length, errs.join(' ')); await c.close();
 }));
 await b.close(); console.log(bad ? 'hudfit: ' + bad + ' FAILED' : 'hudfit: all passed'); process.exit(bad ? 1 : 0);

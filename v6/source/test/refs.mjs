@@ -26,15 +26,15 @@ await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
   } return pages; };
   const fine = l => l.every(x => x.one && x.fits && !x.hit), wrong = l => l[0].px.toFixed(1) + 'px' + l.filter(x => !x.fits || x.hit).map(x => ' ' + x.topic).join();
   const pages = await turn('rp');
-  ok(name + ': ' + pages.length + ' pages fit, nothing overlaps', pages.length === 7 && fine(pages), wrong(pages));
+  ok(name + ': ' + pages.length + ' pages fit, nothing overlaps', pages.length === 8 && fine(pages), wrong(pages));
   ok(name + ': no scrolling, no errors', !errs.length && await p.evaluate(() => { const r = document.querySelector('.rp'); return r.scrollHeight <= r.clientHeight + 1; }), errs.join());
   if (name === 'desktop') {
     const at = () => p.textContent('#rp-page');
-    await p.keyboard.press('ArrowLeft'); ok('left arrow key turns back', await at() === '6 of 7');
-    await p.keyboard.press('ArrowRight'); ok('right arrow key turns on', await at() === '7 of 7');
+    await p.keyboard.press('ArrowLeft'); ok('left arrow key turns back', await at() === '7 of 8');
+    await p.keyboard.press('ArrowRight'); ok('right arrow key turns on', await at() === '8 of 8');
     const links = await p.$$eval('#rp-list a', a => a.map(x => [x.href, x.target, x.rel]));
-    ok('56 papers, each with its own https link in a new tab', links.length === 56 && new Set(links.map(l => l[0])).size === 56 && links.every(l => l[0].startsWith('https://') && l[1] === '_blank' && l[2] === 'noopener'), links.length + '');
-    await p.evaluate(() => QCAT.Screens.refs('scr-title')); ok('opens on the first page again', await at() === '1 of 7');
+    ok('64 papers, each with its own https link in a new tab', links.length === 64 && new Set(links.map(l => l[0])).size === 64 && links.every(l => l[0].startsWith('https://') && l[1] === '_blank' && l[2] === 'noopener'), links.length + '');
+    await p.evaluate(() => QCAT.Screens.refs('scr-title')); ok('opens on the first page again', await at() === '1 of 8');
   }
   if (name === 'upright') {
     await p.click('#rt-hist'); ok('history tab hides the papers', await p.isHidden('.rp-body') && await p.isVisible('#rp-hist'));

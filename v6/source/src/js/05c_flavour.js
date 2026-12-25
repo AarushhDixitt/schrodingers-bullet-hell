@@ -18,7 +18,7 @@ const CAT_SUR = ['von Whiskers', 'McFluff', 'de Broglie', 'Bohr-Purr', 'Heisenpu
   'Nyankovic', 'Purrington', 'Whiskerton', 'Pawsley', 'Mewman', 'Clawsworth', 'Katzenberg', 'Billetail', 'Furrier', 'Kittington', 'Nekomura', 'Pawdhuri', 'Billiwhisk', 'Mewton', 'Purrandi', 'Furgusson'];
 const CAT_SUF = ['III', 'Jr.', 'the Uncertain', 'the Superposed', 'PhD', 'the Unobserved', 'II', 'Esq.', 'the Entangled', 'of No Fixed Position'];
 // what took a cat, in a word or two (for the feed)
-const CAUSE_SHORT = { bullet: 'bullet', laser: 'laser', spaghettified: 'black hole', annihilation: 'antimatter', poison: 'poison', 'gravitational wave': 'gravitational wave', 'polar jet': 'polar jet', 'solar flare': 'solar flare', 'cosmic ray': 'cosmic ray', verdict: 'the Verdict', pulsar: 'pulsar', 'quasar jet': 'quasar jet' };
+const CAUSE_SHORT = { bullet: 'bullet', laser: 'laser', spaghettified: 'black hole', annihilation: 'antimatter', poison: 'poison', 'gravitational wave': 'gravitational wave', 'polar jet': 'polar jet', 'solar flare': 'solar flare', 'cosmic ray': 'cosmic ray', verdict: 'the Verdict', pulsar: 'pulsar', 'quasar jet': 'quasar jet', 'vacuum decay': 'vacuum decay' };
 const Flavour = {
   // names come from the lineage: veterans can return, and dead veterans' names pass down with a numeral
   name(full) { return Lineage.name(full); },

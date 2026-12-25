@@ -26,6 +26,7 @@ const CFG = {
     perfectLook: 0.16, perfectPad: 20, // a bullet this close (or arriving this soon) makes it a perfect fold
     perfectRefund: 24, perfectBlast: 1.5, perfectCd: 1.4,
   },
+  decay: { fuse: 0.45, dmg: 3 }, // Vacuum decay: the ring's time on screen, then its damage
   meas: { slow: 0.13, dur: 1.05, badDur: 1.25, recentDur: 0.5, recentSlow: 0.4, oddsR: 120 },
   boss: { hp: 0.6, armour: 0.3, window: 2.5, tele: 1.3, firstSlow: 0.4, firstDur: 1.6 }, // armour: damage taken outside the weak window; ×window inside it
   multMax: 16, multStep: 0.04,

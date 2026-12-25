@@ -1,5 +1,5 @@
 // ---------- the References page: the papers behind the game, by topic, one page at a time, and the credits ----------
-// Every entry was checked against its Crossref record (Carrington against ADS). [authors, title, journal, volume, 'page (year)', link, in the game]
+// Every entry was checked against its Crossref record (Carrington against ADS; the page with the priced discoveries against library and publisher records). [authors, title, journal, volume, 'page (year)', link, in the game]
 // The last page is about the later bosses, so it says nothing about where they turn up.
 const DOI = 'https://doi.org/';
 const REFS = [
@@ -62,6 +62,16 @@ const REFS = [
     ['K. Hirata *et al.*', 'Observation of a neutrino burst from the supernova SN1987A', 'Phys. Rev. Lett.', 58, '1490 (1987)', DOI + '10.1103/PhysRevLett.58.1490', 'supernovae'],
     ['B. P. Abbott *et al.* (LIGO Scientific and Virgo Collaborations)', 'Observation of gravitational waves from a binary black hole merger', 'Phys. Rev. Lett.', 116, '061102 (2016)', DOI + '10.1103/PhysRevLett.116.061102', 'black hole mergers'],
     ['Event Horizon Telescope Collaboration', 'First M87 Event Horizon Telescope results. I. The shadow of the supermassive black hole', 'Astrophys. J. Lett.', 875, 'L1 (2019)', DOI + '10.3847/2041-8213/ab0ec7', 'supermassive black holes'],
+  ]],
+  ['Decided, doubled and decayed', [
+    ['G. Lüders', 'Über die Zustandsänderung durch den Meßprozeß', 'Ann. Phys.', 443, '322 (1951)', DOI + '10.1002/andp.19504430510', 'Projective purity'],
+    ['S. Coleman', 'Fate of the false vacuum: semiclassical theory', 'Phys. Rev. D', 15, '2929 (1977)', DOI + '10.1103/PhysRevD.15.2929', 'Vacuum decay'],
+    ['C. H. Brans', 'Bell’s theorem does not eliminate fully causal hidden variables', 'Int. J. Theor. Phys.', 27, '219 (1988)', DOI + '10.1007/BF00670750', 'the Superdeterminism interpretation'],
+    ['P. C. Maurer *et al.*', 'Room-temperature quantum bit memory exceeding one second', 'Science', 336, '1283 (2012)', DOI + '10.1126/science.1220513', 'Room-temperature lab'],
+    ['The BIG Bell Test Collaboration', 'Challenging local realism with human choices', 'Nature', 557, '212 (2018)', DOI + '10.1038/s41586-018-0085-3', 'Conspiracy'],
+    ['Y. Y. Fein *et al.*', 'Quantum superposition of molecules beyond 25 kDa', 'Nat. Phys.', 15, '1242 (2019)', DOI + '10.1038/s41567-019-0663-9', 'Delocalised'],
+    ['S. Hossenfelder and T. Palmer', 'Rethinking superdeterminism', 'Front. Phys.', 8, '139 (2020)', DOI + '10.3389/fphy.2020.00139', 'Superdeterminism, again'],
+    ['LHCb Collaboration', 'Observation of an exotic narrow doubly charmed tetraquark', 'Nat. Phys.', 18, '751 (2022)', DOI + '10.1038/s41567-022-01614-y', 'Tetraquark'],
   ]],
   ['For later, without spoilers', [
     ['E. O. Lawrence and M. S. Livingston', 'The production of high speed light ions without the use of high voltages', 'Phys. Rev.', 40, '19 (1932)', DOI + '10.1103/PhysRev.40.19'],

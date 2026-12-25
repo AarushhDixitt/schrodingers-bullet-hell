@@ -7,10 +7,11 @@ const CAUSE_TEXT = {
   'The Double Slit': 'caught in a bright fringe of The Double Slit', 'The Three-Body Problem': 'lost in the chaos of The Three-Body Problem',
   'The Harmonic Oscillator': 'brought back around by The Harmonic Oscillator', 'The Cyclotron': 'accelerated to death by The Cyclotron',
   'The Apparatus': 'flattened by the hammer of The Apparatus', 'The Local Realist': 'caught in a correlation by The Local Realist', 'polar jet': 'cut in half by a relativistic jet', 'gravitational wave': 'stretched and squeezed by a gravitational wave',
-  verdict: 'judged, and found wanting, by The Apparatus', 'solar flare': 'caught out in a solar flare', 'cosmic ray': 'struck by a cosmic ray', pulsar: 'swept by a pulsar beam', 'quasar jet': 'vaporised by a quasar',
+  verdict: 'judged, and found wanting, by The Apparatus', 'solar flare': 'caught out in a solar flare', 'cosmic ray': 'struck by a cosmic ray', pulsar: 'swept by a pulsar beam', 'quasar jet': 'vaporised by a quasar', 'vacuum decay': 'caught in their own vacuum decay',
 };
 // the phone's own share menu: only on touch devices (desktop share dialogs are less useful than the clipboard)
 function canShareNative() { try { return !!navigator.share && matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } }
+const onPhone = () => matchMedia('(max-width:560px), (max-height:520px) and (pointer:coarse)').matches;
 const OVERLAYS = ['scr-guide', 'scr-settings', 'scr-notebook', 'scr-grants', 'scr-setup', 'scr-cabinet', 'scr-refs'];
 const RUN_SCREENS = ['scr-map', 'scr-room'];
 const ONE_PAGE = ['scr-setup', 'scr-pause', 'scr-choice', 'scr-room', 'scr-daily', 'scr-tutoffer', 'scr-over', 'scr-win']; // these fit a phone without scrolling
@@ -162,7 +163,7 @@ const UI = {
       const p = sc.firstElementChild; if (!p) continue;
       if (p.classList.contains('preprint')) { this.fitPaper(p); continue; }
       p.style.zoom = ''; p.style.removeProperty('--fz');
-      const phone = matchMedia('(max-width:560px), (max-height:520px) and (pointer:coarse)').matches;
+      const phone = onPhone();
       if (phone && !ONE_PAGE.includes(sc.id) || sc.id === 'scr-notebook' || p.classList.contains('guide')) continue; // on phones the long lists (settings, grants, the cabinet) scroll inside the box; notebooks fit themselves
       const over = () => p.scrollHeight > p.clientHeight + 1 || sc.scrollHeight > sc.clientHeight + 1;
       if (!over()) continue;
@@ -296,7 +297,7 @@ const UI = {
     this.renderStats($('pause-stats'), rows);
     this.pauseNow();
     const pl = $('pause-perks'); pl.innerHTML = '';
-    for (const { p, n } of Mods.list()) { const s = document.createElement('span'); const i = document.createElement('i'); i.textContent = p.icon; s.append(i, document.createTextNode(p.name + (n > 1 ? ' ×' + n : ''))); s.title = p.desc; pl.append(s); }
+    for (const { p, n } of Mods.list()) { const s = document.createElement('span'); const i = document.createElement('i'); i.textContent = p.icon; s.append(i, document.createTextNode(p.name + (n > 1 ? ' ×' + n : ''))); s.title = p.desc; if (p.price) { s.className = 'priced'; s.append(el('em', '', 'Price: ' + p.price)); } pl.append(s); }
     $('pause-sub').classList.toggle('ask', !!why);
     $('pause-sub').textContent = why || pick(['The wavefunction is holding its breath.', 'Time is frozen. Mostly.', 'The cat is in a superposition of paused and unpaused.', 'Nobody is looking. Anything could happen.']);
     $('scr-pause').hidden = false;
@@ -321,6 +322,8 @@ const UI = {
     const P = Player;
     for (const T of TRAY) if (P[T.k] > 0 && P[T.k] < 1e6) row('pow', T.glyph, ({ boost: 'Ĥ⁺ booster', pierce: 'T gate', fridge: 'Dilution fridge', echo: 'Spin echo' })[T.k], T.name() + ' · ' + Math.ceil(P[T.k]) + 's left');
     if (Mods.school && SCHOOLS[Mods.school]) { const S = SCHOOLS[Mods.school]; row('sch', S.icon, S.name, S.sig); }
+    const vets = P.branches.filter(b => b.trait).slice(0, VETS_MAX + 1);
+    if (vets.length) row('sch', '✶', vets.length === 1 ? 'A veteran is with you' : vets.length + ' veterans are with you', vets.map(b => b.name + ' (' + TRAIT[b.trait].name + ': ' + TRAIT[b.trait].desc + ')').join(', '));
     if (box.childElementCount) { const h = document.createElement('h3'); h.textContent = "What's happening"; box.prepend(h); }
   },
   resume() {
@@ -423,7 +426,7 @@ const UI = {
     } else P.push(st.maxBranches > 1 ? `${name} split into as many as ${st.maxBranches} cats and lost none of them, which the committee finds suspicious.` : `${name} never once entered superposition, which the committee finds baffling.`);
     if (st.lucky) P.push(`Their luckiest moment came in wave ${st.lucky.wave}: ${st.lucky.cause === 'bullet' ? 'a bullet' : 'the ' + st.lucky.cause} touched them while they were ${st.lucky.n} cats, with a ${Math.round(st.lucky.p * 100)}% chance of death, and they walked away.`);
     const disc = Mods.list().map(o => o.p.name), paper = st.papers[st.papers.length - 1];
-    const school = Mods.school ? `A committed ${{ cph: 'Copenhagenist', mw: 'Many-Worlder', pw: 'Bohmian', qb: 'QBist' }[Mods.school]}` : 'Never one to pick an interpretation';
+    const school = Mods.school ? `A committed ${{ cph: 'Copenhagenist', mw: 'Many-Worlder', pw: 'Bohmian', qb: 'QBist', sd: 'Superdeterminist' }[Mods.school]}` : 'Never one to pick an interpretation';
     P.push(`${school}, ${name} ${disc.length ? 'made ' + disc.length + ' discover' + (disc.length === 1 ? 'y' : 'ies') + ' (' + disc.slice(0, 4).join(', ') + (disc.length > 4 ? ', …' : '') + ')' : 'made no discoveries'}${paper ? ` and is best remembered for a paper in ${paper.journal} on ${BOSS_DEFS[paper.boss].name}` : ''}.`);
     P.push(pick(['In lieu of flowers, please do not open the box.', 'The family asks that you stop observing them.', 'A memorial will be held in every timeline except this one.', 'They are not dead, merely very improbable.', 'Their final words were a superposition of two different sentences.']));
     return P.join('\n\n');

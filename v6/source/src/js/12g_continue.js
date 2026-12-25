@@ -16,7 +16,7 @@ const RunSave = {
       v: this.V, at: Date.now(), n, def: def || null, variant: G.variant, diff: G.diffId, daily: G.daily,
       score: G.score, mult: G.mult, lives: G.lives, nextLife: isFinite(G.nextLife) ? G.nextLife : null, dropPity: G.dropPity, expCh: G.expCh, exp: G.exp, stats: this.pack(G.stats),
       mods: { perks: Mods.perks, school: Mods.school, immortal: Mods.immortal }, lastBoss: Director.lastBoss, cats: this.cats(), back: [...Lineage.returned], toasts: [...G.toasts], seeds: Seeded.counts(),
-      cat: { name: P.name, coh: P.coh, nq: alive ? P.nq : 0, boost: P.boost, boostQ: P.boostQ, pierce: P.pierce, fridge: P.fridge, echo: P.echo, shield: P.shield,
+      cat: { name: P.name, coh: P.coh, nq: alive ? P.nq : 0, boost: P.boost, boostQ: P.boostQ, pierce: P.pierce, fridge: P.fridge, echo: P.echo, shield: P.shield, fate: P.fate,
         all: alive ? P.branches.map(b => [b.bits, b.re, b.im, b.name]) : [], drones: P.ghosts.filter(g => g.drone) },
       prog: G.variant === 'programme' ? Programme.pack() : null,
     };
@@ -54,7 +54,7 @@ const RunSave = {
     P.name = c.name;
     for (const k of ['coh', 'boost', 'boostQ', 'pierce', 'fridge', 'echo', 'shield']) P[k] = c[k];
     P.nq = c.nq; P.branches = c.all.length ? c.all.map(([bits, re, im, name]) => P.mkBranch(bits, re, im, name)) : [P.mkBranch(0, 1, 0, P.name)];
-    P.ghosts = c.drones || [];
+    P.ghosts = c.drones || []; P.fate = Array.isArray(c.fate) ? c.fate : [];
     if (s.prog) { Game.wave = s.n; Programme.unpack(s.prog); Programme.showMap(); } else Director.start(s.n, s.def);
   },
   // a new run is replacing it: the old one goes on the record as it was left, like any run that is quit

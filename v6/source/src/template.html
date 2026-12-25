@@ -872,6 +872,8 @@ input[type=checkbox]:disabled{opacity:.4;cursor:not-allowed}
 .perk-list:empty{display:none}
 .perk-list span{font-size:11px;letter-spacing:.06em;border:1px solid var(--rule);border-radius:999px;padding:4px 10px;color:#d9d3f3}
 .perk-list span i{font-style:normal;color:var(--psi-1);margin-right:6px}
+.perk-list .priced{border-radius:12px}
+.perk-list em{color:var(--dim);margin-left:7px;letter-spacing:0}
 .earn{margin:clamp(10px,2vh,14px) 0 0;font-size:13px;color:var(--dim);line-height:1.5}
 .earn b{color:var(--psi-1);font-weight:600}
 .earn em{font-style:normal;color:var(--psi-0)}
@@ -1414,6 +1416,8 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
   #over-stats .st.big{grid-column:1 / -1}
 }
 @media (max-width:560px) and (max-height:700px){#scr-choice :is(.sub,.concl-line,.pcard small){display:none}}
+@media (max-width:560px){#scr-choice.many :is(.sub,.pcard small){display:none}}
+@media (max-width:560px) and (max-height:700px){#scr-choice.many .motto{display:none}}
 /* every menu is a box that scrolls inside itself; the page behind never moves */
 .screen{overflow:hidden}
 .screen>.panel:not(.guide){max-height:calc((100vh - 32px) / var(--fz,1));max-height:calc((100dvh - 32px) / var(--fz,1));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
@@ -1573,7 +1577,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
       <div class="rp-list" id="rc-list"></div>
     </div>
     <div class="rp-hist" id="rp-hist">
-      <div class="v on"><button aria-expanded="true"><b>[v6]</b><span>A new box</span></button><p>Version 5 is finished, and everything new goes in this one. It starts from where version 5 ended and uses the same save, so your progress, cats and settings are already here. An app installed as version 5 offers to update. The older versions can still be played from the version picker.</p></div>
+      <div class="v on"><button aria-expanded="true"><b>[v6]</b><span>A new box</span></button><p>A fifth interpretation, Superdeterminism: your next hit is already decided, and you can see how many cats you must be to survive it, sometimes many and sometimes only two. Some discoveries are much stronger and have a price, written on the card. Veteran cats come back at every split and are each good at one thing. Version 5 is finished, and this one uses the same save, so your progress, cats and settings are already here. An app installed as version 5 offers to update. The older versions can still be played from the version picker.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v5.4]</b><span>Pick up where you left off</span></button><p>A run is saved at the start of every wave, and Continue on the title page picks it up again. A 3, 2, 1 before the run moves after a pause. Restart and Quit ask for a second press. Focus and sprint can be held or toggled. Controller buttons can be changed, and the game pauses if the controller disconnects. Everything has a mass: black holes pull heavy things hardest, grow by what they swallow and stretch whatever comes close, and anything heavy enough bends the space around it. The bigger the hole, the fewer cats can outrun it; one always can. Neutron stars, quasars and magnetars pull a little too, but never hold you. The settings are grouped by what you would look for, and each one says what its current choice does. The cabinet has 16 new cats, 12 new bullet trails and 10 new palettes, each in its own tab, a cat for every boss you beat, and the old cats fit their clothes. A palette now also colours the background, the HUD, power-ups and superposition effects.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v5.3]</b><span>A title page that fits</span></button><p>The title page and this one fit any screen without scrolling: a live Figure 1, a table with your best result, and plain names on the buttons with the section each one is in the paper. The demo cats no longer blink. Setting up a run and pausing fit without scrolling too.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v5.2]</b><span>Easier to read in a fight</span></button><p>Easier to read in a fight: bolder, brighter HUD text with dark outlines and dark bands behind it, a larger redesigned wavefunction panel, outlined enemy bullets, dimmer shots of your own, brighter cats, and a calmer background while bullets are flying. The camera keeps the boss in view, with a clear marker when it is off-screen. New players start on Undergrad. The Research programme opens after your first boss on any difficulty. The programme, Endless and Boss rush are played on Graduate or harder; the easier settings are for the campaign. Checkboxes match the rest of the game.</p></div>
@@ -1945,11 +1949,11 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
       <p>After your first boss you choose how to read quantum mechanics. It lasts the whole run and decides which discoveries you are offered.</p>
       <div class="cards" id="g-schools"></div>
       <h3>Lab notes</h3>
-      <p>Every enemy, elite, boss, law, event and black hole gets a page. See something once, in any run, and it is written down for good: a first sighting, then one observation per behaviour or attack, then a hypothesis once you have seen enough, and a conclusion (beat the boss, or defeat enough of an enemy). Every conclusion comes with a footnote on the real physics. That is volume I, <b>Observations</b>. Volume II, <b>Records</b>, keeps your results for every mode and difficulty, tallies (what you destroyed, what got you, which laws you outlasted), lifetime totals, the <b>lineage</b> of named cats that survived, a logbook of recent runs, and your papers. Runs played with master access on are not recorded.</p>
+      <p>Every enemy, elite, boss, law, event and black hole gets a page. See something once, in any run, and it is written down for good: a first sighting, then one observation per behaviour or attack, then a hypothesis once you have seen enough, and a conclusion (beat the boss, or defeat enough of an enemy). Every conclusion comes with a footnote on the real physics. That is volume I, <b>Observations</b>. Volume II, <b>Records</b>, keeps your results for every mode and difficulty, tallies (what you destroyed, what got you, which laws you outlasted), lifetime totals, the <b>lineage</b> of named cats that survived (they come back in later runs, each good at one thing), a logbook of recent runs, and your papers. Runs played with master access on are not recorded.</p>
       <h3>Medals and the cabinet</h3>
       <p><b>Medals</b> come only from mastery: beating a boss without being measured, finishing the campaign on a harder difficulty, beating your best score by a clear margin. Spend them in the <b>cabinet</b> on cat designs, bullet trails and colour palettes.</p>
       <h3>Discoveries (during a run)</h3>
-      <p>Every boss you beat publishes a paper, and you choose one of three <b>discoveries</b> that last for the rest of the run. The pause menu lists the ones you have.</p>
+      <p>Every boss you beat publishes a paper, and you choose one of three <b>discoveries</b> that last for the rest of the run. The pause menu lists the ones you have. Some are much stronger than the rest and have a <b>price</b>, written on the card. You are never given one of those without choosing it.</p>
       <h3>Citations and grants (permanent)</h3>
       <p>Every run earns <b>citations</b> based on score, waves cleared and bosses beaten, scaled by difficulty. The first time you beat each boss pays extra, and so does every <b>publication</b> (achievement). Spend citations in the <b>grant office</b> on permanent upgrades. You can switch grants off for a pure run, or refund them at any time.</p>
       <h3>Speedrun splits</h3>

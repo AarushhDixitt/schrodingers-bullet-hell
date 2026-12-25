@@ -514,23 +514,26 @@ const Screens = {
   choice(title, sub, done, paper) {
     const opts = Mods.offer();
     if (!opts.length) { if (done) done(); return; }
-    this.choiceOpts = opts.map(id => () => { Mods.take(id); return PERK[id].name; }); this.choiceDone = done;
+    const again = k => () => (k ? this.choice(PERK.publish.name, k > 1 ? 'Two more discoveries. This is the first.' : 'And the second.', again(k - 1)) : done && done());
+    this.choiceOpts = opts.map(id => () => { Mods.take(id); if (PERK[id].more) this.choiceDone = again(PERK[id].more); return PERK[id].name; }); this.choiceDone = done;
     Game.state = 'choice'; Input.capture = false;
     $('choice-title').textContent = title; $('choice-sub').textContent = sub; this.paper(paper);
-    this.cards(opts.map(id => { const p = PERK[id], n = Mods.perks[id] || 0; return [p.icon, n ? 'Level ' + (n + 1) + ' of ' + p.max : p.once ? 'Single use' : p.school ? SCHOOLS[p.school].name + ' only' : 'New', p.name, p.desc]; }));
+    this.cards(opts.map(id => { const p = PERK[id], n = Mods.perks[id] || 0; return [p.icon, n ? 'Level ' + (n + 1) + ' of ' + p.max : p.price ? 'Has a price' : p.once ? 'Single use' : p.school ? SCHOOLS[p.school].name + ' only' : 'New', p.name, p.desc, p.price && 'Price: ' + p.price + (id === 'publish' ? ' You have ' + Game.lives + '.' : '')]; }));
   },
   // the interpretation: once per run, after the first boss (or at the start when skipping chapters)
   school(done, paper) {
     const ids = Object.keys(SCHOOLS); this.choiceDone = done;
     this.choiceOpts = ids.map(id => () => { Mods.choose(id); Player.rerolls = Mods.rerolls; if (Mods.school === 'mw' && Player.nq > Player.maxQ()) Player.measureFull('Many-Worlds'); return SCHOOLS[id].name; });
     Game.state = 'choice'; Input.capture = false;
-    $('choice-title').textContent = 'Choose an interpretation'; this.paper(paper);
+    $('choice-title').textContent = 'Choose an interpretation';
+    this.paper(onPhone() ? null : paper); // a phone has room for five cards or the paper, and the discoveries come next with the same paper
     $('choice-sub').textContent = 'How you read quantum mechanics shapes the rest of this run: a signature ability, a cost, and discoveries only your school is offered.';
     this.cards(ids.map(id => { const S = SCHOOLS[id]; return [S.icon, 'Interpretation', S.name, S.sig, 'Cost: ' + S.cost, S.motto]; }));
   },
   cards(list) {
     const w = $('perks'); w.innerHTML = '';
     list.forEach(([ic, tag, name, desc, cost, motto], k) => { const b = el('button', 'pcard'); b.append(el('div', 'ic', ic), el('small', '', tag), el('h4', '', name)); if (motto) b.append(el('em', 'motto', '“' + motto + '”')); b.append(el('p', '', desc)); if (cost) b.append(el('p', 'cost', cost)); b.append(el('span', 'k', String(k + 1))); b.addEventListener('click', () => this.pickIndex(k)); w.append(b); });
+    $('scr-choice').classList.toggle('many', list.length > 4); // an upright phone then leaves out what it can, so the cards stay readable
     $('scr-choice').hidden = false; // shown first, so the grid is measured at its real width
     balanceGrid(w, 190, true);
     $('choice-note').textContent = 'Press ' + list.map((_, k) => k + 1).join(', ').replace(/, (\d)$/, ' or $1') + ', or click a card.';

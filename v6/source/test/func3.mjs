@@ -29,7 +29,7 @@ await ev(() => QCAT.Screens.close('scr-setup'));
 await ev(() => { QCAT.debug.start(4, 'arcade', { variant: 'campaign', diff: 'graduate' }); QCAT.debug.ff(5); });
 for (let k = 0; k < 12 && await ev(() => document.getElementById('scr-choice').hidden); k++) await ev(() => { const b = QCAT.Game.boss; if (b && !b.dead) { b.hp = 1; QCAT.Game.damageEnemy(b, 99999, b.x, b.y); } QCAT.Player.invuln = 99; QCAT.debug.ff(1); });
 r = await ev(() => ({ title: document.getElementById('choice-title').textContent, cards: document.querySelectorAll('.pcard').length, paper: !document.getElementById('choice-paper').hidden }));
-check('school screen', r.title.includes('interpretation') && r.cards === 4 && r.paper, r);
+check('school screen', r.title.includes('interpretation') && r.cards === 5 && r.paper, r);
 await page.keyboard.press('Digit4'); await page.waitForTimeout(150);
 r = await ev(() => ({ school: QCAT.Mods.school, title: document.getElementById('choice-title').textContent, cards: document.querySelectorAll('.pcard').length }));
 check('then discovery', r.school === 'qb' && r.title === 'Paper accepted' && r.cards >= 3, r);
