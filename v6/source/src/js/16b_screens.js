@@ -347,22 +347,35 @@ const Screens = {
   },
   // ----- music player -----
   musicPlayer(box) {
-    const wrap = el('div', 'srow'), lab = el('div', 'lab', 'What plays');
-    const now = this.nowLine([['auto', '', 'Each chapter plays its own track, and each boss its own theme.'], ['shuffle', '', 'Plays everything you have unlocked, in a random order.'], ['one', '', 'Plays this track all the time. Beat a boss to unlock its theme.'], ['file', '', 'Plays your own file, again and again.']]);
-    const say = () => { const p = Settings.musicPick || 'auto'; now.say(p === 'auto' || p === 'shuffle' ? p : p.startsWith('file:') ? 'file' : 'one'); }; say(); lab.append(now.line);
-    const ctl = el('div', 'player'), sel = el('select'); sel.setAttribute('aria-label', 'What plays');
-    const add = (v, t) => { const o = el('option', '', t); o.value = v; o.selected = v === Settings.musicPick; sel.append(o); };
-    add('auto', 'Let the game choose'); add('shuffle', 'Shuffle everything unlocked');
-    for (const t of Audio2.tracks()) add(t.id, t.name + (t.locked ? ' (locked)' : ''));
-    for (const t of Audio2.custom) add('file:' + t.id, '♪ ' + t.name);
-    for (const o of sel.options) if (o.textContent.endsWith('(locked)')) o.disabled = true;
-    sel.addEventListener('change', () => { Settings.musicPick = sel.value; say(); saveSettings(); Audio2.init(); Audio2.music(Audio2.mode, Audio2.wave, true); });
+    const songs = Audio2.tracks(), files = Audio2.custom.map(t => ({ id: 'file:' + t.id, group: 'Your own', name: t.name, about: 'Your own file, again and again.' }));
+    const menu = (label, key, first, about) => {
+      const wrap = el('div', 'srow'), lab = el('div', 'lab', label), ctl = el('div', 'player'), sel = el('select'), groups = {}; sel.setAttribute('aria-label', label);
+      const now = this.nowLine([...first.map(([v, , says]) => [v, '', says]), ...[...songs, ...files].filter(t => !t.locked).map(t => [t.id, '', about(t)])]);
+      const add = (to, v, t, off) => { const o = el('option', '', t); o.value = v; o.disabled = !!off; to.append(o); };
+      for (const [v, t] of first) add(sel, v, t);
+      for (const t of [...songs, ...files]) {
+        let to = sel; if (t.group) { to = groups[t.group]; if (!to) { to = groups[t.group] = el('optgroup'); to.label = t.group; sel.append(to); } }
+        add(to, t.id, t.locked ? 'Locked: ' + t.why : t.of ? `${t.name} (${t.of})` : t.name, t.locked);
+      }
+      sel.value = Settings[key]; if (sel.selectedIndex < 0 || sel.selectedOptions[0].disabled) sel.value = first.length ? first[0][0] : 'menu';
+      now.say(sel.value); lab.append(now.line);
+      sel.addEventListener('change', () => { Settings[key] = sel.value; now.say(sel.value); saveSettings(); Audio2.init(); Audio2.music(Audio2.mode, Audio2.wave, key === 'musicPick' && sel.value === 'shuffle'); });
+      ctl.append(sel); wrap.append(lab, ctl); box.append(wrap); return ctl;
+    };
+    menu('Title song', 'titleSong', [], t => t.about);
+    const ctl = menu('Songs in a run', 'musicPick', [['auto', 'Let the game choose', 'Each chapter plays its own song, and each boss its own theme.'], ['shuffle', 'Shuffle everything unlocked', 'Plays everything you have unlocked, in a random order.']], t => t.group === 'Your own' ? 'Every run plays only your own file.' : 'Every run plays only this song. Beat a boss to unlock its theme.');
     const file = el('input'); Object.assign(file, { type: 'file', accept: 'audio/*', multiple: true }); file.hidden = true;
-    file.addEventListener('change', async () => { const n = await Audio2.addFiles(file.files); UI.toast(n ? `Added ${n} track${n === 1 ? '' : 's'}. They are saved in this browser.` : 'Those files could not be read.'); this.renderSettings(); });
+    file.addEventListener('change', async () => { const n = await Audio2.addFiles(file.files); UI.toast(n ? `Added ${n} song${n === 1 ? '' : 's'}. They are saved in this browser.` : 'Those files could not be read.'); this.renderSettings(); });
     const load = el('button', 'icon-btn', 'Add your own…'); load.addEventListener('click', () => file.click());
-    ctl.append(sel, load, file);
-    if (Audio2.custom.length) { const c = el('button', 'icon-btn', 'Remove your files'); c.addEventListener('click', async () => { await Audio2.clearFiles(); if (Settings.musicPick.startsWith('file:')) Settings.musicPick = 'auto'; saveSettings(); this.renderSettings(); }); ctl.append(c); }
-    wrap.append(lab, ctl); box.append(wrap);
+    ctl.append(load, file);
+    if (files.length) {
+      const c = el('button', 'icon-btn', 'Remove your files');
+      c.addEventListener('click', async () => {
+        await Audio2.clearFiles(); if (Settings.musicPick.startsWith('file:')) Settings.musicPick = 'auto'; if (Settings.titleSong.startsWith('file:')) Settings.titleSong = 'menu';
+        saveSettings(); Audio2.music(Audio2.mode, Audio2.wave); this.renderSettings();
+      });
+      ctl.append(c);
+    }
   },
   // ----- controls: rebindable keys and the controller diagram -----
   keyRows(box) {

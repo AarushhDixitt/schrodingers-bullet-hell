@@ -11,7 +11,7 @@ const setup = () => {
 const p = await open(); await p.evaluate(setup);
 const r = await p.evaluate(async () => {
   const A = QCAT.Audio2, G = QCAT.Game, out = [];
-  for (const id of [...A.tracks().map(t => t.id), 'over']) {
+  for (const id of A.tracks().map(t => t.id)) {
     fresh(id); const S = A.score; if (!S) continue;
     const o = { id, insts: S.insts.length, waits: false, ready: false, broken: false, pass: 0, seen: [], notes: 0, late: 0 };
     const tune = A.tuneUp; A.tuneUp = () => false; A.playStep(0, 0.1); o.waits = !A.place; A.tuneUp = tune; // nothing is decoded yet: the old track plays

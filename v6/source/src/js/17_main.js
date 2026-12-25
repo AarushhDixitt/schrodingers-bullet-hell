@@ -77,7 +77,7 @@ const Boot = {
 };
 
 async function boot() {
-  Save.load(); Audio2.loadFiles(); Boot.init(); Haptics.init();
+  Save.load(); Audio2.loadFiles().then(() => { if (Audio2.custom.length && Audio2.trackId) Audio2.music(Audio2.mode, Audio2.wave); }); Boot.init(); Haptics.init();
   // Sound starts at once where the browser allows it: Chrome does for an installed app (or one added to a phone's home
   // screen) and for sites you often play sound on. Everywhere else the browser keeps the page silent until the first touch,
   // click or key press, and any one, anywhere, starts it.

@@ -3,7 +3,7 @@
 // Every range slider gets a filled track, kept in step through a CSS variable.
 let ddN = 0;
 const Dropdowns = {
-  list: null, sel: null, btn: null, hi: 0,
+  list: null, items: [], sel: null, btn: null, hi: 0,
   init() {
     const scan = root => { for (const s of root.querySelectorAll ? root.querySelectorAll('select') : []) this.enhance(s); for (const r of root.querySelectorAll ? root.querySelectorAll('input[type=range]') : []) fillRange(r); };
     scan(document);
@@ -38,26 +38,29 @@ const Dropdowns = {
     const ul = document.createElement('ul'); ul.className = 'dd-list'; ul.setAttribute('role', 'listbox'); ul.id = btn.id + '-list';
     ul.setAttribute('aria-label', btn.getAttribute('aria-label') || 'Choices');
     btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-controls', ul.id);
+    let group = null; this.items = [];
     [...sel.options].forEach((o, i) => {
+      const g = o.parentNode.tagName === 'OPTGROUP' ? o.parentNode.label : ''; // a heading above each group of choices
+      if (g !== group) { group = g; if (g) { const h = document.createElement('li'); h.className = 'grp'; h.textContent = g; h.setAttribute('role', 'presentation'); ul.append(h); } }
       const li = document.createElement('li'); li.textContent = o.textContent; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', String(i === sel.selectedIndex)); li.id = ul.id + '-' + i;
-      if (o.disabled) { li.className = 'off'; li.setAttribute('aria-disabled', 'true'); } li.addEventListener('pointerenter', () => this.mark(i)); li.addEventListener('click', e => { e.stopPropagation(); if (!o.disabled) this.pick(i); });
-      ul.append(li);
+      if (o.disabled) { li.className = 'off'; li.setAttribute('aria-disabled', 'true'); } li.addEventListener('pointermove', () => { if (this.hi !== i) this.mark(i); }); li.addEventListener('click', e => { e.stopPropagation(); if (!o.disabled) this.pick(i); });
+      ul.append(li); this.items.push(li);
     });
     document.body.append(ul); this.list = ul; btn.classList.add('open');
     const r = btn.getBoundingClientRect(), h = Math.min(ul.scrollHeight, 320), below = innerHeight - r.bottom - 8;
     Object.assign(ul.style, { left: Math.min(r.left, innerWidth - Math.max(r.width, ul.offsetWidth) - 8) + 'px', minWidth: r.width + 'px', maxHeight: '320px', top: (below >= h || below > r.top ? r.bottom + 4 : Math.max(8, r.top - h - 4)) + 'px' });
-    this.mark(this.hi); ul.children[this.hi] && ul.children[this.hi].scrollIntoView({ block: 'nearest' });
+    this.mark(this.hi); this.items[this.hi] && this.items[this.hi].scrollIntoView({ block: 'nearest' });
     this.keys = e => {
       if (!this.list) return;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); this.move(e.key === 'ArrowDown' ? 1 : -1); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); this.move(e.key === 'ArrowDown' ? 1 : -1); } // one step a press: the button listens too
       else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.pick(this.hi); }
       else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); this.close(); btn.focus(); }
       else if (e.key === 'Tab') this.close();
     };
     window.addEventListener('keydown', this.keys, true);
   },
-  mark(i) { this.hi = i; if (!this.list) return; [...this.list.children].forEach((li, j) => li.classList.toggle('hi', j === i)); if (this.btn && this.list.children[i]) this.btn.setAttribute('aria-activedescendant', this.list.children[i].id); },
-  move(d) { if (!this.list) return; const n = this.list.children.length; this.mark((this.hi + d + n) % n); this.list.children[this.hi].scrollIntoView({ block: 'nearest' }); },
+  mark(i) { this.hi = i; if (!this.list) return; this.items.forEach((li, j) => li.classList.toggle('hi', j === i)); if (this.btn && this.items[i]) this.btn.setAttribute('aria-activedescendant', this.items[i].id); },
+  move(d) { if (!this.list) return; const n = this.items.length; let i = this.hi; for (let k = 0; k < n; k++) { i = (i + d + n) % n; if (!this.items[i].classList.contains('off')) break; } this.mark(i); this.items[i].scrollIntoView({ block: 'nearest' }); },
   pick(i) {
     if (this.sel && this.sel.options[i] && this.sel.options[i].disabled) return;
     const sel = this.sel, btn = this.btn; this.close(); if (!sel) return;

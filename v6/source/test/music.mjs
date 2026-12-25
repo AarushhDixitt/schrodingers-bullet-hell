@@ -8,7 +8,7 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 const page = await browser.newPage();
 const errors = []; page.on('pageerror', e => errors.push(e.message));
 await page.goto('file://' + path.join(root, 'harness.html')); await page.waitForTimeout(800);
-const ids = await page.evaluate(() => { const S = QCAT.Save.d; for (const k of Object.keys(S.reached)) S.reached[k] = 9; S.reached.graduate = 9; for (const b of ['observer','laplace','die','maxwell','slit','threebody','oscillator','cyclotron','apparatus']) S.tracks[b] = true; return QCAT.Audio2.tracks().map(t => t.id).concat(['over']); });
+const ids = await page.evaluate(() => { const S = QCAT.Save.d; for (const k of Object.keys(S.reached)) S.reached[k] = 9; S.reached.graduate = 9; for (const b of ['observer','laplace','die','maxwell','slit','threebody','oscillator','cyclotron','bell','apparatus']) S.tracks[b] = true; return QCAT.Audio2.tracks().map(t => t.id); });
 for (const id of ids) {
   const r = await page.evaluate(async id => {
     const A = QCAT.Audio2, G = QCAT.Game, P = QCAT.Player, secs = 8, sr = 22050;
@@ -20,7 +20,7 @@ for (const id of ids) {
     let t = 0.05, step = 0; while (t < secs - 0.3) { A.playStep(step, t); t += 60 / (A.bpm * A.bpmMul) / (A.div || 4); step++; }
     const buf = await oc.startRendering(), d = buf.getChannelData(0); let peak = 0, sum = 0;
     for (let i = 0; i < d.length; i++) { const v = d[i]; if (!isFinite(v)) return { id, nan: true }; peak = Math.max(peak, Math.abs(v)); sum += v * v; }
-    return { id, track: A.track && A.track.name, orchestra: !!A.place, bpm: Math.round(A.bpm), peak: +peak.toFixed(2), rms: +Math.sqrt(sum / d.length).toFixed(3) };
+    return { id, track: A.trackId, orchestra: !!A.place, bpm: Math.round(A.bpm), peak: +peak.toFixed(2), rms: +Math.sqrt(sum / d.length).toFixed(3) };
   }, id);
   console.log(JSON.stringify(r));
 }

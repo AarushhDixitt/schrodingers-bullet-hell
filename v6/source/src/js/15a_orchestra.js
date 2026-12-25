@@ -159,11 +159,11 @@ Object.assign(Audio2, {
     const c = this.ctx, [x, wet] = SEATS[n] || [0, 0.5], p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(), s = c.createGain();
     if (p.pan) p.pan.value = x; s.gain.value = wet; p.connect(B.out); p.connect(s); s.connect(B.wet); if (ECHOES.includes(n)) p.connect(B.echo); return B.seats[n] = p;
   },
-  // the old music fades while the new one starts
-  dropBand() {
-    const B = this.band; this.band = null; if (!B || B.out.context !== this.ctx) return;
-    const t = this.ctx.currentTime; for (const g of [B.out, B.wet]) { g.gain.setValueAtTime(1, t); g.gain.setTargetAtTime(0, t, 0.7); }
-    setTimeout(() => { B.out.disconnect(); B.wet.disconnect(); }, 6000);
+  // the piece that was playing fades from t on, together with its drum kit
+  dropBand(t, tau = 0.5) {
+    const B = this.band, L = this.loose; this.band = null; const out = [B && B.out, B && B.wet, L].filter(g => g && g.context === this.ctx);
+    for (const g of out) this.sink(g.gain, t, tau);
+    if (out.length) setTimeout(() => { for (const g of out) g.disconnect(); }, 8000);
   },
   voice(name, m, t, dur, v, o = {}) {
     const [n, variant] = name.split('.'), I = ORCH[n], c = this.ctx; let s;
@@ -209,12 +209,18 @@ Object.assign(Audio2, {
     if (st !== 'playing' || Game.mode === 'attract') return this.trackId === 'menu' ? 2 : 1 + this.place.pass % 3; // chosen in a menu: each time round is fuller
     return this.isBoss ? 1 : clamp(this.computeIntensity(), 1, 3);
   },
-  startScore() {
-    const S = this.score; this.small = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); this.dropBand(); this.band = this.makeBand(); this.place = { i: 0, k: 0, pass: 0, lv: 1, low: 0, lift: 0, ph: 1 }; this.place.lv = this.scoreLevel(); this.bpm = S.bpm; this.div = S.div || 4;
+  startScore(t = this.ctx.currentTime) {
+    const S = this.score, late = this.step > 0; // late: the stand-in track was already playing, so this comes in over it
+    this.small = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); if (late) { this.dropBand(t + 0.2, 0.5); this.newLoose(t, 0.05); } this.band = this.makeBand(); for (const g of [this.band.out, this.band.wet]) this.rise(g.gain, t, late ? 0.6 : this.comeIn || 1); this.place = { i: 0, k: 0, pass: 0, lv: 1, low: 0, lift: 0, ph: 1 }; this.place.lv = this.scoreLevel(); this.bpm = S.bpm; this.div = S.div || 4;
     if (this.ctx.resume && !this.early) { this.early = true; setTimeout(() => this.tuneUp({ insts: Object.keys(ORCH) }), 3000); } // the rest of the orchestra gets ready early, so no later piece has to wait
   },
   playScore(t) {
     const S = this.score, P = this.place, spb = 60 / (this.bpm * this.bpmMul * this.phaseMul()) / (S.div || 4), nq = Game.state === 'playing' && Game.mode !== 'attract' ? Player.nq : 3;
+    const hot = this.isBoss && Game.boss && !Game.boss.dead && Game.boss.phase, part = hot > P.ph && S.jump && S.jump[hot];
+    if (part && !P.fill && P.k % S.bar) { // the boss just got angrier: a drum roll up to the bar line, where the harder part starts
+      const left = (S.bar - P.k % S.bar) * spb; P.fill = true;
+      if (left > 0.3) { this.voice('snareRoll.roll', 0, t, left, 0.42, { cr: 0.15 }); this.voice('timpaniRoll', 41 + (((S.root - 41) % 12) + 12) % 12, t, left, 0.6, { cr: 0.2 }); }
+    } else if (P.fill && P.k % S.bar === 0) { P.fill = false; this.voice('cymbal.crash', 0, t, 2, 0.5); }
     if (P.k % S.bar === 0 && Game.state !== 'paused') {
       const lv = this.scoreLevel(), first = P.k === 0;
       if (lv >= P.lv) { P.lv = lv; P.low = 0; } else if (++P.low >= 2) { P.lv = lv; P.low = 0; } // grows at once, thins out after two bars

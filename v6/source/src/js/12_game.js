@@ -3,12 +3,13 @@ const Settings = {
   sound: true, music: true, voice: true, shake: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), shakeAmt: 1, autoAim: false,
   vol: 0.85, musicVol: 0.6, sfxVol: 0.9, fx: 1, flashes: true, theme: 'auto', slowmo: true, popups: true, bigDots: false, lefty: false, hints: true, fps: false, ctext: 'min', strip: true, bossCam: true, calmBg: true, hudPsi: 1, hudStrip: 1, hudFeed: 1, highVis: true, shots: 0.55,
   gridWarp: true, camRotate: true, pixelate: true, bulletOutline: 'dark', keys: null, cb: 'off', vibrate: true, vibAmt: 1, uiHaptics: true, uiSounds: true,
-  hudScale: 1, hudMinimal: false, odds: true, splits: false, announcer: 'some', voiceName: '', musicPick: 'auto', aimAssist: 0.6, btnPos: null, btnSize: 1,
+  hudScale: 1, hudMinimal: false, odds: true, splits: false, announcer: 'some', voiceName: '', musicPick: 'auto', titleSong: 'menu', aimAssist: 0.6, btnPos: null, btnSize: 1,
   btnLabels: false, hudPos: null, alpha: null, bePanel: null, beCollapsed: false, labPos: null, textSize: 1, countdown: true, focusMode: 'hold', sprintMode: 'hold', pad: null, bend: 'all',
 };
 (() => {
   const s = store('settings'); if (s) Object.assign(Settings, s);
   if (s && !(s.sv >= 52)) { Settings.bulletOutline = 'dark'; Settings.highVis = true; Settings.calmBg = true; } // v5.2: readability defaults for everyone once
+  if (s && !s.titleSong && s.musicPick && !['auto', 'shuffle'].includes(s.musicPick)) Settings.titleSong = s.musicPick; // it used to play on the title page too
   Settings.sv = 52; delete Settings.hudOutline;
 })();
 // Text size: menus follow --ts, and the HUD grows half as much, because it has to leave room to play. Touch screens start a little bigger (see --fb in template.html).
@@ -370,7 +371,7 @@ const Game = {
       const gift = !hadCat && Save.bossCat(b.type) && Object.values(CAT_SKINS).find(c => c.boss === b.type); if (gift) this.later(2100, () => UI.note('New cat', gift.name + ' is now a cat in your cabinet.'));
       if (this.bossHits === 0) { Ach.unlock('flawless'); Save.medal('flawless:' + b.type + ':' + this.diffId, 1, `${b.bossDef.name} beaten without being measured once (${this.D.name}).`); }
       if (this.stats.bossDmg > 0 && this.stats.windowDmg / this.stats.bossDmg > 0.6) Ach.unlock('window');
-      if (!Save.d.tracks[b.type]) { Save.d.tracks[b.type] = true; this.later(2600, () => UI.note('Track unlocked', `${b.bossDef.name}’s theme is now in the music player.`)); }
+      if (!Save.d.tracks[b.type]) { Save.d.tracks[b.type] = true; this.later(2600, () => UI.note('Song unlocked', `“${SONGS['boss:' + b.type][0]}” is now in the settings, under Sound.`)); }
       Save.write();
     }
     this.stats.lastWin = this.stats.windowDmg / Math.max(1e-9, this.stats.bossDmg); this.stats.bossDmg = this.stats.windowDmg = 0;

@@ -10,7 +10,7 @@ const SCALES = { minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], 
 const TRACKS = {
   // the title theme. Sixteen bars: eight of soft texture (pad, a glassy arpeggio, a heartbeat of bass), then the tune. The tune
   // is sung by two voices a third apart, the cat's two states, which close to one note as each phrase lands: the measurement.
-  menu: { name: 'Superposition (theme)', bpm: 84, root: 45, scale: 'minor', prog: [0, 5, 2, 6], bars: 2, idle: true,
+  menu: { bpm: 84, root: 45, scale: 'minor', prog: [0, 5, 2, 6], bars: 2, idle: true,
     pad: { w: 'triangle', lp: 1250, a: 0.034 }, bass: { p: 'x-----x---------', w: 'sine', lp: 260 },
     arp: { p: '0-1-2-1-3-2-1-2-', div: 1, w: 'sine', o: 24, a: 0.03 }, arp2: { p: '4---2---', div: 2, w: 'triangle', o: 36, a: 0.012 },
     // [step in the 8 bars, scale degree, length in 16ths, how far apart the two voices are (scale degrees)]
@@ -18,17 +18,42 @@ const TRACKS = {
       [32, 5, 6, 2], [38, 4, 2, 2], [40, 2, 4, 2], [44, 0, 4, 1], [48, 2, 12, 0],
       [64, 6, 6, 2], [70, 5, 2, 2], [72, 4, 4, 2], [76, 6, 4, 2], [80, 9, 8, 2], [88, 8, 4, 1], [92, 6, 4, 0],
       [96, 8, 6, 2], [102, 7, 2, 2], [104, 6, 4, 1], [108, 3, 4, 1], [112, 3, 10, 0], [124, 1, 4, 0]] },
-  ch1: { name: 'I · Measurement', bpm: 96, root: 40, scale: 'phrygian', prog: [0, 1, 0, 6], bars: 2, perc: 'tick', pad: { w: 'triangle', lp: 900, a: 0.03 }, bass: { p: 'x-------x--x----', w: 'triangle', lp: 420 }, arp: { p: '0--2--1-3--1-2--', div: 1, w: 'sine', o: 24, a: 0.045 }, drums: { k: 'x.......x.......', s: '....x.......x...' } },
-  ch2: { name: 'II · Determinism', bpm: 120, root: 45, scale: 'harm', prog: [0, 3, 6, 4], bars: 1, perc: 'clock', pad: { w: 'square', lp: 800, a: 0.016 }, bass: { p: 'x---x---x---x---', w: 'square', lp: 520 }, arp: { p: '01210121', div: 1, w: 'square', o: 12, a: 0.026 }, drums: { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' } },
-  ch3: { name: 'III · Thermodynamics', bpm: 76, root: 38, scale: 'dorian', prog: [0, 3, 0, 4], bars: 2, pad: { w: 'sawtooth', lp: 900, a: 0.034, sweep: true }, bass: { p: '=---------------', w: 'sine', lp: 300 }, arp: { p: '0---2---1---3---', div: 1, w: 'triangle', o: 24, a: 0.028 }, drums: { k: 'x...............', h: '..x...x...x...x.' } },
-  ch4: { name: 'IV · Chance', bpm: 132, root: 43, scale: 'minor', prog: [0, 5, 3, 4], bars: 1, pad: { w: 'square', lp: 700, a: 0.014 }, bass: { p: 'x--x--x---x-x-o-', w: 'sawtooth', lp: 600 }, arp: { p: '0123', div: 1, w: 'square', o: 12, a: 0.024, rnd: true }, drums: { k: 'x..x..x...x..x..', s: '....x..x....x...', h: 'xxxxxxxxxxxxxxxx', fill: 0.14 } },
-  ch5: { name: 'V · Interference', bpm: 108, root: 48, scale: 'lydian', prog: [0, 1, 0, 4], bars: 2, pad: { w: 'triangle', lp: 1400, a: 0.03 }, bass: { p: 'x-------5-------', w: 'sine', lp: 380 }, arp: { p: '0123', div: 2, w: 'triangle', o: 24, a: 0.032 }, arp2: { p: '0242130', div: 2, w: 'sine', o: 36, a: 0.022 }, drums: { k: 'x.......x.......', s: '....x.......x...', h: '..x...x...x...x.' } },
-  ch6: { name: 'VI · Gravitation', bpm: 84, root: 36, scale: 'minor', prog: [0, 5, 6, 4], bars: 2, pad: { w: 'sawtooth', lp: 700, a: 0.034 }, bass: { p: 'x-----o-x-------', w: 'sawtooth', lp: 260 }, arp: { p: '0---1---2---1---', div: 1, w: 'triangle', o: 24, a: 0.03 }, drums: { k: 'x.......x.x.....', s: '........x.......', h: 'x...x...x...x...' } },
-  ch7: { name: 'VII · Oscillation', bpm: 124, root: 50, scale: 'dorian', prog: [0, 3, 4, 3], bars: 1, swing: 0.12, pad: { w: 'triangle', lp: 1200, a: 0.022 }, bass: { p: 'x-o-x-o-x-o-x-o-', w: 'square', lp: 480 }, arp: { p: '01232101', div: 1, w: 'square', o: 12, a: 0.024 }, drums: { k: 'x...x...x...x...', s: '....x.......x...', h: '.x.x.x.x.x.x.x.x' } },
-  ch8: { name: 'VIII · Fields', bpm: 140, root: 42, scale: 'harm', prog: [0, 5, 4, 0], bars: 1, pad: { w: 'sawtooth', lp: 900, a: 0.018 }, bass: { p: 'x-x-x-x-x-x-x-xo', w: 'sawtooth', lp: 640 }, arp: { p: '0123456701234567', div: 1, w: 'sawtooth', o: 12, a: 0.02 }, arp2: { p: '76543', div: 2, w: 'square', o: 24, a: 0.014 }, drums: { k: 'x...x...x...x...', s: '....x.......x..x', h: 'xxxxxxxxxxxxxxxx' } },
-  ch9: { name: 'IX · Nonlocality', bpm: 112, root: 47, scale: 'lydian', prog: [0, 4, 1, 4], bars: 2, pad: { w: 'triangle', lp: 1300, a: 0.03 }, bass: { p: 'x---o---x---o---', w: 'sine', lp: 360 }, arp: { p: '0-4-2-6-0-4-2-6-', div: 1, w: 'triangle', o: 24, a: 0.045 }, drums: { k: 'x.......x.......', s: '....x.......x...' } },
-  ch10: { name: 'X · The Box', bpm: 100, root: 44, scale: 'phrygian', prog: [0, 1, 5, 1], bars: 2, perc: 'geiger', pad: { w: 'sine', lp: 800, a: 0.04 }, bass: { p: '=-------x-------', w: 'sine', lp: 300 }, arp: { p: '0-----2-----1---', div: 1, w: 'sine', o: 24, a: 0.04 }, drums: { k: 'x.......x...x...', s: '........x.......' } },
-  over: { name: 'Decoherence', bpm: 70, root: 45, scale: 'minor', prog: [0, 5, 3, 4], bars: 2, pad: { w: 'triangle', lp: 900, a: 0.045 }, arp: { p: '0-1-2---', div: 2, w: 'sine', o: 24, a: 0.05 } },
+  ch1: { bpm: 96, root: 40, scale: 'phrygian', prog: [0, 1, 0, 6], bars: 2, perc: 'tick', pad: { w: 'triangle', lp: 900, a: 0.03 }, bass: { p: 'x-------x--x----', w: 'triangle', lp: 420 }, arp: { p: '0--2--1-3--1-2--', div: 1, w: 'sine', o: 24, a: 0.045 }, drums: { k: 'x.......x.......', s: '....x.......x...' } },
+  ch2: { bpm: 120, root: 45, scale: 'harm', prog: [0, 3, 6, 4], bars: 1, perc: 'clock', pad: { w: 'square', lp: 800, a: 0.016 }, bass: { p: 'x---x---x---x---', w: 'square', lp: 520 }, arp: { p: '01210121', div: 1, w: 'square', o: 12, a: 0.026 }, drums: { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' } },
+  ch3: { bpm: 76, root: 38, scale: 'dorian', prog: [0, 3, 0, 4], bars: 2, pad: { w: 'sawtooth', lp: 900, a: 0.034, sweep: true }, bass: { p: '=---------------', w: 'sine', lp: 300 }, arp: { p: '0---2---1---3---', div: 1, w: 'triangle', o: 24, a: 0.028 }, drums: { k: 'x...............', h: '..x...x...x...x.' } },
+  ch4: { bpm: 132, root: 43, scale: 'minor', prog: [0, 5, 3, 4], bars: 1, pad: { w: 'square', lp: 700, a: 0.014 }, bass: { p: 'x--x--x---x-x-o-', w: 'sawtooth', lp: 600 }, arp: { p: '0123', div: 1, w: 'square', o: 12, a: 0.024, rnd: true }, drums: { k: 'x..x..x...x..x..', s: '....x..x....x...', h: 'xxxxxxxxxxxxxxxx', fill: 0.14 } },
+  ch5: { bpm: 108, root: 48, scale: 'lydian', prog: [0, 1, 0, 4], bars: 2, pad: { w: 'triangle', lp: 1400, a: 0.03 }, bass: { p: 'x-------5-------', w: 'sine', lp: 380 }, arp: { p: '0123', div: 2, w: 'triangle', o: 24, a: 0.032 }, arp2: { p: '0242130', div: 2, w: 'sine', o: 36, a: 0.022 }, drums: { k: 'x.......x.......', s: '....x.......x...', h: '..x...x...x...x.' } },
+  ch6: { bpm: 84, root: 36, scale: 'minor', prog: [0, 5, 6, 4], bars: 2, pad: { w: 'sawtooth', lp: 700, a: 0.034 }, bass: { p: 'x-----o-x-------', w: 'sawtooth', lp: 260 }, arp: { p: '0---1---2---1---', div: 1, w: 'triangle', o: 24, a: 0.03 }, drums: { k: 'x.......x.x.....', s: '........x.......', h: 'x...x...x...x...' } },
+  ch7: { bpm: 124, root: 50, scale: 'dorian', prog: [0, 3, 4, 3], bars: 1, swing: 0.12, pad: { w: 'triangle', lp: 1200, a: 0.022 }, bass: { p: 'x-o-x-o-x-o-x-o-', w: 'square', lp: 480 }, arp: { p: '01232101', div: 1, w: 'square', o: 12, a: 0.024 }, drums: { k: 'x...x...x...x...', s: '....x.......x...', h: '.x.x.x.x.x.x.x.x' } },
+  ch8: { bpm: 140, root: 42, scale: 'harm', prog: [0, 5, 4, 0], bars: 1, pad: { w: 'sawtooth', lp: 900, a: 0.018 }, bass: { p: 'x-x-x-x-x-x-x-xo', w: 'sawtooth', lp: 640 }, arp: { p: '0123456701234567', div: 1, w: 'sawtooth', o: 12, a: 0.02 }, arp2: { p: '76543', div: 2, w: 'square', o: 24, a: 0.014 }, drums: { k: 'x...x...x...x...', s: '....x.......x..x', h: 'xxxxxxxxxxxxxxxx' } },
+  ch9: { bpm: 112, root: 47, scale: 'lydian', prog: [0, 4, 1, 4], bars: 2, pad: { w: 'triangle', lp: 1300, a: 0.03 }, bass: { p: 'x---o---x---o---', w: 'sine', lp: 360 }, arp: { p: '0-4-2-6-0-4-2-6-', div: 1, w: 'triangle', o: 24, a: 0.045 }, drums: { k: 'x.......x.......', s: '....x.......x...' } },
+  ch10: { bpm: 100, root: 44, scale: 'phrygian', prog: [0, 1, 5, 1], bars: 2, perc: 'geiger', pad: { w: 'sine', lp: 800, a: 0.04 }, bass: { p: '=-------x-------', w: 'sine', lp: 300 }, arp: { p: '0-----2-----1---', div: 1, w: 'sine', o: 24, a: 0.04 }, drums: { k: 'x.......x...x...', s: '........x.......' } },
+  over: { bpm: 70, root: 45, scale: 'minor', prog: [0, 5, 3, 4], bars: 2, pad: { w: 'triangle', lp: 900, a: 0.045 }, arp: { p: '0-1-2---', div: 2, w: 'sine', o: 24, a: 0.05 } },
+};
+// every song's name, and what the settings say about it
+const SONGS = {
+  menu: ['Superposition', 'The game’s own theme: calm, cosy and a little strange.'],
+  ch1: ['The Detector Is On', 'A restless pulse, and the theme trying to sit still.'],
+  ch2: ['Clockwork Universe', 'A harpsichord that never misses a note, with an old computer counting along.'],
+  ch3: ['Slow Burn', 'Low, warm and heavy, with loose notes that multiply as it heats up.'],
+  ch4: ['Card Table, 2 A.M.', 'A jazz trio, a muted trumpet, and a vibraphone that rolls dice for its notes.'],
+  ch5: ['Phase Drift', 'Marimbas that start together, drift apart and meet again.'],
+  ch6: ['Falling Waltz', 'A slow waltz of heavy things, with sonar pings far away.'],
+  ch7: ['Simple Harmonic Groove', 'A funky bass line that swings back and forth.'],
+  ch8: ['Storm of Charge', 'Fast strings in both directions, and horns riding through the middle.'],
+  ch9: ['Spooky Action', 'Five beats to the bar, and two of everything, one near and one far.'],
+  ch10: ['Music Box, Lid Closed', 'A music box in the dark, a heartbeat, and a counter that clicks.'],
+  over: ['Decoherence', 'What plays when a run ends: the theme on a piano that keeps losing its place.'],
+  'boss:observer': ['Don’t Blink', 'One note that stares at you until the brass looks away.'],
+  'boss:laplace': ['Foregone Conclusion', 'An organ and a harpsichord over a bass that walks down the same eight steps.'],
+  'boss:maxwell': ['Fever and Frost', 'A tarantella that burns, freezes over, and burns again.'],
+  'boss:die': ['Die’s Irae', 'Judgement day: a choir, an organ and war drums.'],
+  'boss:slit': ['Both Paths at Once', 'Two orchestras, left and right, playing through each other.'],
+  'boss:threebody': ['Waltz for Three Suns', 'A grand waltz whose chords never come home the way you expect.'],
+  'boss:oscillator': ['Pendulum Blues', 'A crooked blues in the low brass that swings from side to side.'],
+  'boss:cyclotron': ['Ring Cycle', 'Round and round, and faster every time.'],
+  'boss:bell': ['Ringing the Changes', 'Six church bells in a pattern that only comes home at the end.'],
+  'boss:apparatus': ['The Hammer and the Flask', 'Everyone plays the theme at last, alive in one bar and dead in the next.'],
 };
 const CH_TRACK = n => 'ch' + clamp(n | 0, 1, CHAPTERS.length);
 // ---------- sound effects as data ----------
@@ -137,7 +162,7 @@ const Audio2 = {
     this.noise = nb;
     this.ready = true; this.loadClips();
     if (this.paused) this.setPaused(true);
-    this.nextT = c.currentTime + 0.1;
+    this.nextT = c.currentTime + 0.1; this.newLoose(this.nextT, 1);
     if (offline) return;
     this.seqTimer = setInterval(() => this.schedule(), 25);
     document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (document.hidden) this.ctx.suspend().catch(() => {}); else if (Settings.sound) this.ctx.resume().catch(() => {}); });
@@ -169,7 +194,7 @@ const Audio2 = {
     const g = c.createGain(); this.env(g, t, a, peak, dur);
     let node = o;
     if (opts.lp) { const f2 = c.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.setValueAtTime(opts.lp, t); if (opts.lpTo) f2.frequency.exponentialRampToValueAtTime(opts.lpTo, t + dur); f2.Q.value = opts.q || 1; o.connect(f2); node = f2; }
-    const out = dest || this.fx(), demo = out === this.demoBus, mus = out === this.musicBus;
+    const out = dest || this.fx(), demo = out === this.demoBus, mus = out === this.loose;
     node.connect(g); g.connect(out);
     if (opts.rev) { const s = c.createGain(); s.gain.value = opts.rev; g.connect(s); s.connect(demo ? this.demoRev : mus ? this.musicRev : this.revSend); }
     if (opts.del) { const s = c.createGain(); s.gain.value = opts.del; g.connect(s); s.connect(demo ? this.demoDel : mus ? this.musicDel : this.delSend); }
@@ -322,22 +347,24 @@ const Audio2 = {
   },
 
   // ----- music: picking a track -----
-  // every track the player can choose: the menu, a track per chapter reached, a theme per boss beaten
+  // every song the player can choose: the theme, one for each chapter reached and each boss beaten, and the end of a run.
+  // of: whose it is, and why: what opens it (a locked song keeps its name and its boss to itself)
   tracks() {
-    const out = [{ id: 'menu', name: TRACKS.menu.name }], reached = Save.d ? Save.maxReached() : 1, S = Save.d ? Save.d.tracks : {};
-    for (let n = 1; n <= CHAPTERS.length; n++) out.push({ id: 'ch' + n, name: TRACKS['ch' + n].name, locked: n > reached && !S['ch' + n] });
-    for (const b of BOSS_ORDER) out.push({ id: 'boss:' + b, name: BOSS_DEFS[b].name + ' (boss theme)', locked: !S[b] });
+    const S = Save.d ? Save.d.tracks : {}, reached = Save.d ? Save.maxReached() : 1, song = (id, group, of, locked, why) => ({ id, group, name: SONGS[id][0], about: SONGS[id][1], of, locked, why }), out = [song('menu', '', 'the theme')];
+    for (let n = 1; n <= CHAPTERS.length; n++) out.push(song('ch' + n, 'Chapters', 'Chapter ' + ROMAN[n], n > reached && !S['ch' + n], 'reach Chapter ' + ROMAN[n]));
+    BOSS_ORDER.forEach((b, i) => out.push(song('boss:' + b, 'Bosses', BOSS_DEFS[b].name, !S[b], 'beat the boss of Chapter ' + ROMAN[i + 1])));
+    out.push(song('over', 'After a run', 'game over'));
     return out;
   },
   setKey(i) { this.chapter = i; }, // kept for callers; tracks carry their own keys now
   music(mode, wave, force) {
     const prev = this.trackId; this.mode = mode; this.wave = wave || 1;
-    const P = Settings.musicPick || 'auto', open = this.tracks().filter(t => !t.locked).map(t => t.id);
+    const P = Settings.musicPick || 'auto', open = this.tracks().filter(t => !t.locked).map(t => t.id), can = p => open.includes(p) || this.custom.some(t => 'file:' + t.id === p);
     let id;
-    if (P.startsWith('file:') && this.custom.some(t => 'file:' + t.id === P)) id = P;
-    else if (P === 'shuffle') id = !force && prev && open.includes(prev) && mode === this.lastMode ? prev : pick(open);
-    else if (P !== 'auto' && open.includes(P)) id = P;
-    else if (mode === 'title' || mode === 'tutorial') id = 'menu';
+    if (mode === 'title') id = can(Settings.titleSong) ? Settings.titleSong : 'menu'; // the title page has its own choice; the rest is for runs
+    else if (P === 'shuffle') { const deck = open.filter(t => t !== 'over'); id = !force && prev && deck.includes(prev) && mode === this.lastMode ? prev : pick(deck); }
+    else if (can(P)) id = P;
+    else if (mode === 'tutorial') id = 'menu';
     else if (mode === 'over') id = 'over';
     else {
       const d = Director.def;
@@ -346,13 +373,39 @@ const Audio2 = {
     }
     this.lastMode = mode;
     if (id === prev && !force) return;
-    this.trackId = id;
-    if (id.startsWith('file:')) { this.playFile(+id.slice(5)); return; }
+    const boss = id.startsWith('boss:'); this.handOver(boss); this.trackId = id;
+    if (id.startsWith('file:')) { this.track = this.score = null; this.isBoss = false; this.playFile(+id.slice(5)); return; }
     this.stopFile();
-    const boss = id.startsWith('boss:'), base = boss ? TRACKS[CH_TRACK(BOSS_ORDER.indexOf(id.slice(5)) + 1)] : TRACKS[id] || TRACKS.menu;
+    const base = boss ? TRACKS[CH_TRACK(BOSS_ORDER.indexOf(id.slice(5)) + 1)] : TRACKS[id] || TRACKS.menu;
     this.track = base; this.isBoss = boss; this.bpm = base.bpm * (boss ? 1.1 : 1);
     this.seed = fnv(id); this.lead = this.makeLead();
-    this.dropBand(); this.place = null; this.div = 4; this.step = 0; this.score = SCORES[id] ? compileScore(SCORES[id]) : null; if (this.score && this.ready) this.tuneUp(this.score);
+    this.score = SCORES[id] ? compileScore(SCORES[id]) : null; if (this.score && this.ready) this.tuneUp(this.score);
+  },
+  // The piece that is playing goes on for two more seconds while it fades, and the next one comes in on its beat, so nothing stops dead
+  // and nothing drops out. A boss walks in faster than a chapter does.
+  handOver(boss) {
+    if (this.ready) {
+      const now = this.ctx.currentTime, next = () => { this.nextT += 60 / (this.bpm * this.bpmMul * this.phaseMul()) / (this.div || 4); this.step++; };
+      let from = 0;
+      if (this.step > 0 && this.track && !this.fileEl && Settings.music && Settings.sound && this.ctx.state === 'running') {
+        if (this.nextT < now) this.nextT = now + 0.05;
+        this.leaving = true;
+        for (let n = 0; n < 200 && !(from && this.nextT > from + 2.2); n++) { if (!from && this.nextT > now + 0.15 && (this.place ? this.place.k : this.step) % (this.div || 4) === 0) from = this.nextT; this.playStep(this.step, this.nextT); next(); }
+        this.leaving = false;
+      }
+      from = from || now + 0.1; this.comeIn = boss ? 0.12 : 0.6;
+      this.dropBand(from + (boss ? 0 : 0.2), boss ? 0.35 : 0.5); this.newLoose(from, this.comeIn); this.nextT = from;
+    }
+    this.place = null; this.div = 4; this.step = 0;
+  },
+  // the sounds made on the spot (drum kit, the stand-in track) go through this one, so that they can fade with their piece
+  newLoose(t, sec) {
+    const g = this.loose = this.ctx.createGain(); g.connect(this.musicBus); this.rise(g.gain, t, sec);
+  },
+  rise(p, t, sec) { p.value = 0; p.setValueAtTime(0, t); p.linearRampToValueAtTime(1, t + sec); Object.assign(p, { from: t, sec }); },
+  sink(p, t, tau) {
+    const now = this.ctx.currentTime, v = clamp((now - p.from) / p.sec, 0, 1); p.cancelScheduledValues(now); p.setValueAtTime(v, now); // worked out, because not every browser says how far a ramp has got
+    p.setTargetAtTime(0, Math.max(now, t), tau);
   },
   makeLead() { // a two-bar motif in the track's scale, re-used with variation
     const notes = [], rnd = seeded(this.seed);
@@ -401,9 +454,9 @@ const Audio2 = {
   playStep(step, t) {
     const T = this.track; if (!T || this.fileEl || !Settings.music || !Settings.sound) return;
     if (this.place) { this.playScore(t); return; }
-    if (this.score && !this.score.broken && step % 16 === 0 && this.tuneUp(this.score)) { this.startScore(); this.playScore(t); return; } // the orchestra is ready: it takes over on a bar
+    if (this.score && !this.score.broken && step % 16 === 0 && !this.leaving && this.tuneUp(this.score)) { this.startScore(t); this.playScore(t); return; } // the orchestra is ready: it takes over on a bar
     const I = this.intensity = this.computeIntensity(), boss = this.isBoss, ph = boss && Game.boss && !Game.boss.dead ? Game.boss.phase : 1;
-    const bar = Math.floor(step / 16), s = step % 16, sc = SCALES[T.scale], bus = this.musicBus, bars = T.bars || 1;
+    const bar = Math.floor(step / 16), s = step % 16, sc = SCALES[T.scale], bus = this.loose, bars = T.bars || 1;
     const spb = 60 / (this.bpm * this.bpmMul * this.phaseMul()) / 4;
     if (s % 2 && T.swing) t += spb * T.swing;
     const deg = T.prog[Math.floor(bar / bars) % T.prog.length];
@@ -470,11 +523,11 @@ const Audio2 = {
   kick(t, v) {
     const c = this.ctx, o = c.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
     const g = c.createGain(); g.gain.setValueAtTime(0.9 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
-    o.connect(g); g.connect(this.musicBus); o.start(t); o.stop(t + 0.4);
-    this.noiseBurst(t, 0.012, this.musicBus, 0.1 * v, 'highpass', 3000);
+    o.connect(g); g.connect(this.loose); o.start(t); o.stop(t + 0.4);
+    this.noiseBurst(t, 0.012, this.loose, 0.1 * v, 'highpass', 3000);
   },
-  snare(t, v) { this.noiseBurst(t, 0.17, this.musicBus, 0.3 * v, 'bandpass', 1900, null, 0.7); this.osc('triangle', 190, t, 0.09, this.musicBus, 0.18 * v, 0.001, { to: 140 }); },
-  hat(t, v, open) { this.noiseBurst(t, open ? 0.22 : 0.035, this.musicBus, 0.12 * v, 'highpass', 7600); },
+  snare(t, v) { this.noiseBurst(t, 0.17, this.loose, 0.3 * v, 'bandpass', 1900, null, 0.7); this.osc('triangle', 190, t, 0.09, this.loose, 0.18 * v, 0.001, { to: 140 }); },
+  hat(t, v, open) { this.noiseBurst(t, open ? 0.22 : 0.035, this.loose, 0.12 * v, 'highpass', 7600); },
 
   // ----- your own music: files kept in this browser (IndexedDB), never in the game file -----
   custom: [], fileEl: null,
@@ -500,11 +553,15 @@ const Audio2 = {
     try {
       const rec = await this.idb('readonly', st => st.get(id)); if (!rec || this.trackId !== 'file:' + id) return;
       const a = new Audio(URL.createObjectURL(rec.blob)); a.loop = true;
-      if (this.ready) { const src = this.ctx.createMediaElementSource(a); src.connect(this.musicBus); }
+      if (this.ready) { const g = a.fade = this.ctx.createGain(); this.ctx.createMediaElementSource(a).connect(g); g.connect(this.musicBus); this.rise(g.gain, this.ctx.currentTime + 0.05, 0.8); }
       this.fileEl = a; await a.play();
-    } catch (e) { this.fileEl = null; this.trackId = null; Settings.musicPick = 'auto'; this.music(this.mode, this.wave, true); }
+    } catch (e) { this.fileEl = null; this.trackId = null; if (Settings.musicPick === 'file:' + id) Settings.musicPick = 'auto'; if (Settings.titleSong === 'file:' + id) Settings.titleSong = 'menu'; this.music(this.mode, this.wave, true); }
   },
-  stopFile() { if (this.fileEl) { this.fileEl.pause(); URL.revokeObjectURL(this.fileEl.src); this.fileEl = null; } },
+  stopFile() {
+    const a = this.fileEl; if (!a) return; this.fileEl = null;
+    const end = () => { a.pause(); URL.revokeObjectURL(a.src); };
+    if (a.fade && a.fade.context === this.ctx) { this.sink(a.fade.gain, this.ctx.currentTime + 0.1, 0.5); setTimeout(end, 2600); } else end();
+  },
 
   // ----- the announcer: says less, picks the best voice on the device -----
   voices() { try { return (speechSynthesis.getVoices() || []).filter(v => /^en/i.test(v.lang)); } catch (e) { return []; } },
