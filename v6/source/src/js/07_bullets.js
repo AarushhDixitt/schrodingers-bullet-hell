@@ -177,7 +177,6 @@ const Bullets = {
     }
     // the rest one colour at a time, so each colour is one path (the trail style is a cosmetic: TRAILS in 01c_cabinet)
     const style = planck ? 'pixel' : (Save.d && Save.d.cos.trail) || 'bolt', T = TRAILS[style] || TRAILS.bolt, seen = new Uint8Array(PAL.length), sa = clamp(Settings.shots ?? 0.55, 0.15, 1);
-    if (style === 'rainbow' && (Game.rt * 20 | 0) % 2) for (let i = 0; i < PB.n; i++) if (PB.col[i] < PHASE_N) PB.col[i] = (PB.col[i] + 1) % PHASE_N;
     for (let i = 0; i < PB.n; i++) if (PB.kind[i] === 0) seen[PB.col[i]] = 1;
     if (T.over) ctx.globalCompositeOperation = 'source-over';
     for (let c = 0; c < seen.length; c++) if (seen[c]) drawTrail(ctx, T, c, sa, f => {

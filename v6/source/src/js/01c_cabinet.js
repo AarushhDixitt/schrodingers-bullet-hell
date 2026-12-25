@@ -670,21 +670,25 @@ const PALETTES = {
 // (u, v), its tail may reach back l, and it is a seconds old. Pass 0 is the coloured shape and pass 1 its bright core.
 //   len how long it looks   w line widths, or fill   al alpha for each pass   core colour of pass 1
 //   tones  the shape is drawn in parts (pass 0, part k) and this is each part's colour: 0 the cat's own, always on the bullet itself, 1 and 2 the
-//          palette's colours that stand out most next to it (TONES in 00_util)   hues the same as steps round the wheel   The core stays short, so it doesn't wash them out
+//          palette's colours that stand out most next to it (TONES in 00_util)   The core stays short, so it doesn't wash them out
+//   paint(c, ci) instead of add: draws one whole shot flying right from 0 0, for colours that blend into each other
 //   frames, period         the busier shapes are drawn once into sprites, this many over one period in seconds, and turned to fit
 const TRAILS = (() => {
   const disc = (c, x, y, r) => { c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); };
   const drop = (c, x, y, u, v, r, L) => { const q = Math.atan2(v, u); c.moveTo(x - u * L, y - v * L); c.lineTo(x - v * r, y + u * r); c.arc(x, y, r, q + PI / 2, q - PI / 2, true); c.closePath(); };
-  const cut = (c, x, y, u, v, r, L, f0, f1) => { // the part of a drop from f0 to f1 of its length, without the round front
-    const p = (f, s) => [x - u * L * f - v * r * (1 - f) * s, y - v * L * f + u * r * (1 - f) * s]; c.moveTo(...p(f0, 1)); c.lineTo(...p(f1, 1)); c.lineTo(...p(f1, -1)); c.lineTo(...p(f0, -1)); c.closePath();
-  };
+  const fade = (c, x0, x1, stops) => { const g = c.createLinearGradient(x0, 0, x1, 0); for (const [f, col] of stops) g.addColorStop(f, col); return g; };
   const curve = (c, x, y, u, v, n, at) => { for (let k = 0; k <= n; k++) { const [d, s] = at(k / n), X = x - u * d - v * s, Y = y - v * d + u * s; if (k) c.lineTo(X, Y); else c.moveTo(X, Y); } }; // d back along the flight, s sideways
   const line = [3.6, 1.3];
   return {
     bolt: { name: 'Bolts', cost: 0, len: 20, w: line, al: [0.6, 0.95], tones: [0, 1], add(c, x, y, u, v, l, a, pass, part) { const L = Math.min(l, 23.6), [p, q] = pass ? [0, 0.45] : part ? [0.66, 1] : [0, 0.5]; c.moveTo(x - u * L * p, y - v * L * p); c.lineTo(x - u * L * q, y - v * L * q); } },
     photon: { name: 'Photons', cost: 1, len: 36, frames: 6, period: TAU / 30, w: [2.8, 1], tones: [0, 1], add(c, x, y, u, v, l, a, pass, part) { const L = Math.min(l, 36), p = part && !pass ? 0.54 : 0, n = pass ? 0.4 : 0.46; curve(c, x, y, u, v, 9, k => { const f = p + k * n; return [L * f, Math.sin(f * 15 + a * 30) * 4.2 * (1 - f * 0.35)]; }); } },
     pixel: { name: 'Pixels', cost: 1, len: 26, fill: true, tones: [0, 1, 2], add(c, x, y, u, v, l, a, pass, part) { const [d, r] = pass ? [0, 1.7] : [[0, 4], [12, 3], [22, 2.2]][part]; if (d <= l) c.rect(x - u * d - r, y - v * d - r, r * 2, r * 2); } },
-    comet: { name: 'Comets', cost: 2, len: 56, fill: true, al: [0.8, 0.95], tones: [0, 1, 2], add(c, x, y, u, v, l, a, pass, part) { const L = Math.min(l, 54); if (pass) { drop(c, x, y, u, v, 2, Math.min(l, 9)); return; } if (part) { cut(c, x, y, u, v, 4.4, L, part === 1 ? 0.3 : 0.62, part === 1 ? 0.62 : 1); return; } const q = Math.atan2(v, u); c.moveTo(x + v * 4.4, y - u * 4.4); c.arc(x, y, 4.4, q - PI / 2, q + PI / 2); c.lineTo(x - u * L * 0.3 - v * 3.08, y - v * L * 0.3 + u * 3.08); c.lineTo(x - u * L * 0.3 + v * 3.08, y - v * L * 0.3 - u * 3.08); c.closePath(); } },
+    comet: {
+      name: 'Comets', cost: 2, len: 54, frames: 1, paint(c, ci) { // one colour melts into the next, and the tail thins out
+        const [a, b, d] = TONES[ci].map(i => PAL[i]); c.fillStyle = fade(c, 0, -54, [[0, rgba(a, 0.85)], [0.16, rgba(a, 0.85)], [0.44, rgba(b, 0.85)], [0.56, rgba(b, 0.8)], [0.84, rgba(d, 0.7)], [1, rgba(d, 0.3)]]);
+        c.beginPath(); drop(c, 0, 0, 1, 0, 4.4, 54); c.fill(); c.fillStyle = fade(c, 0, -9, [[0, 'rgba(255,255,255,.95)'], [0.3, 'rgba(255,255,255,.85)'], [1, 'rgba(255,255,255,0)']]); c.beginPath(); drop(c, 0, 0, 1, 0, 1.7, 9); c.fill();
+      },
+    },
     vector: { name: 'Vectors', cost: 2, len: 26, w: [2.8, 1], tones: [0, 1], add(c, x, y, u, v, l, a, pass, part) { const L = Math.min(l, 24); if (part && !pass) { c.moveTo(x - u * L, y - v * L); c.lineTo(x - u * 2, y - v * 2); return; } c.moveTo(x - u * 3 - v * 6, y - v * 3 + u * 6); c.lineTo(x + u * 5, y + v * 5); c.lineTo(x - u * 3 + v * 6, y - v * 3 - u * 6); } },
     quill: { name: 'Ink', cost: 2, len: 38, fill: true, over: true, core: '#120d22', tones: [0, 1, 2], add(c, x, y, u, v, l, a, pass, part) { if (pass || !part) drop(c, x, y, u, v, pass ? 2.1 : 4.2, Math.min(l, pass ? 14 : 26)); else if (l > 33) { if (part === 1) disc(c, x - u * 31 - v * 2, y - v * 31 + u * 2, 2.2); else disc(c, x - u * 38 + v * 1.4, y - v * 38 - u * 1.4, 1.5); } } },
     heart: { name: 'Hearts', cost: 2, len: 32, fill: true, tones: [0, 1, 2], add(c, x, y, u, v, l, a, pass, part) { const [d, k] = pass ? [0, 0.42] : [[0, 1], [16, 0.62], [27, 0.42]][part], X = x - u * d, Y = y - v * d; if (d && l < d) return; c.moveTo(X, Y + 6.5 * k); c.bezierCurveTo(X - 11 * k, Y - k, X - 5 * k, Y - 9 * k, X, Y - 3 * k); c.bezierCurveTo(X + 5 * k, Y - 9 * k, X + 11 * k, Y - k, X, Y + 6.5 * k); } },
@@ -701,7 +705,12 @@ const TRAILS = (() => {
     zap: { name: 'Lightning', cost: 2, len: 38, w: [3, 1.2], tones: [0, 1], add(c, x, y, u, v, l, a, pass, part) { const t = a * 24 | 0, L = Math.min(l, 40), p = k => { const s = k ? (k % 2 ? 1 : -1) * (3.6 + 2.6 * Math.sin(t * 7.3 + k * 3.1)) * (k === 5 ? 0.2 : 1) : 0, d = k ? L * k / 5 : -4; return [x - u * d - v * s, y - v * d + u * s]; }, [i, j] = pass ? [0, 2] : part ? [3, 5] : [0, 3]; c.moveTo(...p(i)); for (let k = i + 1; k <= j; k++) c.lineTo(...p(k)); } },
     yarn: { name: 'Yarn', cost: 2, len: 38, frames: 1, w: [2.4, 0.9], tones: [0, 1], add(c, x, y, u, v, l, a, pass, part) { const L = Math.min(l, 40); if (pass || !part) disc(c, x, y, pass ? 2.2 : 4); else curve(c, x, y, u, v, 18, f => { const q = f * TAU * 2.5 + 2; return [8 + (L - 8) * f + Math.sin(q) * 4, Math.cos(q) * 3.6]; }); } },
     packet: { name: 'Wave packets', cost: 3, len: 36, frames: 6, period: TAU / 40, w: [2.4, 0.9], tones: [0, 1], add(c, x, y, u, v, l, a, pass, part) { const L = Math.min(l, 46), o = part && !pass ? PI / 2 : 0, [p, n] = pass ? [0.25, 0.4] : [0, 1]; curve(c, x, y, u, v, 20, k => { const f = p + k * n; return [L * f - 6, Math.sin(f * 26 - a * 40 + o) * 10 * Math.exp(-(((f - 0.45) / 0.22) ** 2))]; }); } }, // the real and the imaginary part
-    rainbow: { name: 'Prism', cost: 3, len: 42, w: [4, 1.4], cap: 'butt', hues: [0, 8, 16, 24], add(c, x, y, u, v, l, a, pass, part) { const L = Math.min(l, 44), d0 = pass ? 0 : L * part / 4, d1 = pass ? L * 0.2 : L * (part + 1) / 4; c.moveTo(x - u * d0, y - v * d0); c.lineTo(x - u * d1, y - v * d1); } },
+    rainbow: {
+      name: 'Prism', cost: 3, len: 42, frames: 1, paint(c) { // a real rainbow, the same in every palette
+        c.lineCap = 'round'; c.lineWidth = 4.4; c.strokeStyle = fade(c, 0, -44, ['#ff3c3c', '#ff9628', '#ffe63c', '#3ce15a', '#32beff', '#5a5aff', '#be50ff'].map((q, i) => [i / 6, q])); c.globalAlpha *= 0.9;
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(-44, 0); c.stroke(); c.lineWidth = 1.4; c.strokeStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.moveTo(0.5, 0); c.lineTo(-6, 0); c.stroke();
+      },
+    },
     pair: { name: 'Entangled pairs', cost: 3, len: 38, frames: 6, period: TAU / 26, w: [2.4, 0.9], tones: [0, 1], add(c, x, y, u, v, l, a, pass, part) { const L = Math.min(l, 40), q = a * 26 + 0.9; for (const g of pass ? [5.2, -5.2] : [part ? -5.2 : 5.2]) { const s = Math.sin(q) * g; if (!pass) curve(c, x, y, u, v, 10, f => [L * f, Math.sin(f * 8.5 + q) * g]); disc(c, x - v * s, y + u * s, pass ? 0.9 : 1.8); } } }, // each partner in its own colour
     glyph: { name: 'Equations', cost: 4, len: 0, sprite: true },
   };
@@ -723,7 +732,8 @@ function drawTrail(ctx, T, ci, alpha, each) {
   ctx.setTransform(m);
 }
 function trailPath(ctx, T, ci, alpha, each) {
-  const parts = T.hues ? T.hues.map(h => ci < PHASE_N ? (ci + h) % PHASE_N : ci) : (T.tones || [0]).map(t => TONES[ci][t]), al = T.al || [0.8, 0.95]; ctx.lineCap = T.cap || 'round'; ctx.lineJoin = 'round';
+  if (T.paint) { each((x, y, u, v) => { ctx.save(); ctx.transform(u, v, -v, u, x, y); ctx.globalAlpha = alpha; T.paint(ctx, ci); ctx.restore(); }); return; }
+  const parts = (T.tones || [0]).map(t => TONES[ci][t]), al = T.al || [0.8, 0.95]; ctx.lineCap = T.cap || 'round'; ctx.lineJoin = 'round';
   for (let p = 0; p <= parts.length; p++) {
     const core = p === parts.length ? 1 : 0; ctx.globalAlpha = al[core] * alpha; ctx.strokeStyle = ctx.fillStyle = core ? T.core || 'rgba(255,255,255,0.9)' : PAL_CSS[parts[p]]; if (T.w) ctx.lineWidth = T.w[core];
     ctx.beginPath(); each((x, y, u, v, l, a) => T.add(ctx, x, y, u, v, l, a, core, p)); if (T.fill) ctx.fill(); else ctx.stroke();

@@ -54,6 +54,7 @@ r = await ev(() => {
   const Q = QCAT, P = Q.PB, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), bad = [], shots = Q.Settings.shots; c.width = c.height = 140; Q.Settings.shots = 1;
   const unit = v => { const m = Math.hypot(...v) || 1; return v.map(q => q / m); };
   for (const pal of ['default', 'ultraviolet', 'ice', 'hubble', 'prism']) for (const k in Q.TRAILS) for (const col of [0, 16]) {
+    if (k === 'rainbow') continue; // a rainbow, whatever the palette
     Q.Save.d.cos.pal = pal; Q.applyLook(); Q.Save.d.cos.trail = k; P.n = 1; P.x[0] = 100; P.y[0] = 70; P.vx[0] = 1180; P.vy[0] = 0; P.age[0] = 0.3; P.life[0] = 0.5; P.col[0] = col; P.flag[0] = 0; P.kind[0] = 0;
     x.clearRect(0, 0, 140, 140); Q.Bullets.drawPlayer(x, { x0: 0, x1: 140, y0: 0, y1: 140 }, false); const d = x.getImageData(0, 0, 140, 140).data, seen = new Set(), S = Q.PAL.slice(0, 32).map(unit), pale = k === 'glyph' ? Q.PAL.slice(0, 32).flatMap(c => [0.15, 0.35].map(w => unit(c.map(q => q + (255 - q) * w)))) : []; // the equations are printed a little paler
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 90) { const u = unit([d[i], d[i + 1], d[i + 2]]); let b = 0, g = 9; S.forEach((s, j) => { const q = Math.hypot(u[0] - s[0], u[1] - s[1], u[2] - s[2]); if (q < g) { g = q; b = j; } }); pale.forEach((s, j) => { const q = Math.hypot(u[0] - s[0], u[1] - s[1], u[2] - s[2]); if (q < g) { g = q; b = j >> 1; } }); if (g < 0.12) seen.add(S[b].map(v => Math.round(v * 9)).join()); }
@@ -62,6 +63,10 @@ r = await ev(() => {
   P.n = 0; Q.Settings.shots = shots; Q.Save.d.cos.trail = 'bolt'; Q.Save.d.cos.pal = 'default'; Q.applyLook(); return bad;
 });
 check('every trail uses more than one colour of the palette', !r.length, r);
+r = await ev(() => { const Q = QCAT, C = Q.Save.d.cos, P = Q.PB, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), all = new Set(); c.width = c.height = 140; C.trail = 'rainbow';
+  for (const pal in Q.PALETTES) for (const col of [0, 16]) { C.pal = pal; Q.applyLook(); P.n = 1; P.x[0] = 100; P.y[0] = 70; P.vx[0] = 1180; P.vy[0] = 0; P.age[0] = 0.3; P.life[0] = 0.5; P.col[0] = col; P.flag[0] = 0; P.kind[0] = 0; x.clearRect(0, 0, 140, 140); Q.Bullets.drawPlayer(x, { x0: 0, x1: 140, y0: 0, y1: 140 }, false); all.add(c.toDataURL()); }
+  P.n = 0; C.trail = 'bolt'; C.pal = 'default'; Q.applyLook(); return all.size; });
+check('Prism is the same rainbow in every palette', r === 1, r);
 
 r = await ev(() => { const lum = c => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255, out = {}; for (const k in QCAT.PALETTES) { const S = QCAT.PALETTES[k].stops; if (S) out[k] = +Math.min(...S.map(lum)).toFixed(2); } return out; });
 check('no palette hides a cat', Object.values(r).every(v => v >= 0.25), r);
