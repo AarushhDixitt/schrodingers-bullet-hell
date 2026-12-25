@@ -133,7 +133,6 @@ function cursorArt([C, P, G, V]) {
 
 // The four colours of the palette in use, or the neon ones. The first and third are opposites in every palette, so the second is
 // whichever of the other two stands out more next to both. A dark one is lifted, because a cursor has to be found at once
-const colourGap = (a, b) => { const m = (a[0] + b[0]) / 2, [r, g, l] = a.map((v, i) => (v - b[i]) ** 2); return Math.sqrt((2 + m / 256) * r + 4 * g + (2 + (255 - m) / 256) * l); };
 function cursorCols() {
   const cb = Settings.cb && Settings.cb !== 'off', S = cb ? CB_MODES[Settings.cb] && CB_MODES[Settings.cb].phase : (PALETTES[Save.d && Save.d.cos.pal] || {}).stops; if (!S) return CURSOR_COLS;
   const [C, a, G, b] = CURSOR_COLS.map((_, i) => { const c = S[Math.floor(i * S.length / 4)], l = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255, f = l < 0.42 ? (0.42 - l) / (1 - l) : 0; return c.map(v => v + (255 - v) * f); });

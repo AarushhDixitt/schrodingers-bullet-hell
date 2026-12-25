@@ -123,6 +123,7 @@ const rgbStr = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
 const hex3 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); // '#4cf2ff' to [76, 242, 255]
 const hexStr = c => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
 const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const colourGap = (a, b) => { const m = (a[0] + b[0]) / 2, [r, g, l] = a.map((v, i) => (v - b[i]) ** 2); return Math.sqrt((2 + m / 256) * r + 4 * g + (2 + (255 - m) / 256) * l); }; // how different two colours look, 0 to about 765
 const mixRGB = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 // Named colours (classical matter is warm; the wavefunction owns the rainbow).
@@ -150,6 +151,14 @@ const CB_MODES = {
 };
 // Palette: [0..PHASE_N) phase hues, then named colours. Rebuilt in place when the palette changes.
 const PAL = [], PAL_CSS = [], PI_ = {};
+// TONES[ci]: what goes with colour ci in a drawing of several colours: itself, then the palette's own colour that stands out most next to
+// it, then the one that stands out most next to both. A dark one counts for less, because it is hard to see on the background
+const TONES = [];
+function buildTones() {
+  const n = PHASE_STOPS.length, at = PHASE_STOPS.map((_, i) => Math.ceil(i * PHASE_N / n)), lit = c => clamp((c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 100, 0.4, 1);
+  const best = used => at.reduce((b, i) => { const g = Math.min(...used.map(j => colourGap(PAL[i], PAL[j]))) * lit(PAL[i]); return g > b[0] ? [g, i] : b; }, [-1, 0])[1];
+  TONES.length = 0; PAL.forEach((_, ci) => { const a = best([ci]); TONES.push([ci, a, best([ci, a])]); });
+}
 function buildPalette(mode, look) { // look: a palette from the cabinet
   const m = CB_MODES[mode] || null;
   PHASE_STOPS = ((look && look.stops) || (m && m.phase) || PHASE_DEFAULT).map(c => c.slice());
@@ -159,7 +168,7 @@ function buildPalette(mode, look) { // look: a palette from the cabinet
   PAL.length = 0;
   for (let i = 0; i < PHASE_N; i++) PAL.push(phaseRGB((i / PHASE_N) * TAU));
   for (const k of Object.keys(COL)) { PI_[k] = PAL.length; PAL.push(COL[k]); }
-  PAL_CSS.length = 0; for (const c of PAL) PAL_CSS.push(rgbStr(c));
+  PAL_CSS.length = 0; for (const c of PAL) PAL_CSS.push(rgbStr(c)); buildTones();
   spriteCache.clear();
 }
 
