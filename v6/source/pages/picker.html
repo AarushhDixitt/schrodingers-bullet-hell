@@ -85,6 +85,16 @@ h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--ru
 .foot button{font:700 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);background:transparent;border:1px solid rgba(76,242,255,.5);border-radius:999px;padding:7px 12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 .foot button:hover{background:rgba(76,242,255,.12)}
 .foot .hint{font-style:italic}
+/* the music button, in the corner: pulses while it waits for a first tap, crossed out when off */
+.music{position:fixed;z-index:10;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:42px;height:42px;display:grid;place-items:center;padding:0;border-radius:50%;cursor:pointer;
+  color:var(--cyan);background:rgba(12,10,24,.72);border:1px solid rgba(76,242,255,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:color .2s,border-color .2s,background .2s}
+.music:hover{background:rgba(30,26,58,.9)}
+.music:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.music .x{display:none}
+.music[data-s=off]{color:var(--faint);border-color:var(--rule)}
+.music[data-s=off] .x{display:inline}.music[data-s=off] .w{display:none}
+.music[data-s=wait]{animation:ring 2.2s ease-out infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(76,242,255,.45)}70%,100%{box-shadow:0 0 0 14px rgba(76,242,255,0)}}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:520px){.card{padding:22px 18px 18px;border-radius:16px}header{gap:12px}.qcat{width:56px;height:56px}.play{grid-template-columns:1fr}.vs{grid-template-columns:1fr}.stamp{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.float{display:none}}
@@ -147,6 +157,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
     </div>
   </div>
 </main>
+<button class="music" id="b-music" data-s="off" aria-label="Play the music" title="Play the music"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 <div class="howto" id="howto" hidden role="dialog" aria-modal="true" aria-labelledby="howto-h">
   <div class="howto-card">
     <h3 id="howto-h">Install as an app</h3>
@@ -176,6 +187,27 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
     s.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px'); s.style.setProperty('--r', (Math.random() * 360 - 180) + 'deg');
     box.append(s);
   }
+})();
+// the title song from the game. Browsers keep a page silent until the first tap, click or key, so that is when it starts (sooner if
+// the browser lets it). It is as loud as the game's own music setting, and starts off if the music is off there.
+(() => {
+  const b = document.getElementById('b-music'), KEY = 'qcat:picker-music', read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const set = read('qcat:settings') || {}, vol = Math.min(1, (set.musicVol ?? 0.6) * (set.vol ?? 0.85) / 0.85);
+  let want = read(KEY) ?? (set.music !== false && set.sound !== false && vol > 0), song = null, fade = 0;
+  const show = () => { const s = !want ? 'off' : song && !song.paused ? 'on' : 'wait'; if (b.dataset.s === s) return; b.dataset.s = s; b.title = s === 'on' ? 'Mute the music' : 'Play the music'; b.setAttribute('aria-label', b.title); };
+  function play() {
+    if (!song) { song = new Audio('assets/title.mp3'); song.loop = true; song.volume = 0; song.addEventListener('playing', show); song.addEventListener('pause', show); }
+    song.play().then(() => {
+      if (!want) return song.pause();
+      const t0 = performance.now(), from = song.volume, to = vol || 0.6; clearInterval(fade); // fades in
+      fade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 1200); song.volume = from + (to - from) * k; if (k === 1) clearInterval(fade); }, 40);
+    }).catch(() => {}).finally(show);
+  }
+  const first = e => { if (want && !document.hidden && (!song || song.paused) && !(e.target.closest && e.target.closest('a[href],#b-music'))) play(); }; // not on the way out of the page
+  for (const k of ['pointerup', 'click', 'keydown']) addEventListener(k, first);
+  b.addEventListener('click', () => { want = !song || song.paused; try { localStorage.setItem(KEY, want); } catch (e) {} if (want) play(); else song.pause(); show(); });
+  addEventListener('visibilitychange', () => { if (!song) return; if (document.hidden) song.pause(); else if (want) play(); });
+  show(); if (want) play();
 })();
 // install as an app. Where the browser can install straight away (Chrome, Edge, Android), the button opens its install
 // dialog; everywhere else (iPhone and iPad, Safari or Firefox on a computer, or before Chrome is ready) it shows the steps.

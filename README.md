@@ -38,5 +38,6 @@ The `test/` scripts drive the game in a headless browser with Playwright (`npx p
 - **Code, art, music and writing:** Claude (Anthropic).
 - **Fonts:** STIX Two, Playfair Display (the title), Chakra Petch (text during a run), Martian Mono, Caveat, Reenie Beanie (SIL Open Font License, see `source/fonts/`).
 - **Recordings:** the meows, camera shutter, glass, dice and cardboard box come from people on Freesound (CC0 and CC BY 4.0). [`v5/source/sounds/`](v5/source/sounds/README.md) says whose they are.
+- **Orchestra:** real recorded instruments from VSCO 2 Community Edition by Versilian Studios (CC0) and the Fluid (R3) GM soundfont by Frank Wen (MIT), plus war drums and a gong from Freesound. [`v6/source/orchestra/`](v6/source/orchestra/README.md) has the details.
 - **Instruments:** the orchestra is mostly VSCO 2 Community Edition by Versilian Studios (CC0), with a choir, organ and other instruments from Fluid (R3) GM by Frank Wen (MIT), and drums and a gong from people on Freesound. [`v5/source/orchestra/`](v5/source/orchestra/README.md) lists them all.
 - Physics quotes and references are to the real people and papers named.
