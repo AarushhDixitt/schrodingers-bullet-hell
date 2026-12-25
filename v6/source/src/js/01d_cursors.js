@@ -1,6 +1,6 @@
 // ---------- the cabinet's mouse cursors ----------
 // name, cost in medals, at: the pixel that clicks (one number when x and y are the same), on: that pixel over a button, if it is
-// another one, and desc: what the card says. The pictures are in cursorArt, below.
+// another one, gap: that pixel is empty at rest, and desc: what the card says. The pictures are in cursorArt, below.
 const CURSORS = {
   neon: { name: 'Neon sign', cost: 0, at: 3, desc: 'A bent glass tube in the game’s colours. Over a button it lights up in full.' },
   superposition: { name: 'Superposition', cost: 1, at: 3, desc: 'An arrow in several places at once, like the title. Over a button it is measured, and only one is left.' },
@@ -15,7 +15,7 @@ const CURSORS = {
   ket: { name: 'Ket', cost: 2, at: 3, desc: 'The corner of a ket with ψ inside. Over a button ψ turns out to be a cat.' },
   pen: { name: 'Fountain pen', cost: 2, at: 3, on: [6, 3], desc: 'For signing the paper. Over a button it drips.' },
   die: { name: 'Dice', cost: 2, at: 4, desc: 'Some say nobody plays dice with the universe. Over a button it rolls a six.' },
-  magnet: { name: 'Magnet', cost: 2, at: 6, desc: 'A magnet and a nut. Over a button it pulls the nut in.' },
+  magnet: { name: 'Magnet', cost: 2, at: 9, gap: true, desc: 'A magnet, looking for something. Over a button it catches a nut.' },
   lens: { name: 'Magnifying glass', cost: 2, at: 13, desc: 'For small print. Over a button something looks back.' },
   flask: { name: 'Test tube', cost: 2, at: 6, desc: 'Probably safe. Over a button it foams over.' },
   flake: { name: 'Coolant', cost: 2, at: 3, desc: 'A snowflake, cold enough to stay coherent. Over a button it grows into a crystal.' },
@@ -122,7 +122,7 @@ function cursorArt([C, P, G, V]) {
     lens: [lens(W, V, S('M8 13.4Q8 8.4 12.6 7.8', W, 1.7, 'opacity=".9"') + D(13, 13, 1.3, P, 0)), lens(G, P, `<path d="M4.4 13Q13 3.4 21.6 13Q13 22.6 4.4 13Z" fill="${C}"/><ellipse cx="13" cy="13" rx="2.1" ry="4.7" fill="${K}"/>` + D(14.6, 10.6, 1.1, '#fff', 0))],
     rocket: [rocket(L('M-2.6 20.4H2.6', W, 2)), rocket(F('M-3.8 18.6Q-6 25 -2.6 27.4L-1.6 25.4L0 33L1.6 25.4L2.6 27.4Q6 25 3.8 18.6Z', G, G, 0.8, 3.4) + S('M0 20.4V25.6', '#fff', 2.6))],
     die: [die([[13.5, 13.5]], C, V), `<g transform="translate(.6 0) rotate(11 3 3) scale(.86)">${die([[8.6, 8], [8.6, 13.5], [8.6, 19], [18.4, 8], [18.4, 13.5], [18.4, 19]], P, V)}</g>`],
-    magnet: [poles('') + nut(5, 5, 0.8), poles('') + nut(9, 9, 1.02)],
+    magnet: [poles(''), poles('') + nut(9, 9, 1.02)],
     bulb: [bulb(V, dk(V), ''), glow(G) + `<circle cx="10" cy="10" r="10" fill="url(#g)"/>` + bulb(G, G, '')],
     flask: [tube(P, D(-1, 13.6, 1, G, 0) + D(1.2, 17.4, 1.4, G, 0) + D(-1, 21, 1, G, 0), 0), tube(G, D(-3.4, -0.6, 2.6, P) + D(3.6, -0.4, 2.8, P) + D(0, -0.6, 3, P, 0) + D(0.8, -1.4, 0.9, '#fff', 0) + D(-1, 9, 1.1, W, 0) + D(1.4, 14, 1.4, W, 0) + D(-1, 19.4, 1, W, 0), 1)],
     atom: [orbits(V) + D(19.4, 19.4, 2.8, P) + D(16.6, 30, 1.6, C) + D(30, 16.6, 1.6, C), orbits(V) + D(19.4, 19.4, 4.8, G) + D(18, 18, 1.4, '#fff', 0) + D(22.2, 8.8, 1.9, C) + D(8.8, 22.2, 1.9, C)],

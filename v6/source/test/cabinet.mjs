@@ -125,7 +125,7 @@ r = await ev(async () => {
   Q.applyLook(); await wait(150); const neon = look(); Q.Save.d.medals = 1; document.querySelectorAll('#cab-tabs .tab')[3].click();
   const card = n => [...document.querySelectorAll('#cab-body .cos')].find(b => b.children[1].textContent === n); card('Black hole').click(); const poor = C.cursor; card('Superposition').click(); await wait(300); const worn = look(), left = Q.Save.d.medals, own = !!C.own['cursor:superposition'];
   const uses = [getComputedStyle(document.body).cursor === getComputedStyle(root).cursor, getComputedStyle(document.getElementById('b-cab-back')).cursor.endsWith('pointer'), getComputedStyle(document.getElementById('b-cab-back')).cursor !== getComputedStyle(root).cursor];
-  for (const k in Q.CURSORS) { C.cursor = k; Q.applyLook(); await wait(60); for (const v of look()) { const [w, a] = await ink(v, at(v)); if (w !== 32 || a < 200) bad.push([k, w, a]); } }
+  for (const k in Q.CURSORS) { C.cursor = k; Q.applyLook(); await wait(60); for (const [i, v] of look().entries()) { const [w, a] = await ink(v, at(v)); if (w !== 32 || (a < 200 && (i || !Q.CURSORS[k].gap))) bad.push([k, w, a]); } }
   C.cursor = 'neon'; C.pal = 'ember'; Q.applyLook(); await wait(100); const ember = look()[0]; C.pal = 'default'; C.cursor = 'gone'; Q.applyLook(); await wait(100); const back = look()[0] === neon[0];
   C.cursor = 'neon'; document.querySelectorAll('#cab-tabs .tab')[0].click(); return { poor, own, left, changed: worn[0] !== neon[0] && worn[1] !== worn[0], uses, bad, ember: ember !== neon[0], back };
 });
