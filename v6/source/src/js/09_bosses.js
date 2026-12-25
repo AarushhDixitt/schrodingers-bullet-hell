@@ -102,27 +102,62 @@ const D20 = (() => {
   return { V, F };
 })();
 
+// ---------- escaping the Observer's gaze ----------
+// Sprint (or dash) across its line of sight and it cannot pin you down: no measurement lands, and the gaze turns slower than you run.
+// Once you are out of the middle of it, it loses you: for LOST seconds it keeps staring at the place where you were.
+// Then it has to find you again before it can be shaken off again. Running straight at it or away from it does nothing.
+const Gaze = {
+  LOST: 1.3, KEEP: 0.4, // seconds it stays lost; how much of your own turning it keeps up with while you sprint
+  start(b) { b.lost = 0; b.seen = false; },
+  // the cats' speed across the line of sight (px/s) while sprinting or dashing, else 0
+  slip(b) {
+    if (Player.dead || !(Player.dashT > 0 || (Player.sprinting && !Player.focusing))) return 0;
+    const dx = Game.tx - b.x, dy = Game.ty - b.y, d = Math.hypot(dx, dy) || 1, across = Math.abs(dx * Player.vy - dy * Player.vx) / d;
+    return across > 100 && across > 0.5 * Math.hypot(Player.vx, Player.vy) ? across : 0;
+  },
+  // turn b.gazeA toward the cats at up to `rate`; `edge` is how far off the middle counts as out of it. True while it can see.
+  follow(b, dt, rate, edge) {
+    if (b.lost > 0) return false;
+    const off = angDiff(b.gazeA, b.want), across = this.slip(b);
+    if (Math.abs(off) < edge) b.seen = true;
+    else if (b.seen && across) { this.lose(b); return false; }
+    const max = b.seen && across ? Math.min(rate, this.KEEP * across / Math.max(1, Math.hypot(Game.tx - b.x, Game.ty - b.y))) : rate;
+    b.gazeA += clamp(off, -max * dt, max * dt);
+    return !across;
+  },
+  lose(b) {
+    b.lost = this.LOST; b.seen = false;
+    FX.text(Game.tx, Game.ty - 120, 'IT LOST YOU', PI_.white, { size: 24, life: 1.2, vy: -16, imp: true }); // by the cats: the eye is often up behind the HUD
+    Audio2.sfx('lostYou'); Notes.obs('boss:observer', 'escape');
+  },
+  // the cone fades and flickers while it has lost you
+  glow: b => 1 - (b.lostK || 0) * (0.6 + 0.12 * Math.sin(b.t * 26)),
+};
+
 const BOSS_DEFS = {
   observer: {
     name: 'The Observer', sub: 'It cannot look away. Neither can you.', hp: 1450, r: 84, col: 'pink', score: 25000,
-    short: 'Keep your cats out of its gaze. It is weak just after it blinks: that is when to hit it, in the pupil if you can.',
-    how: 'Its gaze cone collapses any of your cats inside it, and it fires down that line. It also fires rings, cries falling tears, and blinks to summon physicists. It is armoured most of the time; while it cries, and right after it blinks or stares, it can barely see and takes far more damage. The pupil always takes double. It cannot be hurt while its eye is shut.',
-    init(b) { b.x = W / 2; b.y = 300; b.open = 1; b.lookA = PI / 2; b.pupX = b.pupY = 0; b.gazeA = PI / 2; b.gazeT = 0; },
+    short: 'Sprint sideways to escape its gaze. It is weak just after it blinks: that is when to hit it, in the pupil if you can.',
+    how: 'Its gaze cone collapses any of your cats inside it, and it fires down that line. Sprint across its line of sight and it loses you for a moment. It also fires rings, cries falling tears, and blinks to summon physicists. It is armoured most of the time; while it cries, and right after it blinks or stares, it can barely see and takes far more damage. The pupil always takes double. It cannot be hurt while its eye is shut.',
+    init(b) { b.x = W / 2; b.y = 300; b.open = 1; b.lookA = PI / 2; b.pupX = b.pupY = 0; b.gazeA = PI / 2; b.gazeT = 0; b.lost = b.lostK = 0; },
     speed: b => (b.phase >= 2 ? 1.3 : 1),
     pool: [['gaze', 'rings', 'tears', 'blink'], ['gaze', 'rings', 'tears', 'stare', 'blink', 'rings']],
-    cones: b => (b.phase >= 2 ? [b.gazeA - 0.32, b.gazeA + 0.32] : [b.gazeA]),
+    // wounded, it looks two ways at once; when it loses you, both cones close in on the place where you were
+    cones(b) { const w = 0.32 * (1 - (b.lostK || 0)); return b.phase >= 2 ? [b.gazeA - w, b.gazeA + w] : [b.gazeA]; },
     atk: {
       gaze: {
-        dur: 5, after: 0.6, every: 0.16,
+        dur: 5, after: 0.6, every: 0.16, line: 'It follows you. Sprint sideways to lose it.',
+        start: Gaze.start, end: Gaze.start,
         tick(b, dt, sp) {
-          b.gazeA += clamp(angDiff(b.gazeA, b.want), -0.85 * sp * dt, 0.85 * sp * dt);
-          if ((b.gazeT -= dt) > 0 || b.at < 0.6) return;
+          const sees = Gaze.follow(b, dt, 0.85 * sp, b.phase >= 2 ? 0.12 : 0.2);
+          b.gazeT -= dt; if (!sees) b.gazeT = Math.max(b.gazeT, 0.12);
+          if (b.gazeT > 0 || b.at < 0.6) return;
           b.gazeT = 0.75;
           for (const ca of BOSS_DEFS.observer.cones(b)) Player.measureRegion(br => Math.abs(angDiff(ca, Math.atan2(br.py - b.y, br.px - b.x))) < 0.2, { x: b.x + Math.cos(ca) * 200, y: b.y + Math.sin(ca) * 200 }, 'IN SIGHT');
         },
         fire(b) { for (const ca of BOSS_DEFS.observer.cones(b)) { const a = ca + (Math.random() - 0.5) * 0.24; Bullets.fire(b.x + Math.cos(a) * 80, b.y + Math.sin(a) * 80, Math.cos(a) * 470, Math.sin(a) * 470, { col: PI_.pink, r: 5.5, kind: 1 }); } },
         draw(b, ctx) {
-          const k = clamp(b.at / 0.6, 0, 1);
+          const k = clamp(b.at / 0.6, 0, 1) * Gaze.glow(b);
           ctx.globalCompositeOperation = 'lighter';
           for (const ca of BOSS_DEFS.observer.cones(b)) {
             const g = ctx.createRadialGradient(b.x, b.y, 60, b.x, b.y, 1500); g.addColorStop(0, rgba(COL.pink, 0.32 * k)); g.addColorStop(1, rgba(COL.pink, 0));
@@ -139,7 +174,8 @@ const BOSS_DEFS = {
     move(b, dt) {
       BK.glide(b, W / 2 + Math.sin(b.t * 0.23) * 560, 330 + Math.sin(b.t * 0.37) * 150, 1.2, dt); // a lissajous drift
       b.want = Math.atan2(Game.ty - b.y, Game.tx - b.x);
-      b.lookA += angDiff(b.lookA, b.want) * damp(5, dt);
+      b.lost = Math.max(0, b.lost - dt); b.lostK += ((b.lost > 0 ? 1 : 0) - b.lostK) * damp(9, dt);
+      b.lookA += angDiff(b.lookA, b.lost > 0 ? b.gazeA + Math.sin(b.t * 11) * 0.9 : b.want) * damp(b.lost > 0 ? 12 : 5, dt); // lost: the pupil darts about, searching
       b.pupX += (Math.cos(b.lookA) * 28 - b.pupX) * damp(8, dt); b.pupY += (Math.sin(b.lookA) * 22.4 - b.pupY) * damp(8, dt);
       b.open += ((b.atk === 'blink' && b.at > 0.15 && b.at < b.dur - 0.25 ? 0 : 1) - b.open) * damp(14, dt);
       b.invuln = b.open < 0.35; b.dazzle = Math.max(0, (b.dazzle || 0) - dt);
@@ -163,7 +199,7 @@ const BOSS_DEFS = {
       const px = b.pupX, py = b.pupY; // the iris shows every phase at once
       for (let k = 0; k < 32; k++) { ctx.fillStyle = PAL_CSS[(k + Math.floor(t * 8)) % 32]; ctx.beginPath(); ctx.moveTo(px, py); ctx.arc(px, py, 36, k / 32 * TAU, (k + 1.08) / 32 * TAU); ctx.closePath(); ctx.fill(); }
       dot(ctx, px, py, 36, 'rgba(12,10,24,.45)'); ctx.strokeStyle = 'rgba(12,10,24,.8)'; ctx.lineWidth = 3; ctx.stroke();
-      dot(ctx, px, py, (b.dazzle > 0 ? 7 : 15 + 3 * Math.sin(t * 2.3)) + (b.atk === 'gaze' ? -4 : 0), '#05040b'); dot(ctx, px - 9, py - 10, 4, 'rgba(255,255,255,.8)');
+      dot(ctx, px, py, (b.dazzle > 0 ? 7 : 15 + 3 * Math.sin(t * 2.3)) + (b.atk === 'gaze' ? -4 + 8 * (b.lostK || 0) : 0), '#05040b'); dot(ctx, px - 9, py - 10, 4, 'rgba(255,255,255,.8)');
       if (b.dazzle > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,255,255,${0.12 + 0.08 * Math.sin(t * 18)})`; ctx.fillRect(-90, -80, 180, 160); ctx.globalCompositeOperation = 'source-over'; }
       ctx.restore();
       ctx.strokeStyle = PAL_CSS[PI_.pink]; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(0, 0, 86, ry, 0, 0, TAU); ctx.stroke(); // lids and lashes

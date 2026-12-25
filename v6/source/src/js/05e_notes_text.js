@@ -237,6 +237,7 @@ const NOTE_SRC = {
       gaze: ['The Gaze: a cone that collapses any cat inside it, with shots down the same line.'], rings: ['Iris Rings: rings of bullets out of the pupil.'], tears: ['Tears: a shower of falling drops. While it cries, it is weak.'],
       blink: ['Blink: it shuts its eye and calls physicists. It cannot be hurt while shut, and is dazzled when it opens.'], stare: ['Stare: aimed volleys and spirals. Its eye dries out afterwards.'],
       doubletake: ['Double Take: two cones sweeping from both sides at once.', '', 'postdoc'], zeno: ['Watched Pot: inside its wide gaze my cats could barely move.', '', 'reviewer2'],
+      escape: ['Sprinting across its line of sight, I was too fast to pin down. It lost me, and kept staring at where I had been.'],
       window: ['It takes far more damage when dazzled or crying. The pupil takes double.'], phase: ['Wounded, it looks two ways at once.'], beaten: ['Closed for good.'],
     },
     hyp: 'It is a measuring device: wherever it looks, the outcome is forced.',

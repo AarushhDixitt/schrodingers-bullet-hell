@@ -169,7 +169,8 @@ addExtra('observer', [{ id: 'doubletake', diff: 'postdoc', phase: 1 }, { id: 'ze
     start(b) { b.dtA = [PI * 0.12, PI * 0.88]; b.dtT = 0; },
     tick(b, dt, sp) {
       b.dtA[0] += dt * 0.42 * sp; b.dtA[1] -= dt * 0.42 * sp;
-      if ((b.dtT -= dt) > 0 || b.at < 0.6) return; b.dtT = 0.7;
+      b.dtT -= dt; if (Gaze.slip(b)) b.dtT = Math.max(b.dtT, 0.12); // these cones do not follow you, but a sprint still slips through them
+      if (b.dtT > 0 || b.at < 0.6) return; b.dtT = 0.7;
       for (const ca of b.dtA) Player.measureRegion(br => Math.abs(angDiff(ca, Math.atan2(br.py - b.y, br.px - b.x))) < 0.16, { x: b.x + Math.cos(ca) * 200, y: b.y + Math.sin(ca) * 200 }, 'IN SIGHT');
     },
     fire(b) { for (const ca of b.dtA) { const a = ca + (Math.random() - 0.5) * 0.2; Bullets.fire(b.x + Math.cos(a) * 80, b.y + Math.sin(a) * 80, Math.cos(a) * 440, Math.sin(a) * 440, { col: PI_.pink, r: 5.5, kind: 1 }); } },
@@ -177,9 +178,10 @@ addExtra('observer', [{ id: 'doubletake', diff: 'postdoc', phase: 1 }, { id: 'ze
   },
   zeno: {
     dur: 4.4, after: 0.7, every: 0.6, line: 'A watched cat never moves. It is watching.',
-    tick(b, dt) { b.gazeA += clamp(angDiff(b.gazeA, b.want), -0.55 * dt, 0.55 * dt); if (b.at < 0.7) return; if (Player.branches.some(br => Math.abs(angDiff(b.gazeA, Math.atan2(br.py - b.y, br.px - b.x))) < 0.42)) { Player.zenoT = 0.15; Notes.obs('boss:observer', 'zenoslow'); } },
+    start: Gaze.start, end: Gaze.start,
+    tick(b, dt) { Gaze.follow(b, dt, 0.55, 0.42); if (b.at < 0.7 || b.lost > 0) return; if (Player.branches.some(br => Math.abs(angDiff(b.gazeA, Math.atan2(br.py - b.y, br.px - b.x))) < 0.42)) { Player.zenoT = 0.15; Notes.obs('boss:observer', 'zenoslow'); } },
     fire(b) { Bullets.aimAt(b.x, b.y, Game.tx, Game.ty, 250, { col: PI_.pink, r: 7, kind: 1 }, 3, 0.35); Bullets.ring(b.x, b.y, 12, 110, { col: PI_.red, r: 6 }, b.t); Audio2.sfx('bossShot'); },
-    draw(b, ctx) { coneDraw(b, ctx, [b.gazeA], 0.42, COL.white, clamp(b.at / 0.7, 0, 1) * 0.7); },
+    draw(b, ctx) { coneDraw(b, ctx, [b.gazeA], 0.42, COL.white, clamp(b.at / 0.7, 0, 1) * 0.7 * Gaze.glow(b)); },
   },
 }, { doubletake: 'Double Take', zeno: 'Watched Pot' });
 

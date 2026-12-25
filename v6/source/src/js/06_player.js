@@ -356,7 +356,8 @@ const Player = {
     this.focusing = !!inp.focus; this.focusK += ((this.focusing ? 1 : 0) - this.focusK) * damp(14, dt);
     // movement (input is screen-space; undo camera rotation), then every field acting on the cat
     const [mx, my] = screenDirToWorld(inp.mx, inp.my); this.steer = [mx, my];
-    const zeno = this.zenoT > 0 ? 0.4 : 1; this.zenoT = Math.max(0, (this.zenoT || 0) - dt);
+    const zeno = this.zenoT > 0 ? lerp(0.4, 0.7, this.sprintK || 0) : 1; // a sprint half breaks the Observer's hold
+    this.zenoT = Math.max(0, (this.zenoT || 0) - dt);
     if (!this.dead) this.sprintTick(!!inp.sprint, dt);
     this.sprintK = (this.sprintK || 0) + ((this.sprinting && !this.focusing ? 1 : 0) - (this.sprintK || 0)) * damp(10, dt);
     const sp = pc.speed * Mods.speed * lerp(1, pc.focusMul, this.focusK) * lerp(1, CFG.dash.sprintMul, this.sprintK) * (this.kick > 0 ? 1.05 : 1) * zeno, grip = Anom.mul('grip'), k = damp((mx || my ? pc.grip : 9) * grip, dt);
