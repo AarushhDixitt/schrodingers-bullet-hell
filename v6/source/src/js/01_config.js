@@ -8,7 +8,7 @@ const CFG = {
     hitR: 4.6, drawSize: 34,
     fireRate: 11, bulletSpeed: 1180, bulletLife: 0.95, bulletDmg: 1,
     maxQubits: 4, maxBoost: 4, // the Ĥ⁺ boost stacks up to four extra qubits (256 cats)
-    invulnAfterHit: 0.35, invulnRespawn: 2.6,
+    invulnAfterHit: 0.35, invulnDecided: 1.5, invulnRespawn: 2.6,
     splitGrace: 0.26, // new cats are intangible while they fly out to their places
   },
   coh: {

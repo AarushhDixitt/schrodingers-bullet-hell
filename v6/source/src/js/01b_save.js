@@ -66,7 +66,7 @@ const PERKS = [
   ['personal', 'Personalist', '☉', 1, 'After each boss you choose from four discoveries instead of three.', M => { M.choices = 4; }, { school: 'qb' }],
   ['initial', 'Initial conditions', '⋯', 1, 'You see your next three hits instead of one, in the order they will come.', M => { M.fateN = 3; }, { school: 'sd' }],
   ['conspire', 'Conspiracy', '∴', 1, 'While you are the right number of cats for the next hit, your shots do 20% more damage.', M => { M.conspire = true; }, { school: 'sd' }],
-  ['doomed', 'Nothing to lose', '☠', 1, 'While the next hit would kill you, your shots do 50% more damage.', M => { M.doomed = true; }, { school: 'sd' }],
+  ['doomed', 'Nothing to lose', '☠', 1, 'While you are the wrong number of cats for the next hit, your shots do 50% more damage.', M => { M.doomed = true; }, { school: 'sd' }],
   ['tetra', 'Tetraquark', 'q⁴', 1, 'Your shots do double damage.', M => { M.dmg *= 2; M.foldMin = 4; }, { w: 0.7, not: 'sd', price: 'You can never fold below 4 cats, and a fold gives no coherence back.' }],
   ['roomtemp', 'Room-temperature lab', '℃', 1, 'Splitting costs no coherence at all.', M => { M.splitCost = 0; M.noCool = true; }, { w: 0.7, clash: 'emission', price: 'Coolant never drops.' }],
   ['deloc', 'Delocalised', 'Δx', 1, 'Every cat fires 60% faster.', M => { M.fire *= 1.6; M.hitR *= 1.4; }, { w: 0.7, price: 'Your cats are 40% easier to hit.' }],

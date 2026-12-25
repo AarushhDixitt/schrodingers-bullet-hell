@@ -29,8 +29,8 @@ const SHAPES = { 4: ['A SQUARE OF CATS'], 8: ['A CUBE OF CATS'], 16: ['TESSERACT
 const amp2 = b => b.re * b.re + b.im * b.im;
 const V8 = new Float64Array(8);
 // Superdeterminism: what a decided hit asks for, as [how often, fewest cats, most cats]. About as often few cats as many, so more is not
-// always better, and never an odd number, because splitting can't get you there. The first one (no cats) kills whatever you do.
-const FATES = [[0.05, 0, 0], [0.16, 2, 2], [0.14, 2, 4], [0.12, 4, 4], [0.09, 8, 8], [0.13, 2, Infinity], [0.17, 4, Infinity], [0.1, 8, Infinity], [0.04, 16, Infinity]];
+// always better, and never an odd number, because splitting can't get you there. Every one can be survived: no hit is fatal whatever you do.
+const FATES = [[0.17, 2, 2], [0.15, 2, 4], [0.13, 4, 4], [0.09, 8, 8], [0.13, 2, Infinity], [0.18, 4, Infinity], [0.11, 8, Infinity], [0.04, 16, Infinity]];
 
 const Player = {
   x: W / 2, y: H / 2, vx: 0, vy: 0, steer: [0, 0],
@@ -60,10 +60,10 @@ const Player = {
   // Only a hit uses a held roll up. If you hold another interpretation by then, it is an ordinary roll of the dice.
   foresee() { if (Mods.school !== 'sd' || Game.mode === 'tutorial') return; if (!this.fate.length) Game.toastOnce('hint-fate', 'Your next hit is decided. The panel shows it.'); while (this.fate.length < Mods.fateN) this.fate.push(Seeded.r('meas')); },
   needs(u) { for (const f of FATES) if ((u -= f[0]) < 0) return f; return FATES[FATES.length - 1]; },
-  // are you the right number of cats for this roll? Then you live, however many of them are hit, as long as one is left
+  // are you the right number of cats for this roll? Then you live, however many of them are hit
   fits(u) { const [, lo, hi] = this.needs(u); return this.n >= lo && this.n <= hi; },
   safe() { return this.fate.length > 0 && this.fits(this.fate[0]); },
-  fateText(u) { const [, lo, hi] = this.needs(u); return !lo ? 'fatal' : (hi === Infinity ? lo + '+' : lo === hi ? 'exactly ' + lo : lo + ' to ' + hi) + ' cats'; },
+  fateText(u) { const [, lo, hi] = this.needs(u); return (hi === Infinity ? lo + '+' : lo === hi ? 'exactly ' + lo : lo + ' to ' + hi) + ' cats'; },
   // cats inside a circle / on a beam (for every kind of hazard); cats still flying out after a split don't count
   near(x, y, r) { return this.dead ? [] : this.branches.filter(b => b.grace <= 0 && wdx(b.px - x) ** 2 + wdy(b.py - y) ** 2 < r * r); },
   onLine(x, y, a, L, hw) {
@@ -190,7 +190,8 @@ const Player = {
   finishFold() {
     const N = this.foldN, F = CFG.fold, now = Game.rt;
     this.x += this.foldTo.x; this.y += this.foldTo.y; contain(this, 18);
-    const four = Mods.foldMin > 1 && !this.held && this.coh > 0; // Tetraquark: four cats stay, unless a black hole holds you or coherence has run out
+    const few = Mods.school === 'sd' && this.fate.length && this.needs(this.fate[0])[2] < 4; // the decided hit asks for fewer than four cats
+    const four = Mods.foldMin > 1 && !this.held && this.coh > 0 && !few; // Tetraquark: four cats stay, unless a black hole holds you, coherence has run out or the next hit needs fewer
     if (four) this.foldToFour(); else { this.branches = [this.mkBranch(0, 1, 0, this.name)]; this.nq = 0; }
     const refund = n => { if (!four) this.coh = Math.min(CFG.coh.max, this.coh + n); };
     refund(CFG.coh.foldRefund * N);
@@ -224,8 +225,9 @@ const Player = {
   // ----- measurement (non-unitary: ask the dice) -----
   measureHit(hitSet, cause) {
     if (this.protected() || this.meas && this.meas.blocking) return;
-    const pHit = this.probOf(hitSet), st = Game.stats;
     const fixed = Mods.school === 'sd', roll = this.fate.length ? this.fate.shift() : Seeded.r('meas'); // always one draw, so the n-th measurement rolls the same for everyone in a daily run
+    if (fixed && this.fits(roll) && hitSet.length === this.n) hitSet = hitSet.slice(1); // SAFE is a promise: when every cat is hit, one still gets away
+    const pHit = this.probOf(hitSet), st = Game.stats;
     let hit = Game.mode !== 'tutorial' && (pHit >= 0.999999 || (fixed ? !this.fits(roll) : roll < pHit)); // the tutorial never kills
     st.measurements++; Game.bossHits++;
     if (hit && !fixed && this.rerolls > 0 && Game.mode === 'arcade') { // QBism: update your beliefs and roll again
@@ -257,7 +259,7 @@ const Player = {
     Game.slowmo(this.meas.dur, recent ? M.recentSlow : M.slow);
     for (const b of hitSet) this.branchVanish(b, true, cause);
     this.collapseTo(this.branches.filter(b => !hitSet.includes(b)));
-    this.invuln = CFG.player.invulnAfterHit;
+    this.invuln = fixed ? CFG.player.invulnDecided : CFG.player.invulnAfterHit; // time to become the number the next one needs
     if (this.fridge <= 0) this.coh = Math.max(0, this.coh - CFG.coh.hitCost);
     st.survived++; this.happyT = 0.9; Lineage.survived(this.branches, pHit);
     Feed.add('Survived', 'cyan', fixed ? 'it needed ' + this.meas.fixed : 'P(dead) was ' + fmtFrac(pHit));

@@ -29,16 +29,23 @@ check('one hit is held as soon as you choose it', r.held === 1 && r.inRange, r);
 r = await ev(() => { const P = QCAT.Player; T.go('sd'); const n = {}; for (let k = 0; k < 1000; k++) { const x = P.fateText((k + 0.5) / 1000); n[x] = (n[x] || 0) + 1; } return n; });
 { const num = Object.keys(r).join(' ').match(/\d+/g).map(Number), few = (r['exactly 2 cats'] || 0) + (r['2 to 4 cats'] || 0), many = (r['4+ cats'] || 0) + (r['8+ cats'] || 0) + (r['16+ cats'] || 0);
   check('never an odd number of cats', num.length > 6 && num.every(n => [2, 4, 8, 16].includes(n)), r);
-  check('few cats are asked for about as often as many', few >= 250 && Math.abs(few - many) < 60 && r.fatal <= 60, [few, many, r.fatal]); }
+  check('few cats are asked for about as often as many', few >= 250 && Math.abs(few - many) < 60, [few, many]); }
+r = await ev(() => { const P = QCAT.Player, bad = []; T.go('sd'); // from one cat, splitting alone reaches a number that survives: no hit is fatal whatever you do
+  for (let k = 0; k < 1000; k++) { const u = k / 1000, [, lo] = P.needs(u); T.clear(); P.reset(); if (T.cats(lo) !== lo || !P.fits(u) || /fatal/.test(P.fateText(u))) bad.push([u, lo, P.n]); } return bad; });
+check('every decided hit can be survived', !r.length, r.slice(0, 5));
 r = await ev(() => { const P = QCAT.Player, share = {}; T.go('sd'); for (const n of [1, 2, 3, 4, 5, 7, 8, 16]) { T.go('sd'); T.cats(16); P.branches.length = n; let k = 0; for (let u = 0.0005; u < 1; u += 0.001) if (P.fits(u)) k++; share[n] = +(k / 1000).toFixed(2); } return share; });
 check('no number of cats is safe most of the time', r[1] === 0 && Object.values(r).every(x => x < 0.62) && Math.min(r[2], r[4], r[8], r[16]) > 0.4, r);
 r = await ev(() => { const P = QCAT.Player, bad = []; // what is shown is what happens, for every count and every number of cats hit
-  for (const u of [0.03, 0.1, 0.24, 0.36, 0.42, 0.51, 0.62, 0.76, 0.9, 0.98]) for (const n of [1, 2, 4, 8, 16]) for (let k = 1; k <= n; k++) { T.go('sd'); T.cats(n); P.fate = [u]; const said = P.safe() && k < n, lived = T.hit(k); if (said !== lived) bad.push([u, n, k, said, lived]); }
+  for (const u of [0.03, 0.1, 0.24, 0.36, 0.42, 0.51, 0.62, 0.76, 0.9, 0.98]) for (const n of [1, 2, 4, 8, 16]) for (let k = 1; k <= n; k++) { T.go('sd'); T.cats(n); P.fate = [u]; const said = P.safe(), lived = T.hit(k); if (said !== lived) bad.push([u, n, k, said, lived]); }
   return bad; });
-check('SAFE and FATAL are always right', !r.length, r);
+check('SAFE is always right, even when every cat is hit', !r.length, r);
+r = await ev(() => { const Q = QCAT, P = Q.Player, act = () => { const [, lo, hi] = P.needs(P.fate[0]), pow = Math.log2(P.n) % 1 === 0; if (P.fits(P.fate[0])) return; if (P.n < lo && pow) P.split(); else P.fold(); }; let bad = []; // half a second to read it, then split or fold: there is time before anything can hit you again
+  for (const n of [2, 4, 8, 16]) for (const u of [0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 0.98]) { T.go('sd'); T.cats(n); P.coh = 60; P.fate = [n === 2 ? 0.1 : n === 4 ? 0.4 : n === 8 ? 0.5 : 0.9]; P.invuln = 0; P.meas = null; P.measureHit([P.branches[0]], 'bullet'); P.meas = null; P.fate = [u]; let t = 0; while (P.invuln > 0 && t < 5) { Q.Game.slowT = 0; Q.Game.enemies.length = 0; if (t > 0.5) act(); Q.debug.ff(1 / 60, false); t += 1 / 60; } if (P.dead || !P.fits(P.fate[0])) bad.push([n, u, P.n, P.fateText(P.fate[0])]); }
+  return bad; });
+check('after a hit there is time to become the next number', !r.length, r);
 r = await ev(() => { const Q = QCAT, P = Q.Player; T.go('sd'); T.cats(8); P.fate = [0.76]; T.hit(); const after = P.fate.length; P.fate = [0.42]; Q.debug.ff(1, false); T.clear(); const kept = P.fate[0]; P.measureRegion(b => b.bits & 1, { x: 0, y: 0 }); return { after, kept, region: P.fate[0] }; });
 check('only a hit uses it up', r.after === 0 && r.kept === 0.42 && r.region === 0.42, r);
-r = await ev(() => { const Q = QCAT, P = Q.Player; T.go('sd'); Q.Mods.immortal = 2; P.rerolls = 2; T.cats(2); P.fate = [0.01]; const lived = T.hit(); return { lived, immortal: Q.Mods.immortal, rerolls: P.rerolls }; });
+r = await ev(() => { const Q = QCAT, P = Q.Player; T.go('sd'); Q.Mods.immortal = 2; P.rerolls = 2; T.cats(4); P.fate = [0.01]; const lived = T.hit(); return { lived, immortal: Q.Mods.immortal, rerolls: P.rerolls }; });
 check('nothing rerolls it, and the insurance is kept', !r.lived && r.immortal === 2 && r.rerolls === 2, r);
 r = await ev(() => { const Q = QCAT, P = Q.Player; T.go('sd'); P.fate = [0.1]; Q.Mods.choose('cph'); T.cats(8); const same = P.fate[0], died = !T.hit(); return { same, died, left: P.fate.length }; });
 check('changing school keeps the held hit', r.same === 0.1 && r.died && r.left === 0, r);
@@ -62,8 +69,8 @@ check('at most one per choice, never given', r.priced.length === 6 && r.most ===
 r = await ev(() => { const Q = QCAT, P = Q.Player, fold = () => { P.foldCd = 0; P.steer = [0, 0]; P.fold(); P.folding = 1e-6; P.held = null; P.finishFold(); P.folding = 0; return P.n; }; const o = {};
   T.go('cph'); const d0 = Q.Mods.dmg; Q.Mods.take('tetra'); o.dmg = Q.Mods.dmg / d0; T.cats(16); P.coh = 50; o.from16 = fold(); o.coh = P.coh; o.nq = P.nq; o.norm = +P.norm().toFixed(6); o.name = P.branches[0].name === P.name; o.names = new Set(P.branches.map(b => b.name)).size;
   o.from4 = fold(); T.cats(8); T.hit(); if (P.n < 2) T.cats(8); o.split = (P.splitCd = 0, P.fridge = 1, P.split(), P.fridge = 0, P.n > 4);
-  T.go('cph', ['tetra']); T.cats(2); o.from2 = fold(); T.cats(8); P.foldCd = 0; P.fold(); P.held = {}; P.finishFold(); P.folding = 0; o.hole = P.n; T.cats(8); P.coh = 0; o.empty = fold(); return o; });
-check('Tetraquark: folds stop at four cats', r.dmg === 2 && r.from16 === 4 && r.coh === 50 && r.nq === 2 && r.norm === 1 && r.name && r.names === 4 && r.from4 === 4 && r.split && r.from2 === 2 && r.hole === 1 && r.empty === 1, r);
+  T.go('cph', ['tetra']); T.cats(2); o.from2 = fold(); Q.Mods.school = 'sd'; T.cats(8); P.fate = [0.1]; o.few = fold(); T.cats(8); P.fate = [0.9]; o.many = fold(); P.fate = []; Q.Mods.school = 'cph'; T.cats(8); P.foldCd = 0; P.fold(); P.held = {}; P.finishFold(); P.folding = 0; o.hole = P.n; T.cats(8); P.coh = 0; o.empty = fold(); return o; });
+check('Tetraquark: folds stop at four cats', r.dmg === 2 && r.from16 === 4 && r.coh === 50 && r.nq === 2 && r.norm === 1 && r.name && r.names === 4 && r.from4 === 4 && r.split && r.from2 === 2 && r.few === 1 && r.many === 4 && r.hole === 1 && r.empty === 1, r);
 r = await ev(() => { const Q = QCAT, P = Q.Player, G = Q.Game, o = {}; T.go('cph', ['roomtemp']); P.coh = 3; P.splitCd = 0; o.split = P.split(); o.coh = P.coh; G.pickups.length = 0; for (let k = 0; k < 300; k++) { const e = G.addEnemy('proton', 300, 300); if (e) { e.spawning = 0; G.killEnemy(e, 'shot'); } } o.cool = G.pickups.filter(p => p.kind === 'cool').length; let both = 0; for (let k = 0; k < 300; k++) if (Q.Mods.offer(3).includes('emission')) both++; o.both = both; return o; });
 check('Room-temperature lab: free splits, no coolant', r.split && r.coh === 3 && r.cool === 0 && r.both === 0, r);
 r = await ev(() => { const Q = QCAT; T.go('cph'); const a = [Q.Game.hitR(), Q.Mods.fire]; Q.Mods.take('deloc'); return [Q.Game.hitR() / a[0], Q.Mods.fire / a[1]].map(x => +x.toFixed(3)); });

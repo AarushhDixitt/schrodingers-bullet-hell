@@ -641,7 +641,7 @@ const Game = {
     // say plainly what happened: which cat, what got it, what the odds were, and what is left
     if (this.mode === 'arcade' || this.mode === 'lab') {
       const M = Player.meas && Player.meas.kind === 'hit' && Player.meas.out ? Player.meas : null, who = (M && M.b && M.b.name) || Player.name || 'The cat';
-      const odds = !M ? '' : M.p >= 0.999 ? 'it was the only cat' : M.fixed ? (M.fixed === 'fatal' ? 'this hit was always fatal' : 'it needed ' + M.fixed + ' and you were ' + M.n) : 'a ' + fmtFrac(M.p) + ' chance it was this one';
+      const odds = !M ? '' : M.p >= 0.999 ? 'it was the only cat' : M.fixed ? 'it needed ' + M.fixed + ' and you were ' + M.n : 'a ' + fmtFrac(M.p) + ' chance it was this one';
       const left = this.mode !== 'arcade' ? '' : this.lives <= 0 ? 'no lives left' : this.lives === 1 ? 'last life' : this.lives + ' lives left';
       this.banner(this.mode === 'arcade' && this.lives <= 0 ? 'THE CAT IS DEAD' : 'COLLAPSED', [who + ' was ' + (CAUSE_TEXT[cause] || 'hit by ' + (CAUSE_SHORT[cause] || cause || 'a bullet')), odds, left].filter(Boolean).join(' · '), 2.2, 5);
     }
