@@ -151,7 +151,7 @@ const Save = {
   d: null,
   fresh() {
     const life = { maxCats: 1, bestMult: 1, bestOdds: 0, elites: {}, bestWave: 0, longest: 0, bestScore: 0 }; for (const k of LIFE_KEYS) life[k] = 0;
-    return { v: 3, cites: 0, medals: 0, upg: {}, useUpg: true, unlock: { endless: false, rush: false, nobel: false }, cleared: {}, reached: {}, beaten: {}, rec: {}, life, hist: [], ach: {}, last: { diff: 'undergrad', variant: 'campaign', chapter: 1 }, seenAtk: {}, splits: {}, cos: { skin: 'classic', trail: 'bolt', pal: 'default', own: {} }, medalKeys: {}, tut: false, tracks: {}, tally: { kill: {}, death: {}, law: {}, event: {}, school: {} }, updated: 0 };
+    return { v: 3, cites: 0, medals: 0, upg: {}, useUpg: true, unlock: { endless: false, rush: false, nobel: false }, cleared: {}, reached: {}, beaten: {}, rec: {}, life, hist: [], ach: {}, last: { diff: 'undergrad', variant: 'campaign', chapter: 1 }, seenAtk: {}, splits: {}, cos: { skin: 'classic', trail: 'bolt', pal: 'default', cursor: 'neon', own: {} }, medalKeys: {}, tut: false, tracks: {}, tally: { kill: {}, death: {}, law: {}, event: {}, school: {} }, updated: 0 };
   },
   load() {
     let d = store('save');
@@ -240,13 +240,14 @@ const Save = {
   reset() { this.d = this.fresh(); this.write(); RunSave.clear(); applyLook(); },
 };
 
-// the cosmetic look (skin, palette) and colour-blind mode, applied to the sprite caches
+// the cosmetic look (skin, palette, cursor) and colour-blind mode, applied to the sprite caches
 function applyLook() {
   const c = Save.d ? Save.d.cos : { skin: 'classic', pal: 'default' }, P = Settings.cb && Settings.cb !== 'off' ? null : PALETTES[c.pal]; // a colour-blind mode comes first
   CAT_SKIN = CAT_SKINS[c.skin] ? c.skin : 'classic';
   buildPalette(Settings.cb || 'off', P);
   COLS.cyan = hexStr(COL.hud); COLS.gold = hexStr(COL.hud2); HUDX.tint = P && P.hud ? COL.hud : null;
   const back = P && P.back ? P.back.join() : ''; if (back !== Theme.back) { Theme.back = back; Theme.again(1); }
+  applyCursor();
 }
 
 const Ach = {

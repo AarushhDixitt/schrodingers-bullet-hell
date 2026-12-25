@@ -438,7 +438,7 @@ const Screens = {
     };
     draw();
   },
-  // ----- cabinet: medals buy cat designs, bullet trails and colour palettes -----
+  // ----- cabinet: medals buy cat designs, bullet trails, colour palettes and mouse cursors -----
   cabinet(from) { this.open('scr-cabinet', from); this.renderCabinet(); $('b-cab-back').focus(); },
   cabTab: 'skin',
   renderCabinet() {
@@ -451,6 +451,7 @@ const Screens = {
         c.scale(2.7, 2.7); const mid = 35.5 + TRAILS[k].len / 2; [[mid - 3, 13, 0], [mid + 4, 35.5, 8], [mid - 1, 58, 16]].forEach(([x, y, col], i) => (TRAILS[k].sprite ? drawTrail : trailPath)(c, TRAILS[k], col, 1, f => f(x, y, 1, 0, 59, 0.31 + i * 0.07, i)));
       } },
       { id: 'pal', name: 'Palettes', col: '#7dff8a', note: Settings.cb && Settings.cb !== 'off' ? 'A colour-blind mode is on, so palettes are paused until you switch it off in Settings.' : 'A palette colours your cats and shots, superposition effects, the background, the HUD and power-ups. Enemies, warnings, the coherence bar and its snowflakes never change.', list: ['', ...Object.keys(PAL_GROUPS)].flatMap(g => items('pal', PALETTES, v => (v.group || '') === g).sort(byCost)), draw(c, k) { palIcon(c, PALETTES[k]); } },
+      { id: 'cursor', name: 'Cursors', col: '#ff7fd0', note: 'For playing with a mouse. Point at a card to try its cursor, and at the picture to see it over a button. The colours come from your palette.', list: items('cursor', CURSORS).sort(byCost), draw: cursorCard }
     ];
     const now = TABS.find(t => t.id === this.cabTab) || TABS[0], go = (t, focus) => { this.cabTab = t.id; this.renderCabinet(); box.scrollTop = 0; if (focus) { const on = $('cab-tabs').querySelector('[aria-selected="true"]'); on.focus(); on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } };
     tabs.innerHTML = '';
@@ -468,6 +469,7 @@ const Screens = {
       if (head && head[0] !== title) { title = head[0]; const h = el('div', 'cab-line'); h.append(el('h3', '', title), el('p', '', head[1])); w = el('div', 'cosm'); box.append(h, w); }
       const b = el('button', 'cos' + (it.have ? '' : ' locked')), cv = el('canvas'), used = C[it.g] === it.k;
       if (it.desc) b.title = it.desc; const c2 = cv.getContext('2d'), cat = it.g === 'skin'; cv.width = cv.height = cat ? 240 : 192; if (cat) { c2.translate(24, 24); cv.className = 'mv'; moving.push([cv, it.k, i]); } now.draw(c2, it.k); c2.setTransform(1, 0, 0, 1, 0, 0); // a cat gets a margin, for what swings out
+      if (it.g === 'cursor') { b.classList.add('cu'); wearCursor(b, it.k, cursorCols()); }
       b.setAttribute('aria-pressed', String(used));
       const sm = el('small', '', it.have ? (used ? 'In use' : 'Owned') : it.boss ? 'Beat on ' + DIFFS[BOSS_CAT_DIFF].name : it.cost + ' medal' + (it.cost === 1 ? '' : 's')); if (!it.have && !it.boss) sm.prepend(icon('medal'));
       b.append(cv, el('span', '', it.name), sm);

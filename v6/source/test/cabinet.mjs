@@ -98,13 +98,27 @@ check('no palette changes the coherence strip or bar', Object.values(r).every(v 
 
 r = await ev(() => {
   const Q = QCAT, C = Q.Save.d.cos, tab = i => document.querySelectorAll('#cab-tabs .tab')[i].click(), cards = () => [...document.querySelectorAll('#cab-body .cos')], card = n => cards().find(b => b.children[1].textContent === n);
-  Q.Save.d.medals = 20; Q.Screens.cabinet('scr-title'); const n = [0, 1, 2].map(i => { tab(i); return cards().length; }); tab(0); const G = [...document.querySelectorAll('#cab-body .cosm')].map(g => g.children.length), line = document.querySelectorAll('#cab-body .cab-line').length;
+  Q.Save.d.medals = 20; Q.Screens.cabinet('scr-title'); const n = [0, 1, 2, 3].map(i => { tab(i); return cards().length; }); tab(0); const G = [...document.querySelectorAll('#cab-body .cosm')].map(g => g.children.length), line = document.querySelectorAll('#cab-body .cab-line').length;
   tab(0); card('Superposition').click(); const focus = document.activeElement === card('Superposition'); tab(1); card('Paw prints').click(); const m = Q.Save.d.medals; tab(2); card('Hubble').click();
   const lines = [...document.querySelectorAll('#cab-body .cab-line h3')].map(h => h.textContent), PG = [...document.querySelectorAll('#cab-body .cosm')].map(g => g.children.length);
-  return { n, G, line, lines, PG, focus, all: Object.keys(Q.CAT_SKINS).length + Object.keys(Q.TRAILS).length + Object.keys(Q.PALETTES).length, m, left: Q.Save.d.medals, skin: C.skin, trail: C.trail, pal: C.pal };
+  return { n, G, line, lines, PG, focus, all: Object.keys(Q.CAT_SKINS).length + Object.keys(Q.TRAILS).length + Object.keys(Q.PALETTES).length + Object.keys(Q.CURSORS).length, m, left: Q.Save.d.medals, skin: C.skin, trail: C.trail, pal: C.pal };
 });
 check('buying takes medals and puts it on', r.skin === 'superpos' && r.trail === 'paw' && r.m === 2 && r.left === 2 && r.pal === 'default', r);
-check('three tabs hold everything, the boss cats below a line in the first', r.n.reduce((a, b) => a + b) === r.all && r.line === 1 && r.G.join() === '32,10' && r.lines.join() === 'Festivals,Flat colours' && r.PG.join() === '25,9,7', [r.n, r.G, r.lines, r.PG]); check('buying keeps the focus on the card', r.focus, r.focus);
+check('four tabs hold everything, the boss cats below a line in the first', r.n.reduce((a, b) => a + b) === r.all && r.line === 1 && r.G.join() === '32,10' && r.lines.join() === 'Festivals,Flat colours' && r.PG.join() === '25,9,7', [r.n, r.G, r.lines, r.PG]); check('buying keeps the focus on the card', r.focus, r.focus);
+
+// mouse cursors: bought like the rest, worn by the whole page, in the palette's colours, and drawn up to the pixel that clicks
+r = await ev(async () => {
+  const Q = QCAT, C = Q.Save.d.cos, root = document.documentElement, wait = ms => new Promise(f => setTimeout(f, ms)), look = () => [root.style.getPropertyValue('--cur'), root.style.getPropertyValue('--cur-on')], bad = [];
+  const at = v => +v.match(/ (\d+) \d+,\w+$/)[1], ink = async (v, x) => { const i = new Image(); i.src = v.match(/url\("([^"]+)"\)/)[1]; await i.decode(); const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return [i.width, g.getImageData(x, x, 1, 1).data[3]]; };
+  Q.applyLook(); await wait(150); const neon = look(); Q.Save.d.medals = 2; document.querySelectorAll('#cab-tabs .tab')[3].click();
+  const card = n => [...document.querySelectorAll('#cab-body .cos')].find(b => b.children[1].textContent === n); card('Black hole').click(); const poor = C.cursor; card('Superposition').click(); await wait(300); const worn = look(), left = Q.Save.d.medals, own = !!C.own['cursor:superposition'];
+  const uses = [getComputedStyle(document.body).cursor === getComputedStyle(root).cursor, getComputedStyle(document.getElementById('b-cab-back')).cursor.endsWith('pointer'), getComputedStyle(document.getElementById('b-cab-back')).cursor !== getComputedStyle(root).cursor];
+  for (const k in Q.CURSORS) { C.cursor = k; Q.applyLook(); await wait(60); for (const v of look()) { const [w, a] = await ink(v, at(v)); if (w !== 32 || a < 200) bad.push([k, w, a]); } }
+  C.cursor = 'neon'; C.pal = 'ember'; Q.applyLook(); await wait(100); const ember = look()[0]; C.pal = 'default'; C.cursor = 'gone'; Q.applyLook(); await wait(100); const back = look()[0] === neon[0];
+  C.cursor = 'neon'; document.querySelectorAll('#cab-tabs .tab')[0].click(); return { poor, own, left, changed: worn[0] !== neon[0] && worn[1] !== worn[0], uses, bad, ember: ember !== neon[0], back };
+});
+check('a cursor is bought and worn by the page', r.poor === 'neon' && r.own && r.left === 0 && r.changed && r.uses.every(Boolean), r);
+check('every cursor is drawn where it clicks', !r.bad.length, r.bad); check('a palette colours the cursor, and an unknown one falls back to Neon sign', r.ember && r.back, [r.ember, r.back]);
 
 // the cards move while they are on screen, and stop when the cabinet closes
 r = await ev(async () => {

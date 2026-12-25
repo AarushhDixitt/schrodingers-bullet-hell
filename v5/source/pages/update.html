@@ -17,7 +17,7 @@
     d.innerHTML = '<style>#v6-up{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:rgba(5,1,15,.74);animation:v6in .35s ease-out}@keyframes v6in{from{opacity:0}}'
       + '#v6-up>div{width:min(380px,100%);padding:24px;border:1px solid rgba(120,104,190,.5);border-radius:16px;background:linear-gradient(180deg,#1a1536,#0e0b1f);box-shadow:0 30px 80px rgba(0,0,0,.6);color:#ece7ff;text-align:center;font:17px/1.45 Qtext,Georgia,serif}'
       + '#v6-up h2{margin:0 0 6px;font:700 27px/1.15 Qtext,Georgia,serif;color:#ece7ff}#v6-up p{margin:0 0 20px;color:#c4bde8;text-wrap:balance}'
-      + '#v6-up button{display:block;width:100%;min-height:48px;margin:0;border-radius:99px;font:700 17px Qtext,Georgia,serif;cursor:pointer}#v6-go{border:0;background:#4cf2ff;color:#0c0a18}#v6-no{border:0;background:none;color:#c4bde8;margin-top:8px!important}'
+      + '#v6-up button{display:block;width:100%;min-height:48px;margin:0;border-radius:99px;font:700 17px Qtext,Georgia,serif;cursor:var(--cur-on,pointer)}#v6-go{border:0;background:#4cf2ff;color:#0c0a18}#v6-no{border:0;background:none;color:#c4bde8;margin-top:8px!important}'
       + '#v6-up button:focus-visible{outline:2px solid #ffcf4a;outline-offset:3px}</style><div><h2 id="v6-h">Version 6 is out</h2><p>Your progress, cats and settings come with you.</p><button id="v6-go">Update to v6</button><button id="v6-no">Not now</button></div>';
     const no = () => { keep(String(Date.now())); removeEventListener('keydown', key, true); title.inert = false; d.remove(); };
     const key = e => { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); no(); } }; // the title page must not hear the keys

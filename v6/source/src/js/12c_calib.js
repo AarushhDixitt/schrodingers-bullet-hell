@@ -147,7 +147,7 @@ const Calib = {
     chip(L.unlock, () => {
       this.snap(); const S = Save.d; Object.assign(S.unlock, { endless: true, rush: true, nobel: true, programme: true }); for (const k of DIFF_IDS) S.reached[k] = CHAPTERS.length;
       for (const k of BOSS_ORDER) S.tracks[k] = true;
-      for (const [g, T] of [['skin', SKIN_COST], ['trail', TRAILS], ['pal', PALETTES]]) for (const k in T) S.cos.own[g + ':' + k] = true;
+      for (const [g, T] of [['skin', SKIN_COST], ['trail', TRAILS], ['pal', PALETTES], ['cursor', CURSORS]]) for (const k in T) S.cos.own[g + ':' + k] = true;
       Notes.fillAll(); Save.write(); UI.toast(L.done); if (!run) UI.refreshTitle(); this.build();
     });
     chip(L.notes, () => { this.snap(); Notes.fillAll(); Save.write(); UI.toast(L.done); this.build(); });
