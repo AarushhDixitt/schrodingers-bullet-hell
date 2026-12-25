@@ -1,0 +1,4 @@
+[{"js":"QCAT.UI.start(4,'arcade',{diff:'graduate'}); QCAT.debug.god(); 1"},{"ff":1},{"js":"QCAT.Announce.skip(); 1"},{"ff":8},
+ {"js":"QCAT.Anom.set(['tunnel']); QCAT.Player.pierce=9; QCAT.Hints.grant('pierce'); QCAT.Events.start(QCAT.EVENT_IDS[0]); QCAT.Mods.school='mw'; QCAT.UI.pause(); [QCAT.Director.phase, !!QCAT.Game.boss]"},{"wait":300,"shot":"v5_pausepanel"},
+ {"js":"QCAT.UI.resume(); QCAT.debug.god(false); const P=QCAT.Player; P.invuln=0; QCAT.Game.lives=3; P.measureHit(P.branches.slice(0,1),'laser'); [P.dead, P.n]"},{"ff":0.5},{"wait":100,"shot":"v5_death"}
+]

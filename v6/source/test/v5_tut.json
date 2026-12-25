@@ -1,0 +1,12 @@
+[{"js":"QCAT.UI.start(1,'tutorial'); 1"},{"ff":1},{"wait":150,"shot":"t1_move"},
+ {"js":"const s=QCAT.Tutorial.s; for(const d of s.dots.slice()){QCAT.Player.x=d.x;QCAT.Player.y=d.y;QCAT.debug.ff(0.05);} QCAT.Tutorial.s.dots.length"},{"ff":1.4},{"wait":150,"shot":"t2_shoot"},
+ {"js":"QCAT.Tutorial.next(); 1"},{"ff":0.8},{"wait":150,"shot":"t3_split"},
+ {"js":"const P=QCAT.Player; P.splitCd=0; P.split(); P.splitCd=0; P.split(); 1"},{"ff":2},{"wait":150,"shot":"t3b_split4"},
+ {"ff":6},{"js":"[QCAT.Tutorial.k, QCAT.Tutorial.s.ok, QCAT.Game.stats.survived]"},
+ {"js":"if(QCAT.Tutorial.k===2) QCAT.Tutorial.next(); 1"},{"ff":1.2},{"wait":150,"shot":"t4_fold"},
+ {"js":"QCAT.Player.foldCd=0; QCAT.Player.fold(); 1"},{"ff":0.6},{"wait":150,"shot":"t4b_folddone"},{"ff":1.5},
+ {"js":"QCAT.Tutorial.k"},{"ff":1.4},{"wait":150,"shot":"t5_focus"},
+ {"js":"QCAT.Tutorial.next(); 1"},{"ff":1.2},{"wait":150,"shot":"t6_sprint"},
+ {"js":"QCAT.Tutorial.next(); 1"},{"ff":1},{"wait":150,"shot":"t7_boss"},
+ {"js":"QCAT.Tutorial.next(); 1"},{"ff":1},{"wait":150,"shot":"t8_pause"}
+]

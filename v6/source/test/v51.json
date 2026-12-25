@@ -1,0 +1,9 @@
+[{"wait":300,"shot":"d_title"},
+ {"js":"QCAT.Daily.open(QCAT.Daily.today()); 1"},{"wait":300,"shot":"d_modal"},
+ {"js":"document.getElementById('b-daily-go').click(); QCAT.debug.god(); 1"},{"ff":3.5},{"wait":150,"shot":"d_card"},
+ {"js":"QCAT.Announce.skip(); 1"},{"ff":4},{"wait":150,"shot":"d_fight"},
+ {"js":"QCAT.debug.god(false); QCAT.Player.invuln=0; QCAT.Game.lives=1; QCAT.Player.measureHit(QCAT.Player.branches.slice(0,1),'laser'); 1"},{"ff":4},{"wait":300,"shot":"d_over"},
+ {"js":"[document.getElementById('over-sub').textContent, document.getElementById('over-earn').textContent, JSON.stringify(QCAT.Save.d.daily), QCAT.Daily.shareText()]"},
+ {"js":"QCAT.UI.toTitle(); QCAT.Daily.refresh(); document.getElementById('b-daily').textContent"},
+ {"js":"history.replaceState(null,'','?daily=2026-11-20'); QCAT.Daily.fromUrl(); [document.getElementById('daily-d').textContent, location.search]"},{"wait":300,"shot":"d_link"}
+]

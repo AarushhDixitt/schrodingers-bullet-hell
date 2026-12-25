@@ -1,0 +1,129 @@
+// the cabinet: every cat, trail and palette draws, fits its sprite, can be read, and can be bought
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+import path from 'node:path';
+const root = path.dirname(new URL(import.meta.url).pathname);
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+const errors = []; page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
+await page.goto('file://' + path.join(root, 'harness.html')); await page.waitForTimeout(800);
+const ev = (f, a) => page.evaluate(f, a), fails = [], check = (k, ok, v) => { console.log(((ok ? 'ok   ' : 'FAIL ') + k).padEnd(48), JSON.stringify(v)); if (!ok) fails.push(k); };
+
+let r = await ev(() => {
+  const Q = QCAT, S = 192, bad = { cut: [], faces: [], odd: [] }, px = c => c.getContext('2d').getImageData(0, 0, S, S).data;
+  for (const k in Q.CAT_SKINS) {
+    const D = [0, 1, 2, 3].map(v => px(Q.catSprite(0, v, k))); let edge = 0;
+    for (let i = 0; i < S; i++) for (const p of [i, (S - 1) * S + i, i * S, i * S + S - 1]) edge = Math.max(edge, D[0][p * 4 + 3]);
+    if (edge > 90) bad.cut.push(k + ' ' + edge);
+    const diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; return n; };
+    if ([[0, 1], [0, 2], [0, 3], [1, 2]].some(([a, b]) => diff(D[a], D[b]) < 40)) bad.faces.push(k);
+    if (!(Q.CAT_SKINS[k].cost >= 0 || Q.CAT_SKINS[k].boss) || !Q.CAT_SKINS[k].desc) bad.odd.push(k);
+  }
+  return { n: Object.keys(Q.CAT_SKINS).length, bad };
+});
+check('no cat is cut off by its sprite', !r.bad.cut.length, r.bad.cut); check('every cat can blink, die and smile', !r.bad.faces.length, r.bad.faces); check('every cat has a price and a line', !r.bad.odd.length, r.n);
+
+// they move: every cat blinks and breathes, each boss cat has parts of its own that move, and none of it is cut off by a card
+r = await ev(() => {
+  const Q = QCAT, S = 240, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), stiff = [], cut = [], own = [], leak = []; c.width = c.height = S;
+  const at = (k, t, look) => { x.clearRect(0, 0, S, S); Q.drawCat(x, 0, 0, 120, 123.68, 184, t, 1, look, k); return x.getImageData(0, 0, S, S).data; }, diff = (a, b) => { let n = 0; for (let i = 3; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i - 1] - b[i - 1]) + Math.abs(a[i - 2] - b[i - 2]) + Math.abs(a[i - 3] - b[i - 3]) > 60) n++; return n; };
+  for (const k in Q.CAT_SKINS) {
+    const boss = Q.CAT_SKINS[k].boss, still = at(k, null); let most = 0, edge = 0; if (!!boss !== !!Q.CAT_SKINS[k].live) own.push(k);
+    for (let i = 0; i < (boss ? 40 : 12); i++) { const d = at(k, i * 0.37 + 0.05); most = Math.max(most, diff(still, d)); for (let j = 0; j < S; j++) for (const p of [j, (S - 1) * S + j, j * S, j * S + S - 1]) edge = Math.max(edge, d[p * 4 + 3]); }
+    if (most < 60) stiff.push(k + ' ' + most); if (edge > 60) cut.push(k + ' ' + edge); if (diff(still, at(k, null)) || x.globalAlpha !== 1 || x.getTransform().e) leak.push(k);
+  }
+  return { stiff, cut, own, leak, eye: diff(at('observer', 1, [1, 0]), at('observer', 1, [-1, 0])) };
+});
+check('every cat moves', !r.stiff.length, r.stiff); check('and stays on its card', !r.cut.length, r.cut); check('only the boss cats have moving parts', !r.own.length, r.own); check('moving leaves the still picture alone', !r.leak.length, r.leak); check('the Observer looks where you aim', r.eye > 200, r.eye);
+
+r = await ev(() => {
+  const Q = QCAT, P = Q.PB, c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d', { willReadFrequently: true }), out = {}, none = [];
+  for (const k in Q.TRAILS) {
+    Q.Save.d.cos.trail = k; P.n = 1; P.x[0] = 120; P.y[0] = 100; P.vx[0] = 1180; P.vy[0] = 0; P.age[0] = 0.3; P.life[0] = 0.5; P.col[0] = 3; P.flag[0] = 0; P.kind[0] = 0;
+    x.clearRect(0, 0, 200, 200); Q.Bullets.drawPlayer(x, { x0: 0, x1: 200, y0: 0, y1: 200 }, false); const d = x.getImageData(0, 0, 200, 200).data; let a = 200, b = 0, t = 200, u = 0;
+    for (let i = 0; i < 40000; i++) if (d[i * 4 + 3] > 30) { const X = i % 200, Y = i / 200 | 0; a = Math.min(a, X); b = Math.max(b, X); t = Math.min(t, Y); u = Math.max(u, Y); }
+    out[k] = [b - a, u - t]; if (b <= a) none.push(k);
+  }
+  P.n = 0; Q.Save.d.cos.trail = 'bolt'; return { out, none };
+});
+check('every trail draws', !r.none.length, r.none); check('and none is a wall across the screen', Object.values(r.out).every(([w, h]) => w <= 64 && h <= 28), r.out);
+
+r = await ev(() => { const lum = c => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255, out = {}; for (const k in QCAT.PALETTES) { const S = QCAT.PALETTES[k].stops; if (S) out[k] = +Math.min(...S.map(lum)).toFixed(2); } return out; });
+check('no palette hides a cat', Object.values(r).every(v => v >= 0.25), r);
+
+// what else a palette colours: readable, told apart from each other and from the red that means danger, and nothing hostile changes
+r = await ev(() => {
+  const lum = c => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255, far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), RED = [255, 59, 85], bad = [];
+  for (const k in QCAT.PALETTES) {
+    const P = QCAT.PALETTES[k]; if (!P.stops) continue; const L = ['fx', 'mark', 'focus', 'hud', 'hud2', 'power'];
+    if (![...L, 'back'].every(q => Array.isArray(P[q]) && P[q].length === 3)) { bad.push(k + ' lacks a colour'); continue; }
+    for (const q of L) if (lum(P[q]) < (q === 'focus' ? 0.8 : 0.5)) bad.push(k + ' ' + q + ' is dark'); if (far(P.stops[0], RED) < 85) bad.push(k + ' gives a lone cat a red'); if (far(P.hud, P.hud2) < 60) bad.push(k + ' hud'); for (const q of ['hud', 'hud2']) if (far(P[q], RED) < 105) bad.push(k + ' ' + q + ' is near red');
+  }
+  return bad;
+});
+check('every palette colours all six, readably', !r.length, r);
+r = await ev(() => Object.entries(QCAT.PALETTES).filter(([k, P]) => P.stops && new Set(P.stops.map(String)).size !== (k === 'prism' ? 7 : 4)).map(([k]) => k)); check('every palette has four colours, and Newton\'s prism has seven', !r.length, r);
+r = await ev(() => { const Q = QCAT, S = Q.Save.d.cos, was = S.pal; S.pal = 'grey'; Q.applyLook(); const T = Q.Theme.pick(3), o = [T.bg, T.grid, T.hot, T.arena, ...T.neb]; S.pal = was; Q.applyLook(); return o.filter(c => Math.max(...c) - Math.min(...c) > 0.5); }); check('Greyscale has no colour in its background', !r.length, r);
+// no two palettes look alike: how far apart they are to the eye (OKLab), from the 32 colours round the wheel, the HUD's two accents and the background
+r = await ev(() => {
+  const Q = QCAT, C = Q.Save.d.cos, lin = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, L = {}, pairs = [];
+  const lab = c => { const [r, g, b] = c.map(lin), l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0514 * b), m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b); return [0.7 * (0.2105 * l + 0.7936 * m - 0.0041 * s), 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]; };
+  const d = (a, b) => 100 * Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), near = (A, B) => A.reduce((s, a) => s + Math.min(...B.map(b => d(a, b))), 0) / A.length;
+  for (const k in Q.PALETTES) { C.pal = k; Q.applyLook(); L[k] = { ring: Q.PAL.slice(0, 32).map(lab), hud: [Q.COL.hud, Q.COL.hud2].map(lab), back: lab(Q.PALETTES[k].back || [124, 100, 255]) }; } C.pal = 'default'; Q.applyLook();
+  const K = Object.keys(L); K.forEach((a, i) => K.slice(0, i).forEach(b => { const A = L[a], B = L[b]; pairs.push([+(0.6 * Math.max(near(A.ring, B.ring), near(B.ring, A.ring)) + 0.1 * (d(A.hud[0], B.hud[0]) + d(A.hud[1], B.hud[1])) + 0.2 * d(A.back, B.back)).toFixed(1), b, a]); }));
+  const flat = k => { C.pal = k; Q.applyLook(); const n = new Set(Q.PAL.slice(0, 32).map(String)).size; C.pal = 'default'; Q.applyLook(); return n; };
+  return { n: K.length, closest: pairs.sort((a, b) => a[0] - b[0]).slice(0, 4), flat: Object.keys(Q.PALETTES).filter(k => Q.PALETTES[k].flat).every(k => flat(k) === new Set(Q.PALETTES[k].stops.map(String)).size), blend: flat('lunar') };
+});
+check('no two palettes look alike', r.closest[0][0] >= 7, [r.n, r.closest]); check('flat palettes show only their own colours, the others blend', r.flat && r.blend > 12, [r.flat, r.blend]);
+r = await ev(() => {
+  const Q = QCAT, C = Q.Save.d.cos, S = Q.Settings, snap = () => ({ hud: Q.COLS.cyan, hud2: Q.COLS.gold, power: Q.PAL[Q.PI_.power].join(), fx: Q.COL.fx.join(), back: Q.Theme.pick(0).grid.map(Math.round).join() }), foes = () => ['red', 'orange', 'pink', 'violet', 'green', 'coral', 'cyan', 'gold', 'ice'].map(k => Q.COL[k].join()).join(' ');
+  const wear = k => { C.pal = k; Q.applyLook(); }; wear('default'); const base = snap(), enemies = foes(); wear('ember'); const on = snap(), same = foes() === enemies;
+  S.theme = 'chapter'; const chapter = Q.Theme.pick(0).grid.map(Math.round).join(); S.theme = 'auto'; S.cb = 'deutan'; Q.applyLook(); const cb = snap(); S.cb = 'off'; wear('default'); const back = snap();
+  return { flake: !('cool' in Q.ROLES), base, on, same, chapter, cb, back };
+});
+check('wearing one changes the HUD, power-ups, effects, background', Object.keys(r.base).every(k => r.base[k] !== r.on[k]) && r.on.hud === '#ffa848', r.on); check('enemies and the coherence snowflake keep their colours', r.same && r.flake, [r.same, r.flake]);
+check('taking it off puts everything back', JSON.stringify(r.base) === JSON.stringify(r.back) && r.base.hud === '#4cf2ff' && r.base.hud2 === '#ffcf4a', r.back); check('"Chapters only" and colour-blind modes ignore it', r.chapter === r.base.back && r.cb.hud === r.base.hud && r.cb.back === r.base.back, [r.chapter, r.cb]);
+
+// coherence running out is a warning: the strip and the bar are blue, gold, then red in every palette
+r = await ev(async () => {
+  const Q = QCAT, C = Q.Save.d.cos, c = document.getElementById('hud').getContext('2d'), out = {}, frame = () => new Promise(requestAnimationFrame); let bar = '', strip = '';
+  c.fill = function (...a) { if (this.shadowBlur > 0 && this.shadowColor === this.fillStyle) bar = this.fillStyle; return CanvasRenderingContext2D.prototype.fill.apply(this, a); };
+  c.fillRect = function (x, y, w, h) { if (h === 10 && w === 300) strip = this.fillStyle; return CanvasRenderingContext2D.prototype.fillRect.call(this, x, y, w, h); };
+  Q.debug.start(1, 'arcade'); Q.debug.god(true);
+  for (const k of ['default', 'ember', 'phosphor']) { C.pal = k; Q.applyLook(); out[k] = []; for (const v of [90, 40, 12]) { for (let i = 0; i < 3; i++) { Q.Player.coh = v; Q.Player.fridge = 0; Q.Game.cohFlash = 0; await frame(); } out[k].push(strip, bar); } }
+  delete c.fill; delete c.fillRect; C.pal = 'default'; Q.applyLook(); return out;
+});
+check('no palette changes the coherence strip or bar', Object.values(r).every(v => v.join() === '#4cf2ff,#4cf2ff,#ffcf4a,#ffcf4a,#ff3b55,#ff3b55'), r);
+
+r = await ev(() => {
+  const Q = QCAT, C = Q.Save.d.cos, tab = i => document.querySelectorAll('#cab-tabs .tab')[i].click(), cards = () => [...document.querySelectorAll('#cab-body .cos')], card = n => cards().find(b => b.children[1].textContent === n);
+  Q.Save.d.medals = 20; Q.Screens.cabinet('scr-title'); const n = [0, 1, 2].map(i => { tab(i); return cards().length; }); tab(0); const G = [...document.querySelectorAll('#cab-body .cosm')].map(g => g.children.length), line = document.querySelectorAll('#cab-body .cab-line').length;
+  tab(0); card('Superposition').click(); const focus = document.activeElement === card('Superposition'); tab(1); card('Paw prints').click(); const m = Q.Save.d.medals; tab(2); card('Hubble').click();
+  const lines = [...document.querySelectorAll('#cab-body .cab-line h3')].map(h => h.textContent), PG = [...document.querySelectorAll('#cab-body .cosm')].map(g => g.children.length);
+  return { n, G, line, lines, PG, focus, all: Object.keys(Q.CAT_SKINS).length + Object.keys(Q.TRAILS).length + Object.keys(Q.PALETTES).length, m, left: Q.Save.d.medals, skin: C.skin, trail: C.trail, pal: C.pal };
+});
+check('buying takes medals and puts it on', r.skin === 'superpos' && r.trail === 'paw' && r.m === 2 && r.left === 2 && r.pal === 'default', r);
+check('three tabs hold everything, the boss cats below a line in the first', r.n.reduce((a, b) => a + b) === r.all && r.line === 1 && r.G.join() === '32,10' && r.lines.join() === 'Festivals,Flat colours' && r.PG.join() === '25,9,7', [r.n, r.G, r.lines, r.PG]); check('buying keeps the focus on the card', r.focus, r.focus);
+
+// the cards move while they are on screen, and stop when the cabinet closes
+r = await ev(async () => {
+  const Q = QCAT, wait = ms => new Promise(f => setTimeout(f, ms)), snap = () => [...document.querySelectorAll('#cab-body .mv')].map(c => c.toDataURL()), moved = (a, b) => a.map((v, i) => v === b[i] ? '' : i).filter(v => v !== ''); document.querySelectorAll('#cab-tabs .tab')[0].click(); const sc = document.getElementById('cab-body'); sc.scrollTop = 0;
+  await wait(200); const a = snap(); await wait(400); const b = snap(), top = moved(a, b); sc.scrollTop = 1e6; await wait(200); const d = snap(); await wait(400); const e = snap(), end = moved(d, e), scr = document.getElementById('scr-cabinet'); scr.hidden = true; await wait(200); const g = snap(); await wait(300); const shut = moved(g, snap()); Q.Screens.cabinet('scr-title'); return { n: a.length, top, end, shut };
+});
+check('the cats on the cards that show move, the others rest', r.n === 42 && r.top.includes(0) && !r.top.includes(41) && r.end.includes(41) && !r.end.includes(0) && !r.shut.length, r);
+
+// a boss cat: locked, still locked after a win on Graduate, then earned on Postdoc and worn. Medals are never touched.
+r = await ev(() => {
+  const Q = QCAT, S = Q.Save.d, G = Q.Game, tab = i => document.querySelectorAll('#cab-tabs .tab')[i].click(), look = () => [...document.querySelectorAll('#cab-body .cab-line + .cosm .cos')][3], by = Object.keys(Q.BOSS_DEFS).map(b => Object.values(Q.CAT_SKINS).filter(c => c.boss === b).length);
+  S.medals = 50; tab(0); const name = look().children[1].textContent, before = look().children[2].textContent; look().click(); const stay = S.cos.skin;
+  const win = d => { Q.debug.start(1, 'arcade'); G.diffId = d; const live = G.counts(); G.spawnBoss('die', 0); G.bossDeath(G.boss); Q.Screens.cabinet('scr-title'); return live; };
+  const live = win('graduate'), easy = look().children[2].textContent; win('postdoc'); const after = look().children[2].textContent, sc = document.getElementById('cab-body'); sc.scrollTop = 1e6; const at = sc.scrollTop; look().click(); const skin = S.cos.skin, stays = Math.abs(sc.scrollTop - at) < 2;
+  S.cos.skin = 'slit'; Q.Save.write(); Q.Save.load(); const unearned = Q.Save.d.cos.skin; Q.Save.d.cos.skin = 'die'; Q.Save.write(); Q.Save.load();
+  return { by, name, before, easy, unearned, kept: Q.Save.d.cos.skin, papers: Object.keys(Q.BOSS_DEFS).every(b => Q.ACH_BY['b_' + b + '_4'].desc.includes('Postdoc or harder')), stay, live, after, at, stays, skin, medals: S.medals };
+});
+check('putting one on keeps the page where it is', r.at > 0 && r.stays, [r.at, r.stays]); check('one cat for every boss', r.by.length === 10 && r.by.every(n => n === 1), r.by);
+check('a boss cat that was not earned comes off when the game loads, an earned one stays', r.unearned === 'classic' && r.kept === 'die' && r.papers, [r.unearned, r.kept, r.papers]);
+check('it stays locked until the boss is beaten on Postdoc', r.name === 'The Celestial Die' && r.before === 'Beat on Postdoc' && r.easy === r.before && r.stay === 'superpos' && r.live && r.after === 'Owned' && r.skin === 'die' && r.medals >= 50, r);
+console.log(fails.length ? 'FAILED: ' + fails.join(', ') : 'ALL PASSED'); console.log('ERRORS:', errors.length ? '\n' + [...new Set(errors)].slice(0, 8).join('\n') : 'none');
+await browser.close();

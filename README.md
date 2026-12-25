@@ -14,16 +14,17 @@ A twin-stick bullet hell where you play a cat in quantum superposition. Split in
 | `v2/` | Bosses, discoveries, a grant office and the paper-style title screen. |
 | `v3/` | Six difficulties, elites, space weather, sized black holes, more laws of physics, interpretations of quantum mechanics, medals, touch controls. |
 | `v4/` | A tenth experiment on nonlocality ending in a Bell-test boss, realistic black hole masses and mergers, entangled enemies, sprinting, a Research Programme mode with branching maps, Lab Notes (a notebook of everything you observe, with the real physics behind it), and a lineage of named cats. |
-| `v5/` | The latest. A clearer HUD in fights, a camera that keeps the boss in view, Undergrad as the starting difficulty, the Research programme open after your first boss. A daily experiment (one seeded run a day, the same for everyone; `v5/?daily` opens it), an installable offline app, link previews and phone sharing. Also less reading, more playing: one announcer in the middle of the screen at a time, short wave cards, a control strip and power-up tray, a tutorial you play instead of read, hints only when a move would help, a pause panel that explains what is happening, a death report (which bullet, which cat, what odds), veteran cards and family trees, tagged footnotes, photo-mode image saving, and safer save import with undo. December 2026 added a short boot animation (a box opens, two cats become one), vibration and a click for every control, a drag-and-pinch Apparatus layout for moving the touch buttons and HUD, settings laid out as a lab notebook, a new title theme with a calmer sound mix, and wave cards that hold the run still while you read them. |
+| `v5/` | A clearer HUD in fights, a camera that keeps the boss in view, Undergrad as the starting difficulty, the Research programme open after your first boss. A daily experiment (one seeded run a day, the same for everyone; `v5/?daily` opens it), an installable offline app, link previews and phone sharing. Also less reading, more playing: one announcer in the middle of the screen at a time, short wave cards, a control strip and power-up tray, a tutorial you play instead of read, hints only when a move would help, a pause panel that explains what is happening, a death report (which bullet, which cat, what odds), veteran cards and family trees, tagged footnotes, photo-mode image saving, and safer save import with undo. December 2026 added a short boot animation (a box opens, two cats become one), vibration and a click for every control, a drag-and-pinch Apparatus layout for moving the touch buttons and HUD, settings laid out as a lab notebook, a new title theme with a calmer sound mix, and wave cards that hold the run still while you read them. The last updates to v5 brought a one-page title screen with a live Figure 1, runs you can continue, black holes that pull by mass, 26 new cats, new trails and palettes, recorded sounds and real meows, and orchestral music for every chapter and boss. |
+| `v6/` | The latest. It starts as a copy of the finished v5, and everything new goes here. |
 
-`v1/` is the game file only; its source wasn't kept separately. `v2/`–`v5/` each have `index.html` (the game) and `source/` (how it's built).
+`v1/` is the game file only; its source wasn't kept separately. `v2/`–`v6/` each have `index.html` (the game) and `source/` (how it's built).
 
-## Building from source (v2–v5)
+## Building from source (v2–v6)
 
 The source is plain JavaScript split into modules (`source/src/js/`) and one HTML/CSS template (`source/src/template.html`). `build.mjs` joins them into a single self-contained HTML file in `source/dist/`.
 
 ```sh
-cd v5/source
+cd v6/source
 npm install
 npm run build:fast   # skips font subsetting and minifying: quick, readable output
 npm run build        # full build; needs Python's fonttools (pip install fonttools brotli) for pyftsubset
@@ -37,4 +38,5 @@ The `test/` scripts drive the game in a headless browser with Playwright (`npx p
 - **Code, art, music and writing:** Claude (Anthropic).
 - **Fonts:** STIX Two, Playfair Display (the title), Chakra Petch (text during a run), Martian Mono, Caveat, Reenie Beanie (SIL Open Font License, see `source/fonts/`).
 - **Recordings:** the meows, camera shutter, glass, dice and cardboard box come from people on Freesound (CC0 and CC BY 4.0). [`v5/source/sounds/`](v5/source/sounds/README.md) says whose they are.
+- **Instruments:** the orchestra is mostly VSCO 2 Community Edition by Versilian Studios (CC0), with a choir, organ and other instruments from Fluid (R3) GM by Frank Wen (MIT), and drums and a gong from people on Freesound. [`v5/source/orchestra/`](v5/source/orchestra/README.md) lists them all.
 - Physics quotes and references are to the real people and papers named.

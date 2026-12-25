@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Schrödinger's Bullet Hell",
+  "short_name": "Schrödinger",
+  "description": "A bullet hell where you are a cat in quantum superposition. Split, fold, and survive being measured.",
+  "start_url": "./v5/",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0c0a18",
+  "theme_color": "#0c0a18",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

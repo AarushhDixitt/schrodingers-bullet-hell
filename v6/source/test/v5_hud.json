@@ -1,0 +1,6 @@
+[{"js":"QCAT.UI.start(1,'arcade',{diff:'graduate'}); QCAT.debug.god(); 1"},{"ff":1.5},{"wait":200,"shot":"v5_expcard"},
+ {"js":"QCAT.Announce.skip(); 1"},{"ff":3.5},{"wait":200,"shot":"v5_fight"},
+ {"js":"const P=QCAT.Player; P.coh=100; P.splitCd=0; P.split(); P.splitCd=0; P.split(); QCAT.Game.spawnPickup('T',P.x+5,P.y); QCAT.Game.spawnPickup('F',P.x+5,P.y); QCAT.Anom.set(['tunnel','gravity']); 1"},{"ff":0.6},{"wait":200,"shot":"v5_pick"},
+ {"js":"QCAT.Game.banner('ELITE · PROFESSOR','It drops a power-up when it falls.',1.8); QCAT.Game.banner('SOLAR FLARE','Bright light everywhere.',2); QCAT.Game.waveCard(5,'Quantum tunnelling','', 'Edges wrap around.', false, '', 'WAVE 5 · EXPERIMENT II'); 1"},{"ff":0.5},{"wait":100,"shot":"v5_queue1"},{"ff":2.2},{"wait":100,"shot":"v5_queue2"},
+ {"js":"QCAT.debug.god(false); QCAT.Player.invuln=0; QCAT.Player.measureHit(QCAT.Player.branches.slice(0,1),'laser'); 1"},{"ff":0.4},{"wait":100,"shot":"v5_death"}
+]
