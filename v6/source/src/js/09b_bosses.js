@@ -176,8 +176,8 @@ function drawGun(ctx, x, y, s, t, hurt) {
 BOSS_DEFS.slit = {
   name: 'The Double Slit', sub: 'Every bullet goes through both slits. Look straight at a slit and the pattern changes.', hp: 3000, r: 64, col: 'cyan', score: 100000,
   short: 'Stand in the dark lanes. Aim straight at a slit: the pattern collapses and your shots get through to the gun.',
-  how: 'A barrier with slits closes off the top of the arena, with an electron gun behind it. Bullets come through as an interference pattern: bright lanes full of bullets and dark lanes that are safe. Aim straight at a slit and you gain which-path information, so the pattern collapses into two simple clumps. The barrier is solid: only shots that pass through a slit can reach the gun, and they hurt most while you are watching a slit. It later becomes a three-slit grating, and in its last phase watching no longer collapses the pattern, but its single-slit attack leaves the way wide open.',
-  init(b) { Object.assign(b, { by: 270, byT: 270, cx: W / 2, d: 170, ns: 2, single: false, x: W / 2, y: 130, lam: 64, dots: [], obs: -1 }); },
+  how: 'A barrier with slits closes off the top of the arena, with an electron gun behind it. Bullets come through as an interference pattern: bright lanes full of bullets and dark lanes that are safe. Aim straight at a slit and you gain which-path information, so the pattern collapses into two simple clumps. The barrier is solid: only shots that pass through a slit can reach the gun (the slit bends them toward it), and they hurt most while you are watching a slit. It later becomes a three-slit grating, and in its last phase watching no longer collapses the pattern, but its single-slit attack leaves the way wide open.',
+  init(b) { Object.assign(b, { by: 270, byT: 270, cx: W / 2, d: 170, ns: 2, single: false, x: W / 2, y: 130, lam: 64, dots: [], obs: -1, cv: 0 }); },
   pool: [['fringes', 'huygens', 'diffract', 'photons'], ['fringes', 'huygens', 'diffract', 'fringes', 'photons']],
   slits(b) { if (b.single) return [b.cx]; const out = []; for (let k = 0; k < b.ns; k++) out.push(b.cx + (k - (b.ns - 1) / 2) * b.d); return out; },
   mid(b) { const S = this.slits(b); return S.reduce((a, c) => a + c, 0) / S.length; },
@@ -206,7 +206,7 @@ BOSS_DEFS.slit = {
     if (b.phase >= 2 && b.ns === 2) { b.ns = 3; b.d = 150; Game.banner('DIFFRACTION GRATING', 'Three slits now. Narrower bright lanes, and fainter ones in between.', 1.8); }
     if (b.phase >= 3) b.byT = 400;
     b.by += (b.byT - b.by) * damp(0.8, dt);
-    b.cx = W / 2 + Math.sin(b.t * (b.phase >= 3 ? 0.42 : 0.28)) * 520; b.x = b.cx; b.y = b.by - 140;
+    const w = b.phase >= 3 ? 0.42 : 0.28; b.cx = W / 2 + Math.sin(b.t * w) * 520; b.cv = Math.cos(b.t * w) * w * 520; b.x = b.cx; b.y = b.by - 140;
     b.lam = 64 + 18 * Math.sin(b.t * 0.55);
     const obs = this.watched(b);
     if (obs >= 0 && b.obs < 0) { Audio2.sfx('window'); if (!b.toldObs) { b.toldObs = true; Game.bossLine(b, 'You are watching a slit. Which-path information destroys the pattern, and your shots get through.'); } }
@@ -214,15 +214,25 @@ BOSS_DEFS.slit = {
     for (let i = 0; i < EB.n; i++) if (EB.y[i] > H - 30 && !(EB.flag[i] & 4)) { EB.flag[i] |= 4; if (b.dots.length < 900) b.dots.push(EB.x[i], rand(2, 26)); } // the detector screen fills in
   },
   constrain(b, P) { const lim = b.by + 42; if (P.y < lim) { P.y = lim; P.vy = Math.max(0, P.vy); } },
-  hit(b, x, y) {
-    const dy = y - b.by;
-    if (Math.abs(dy) < 16) { if (!this.slits(b).some(sx => Math.abs(x - sx) < 19) && Math.random() < 0.05) FX.text(x, y + 20, 'blocked', PI_.dim, { size: 10, life: 0.4 }); return 0; }
-    return dy < -16 && BK.circle(b, x, y, 66) ? 1 : 0;
+  // The barrier stops every shot of yours, piercing ones too, except in the slits. Called once a step for each shot: the first time
+  // one is above the barrier, follow it back to where it crossed. A shot that came through is marked (flag 8) and never checked again.
+  blocks(b, B, i) {
+    if (B.flag[i] & 8 || B.y[i] >= b.by || B.vy[i] >= 0) return false;
+    const x = B.x[i] + (b.by - B.y[i]) * B.vx[i] / B.vy[i];
+    if (this.slits(b).some(sx => Math.abs(x - sx) < 26)) { // a little wider than it looks, and the slit bends the shot toward the gun
+      const a = Math.atan2(b.y - B.y[i], b.x - B.x[i]) + rand(-0.12, 0.12), v = Math.hypot(B.vx[i], B.vy[i]);
+      B.vx[i] = Math.cos(a) * v; B.vy[i] = Math.sin(a) * v; B.flag[i] |= 8; return false;
+    }
+    FX.sparks(x, b.by + 18, 2, 140, B.col[i], PI / 2, 1.4, 0.2);
+    if (Math.random() < 0.05) FX.text(x, b.by + 36, 'blocked', PI_.dim, { size: 10, life: 0.4 });
+    return true;
   },
+  hit: (b, x, y) => (y < b.by - 16 && BK.circle(b, x, y, 66) ? 1 : 0),
   window: b => b.obs >= 0 ? 'WATCHED' : b.atk === 'diffract' && b.phase >= 3 && 'SINGLE SLIT',
   touch: () => false,
   camTop: b => b.y - 75,
-  aimPoint(b, x) { const S = this.slits(b); return { x: S.reduce((a, c) => Math.abs(c - x) < Math.abs(a - x) ? c : a), y: b.by - 30 }; },
+  // automatic aim: the nearest slit, or rather where it will be when the shots arrive
+  aimPoint(b, x, y) { const S = this.slits(b), sx = S.reduce((a, c) => Math.abs(c - x) < Math.abs(a - x) ? c : a); return { x: sx + b.cv * Math.hypot(sx - x, b.by - y) / CFG.player.bulletSpeed, y: b.by }; },
   draw(b, ctx) {
     const S = this.slits(b), mid = this.mid(b), y0 = b.by + 18;
     if (b.atk === 'fringes' || b.atk === 'diffract') { // faint rays: the pattern about to be fired

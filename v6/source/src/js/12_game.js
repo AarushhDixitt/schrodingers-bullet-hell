@@ -477,6 +477,7 @@ const Game = {
     const B = PB, boss = this.boss && !this.boss.dead ? this.boss : null, cs = EGrid.cell;
     for (let i = 0; i < B.n; i++) {
       const x = B.x[i], y = B.y[i], wave = B.kind[i] === 1, br = wave ? 6 + B.w[i] * 0.8 : 3, keep = B.flag[i] & 2 || wave;
+      if (boss && boss.bossDef.blocks && boss.bossDef.blocks(boss, B, i)) { B.life[i] = 0; continue; } // it hit a wall that belongs to the boss
       let consumed = false;
       const struck = e => { if (keep) { B.last[i] = e.id; if (wave && !e.boss) B.dmg[i] *= 0.8; } else consumed = true; };
       if (boss && B.last[i] !== boss.id) {

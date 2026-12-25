@@ -51,7 +51,7 @@ function pullTo(o, x, y, cx, cy, GM, soft, rmax) {
 }
 
 // ---------- bullets: two struct-of-arrays pools (see Pool) ----------
-// your photons. flag: 1 ghost, 2 pierce, 4 ricochet
+// your photons. flag: 1 ghost, 2 pierce, 4 ricochet, 8 came through a slit
 const PB = Pool(3000, 'x y vx vy life dmg col:u flag:u last:i kind:u age w');
 // enemy bullets. flag: 1 grazed, 2 superposed, 4 marked, 8 mine, 32 spring, 64 neutral, 128 molecule
 const EB = Pool(4000, 'x y vx vy r life col:u kind:u acc turn flag:u delay max min age gx gy cx cy k bn:u q:s dop');
