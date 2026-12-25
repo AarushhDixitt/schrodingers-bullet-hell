@@ -109,8 +109,8 @@ check('four tabs hold everything, the boss cats below a line in the first', r.n.
 // mouse cursors: bought like the rest, worn by the whole page, in the palette's colours, and drawn up to the pixel that clicks
 r = await ev(async () => {
   const Q = QCAT, C = Q.Save.d.cos, root = document.documentElement, wait = ms => new Promise(f => setTimeout(f, ms)), look = () => [root.style.getPropertyValue('--cur'), root.style.getPropertyValue('--cur-on')], bad = [];
-  const at = v => +v.match(/ (\d+) \d+,\w+$/)[1], ink = async (v, x) => { const i = new Image(); i.src = v.match(/url\("([^"]+)"\)/)[1]; await i.decode(); const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return [i.width, g.getImageData(x, x, 1, 1).data[3]]; };
-  Q.applyLook(); await wait(150); const neon = look(); Q.Save.d.medals = 2; document.querySelectorAll('#cab-tabs .tab')[3].click();
+  const at = v => v.match(/ (\d+) (\d+),\w+$/).slice(1).map(Number), ink = async (v, [x, y]) => { const i = new Image(); i.src = v.match(/url\("([^"]+)"\)/)[1]; await i.decode(); const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return [i.width, g.getImageData(x, y, 1, 1).data[3]]; };
+  Q.applyLook(); await wait(150); const neon = look(); Q.Save.d.medals = 1; document.querySelectorAll('#cab-tabs .tab')[3].click();
   const card = n => [...document.querySelectorAll('#cab-body .cos')].find(b => b.children[1].textContent === n); card('Black hole').click(); const poor = C.cursor; card('Superposition').click(); await wait(300); const worn = look(), left = Q.Save.d.medals, own = !!C.own['cursor:superposition'];
   const uses = [getComputedStyle(document.body).cursor === getComputedStyle(root).cursor, getComputedStyle(document.getElementById('b-cab-back')).cursor.endsWith('pointer'), getComputedStyle(document.getElementById('b-cab-back')).cursor !== getComputedStyle(root).cursor];
   for (const k in Q.CURSORS) { C.cursor = k; Q.applyLook(); await wait(60); for (const v of look()) { const [w, a] = await ink(v, at(v)); if (w !== 32 || a < 200) bad.push([k, w, a]); } }

@@ -481,8 +481,7 @@ const Screens = {
       const head = it.boss ? ['Boss cats', `Beat a boss on ${DIFFS[BOSS_CAT_DIFF].name} or harder and its cat is yours. No medals needed.`] : PAL_GROUPS[it.group];
       if (head && head[0] !== title) { title = head[0]; const h = el('div', 'cab-line'); h.append(el('h3', '', title), el('p', '', head[1])); w = el('div', 'cosm'); box.append(h, w); }
       const b = el('button', 'cos' + (it.have ? '' : ' locked')), cv = el('canvas'), used = C[it.g] === it.k;
-      if (it.desc) b.title = it.desc; const c2 = cv.getContext('2d'), cat = it.g === 'skin'; cv.width = cv.height = cat ? 240 : 192; if (cat) { c2.translate(24, 24); cv.className = 'mv'; moving.push([cv, it.k, i]); } now.draw(c2, it.k); c2.setTransform(1, 0, 0, 1, 0, 0); // a cat gets a margin, for what swings out
-      if (it.g === 'cursor') { b.classList.add('cu'); wearCursor(b, it.k, cursorCols()); }
+      if (it.desc) b.title = it.desc; const c2 = cv.getContext('2d'), cat = it.g === 'skin'; cv.width = cv.height = cat ? 240 : 192; if (it.g === 'cursor') { b.classList.add('cu'); cv.width = 264; cv.height = 132; wearCursor(b, it.k, cursorCols()); } if (cat) { c2.translate(24, 24); cv.className = 'mv'; moving.push([cv, it.k, i]); } now.draw(c2, it.k); c2.setTransform(1, 0, 0, 1, 0, 0); // a cat gets a margin, for what swings out
       b.setAttribute('aria-pressed', String(used));
       const sm = el('small', '', it.have ? (used ? 'In use' : 'Owned') : it.boss ? 'Beat on ' + DIFFS[BOSS_CAT_DIFF].name : it.cost + ' medal' + (it.cost === 1 ? '' : 's')); if (!it.have && !it.boss) sm.prepend(icon('medal'));
       b.append(cv, el('span', '', it.name), sm);
