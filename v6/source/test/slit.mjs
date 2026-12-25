@@ -16,7 +16,7 @@ const r = await page.evaluate(() => {
     Q.Anom.set(name === 'waves' ? ['duality'] : []);
     const o = out[name] = { solid: 0, through: 0, slit: 0, hurt: 0 };
     for (let n = 0; n < 60; n++) for (const lean of [-500, 0, 500]) { // from one side to the other, straight up and slanted
-      B.n = 0; b.hp = 1e6; G.enemies = G.enemies.filter(e => e.boss); const x = 250 + n * 29, S = D.slits(b), d = Math.min(...S.map(s => Math.abs(s - x))), open = d < 14; if (!open && d < 60) continue;
+      B.n = 0; b.hp = 1e6; G.enemies = G.enemies.filter(e => e.boss); const x = 250 + n * 29, S = D.slits(b), d = Math.min(...S.map(s => Math.abs(s - x))), open = d < 28; if (!open && d < 60) continue;
       const y0 = b.by + 60; Q.Bullets.firePlayer(x - lean / 1080 * 60, y0, lean, -1080, 1, 0); B.flag[0] |= flag; const dmg = G.stats.bossDmg; let over = false; const single = b.single;
       for (let f = 0; f < 16; f++) { frame(); for (let i = 0; i < B.n; i++) if (B.life[i] > 0 && B.y[i] < b.by - 1 && B.vy[i] < 0 && Math.abs(Math.hypot(B.vx[i], B.vy[i]) - Math.hypot(lean, 1080)) < 2) over = true; }
       if (b.single !== single) continue; // the slits changed while it was in the air

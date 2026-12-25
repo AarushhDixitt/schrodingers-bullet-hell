@@ -215,12 +215,12 @@ BOSS_DEFS.slit = {
   },
   constrain(b, P) { const lim = b.by + 42; if (P.y < lim) { P.y = lim; P.vy = Math.max(0, P.vy); } },
   // The barrier stops every shot of yours, piercing ones too, except in the slits. Called once a step for each shot: the first time
-  // one is above the barrier, follow it back to where it crossed. A shot that came through is marked (flag 8) and never checked again.
+  // one is past the barrier's edge, follow it back to where it crossed. A shot that came through is marked (flag 8) and never checked again.
   blocks(b, B, i) {
-    if (B.flag[i] & 8 || B.y[i] >= b.by || B.vy[i] >= 0) return false;
-    const x = B.x[i] + (b.by - B.y[i]) * B.vx[i] / B.vy[i];
-    if (this.slits(b).some(sx => Math.abs(x - sx) < 26)) { // a little wider than it looks, and the slit bends the shot toward the gun
-      const a = Math.atan2(b.y - B.y[i], b.x - B.x[i]) + rand(-0.12, 0.12), v = Math.hypot(B.vx[i], B.vy[i]);
+    const edge = b.by + 16; if (B.flag[i] & 8 || B.y[i] >= edge || B.vy[i] >= 0) return false;
+    const x = B.x[i] + (edge - B.y[i]) * B.vx[i] / B.vy[i];
+    if (this.slits(b).some(sx => Math.abs(x - sx) < 42)) { // wider than it looks, and the slit bends the shot toward the gun. Same numbers as in the C++ version
+      const a = Math.atan2(b.y - B.y[i], b.x - B.x[i]), v = Math.hypot(B.vx[i], B.vy[i]);
       B.vx[i] = Math.cos(a) * v; B.vy[i] = Math.sin(a) * v; B.flag[i] |= 8; return false;
     }
     FX.sparks(x, b.by + 18, 2, 140, B.col[i], PI / 2, 1.4, 0.2);
