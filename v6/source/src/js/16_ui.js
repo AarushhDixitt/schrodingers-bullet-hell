@@ -216,7 +216,7 @@ const UI = {
     const st = $('paper-status'); st.className = 'pp-stamp ' + (cleared ? 'ok' : done ? '' : 'new');
     st.innerHTML = cleared ? '<b>ACCEPTED</b><span>Phys. Rev. Cats ' + d.getFullYear() + '</span>' : done ? '<b>UNDER REVIEW</b><span>' + done + ' of ' + CHAPTERS.length + ' experiments</span>' : '<b>PREPRINT</b><span>not peer reviewed</span>';
     $('cited').textContent = S.life.citesEarned > 0 ? 'Cited by ' + fmtInt(S.life.citesEarned) : '';
-    for (const [id, name, ic, v] of [['b-endless', 'Endless', 'infinity', 'endless'], ['b-programme', 'Programme', 'flow', 'programme']]) { const b = $(id), open = Save.unlocked(v); b.classList.toggle('locked', !open); b.textContent = name; b.setAttribute('aria-label', (v === 'programme' ? 'Research programme' : name) + (open ? '' : ', locked')); withIcon(b, open ? ic : 'lock'); }
+    for (const [id, name, ic, v] of [['b-endless', 'Endless', 'infinity', 'endless'], ['b-programme', 'Research', 'flow', 'programme']]) { const b = $(id), open = Save.unlocked(v); b.classList.toggle('locked', !open); b.textContent = name; b.setAttribute('aria-label', (v === 'programme' ? 'Research programme' : name) + (open ? '' : ', locked')); withIcon(b, open ? ic : 'lock'); }
     const pill = (id, n) => { $(id).textContent = n >= 1e4 ? Math.floor(n / 1000) + 'k' : n > 0 ? fmtInt(n) : ''; }; // the grant office has the exact number
     pill('cites-pill', S.cites); pill('medal-pill', S.medals);
     $('b-tutorial').classList.toggle('fresh', !S.tut);
