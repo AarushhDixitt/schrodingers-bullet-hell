@@ -229,6 +229,7 @@ function catSprite(ci, variant, skin = CAT_SKIN, bare = false) { // bare: withou
     x.save(); if (K.fit) { const [k, cx, cy] = K.fit; x.translate(cx, cy); x.scale(k, k); x.translate(-cx, -cy); }
     part(L.behind); part(K.behind);
     const outline = K.outline || catOutline;
+    if (K.cut) { x.save(); x.beginPath(); x.rect(-40, -40, 180, 40 + K.cut); x.clip(); }
     // the glow stays outside the outline, so the inside is one clean shape
     x.save(); outline(x); x.rect(-40, -40, 180, 190); x.clip('evenodd'); for (const [w, a] of [[19, 0.06], [13, 0.09], [8, 0.12]]) { outline(x); x.strokeStyle = rgba(rgb, a); x.lineWidth = w; x.stroke(); } x.restore();
     const f = K.fill ?? 0.18, g = x.createLinearGradient(0, 14, 0, 84); g.addColorStop(0, rgba(rgb, f * (K.fade ? 1.5 : 0.7))); g.addColorStop(1, rgba(rgb, f * (K.fade ? 0.1 : 1.5)));
@@ -238,10 +239,10 @@ function catSprite(ci, variant, skin = CAT_SKIN, bare = false) { // bare: withou
     if (K.ears !== false) { x.beginPath(); for (const m of [0, 1]) { (K.ears || [[25, 21], [23.5, 34], [34, 31]]).forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](m ? 100 - a : a, b)); x.closePath(); } x.fillStyle = rgba(rgb, 0.55); x.fill(); }
     if (K.face !== false) catFace(x, rgb, variant);
     if (K.whiskers !== false) {
-      x.beginPath(); x.moveTo(30, 64); x.lineTo(4, 59); x.moveTo(30, 67); x.lineTo(4, 68); x.moveTo(31, 70); x.lineTo(7, 77);
-      x.moveTo(70, 64); x.lineTo(96, 59); x.moveTo(70, 67); x.lineTo(96, 68); x.moveTo(69, 70); x.lineTo(93, 77);
+      x.beginPath(); for (const [a, b, c, d] of K.whiskers || [[30, 64, 4, 59], [30, 67, 4, 68], [31, 70, 7, 77]]) { x.moveTo(a, b); x.lineTo(c, d); x.moveTo(100 - a, b); x.lineTo(100 - c, d); }
       x.strokeStyle = rgba(rgb, 0.7); x.lineWidth = 1.6; x.stroke();
     }
+    if (K.cut) x.restore();
     part(K.over); part(L.over); x.restore(); part(K.front);
   });
 }

@@ -24,6 +24,14 @@ let r = await ev(() => {
 });
 check('no cat is cut off by its sprite', !r.bad.cut.length, r.bad.cut); check('every cat can blink, die and smile', !r.bad.faces.length, r.bad.faces); check('every cat has a price and a line', !r.bad.odd.length, r.n);
 
+// a prop hides what is behind it: no whisker, ear or glow comes out on its far side. Each strip is x, y, width, height on the 100 by 100 grid
+r = await ev(() => {
+  const Q = QCAT, out = [], strips = { box: [[0, 77, 9, 21], [91, 77, 9, 21]], scarf: [[3, 73, 8, 12], [89, 73, 8, 12]], boxing: [[8, 6, 14, 16]], pirate: [[0, 0, 14, 20], [86, 0, 14, 20]], headphones: [[0, 33, 7, 20], [93, 33, 7, 20]] };
+  for (const k in strips) for (const [a, b, w, h] of strips[k]) { const d = Q.catSprite(0, 0, k).getContext('2d').getImageData(Math.ceil(a * 1.92), Math.ceil((b - 2) * 1.92), Math.floor(w * 1.92), Math.floor(h * 1.92)).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 60) n++; if (n > 4) out.push(k + ' ' + n); }
+  return out;
+});
+check('nothing shows past the far side of a box, hat or scarf', !r.length, r);
+
 // they move: every cat blinks and breathes, each boss cat has parts of its own that move, and none of it is cut off by a card
 r = await ev(() => {
   const Q = QCAT, S = 240, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), stiff = [], cut = [], own = [], leak = []; c.width = c.height = S;
@@ -170,5 +178,15 @@ r = await ev(() => {
 check('putting one on keeps the page where it is', r.at > 0 && r.stays, [r.at, r.stays]); check('one cat for every boss', r.by.length === 10 && r.by.every(n => n === 1), r.by);
 check('a boss cat that was not earned comes off when the game loads, an earned one stays', r.unearned === 'classic' && r.kept === 'die' && r.papers, [r.unearned, r.kept, r.papers]);
 check('it stays locked until the boss is beaten on Postdoc', r.name === 'The Celestial Die' && r.before === 'Beat on Postdoc' && r.easy === r.before && r.stay === 'superpos' && r.live && r.after === 'Owned' && r.skin === 'die' && r.medals >= 50, r);
+
+// Unlock everything in the calibration room: every look, boss cats included, every grant, mode, difficulty, chapter and song. Undo takes back exactly that
+r = await ev(() => {
+  const Q = QCAT, C = Q.Calib, S = Q.Save.d; localStorage.removeItem('qcat:preunlock'); Q.UI.toTitle ? Q.UI.toTitle() : 0; if (!C.on) C.toggle(); C.panel(true);
+  const chip = t => [...C.box.querySelectorAll('button')].find(b => b.textContent === t), state = () => JSON.stringify([S.unlock, S.reached, S.tracks, S.cos, S.upg]), shut = () => { Q.Screens.cabinet('scr-title'); const n = [0, 1, 2, 3].map(i => { document.querySelectorAll('#cab-tabs .tab')[i].click(); return document.querySelectorAll('#cab-body .cos.locked').length; }); return n; };
+  const was = state(), before = shut(); C.panel(true); chip(C.L.unlock).click(); const after = shut(), left = [...Q.UPGRADES.filter(u => S.upg[u.id] !== u.max).map(u => u.id), ...Q.Audio2.tracks().filter(t => t.locked).map(t => t.id), ...['endless', 'rush', 'nobel', 'programme'].filter(m => !Q.Save.unlocked(m))];
+  const boss = Object.keys(Q.CAT_SKINS).filter(k => Q.CAT_SKINS[k].boss), worn = boss.filter(k => { Q.Save.d.cos.skin = k; Q.Save.write(); Q.Save.load(); return Q.Save.d.cos.skin === k; }).length; Q.Save.d = S;
+  C.panel(true); chip(C.L.undo).click(); const same = state() === was; C.toggle(); return { before, after, left, worn, of: boss.length, same };
+});
+check('Unlock everything leaves nothing locked', r.before[0] > 5 && r.after.every(n => n === 0) && !r.left.length && r.worn === r.of, r); check('and its Undo puts it all back', r.same, r.same);
 console.log(fails.length ? 'FAILED: ' + fails.join(', ') : 'ALL PASSED'); console.log('ERRORS:', errors.length ? '\n' + [...new Set(errors)].slice(0, 8).join('\n') : 'none');
 await browser.close();

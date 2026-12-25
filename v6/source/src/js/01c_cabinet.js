@@ -9,6 +9,9 @@
 //   back, front            drawn behind and in front of everything, never scaled
 //   behind, under, over    drawn with the cat: behind it, over its fill, over its face. They get (x, rgb, variant)
 //   face, whiskers, line   false leaves out that part      custom   draws the whole sprite instead
+//   whiskers               or the left ones as [x, y, x, y], where a prop would cover the usual ones and let their tips stick out
+//   cut                    nothing of the cat itself below this height, glow included, for a cat sitting in something
+//   Nothing may show past the far side of a prop: a hat that covers the ears goes on headOutline, which has none.
 //   live                   moving parts, drawn again every frame around a sprite that leaves them out (drawCat in 00_util):
 //                          back (never scaled), behind and over, each (x, rgb, variant, t, id, look), and sway(t, id) → [dx, dy, turn].
 //                          t is in seconds, or null for the still picture; id differs from cat to cat; look is where to look, up to 1 long
@@ -25,6 +28,9 @@ const CAT_SKINS = (() => {
   const both = f => { f(-1); f(1); };
 
   const roundOutline = x => { x.beginPath(); x.moveTo(26, 30); x.lineTo(22, 10); x.lineTo(40, 24); x.quadraticCurveTo(50, 21, 60, 24); x.lineTo(78, 10); x.lineTo(74, 30); x.bezierCurveTo(92, 44, 90, 84, 50, 84); x.bezierCurveTo(10, 84, 8, 44, 26, 30); x.closePath(); };
+  // whiskers that start at the outline, for cats with a pattern inside
+  const OUTER = [[14, 62, 3, 59.5], [14, 67.5, 3, 68], [15, 73, 5, 76.5]];
+  const headOutline = x => { x.beginPath(); x.moveTo(24, 82); x.quadraticCurveTo(18, 82, 18, 74); x.lineTo(18, 38); x.quadraticCurveTo(18, 30, 26, 30); x.lineTo(74, 30); x.quadraticCurveTo(82, 30, 82, 38); x.lineTo(82, 74); x.quadraticCurveTo(82, 82, 74, 82); x.closePath(); };
   const loafOutline = x => { x.beginPath(); x.moveTo(14, 82); x.quadraticCurveTo(8, 82, 9, 70); x.quadraticCurveTo(10, 44, 26, 38); x.lineTo(26, 20); x.lineTo(41, 33); x.lineTo(59, 33); x.lineTo(74, 20); x.lineTo(74, 38); x.quadraticCurveTo(90, 44, 91, 70); x.quadraticCurveTo(92, 82, 86, 82); x.closePath(); };
   const ghostOutline = x => { x.beginPath(); x.moveTo(18, 84); x.lineTo(18, 42); x.lineTo(24, 12); x.lineTo(40, 28); x.quadraticCurveTo(50, 25, 60, 28); x.lineTo(76, 12); x.lineTo(82, 42); x.lineTo(82, 84); for (let k = 0; k < 4; k++) { const a = 82 - k * 16; x.quadraticCurveTo(a - 4, 98, a - 8, 88); x.quadraticCurveTo(a - 12, 78, a - 16, 86); } x.closePath(); };
   const yarnOutline = x => { x.beginPath(); x.moveTo(24, 34); x.lineTo(20, 9); x.lineTo(40, 21); x.quadraticCurveTo(50, 18, 60, 21); x.lineTo(80, 9); x.lineTo(76, 34); x.bezierCurveTo(98, 60, 78, 88, 50, 88); x.bezierCurveTo(22, 88, 2, 60, 24, 34); x.closePath(); };
@@ -33,7 +39,7 @@ const CAT_SKINS = (() => {
   const crystalOutline = x => poly(x, [[24, 12], [40, 30], [60, 30], [76, 12], [84, 42], [78, 72], [62, 86], [38, 86], [22, 72], [16, 42]]);
   // crystal: the corners of each facet, and how much light it catches
   const FACETS = [[24, 12, 16, 42, 34, 44, 0.5], [24, 12, 40, 30, 34, 44, 0.75], [40, 30, 60, 30, 50, 46, 0.35], [40, 30, 34, 44, 50, 46, 0.55], [60, 30, 66, 44, 50, 46, 0.25], [76, 12, 60, 30, 66, 44, 0.3], [76, 12, 84, 42, 66, 44, 0.12], [16, 42, 34, 44, 22, 72, 0.4], [34, 44, 50, 46, 38, 66, 0.62], [34, 44, 22, 72, 38, 66, 0.3], [84, 42, 66, 44, 78, 72, 0.1], [66, 44, 50, 46, 62, 66, 0.3], [66, 44, 78, 72, 62, 66, 0.14], [50, 46, 38, 66, 62, 66, 0.45], [22, 72, 38, 66, 38, 86, 0.28], [78, 72, 62, 66, 62, 86, 0.06], [38, 66, 62, 66, 50, 86, 0.24], [38, 66, 38, 86, 50, 86, 0.4], [62, 66, 62, 86, 50, 86, 0.12]];
-  const STARS = [[26, 30, 1.6], [47, 38, 1.3], [55, 44, 1.8], [74, 28, 1.5], [22, 60, 1.4], [78, 60, 1.9], [30, 76, 1.8], [46, 78, 1.2], [68, 77, 1.5], [50, 34, 0.9], [73, 44, 1]];
+  const STARS = [[47, 38, 1.3], [55, 43, 1.8], [25, 63, 1.4], [74, 65, 1.9], [30, 76, 1.8], [46, 78, 1.2], [68, 77, 1.5], [50, 34, 0.9], [73, 44, 1]];
   // 8-bit: # outline, o fill, N nose, M mouth; the eyes are two by three, one set of squares for each face
   const PIXELS = ['..#..........#..', '..##........##..', '..#o#......#o#..', '..#oo######oo#..', '..#oooooooooo#..', '..#oooooooooo#..', '..#oooooooooo#..', '..#oooooooooo#..', '##oooooNNooooo##', '..#oooMooMooo#..', '##ooooMMMMoooo##', '..#oooooooooo#..', '..############..'];
   const PIXEL_EYES = [[[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]], [[-1, 1], [0, 1], [1, 1]], [[-1, 0], [1, 0], [0, 1], [-1, 2], [1, 2]], [[0, 0], [-1, 1], [1, 1]]];
@@ -74,20 +80,21 @@ const CAT_SKINS = (() => {
   return {
     classic: { name: 'Box cat', desc: 'The original. Mostly box.', cost: 0 },
     round: {
-      name: 'Round cat', desc: 'Smoothed by repeated measurement.', cost: 1, fill: 0.24, outline: roundOutline, ears: [[26, 16.5], [28.5, 27.5], [36, 23.5]],
+      name: 'Round cat', desc: 'Smoothed by repeated measurement.', cost: 1, fill: 0.24, whiskers: [[11, 62, 1.5, 60], [11.5, 67.5, 1.5, 68], [13.5, 73, 4, 76]], outline: roundOutline, ears: [[26, 16.5], [28.5, 27.5], [36, 23.5]],
       over: x => { x.fillStyle = 'rgba(255,120,190,.6)'; both(s => { x.beginPath(); x.ellipse(50 + s * 24, 65, 5.6, 3.6, 0, 0, TAU); x.fill(); }); x.beginPath(); for (const [a, b] of [[44, 32], [50, 34], [56, 32]]) { x.moveTo(a, 25.5); x.lineTo(a + (50 - a) * 0.3, b); } paint(x, null, 'rgba(255,255,255,.75)', 2.4); },
     },
     loaf: {
-      name: 'Loaf', desc: 'A cat in its lowest energy state.', cost: 1, fill: 0.26, outline: loafOutline, ears: [[29, 26.5], [29, 36.5], [38, 34.5]],
+      name: 'Loaf', desc: 'A cat in its lowest energy state.', cost: 1, fill: 0.26, whiskers: [[31, 63.5, 17, 61], [31, 66.5, 17, 67], [32, 69.5, 18, 73]], outline: loafOutline, ears: [[29, 26.5], [29, 36.5], [38, 34.5]],
       over: (x, rgb) => { for (const a of [38, 62]) { x.beginPath(); x.ellipse(a, 80, 8.5, 5.4, 0, 0, TAU); paint(x, WHITE, rgbStr(rgb), 2); x.beginPath(); for (const d of [-2.8, 2.8]) { x.moveTo(a + d, 78.5); x.lineTo(a + d, 83); } x.stroke(); } },
     },
     tabby: {
-      name: 'Tabby', desc: 'Stripes. Possibly interference fringes.', cost: 2, fill: 0.24,
-      under: (x, rgb) => inside(x, () => { x.fillStyle = rgba(rgb, 0.85); poly(x, [[46, 28], [54, 28], [50, 43]]); x.fill(); for (const s of [[[34, 22], [42, 30], [41.5, 40]], [[16, 41], [16, 47], [28, 45.5]], [[16, 50.5], [16, 56], [26, 53.5]], [[16, 72], [16, 78], [30, 74]], [[24, 84], [31, 84], [33, 76.5]]]) for (const p of [s, mirror(s)]) { poly(x, p); x.fill(); } }),
+      name: 'Tabby', desc: 'Stripes. Possibly interference fringes.', cost: 2, fill: 0.24, whiskers: OUTER,
+      under: (x, rgb) => inside(x, () => { x.fillStyle = rgba(rgb, 0.85); poly(x, [[46, 28], [54, 28], [50, 43]]); x.fill(); for (const s of [[[34, 22], [42, 30], [41.5, 40]], [[16, 41], [16, 47], [28, 45.5]], [[16, 50.5], [16, 56], [26, 53.5]], [[16, 72], [16, 78], [30, 74]]]) for (const p of [s, mirror(s)]) { poly(x, p); x.fill(); } }),
     },
     goggles: {
-      name: 'Lab goggles', desc: 'Safety first. Mostly.', cost: 2, fill: 0.18,
+      name: 'Lab goggles', desc: 'Safety first. Mostly.', cost: 2, fill: 0.18, whiskers: [[30, 67, 4, 62], [30, 70, 4, 71], [31, 73, 7, 80]],
       over: x => {
+        x.translate(0, -2.5);
         x.fillStyle = '#ff8a3d'; both(s => { poly(x, [[50 + s * 33, 47], [50 + s * 27, 45], [50 + s * 27, 60], [50 + s * 33, 57]]); x.fill(); });
         const lens = () => { x.beginPath(); x.moveTo(29, 41); x.lineTo(71, 41); x.quadraticCurveTo(78, 41, 78, 49); x.lineTo(77, 58); x.quadraticCurveTo(76, 65.5, 69, 65.5); x.lineTo(60, 65.5); x.quadraticCurveTo(54, 65.5, 53, 61); x.quadraticCurveTo(50, 57, 47, 61); x.quadraticCurveTo(46, 65.5, 40, 65.5); x.lineTo(31, 65.5); x.quadraticCurveTo(24, 65.5, 23, 58); x.lineTo(22, 49); x.quadraticCurveTo(22, 41, 29, 41); x.closePath(); };
         lens(); paint(x, 'rgba(120,235,255,.2)', '#ff8a3d', 5); lens(); paint(x, null, '#ffd9b0', 1.4);
@@ -104,13 +111,14 @@ const CAT_SKINS = (() => {
       },
       over: x => {
         for (const [a, b, r] of [[41, 31, 5], [50, 29.5, 6], [59, 31, 5]]) dot(x, a, b, r, '#f2efff');
-        x.beginPath(); x.moveTo(50, 65.5); x.bezierCurveTo(44, 62, 33, 64, 30, 73); x.bezierCurveTo(37, 74.5, 46, 74, 50, 69.5); x.bezierCurveTo(54, 74, 63, 74.5, 70, 73); x.bezierCurveTo(67, 64, 56, 62, 50, 65.5); paint(x, '#f2efff', '#a59dcb', 1);
+        x.translate(0, 2); x.beginPath(); x.moveTo(50, 65.5); x.bezierCurveTo(44, 62, 33, 64, 30, 73); x.bezierCurveTo(37, 74.5, 46, 74, 50, 69.5); x.bezierCurveTo(54, 74, 63, 74.5, 70, 73); x.bezierCurveTo(67, 64, 56, 62, 50, 65.5); paint(x, '#f2efff', '#a59dcb', 1); x.translate(0, -2);
         x.beginPath(); both(s => { x.moveTo(50 + s * 6.5, 42); x.quadraticCurveTo(50 + s * 14, 37.5, 50 + s * 21, 42.5); }); paint(x, null, '#f2efff', 3.4);
       },
     },
     crown: {
-      name: 'Nobel crown', desc: 'Awarded for services to probability.', cost: 5, fill: 0.22, fit: [0.92, 50, 86],
-      over: x => {
+      name: 'Nobel crown', desc: 'Awarded for services to probability.', cost: 5, fill: 0.22,
+      over: x => { // between the ears, not over them
+        x.translate(50, 34); x.scale(0.74, 0.74); x.translate(-50, -34);
         poly(x, [[33, 34], [30, 9], [41, 20], [50, 4], [59, 20], [70, 9], [67, 34]]); paint(x, GOLD, '#7a5410', 1.8);
         x.fillStyle = '#fff0b8'; poly(x, [[35.5, 26], [33.5, 15.5], [40, 23], [40, 26]]); x.fill(); box(x, 31.5, 28, 37, 7.5, 2.5); paint(x, '#ffb52e', '#7a5410', 1.8);
         for (const [a, b] of [[30, 8], [50, 3], [70, 8]]) { x.beginPath(); x.arc(a, b, 3, 0, TAU); paint(x, '#fff0b8', '#7a5410', 1.4); } dot(x, 50, 21, 3.4, '#ff3fb4'); dot(x, 49, 20, 1, '#fff'); for (const [a, col] of [[39, '#4cf2ff'], [50, '#ff3fb4'], [61, '#4cf2ff']]) dot(x, a, 31.8, 1.9, col);
@@ -125,18 +133,18 @@ const CAT_SKINS = (() => {
     },
     tux: {
       name: 'Tuxedo', desc: 'Dressed for the Nobel dinner.', cost: 2, fill: 0.94, fillCol: 'rgba(16,11,30,.94)',
-      under: x => inside(x, () => { x.fillStyle = '#f4f1ff'; x.beginPath(); x.moveTo(50, 40); x.bezierCurveTo(51, 54, 66, 58, 67, 68); x.bezierCurveTo(67, 74, 60, 75, 59, 76); x.lineTo(68, 90); x.lineTo(32, 90); x.lineTo(41, 76); x.bezierCurveTo(40, 75, 33, 74, 33, 68); x.bezierCurveTo(34, 58, 49, 54, 50, 40); x.fill(); }),
+      under: x => inside(x, () => { x.fillStyle = '#f4f1ff'; x.beginPath(); x.moveTo(50, 38); x.bezierCurveTo(51, 50, 52, 58, 56, 61); x.bezierCurveTo(63, 62, 66, 65, 66, 69); x.bezierCurveTo(66, 74, 61, 76, 58, 76); x.lineTo(66, 90); x.lineTo(34, 90); x.lineTo(42, 76); x.bezierCurveTo(39, 76, 34, 74, 34, 69); x.bezierCurveTo(34, 65, 37, 62, 44, 61); x.bezierCurveTo(48, 58, 49, 50, 50, 38); x.fill(); }),
       over: (x, rgb) => { smile(x, '#2a2140'); poly(x, [[47, 63], [53, 63], [50, 66.5]]); paint(x, rgbStr(rgb), '#2a2140', 0.8); },
     },
     calico: {
-      name: 'Calico', desc: 'Three colours, one cat, several places.', cost: 2, fillCol: 'rgba(240,234,255,.3)',
+      name: 'Calico', desc: 'Three colours, one cat, several places.', cost: 2, fillCol: '#77708f', ears: false, whiskers: OUTER,
       under: x => inside(x, () => {
         x.fillStyle = '#f08a3c'; x.beginPath(); x.moveTo(14, 6); x.lineTo(46, 26); x.bezierCurveTo(48, 38, 44, 44, 44, 52); x.bezierCurveTo(40, 66, 28, 62, 14, 60); x.closePath(); x.fill(); x.beginPath(); x.ellipse(78, 80, 17, 13, -0.3, 0, TAU); x.fill();
         x.fillStyle = '#191128'; x.beginPath(); x.moveTo(86, 6); x.lineTo(57, 27); x.bezierCurveTo(53, 36, 60, 42, 68, 42); x.bezierCurveTo(76, 44, 78, 50, 88, 50); x.closePath(); x.fill(); x.beginPath(); x.ellipse(25, 83, 13, 9, 0.2, 0, TAU); x.fill();
       }),
     },
     scarf: {
-      name: 'Scarf', desc: 'It gets cold at absolute zero.', cost: 2, fill: 0.2,
+      name: 'Scarf', desc: 'It gets cold at absolute zero.', cost: 2, fill: 0.2, whiskers: [[30, 60, 4, 53], [30, 63, 4, 61.5], [30, 66, 5, 69]],
       over: x => {
         x.beginPath(); x.moveTo(63, 80); x.lineTo(80, 80); x.lineTo(82.5, 95); x.lineTo(66.5, 97); x.closePath(); paint(x, '#c42540', '#ffb0bd', 1.6); x.beginPath(); for (const a of [69.5, 73.5, 77.5, 81]) { x.moveTo(a, 93.5); x.lineTo(a + 0.4, 98.5); } paint(x, null, '#ffd9df', 2);
         const wrap = () => { x.beginPath(); x.moveTo(18, 71); x.quadraticCurveTo(50, 79, 82, 71); x.quadraticCurveTo(88, 72, 86.5, 80); x.quadraticCurveTo(86, 86, 81, 87); x.quadraticCurveTo(50, 95, 19, 87); x.quadraticCurveTo(14, 86, 13.5, 80); x.quadraticCurveTo(12, 72, 18, 71); x.closePath(); };
@@ -145,8 +153,8 @@ const CAT_SKINS = (() => {
     },
     headphones: {
       name: 'Headphones', desc: 'Listening for gravitational waves.', cost: 2, fill: 0.18, fit: [0.92, 50, 84],
-      behind: x => { const band = () => { x.beginPath(); x.moveTo(14, 52); x.bezierCurveTo(4, -10, 96, -10, 86, 52); }; band(); paint(x, null, '#5b5280', 8); band(); paint(x, null, WHITE, 4.6); },
-      over: x => both(s => { const a = s < 0 ? 7 : 81; box(x, s < 0 ? 16 : 76, 45, 8, 24, 4); paint(x, '#1c1430', '#8f86b8', 1.2); box(x, a, 42, 12, 30, 6); paint(x, '#4cf2ff', WHITE, 2.2); box(x, a + 3.6, 49, 4.8, 16, 2.4); paint(x, '#1b9fc0'); }),
+      behind: x => { const band = () => { x.beginPath(); x.moveTo(13, 42); x.bezierCurveTo(4, -10, 96, -10, 87, 42); }; band(); paint(x, null, '#5b5280', 8); band(); paint(x, null, WHITE, 4.6); catOutline(x); paint(x, '#100b20'); },
+      over: x => both(s => { const a = s < 0 ? 7 : 81; box(x, s < 0 ? 16 : 76, 31, 8, 21, 4); paint(x, '#1c1430', '#8f86b8', 1.2); box(x, a, 28, 12, 27, 6); paint(x, '#4cf2ff', WHITE, 2.2); box(x, a + 3.6, 34.5, 4.8, 14, 2.4); paint(x, '#1b9fc0'); }),
     },
     robot: {
       name: 'Robot', desc: 'A cat-shaped measuring device.', cost: 3, fill: 0.26, face: false, whiskers: false,
@@ -162,9 +170,10 @@ const CAT_SKINS = (() => {
       },
     },
     wizard: {
-      name: 'Wizard', desc: 'Any sufficiently advanced physics.', cost: 3, fill: 0.2, fit: [0.84, 50, 88],
-      over: x => {
+      name: 'Wizard', desc: 'Any sufficiently advanced physics.', cost: 3, fill: 0.2, fit: [0.84, 50, 88], outline: headOutline, ears: false,
+      over: (x, rgb) => {
         x.beginPath(); x.ellipse(50, 33, 41, 7.4, 0, 0, TAU); paint(x, '#6d4bdc', '#c9b8ff', 2); // the brim first, so the hat hides its far side
+        both(s => { const e = p => p.map(([a, b]) => [50 + s * a, b]); poly(x, e([[36, 31.5], [32, 9], [18, 31.5]])); paint(x, '#1c1430', rgbStr(rgb), 4.2); poly(x, e([[32, 27.5], [30.5, 18.5], [25, 27.5]])); paint(x, rgba(rgb, 0.55)); }); // the ears come up through the brim
         const hat = () => { x.beginPath(); x.moveTo(27, 32); x.bezierCurveTo(37, 22, 43, 4, 51, -7); x.quadraticCurveTo(62, -15, 76, -3); x.quadraticCurveTo(64, -4, 62, 5); x.bezierCurveTo(63, 16, 67, 24, 73, 32); x.quadraticCurveTo(50, 41, 27, 32); x.closePath(); };
         hat(); paint(x, '#5b3cc4'); x.save(); hat(); x.clip(); x.beginPath(); x.moveTo(24, 28.5); x.quadraticCurveTo(50, 38.5, 76, 28.5); paint(x, null, GOLD, 4.6); x.restore();
         x.beginPath(); x.moveTo(27, 32); x.bezierCurveTo(37, 22, 43, 4, 51, -7); x.quadraticCurveTo(62, -15, 76, -3); x.quadraticCurveTo(64, -4, 62, 5); x.bezierCurveTo(63, 16, 67, 24, 73, 32); paint(x, null, '#c9b8ff', 2);
@@ -185,41 +194,42 @@ const CAT_SKINS = (() => {
       over: x => { x.fillStyle = 'rgba(255,255,255,.3)'; both(s => { x.beginPath(); x.ellipse(50 + s * 23, 65, 4.6, 2.8, 0, 0, TAU); x.fill(); }); x.beginPath(); x.moveTo(26, 44); x.quadraticCurveTo(26.5, 36, 30, 31); paint(x, null, 'rgba(255,255,255,.6)', 3); },
     },
     boxing: {
-      name: 'Boxing Day', desc: 'Its favourite day of the year.', cost: 2, fill: 0.22, fit: [0.88, 48, 86],
+      name: 'Boxing Day', desc: 'Its favourite day of the year.', cost: 2, fill: 0.22, fit: [0.88, 48, 86], outline: headOutline, ears: false,
       over: x => { x.beginPath(); x.moveTo(20, 30); x.bezierCurveTo(26, 4, 50, -10, 74, 2); x.quadraticCurveTo(90, 11, 95, 31); x.quadraticCurveTo(84, 20, 75, 19); x.lineTo(80, 30); x.closePath(); paint(x, RED, '#ff9aa8', 1.6); x.beginPath(); x.moveTo(66, 9); x.quadraticCurveTo(76, 12, 75, 19); paint(x, null, '#9c1530', 2); dot(x, 95, 34, 7.4, '#f6f3ff'); box(x, 13, 24, 74, 13, 6.5); paint(x, '#f6f3ff', '#c9c0ea', 1.2); },
     },
     pixel: {
       name: '8-bit', desc: 'One byte of cat.', cost: 2,
       custom: (x, rgb, v) => {
-        const u = 6, oy = 11, px = (i, j, col) => { x.fillStyle = col; x.fillRect(2 + i * u, oy + j * u, u + 0.2, u + 0.2); }, inner = rgbStr(mixRGB(rgb, [14, 10, 28], 0.72));
+        x.setTransform(1, 0, 0, 1, 0, 0); // in whole sprite pixels, or thin seams show between the squares
+        const px = (i, j, col) => { x.fillStyle = col; x.fillRect(8 + i * 11, 21 + j * 11, 11, 11); }, inner = rgbStr(mixRGB(rgb, [14, 10, 28], 0.72));
         PIXELS.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') px(i, j, ch === '#' || ch === 'N' ? rgbStr(rgb) : ch === 'M' ? rgbStr(mixRGB(rgb, [14, 10, 28], 0.2)) : inner); }));
         for (const [i, j] of PIXEL_EYES[v]) { px(5 + i, 5 + j, '#fff'); px(10 - i, 5 + j, '#fff'); }
       },
     },
     box: {
-      name: 'Still in the box', desc: 'You never opened it properly.', cost: 2, fill: 0.26,
+      name: 'Still in the box', desc: 'You never opened it properly.', cost: 2, fill: 0.26, cut: 76, whiskers: [[30, 59, 5, 47], [30, 62.5, 5, 52.5]],
       over: x => {
-        const card = '#5a3a1c'; for (const p of [[[12, 71], [2, 60], [10, 55], [21, 69]], [[88, 71], [98, 60], [90, 55], [79, 69]]]) { poly(x, p); paint(x, '#8d5f33', card, 2); }
-        poly(x, [[11, 70], [89, 70], [85, 99], [15, 99]]); paint(x, '#c48e55', card, 2); x.fillStyle = '#e8c48e'; x.fillRect(45, 71, 10, 27); for (const a of [27, 73]) { x.beginPath(); x.ellipse(a, 71, 7.5, 5.4, 0, 0, TAU); paint(x, WHITE, card, 1.8); }
-        x.beginPath(); for (const a of [24, 34, 66, 76]) { x.moveTo(a, 94); x.lineTo(a, 83); x.moveTo(a - 3, 86.5); x.lineTo(a, 82.5); x.lineTo(a + 3, 86.5); } paint(x, null, card, 2.6);
+        const card = '#5a3a1c'; for (const p of [[[12, 75], [2, 65], [10, 60], [21, 73]], [[88, 75], [98, 65], [90, 60], [79, 73]]]) { poly(x, p); paint(x, '#8d5f33', card, 2); }
+        poly(x, [[11, 74], [89, 74], [85, 99], [15, 99]]); paint(x, '#c48e55', card, 2); x.fillStyle = '#e8c48e'; x.fillRect(45, 75, 10, 23); for (const a of [27, 73]) { x.beginPath(); x.ellipse(a, 75, 7.5, 5.4, 0, 0, TAU); paint(x, WHITE, card, 1.8); }
+        x.beginPath(); for (const a of [24, 34, 66, 76]) { x.moveTo(a, 95.5); x.lineTo(a, 86); x.moveTo(a - 3, 89.5); x.lineTo(a, 85.5); x.lineTo(a + 3, 89.5); } paint(x, null, card, 2.6);
       },
     },
     yarn: {
       name: 'String theory', desc: 'Ten dimensions, all of them tangled.', cost: 3, fill: 0.3, outline: yarnOutline, ears: false, whiskers: false,
       under: (x, rgb) => inside(x, () => {
-        x.beginPath(); for (let i = -6; i < 9; i++) { x.moveTo(4, 14 + i * 9); x.quadraticCurveTo(48, 30 + i * 9, 98, 4 + i * 9); } paint(x, null, rgba(rgb, 0.75), 2.2);
-        x.beginPath(); for (let i = -6; i < 9; i++) { x.moveTo(-4 + i * 10, 96); x.quadraticCurveTo(28 + i * 10, 62, 34 + i * 10, 18); } paint(x, null, rgba(mixRGB(rgb, [255, 255, 255], 0.4), 0.45), 2.2);
-        x.beginPath(); x.ellipse(50, 58, 27, 17, 0, 0, TAU); paint(x, rgba(mixRGB(rgb, [10, 8, 20], 0.8), 0.78));
+        x.beginPath(); for (let i = -4; i < 7; i++) { x.moveTo(4, 14 + i * 13); x.quadraticCurveTo(48, 30 + i * 13, 98, 4 + i * 13); } paint(x, null, rgba(rgb, 0.7), 2.2);
+        x.beginPath(); for (let i = -4; i < 6; i++) { x.moveTo(-4 + i * 15, 96); x.quadraticCurveTo(28 + i * 15, 62, 34 + i * 15, 18); } paint(x, null, rgba(mixRGB(rgb, [255, 255, 255], 0.4), 0.45), 2.2);
+        x.beginPath(); x.ellipse(50, 58, 27, 17, 0, 0, TAU); paint(x, rgbStr(mixRGB(rgb, [10, 8, 20], 0.8)));
       }, yarnOutline),
       over: (x, rgb) => { x.beginPath(); x.moveTo(70, 83); x.bezierCurveTo(84, 96, 88, 84, 82, 86); x.bezierCurveTo(74, 90, 88, 101, 96, 93); paint(x, null, rgbStr(rgb), 3); },
     },
     toast: {
-      name: 'Buttered cat', desc: 'Lands on both sides at once.', cost: 3, fillCol: 'rgba(20,14,34,.88)', fit: [0.82, 50, 68],
+      name: 'Buttered cat', desc: 'Lands on both sides at once.', cost: 3, fillCol: '#22182c', fit: [0.82, 50, 68],
       back: x => { x.beginPath(); x.moveTo(17, 97); x.quadraticCurveTo(10, 97, 10, 90); x.lineTo(10, 45); x.bezierCurveTo(-3, 37, 2, 9, 25, 7); x.lineTo(75, 7); x.bezierCurveTo(98, 9, 103, 37, 90, 45); x.lineTo(90, 90); x.quadraticCurveTo(90, 97, 83, 97); x.closePath(); paint(x, '#f4d59b', '#a8642a', 5); },
       front: x => { x.save(); x.translate(50, 22); x.rotate(-0.1); box(x, -13, -9, 26, 16, 3); paint(x, '#ffe36a', '#d9a520', 1.6); x.restore(); x.beginPath(); x.moveTo(41, 27); x.quadraticCurveTo(41.5, 39, 44.5, 38); x.quadraticCurveTo(47, 35, 47.5, 27); paint(x, '#ffe36a'); box(x, 40, 16, 9, 3, 1.5); paint(x, '#fff6c0'); },
     },
     wave: {
-      name: 'Standing wave', desc: 'Only exists at certain frequencies.', cost: 3, fill: 0.16, line: false, ears: false,
+      name: 'Standing wave', desc: 'Only exists at certain frequencies.', cost: 3, fill: 0.16, line: false, ears: false, whiskers: [[12, 62, 2, 59.5], [12, 67.5, 2, 68], [13, 73, 4, 76.5]],
       // a string pinned at every corner of the cat, drawn at both ends of its swing
       over: (x, rgb) => {
         const P = [[20, 82], [18, 40], [24, 12], [40, 30], [60, 30], [76, 12], [82, 40], [80, 82]], loops = [3, 2, 2, 2, 2, 2, 3, 4];
@@ -238,24 +248,24 @@ const CAT_SKINS = (() => {
       over: (x, rgb, v) => { eye(x, 37, v, rgb); eye(x, 63, v, rgb); if (v === 0) { x.beginPath(); both(s => { x.moveTo(50 + s * 23, 42.5); x.lineTo(50 + s * 5, 48); }); paint(x, null, '#120d20', 5); } x.fillStyle = RED; x.fillRect(16, 34, 68, 9.5); box(x, 38, 32.5, 24, 12, 2.5); paint(x, '#d9d3f3', '#8f86b8', 1.2); x.beginPath(); for (let i = 0; i <= 16; i++) x.lineTo(42 + i, 38.5 + Math.sin(i * 0.8) * 2.8); paint(x, null, '#2a2140', 1.9); },
     },
     patch: {
-      name: 'Patchwork', desc: 'Every piece survived in some branch.', cost: 3, fill: 0.2, face: false, whiskers: false,
+      name: 'Patchwork', desc: 'Every piece survived in some branch.', cost: 3, fill: 0.2, face: false, ears: false, whiskers: false,
       under: x => inside(x, () => { for (const [a, b, w, h, c] of [[0, 0, 52, 50, 0], [52, 0, 50, 44, 8], [0, 50, 40, 52, 16], [40, 44, 62, 60, 24]]) { x.fillStyle = rgbStr(mixRGB(PAL[c], [14, 10, 28], 0.3)); x.fillRect(a, b, w, h); } }),
       over: (x, rgb, v) => {
         stitch(x, 52, 33, 52, 44); stitch(x, 52, 44, 79, 44); stitch(x, 21, 50, 29, 50); stitch(x, 40, 70, 40, 79); eye(x, 37, v, rgb);
         if (v) eye(x, 63, v, rgb); else { x.beginPath(); x.arc(63, 53, 8, 0, TAU); paint(x, '#1a1230', '#fff', 2.2); for (const a of [-2.6, 2.6]) for (const b of [-2.6, 2.6]) dot(x, 63 + a, 53 + b, 1.3, '#fff'); }
-        x.fillStyle = '#fff'; poly(x, [[47, 63], [53, 63], [50, 66.5]]); x.fill(); smile(x, '#fff'); x.beginPath(); both(s => { for (const [a, b] of [[64, 59], [67.5, 68], [71, 77]]) { x.moveTo(50 + s * 20, a); x.lineTo(50 + s * 45, b); } }); paint(x, null, 'rgba(255,255,255,.75)', 1.6);
+        x.fillStyle = '#fff'; poly(x, [[47, 63], [53, 63], [50, 66.5]]); x.fill(); smile(x, '#fff'); x.beginPath(); both(s => { for (const [a, b, c, d] of OUTER) { x.moveTo(50 + s * (50 - a), b); x.lineTo(50 + s * (50 - c), d); } }); paint(x, null, 'rgba(255,255,255,.75)', 1.6);
       },
     },
     pirate: {
-      name: 'Pirate', desc: 'Buried the hidden variables.', cost: 3, fill: 0.22, fit: [0.9, 50, 88],
+      name: 'Pirate', desc: 'Buried the hidden variables.', cost: 3, fill: 0.22, fit: [0.9, 50, 88], outline: headOutline, ears: false,
       over: x => {
-        x.beginPath(); x.moveTo(19, 39); x.lineTo(82, 58); paint(x, null, DARK, 3); x.beginPath(); x.ellipse(63, 53, 10, 10.5, 0, 0, TAU); paint(x, DARK, '#c9b8ff', 1.3);
+        x.beginPath(); x.moveTo(21.5, 39.8); x.lineTo(78.5, 56.9); paint(x, null, DARK, 3); x.beginPath(); x.ellipse(63, 53, 10, 10.5, 0, 0, TAU); paint(x, DARK, '#c9b8ff', 1.3);
         x.beginPath(); x.moveTo(3, 35); x.bezierCurveTo(15, 28, 18, -4, 50, -4); x.bezierCurveTo(82, -4, 85, 28, 97, 35); x.quadraticCurveTo(50, 27, 3, 35); x.closePath(); paint(x, '#1c1430', GOLD, 2.8);
         x.beginPath(); x.moveTo(36, 5); x.lineTo(64, 23); x.moveTo(64, 5); x.lineTo(36, 23); paint(x, null, WHITE, 2.4); for (const [a, b] of [[36, 5], [64, 5], [36, 23], [64, 23]]) dot(x, a, b, 2.2, WHITE); dot(x, 50, 11.5, 7.2, WHITE); x.fillRect(46, 14, 8, 7); dot(x, 47.2, 12, 1.9, '#1c1430'); dot(x, 52.8, 12, 1.9, '#1c1430');
       },
     },
     crystal: {
-      name: 'Crystal', desc: 'A solid state cat.', cost: 4, fill: 0.2, outline: crystalOutline, ears: false,
+      name: 'Crystal', desc: 'A solid state cat.', cost: 4, fill: 0.2, outline: crystalOutline, ears: false, whiskers: [[16, 61, 4, 58.5], [17, 66.5, 4.5, 67], [19, 72, 7, 75.5]],
       under: (x, rgb) => { const lo = mixRGB(rgb, [12, 10, 24], 0.72), hi = mixRGB(rgb, [255, 255, 255], 0.35), edge = rgba(mixRGB(rgb, [255, 255, 255], 0.5), 0.35); for (const f of FACETS) { poly(x, [[f[0], f[1]], [f[2], f[3]], [f[4], f[5]]]); paint(x, rgbStr(mixRGB(lo, hi, f[6])), edge, 0.8); } },
     },
     glitch: {
@@ -263,26 +273,27 @@ const CAT_SKINS = (() => {
       custom: (x, rgb, v, ci) => {
         x.setTransform(1, 0, 0, 1, 0, 0); // strips of the box cat, in sprite pixels: the face stays whole so it can be read
         const strips = [[0, 30, 0], [30, 15, 15], [45, 25, 0], [70, 7, -13], [77, 58, 0], [135, 11, 5], [146, 46, -9]], cat = (c, dx) => { const im = catSprite(c, v, 'classic'); for (const [y, h, d] of strips) x.drawImage(im, 0, y, 192, h, d + dx, y, 192, h); };
-        x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.55; cat(PI_.magenta, -6); cat(PI_.cyan, 6); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; cat(ci, 0);
-        x.fillStyle = rgbStr(rgb); for (const [a, b, w] of [[12, 38, 14], [164, 33, 14], [158, 72, 22], [12, 138, 20], [162, 150, 16], [22, 160, 8]]) x.fillRect(a, b, w, 5);
+        x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.55; cat(PI_.magenta, -6); cat(PI_.cyan, 6); x.globalAlpha = 1;
+        x.globalCompositeOperation = 'destination-out'; for (const [y, h, d] of strips) { x.save(); x.beginPath(); x.rect(0, y, 192, h); x.clip(); x.translate(d, -4); x.scale(1.92, 1.92); catOutline(x); x.fill(); x.restore(); } // the echoes stay outside, so there is one face
+        x.globalCompositeOperation = 'source-over'; cat(ci, 0); x.fillStyle = rgbStr(rgb); for (const [a, b, w] of [[12, 38, 14], [158, 72, 22], [12, 138, 20], [162, 150, 16]]) x.fillRect(a, b, w, 5);
       },
     },
     plasma: {
       name: 'Plasma', desc: 'The fourth state of cat.', cost: 4, fill: 0.16, fit: [0.92, 50, 62], outline: flameOutline, ears: false, whiskers: false,
       under: (x, rgb) => inside(x, () => {
         const g = x.createRadialGradient(50, 92, 0, 50, 92, 86), hot = mixRGB(rgb, [255, 255, 255], 0.75); g.addColorStop(0, rgba(hot, 1)); g.addColorStop(0.22, rgba(hot, 0.8)); g.addColorStop(0.5, rgba(rgb, 0.6)); g.addColorStop(1, rgba(rgb, 0.12)); x.fillStyle = g; x.fillRect(0, 0, 100, 100);
-        x.beginPath(); for (const [a, b, c, d, e, f] of [[23, 40, 20, 28, 25, 18], [77, 40, 80, 28, 75, 18], [50, 38, 46, 30, 50, 21]]) { x.moveTo(a - 4, b); x.quadraticCurveTo(c, d, e, f); x.quadraticCurveTo(a * 2 - c, d, a + 4, b); x.closePath(); } paint(x, rgba(hot, 0.7));
+        x.beginPath(); for (const [a, b, c, d, e, f] of [[23, 40, 20, 28, 25, 18], [77, 40, 74, 28, 75, 18], [50, 38, 46, 30, 50, 21]]) { x.moveTo(a - 4, b); x.quadraticCurveTo(c, d, e, f); x.quadraticCurveTo(a * 2 - c, d, a + 4, b); x.closePath(); } paint(x, rgba(hot, 0.7));
       }, flameOutline),
     },
     cosmos: {
-      name: 'Cosmos', desc: 'Contains the universe. Wants to go out.', cost: 4, fillCol: '#0b0722',
+      name: 'Cosmos', desc: 'Contains the universe. Wants to go out.', cost: 4, fillCol: '#0b0722', whiskers: OUTER,
       under: x => inside(x, () => { for (const [a, b, r, c] of [[30, 40, 34, '150,60,255'], [72, 70, 32, '255,63,150'], [66, 34, 24, '40,150,255'], [28, 78, 22, '60,220,220']]) { const g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, `rgba(${c},.75)`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(0, 0, 100, 100); } for (const [a, b, r] of STARS) dot(x, a, b, r, '#fff'); }),
     },
     sphinx: {
-      name: 'Sphinx', desc: 'Answers every question with a probability.', cost: 4, fillCol: 'rgba(14,10,28,.86)', ears: false, whiskers: false,
+      name: 'Sphinx', desc: 'Answers every question with a probability.', cost: 4, fillCol: '#1c1520', ears: false, whiskers: false,
       behind: x => {
         const cloth = () => { x.beginPath(); x.moveTo(50, 4); x.bezierCurveTo(84, 4, 90, 30, 96, 74); x.lineTo(91, 92); x.lineTo(9, 92); x.lineTo(4, 74); x.bezierCurveTo(10, 30, 16, 4, 50, 4); x.closePath(); };
-        cloth(); paint(x, GOLD); x.save(); cloth(); x.clip(); x.beginPath(); for (let i = 0; i < 9; i++) both(s => { x.moveTo(50 + s * 52, 34 + i * 10); x.lineTo(50 + s * 28, 22 + i * 10); }); paint(x, null, '#2b4fd0', 4.4); x.restore(); cloth(); paint(x, null, GILT, 2);
+        cloth(); paint(x, GOLD); x.save(); cloth(); x.clip(); x.beginPath(); for (let i = 0; i < 7; i++) both(s => { x.moveTo(50 + s * 52, 34 + i * 10); x.lineTo(50 + s * 28, 22 + i * 10); }); paint(x, null, '#2b4fd0', 4.4); x.restore(); cloth(); paint(x, null, GILT, 2);
       },
       over: x => { x.beginPath(); x.moveTo(18, 38); x.quadraticCurveTo(50, 28, 82, 38); x.lineTo(82, 45); x.quadraticCurveTo(50, 35, 18, 45); x.closePath(); paint(x, GOLD, GILT, 1.6); x.beginPath(); x.arc(50, 35, 4, 0, TAU); paint(x, RED, GILT, 1.6); box(x, 45, 80, 10, 18, 4); paint(x, GOLD, GILT, 1.6); x.beginPath(); for (const b of [85, 89, 93]) { x.moveTo(46, b); x.lineTo(54, b); } paint(x, null, '#2b4fd0', 1.8); },
     },
@@ -308,21 +319,22 @@ const CAT_SKINS = (() => {
 
     // ----- one cat for each boss: beating it on Postdoc is the price. Each one wears what its boss is made of. -----
     observer: {
-      name: 'The Observer', desc: 'Looking at it changes it. It looks back.', boss: 'observer', fill: 0.2, face: false,
+      name: 'The Observer', desc: 'Looking at it changes it. It looks back.', boss: 'observer', fill: 0.2, face: false, whiskers: [[28, 72, 4, 66], [28, 75, 4, 74.5], [29, 78, 7, 82]],
       over: (x, rgb, v) => {
+        x.save(); x.translate(50, 48); x.scale(0.88, 0.88); x.translate(-50, -48); // clear of the outline
         const PINK = '#ff7ad0', lid = () => { x.beginPath(); x.ellipse(50, 50, 29, 19.5, 0, 0, TAU); };
         x.beginPath(); // lashes: they hang down when it blinks
-        if (v !== 2) for (let k = 0; k < 9; k++) { const a = (k + 0.5) / 9 * PI, c = Math.cos(a), d = Math.sin(a); if (v === 1) { x.moveTo(50 + c * 28, 48 + d * 12); x.lineTo(50 + c * 33, 50 + d * 18); } else { x.moveTo(50 + c * 29, 50 - d * 19.5); x.quadraticCurveTo(50 + c * 33, 49 - d * 24, 50 + c * 37, 46 - d * 25.5); } }
+        if (v !== 2) for (let k = 0; k < 7; k++) { const a = (k + 0.5) / 7 * PI, c = Math.cos(a), d = Math.sin(a); if (v === 1) { x.moveTo(50 + c * 28, 48 + d * 12); x.lineTo(50 + c * 33, 50 + d * 18); } else { x.moveTo(50 + c * 29, 50 - d * 19.5); x.quadraticCurveTo(50 + c * 33, 49 - d * 24, 50 + c * 37, 46 - d * 25.5); } }
         paint(x, null, PINK, 2.5);
         if (v === 0) {
           x.save(); lid(); x.clip(); const g = x.createRadialGradient(42, 41, 3, 50, 50, 33); g.addColorStop(0, '#f3eeff'); g.addColorStop(0.6, '#b0a4dc'); g.addColorStop(1, '#5a4c8e'); x.fillStyle = g; x.fillRect(10, 20, 80, 60);
           x.beginPath(); for (const [a, b, c, d, e, f] of [[21, 45, 27, 47, 32, 44], [22, 56, 28, 54, 31, 57], [79, 46, 73, 44, 69, 47], [78, 57, 73, 58, 69, 55]]) { x.moveTo(a, b); x.quadraticCurveTo(c, d, e, f); x.moveTo(c, d); x.lineTo((c + e) / 2, d + 3); } paint(x, null, 'rgba(224,40,100,.6)', 1.1);
           x.restore(); lid(); paint(x, null, PINK, 3.6);
         } else { x.beginPath(); if (v === 1) x.ellipse(50, 47, 28, 12.5, 0, 0, PI); else if (v === 2) { x.moveTo(35, 37); x.lineTo(65, 63); x.moveTo(65, 37); x.lineTo(35, 63); } else { x.ellipse(50, 50, 29, 19.5, 0, PI, TAU); x.moveTo(79, 50); x.quadraticCurveTo(50, 32, 21, 50); } paint(x, v === 3 ? 'rgba(255,122,208,.35)' : null, '#fff', 4.4); }
-        x.translate(0, 8.5); x.fillStyle = rgbStr(rgb); poly(x, [[47, 63], [53, 63], [50, 66.5]]); x.fill(); smile(x, rgbStr(rgb));
+        x.restore(); x.translate(0, 8.5); x.fillStyle = rgbStr(rgb); poly(x, [[47, 63], [53, 63], [50, 66.5]]); x.fill(); smile(x, rgbStr(rgb));
       },
       live: { over: (x, rgb, v, t, id, look) => { // the eye follows your aim. With nothing to follow it glances about
-        if (v) return; let dx = 0, dy = 0;
+        if (v) return; let dx = 0, dy = 0; x.translate(50, 48); x.scale(0.88, 0.88); x.translate(-50, -48);
         if (look) [dx, dy] = look; else if (t !== null) { const T = 1.7, k = Math.floor(t / T), at = j => { const a = luck(j, 1) * TAU, r = luck(j, 2) < 0.25 ? 0 : 1; return [Math.cos(a) * r, Math.sin(a) * r]; }, [p, q] = [at(k - 1), at(k)], f = step(t / T - k, 0, 0.12); dx = lerp(p[0], q[0], f); dy = lerp(p[1], q[1], f); }
         const lid = () => { x.beginPath(); x.ellipse(50, 50, 29, 19.5, 0, 0, TAU); };
         x.save(); lid(); x.clip(); x.save(); x.translate(dx * 11, dy * 5.5);
@@ -350,12 +362,12 @@ const CAT_SKINS = (() => {
       live: { over: (x, rgb, v, t) => {
         // the clock runs on, and now and then it takes a few seconds back, as its boss does. The still picture shows twenty past eight
         const k = Math.floor((t || 0) / 11), f = (t || 0) - k * 11, w = k * 4.5 + Math.min(f, 9.5) - 5 * step(f, 9.5, 11), tick = Math.floor(w * 2) + step(w * 2 - Math.floor(w * 2), 0, 0.3), hand = (a, r0, r1, col, wd) => { x.beginPath(); x.moveTo(50 + Math.cos(a) * r0, 61 + Math.sin(a) * r0); x.lineTo(50 + Math.cos(a) * r1, 61 + Math.sin(a) * r1); paint(x, null, col, wd); };
-        for (const [a, b, r, n, d] of [[39.6, 68.2, 11, 10, 1], [65, 63, 8, 8, -1.25], [57, 34, 9, 9, 1.1]]) stamp(x, 'cog' + r, a, b, r * 2 + 3, w * 0.8 * d, c => cog(c, 0, 0, r, n, 'rgba(255,207,74,.3)')); // the works, seen through the dial
+        for (const [a, b, r, n, d] of [[39.6, 68.2, 11, 10, 1], [65, 63, 8, 8, -1.25]]) stamp(x, 'cog' + r, a, b, r * 2 + 3, w * 0.8 * d, c => cog(c, 0, 0, r, n, 'rgba(255,207,74,.3)')); // the works, seen through the dial
         hand(2.473 + w * TAU / 60, 0, 12.1, '#fff', 3.6); hand(0.55 + w * TAU / 7, 0, 18.2, '#fff', 2.4); hand(1.28 + tick * TAU / 12, -4.6, 16.2, '#ff5a4a', 1.1); dot(x, 50, 61, 3.2, GOLD);
       } },
     },
     maxwell: {
-      name: 'Maxwell’s Demon', desc: 'Sorts the mice by speed.', boss: 'maxwell', fit: [0.89, 50, 58], outline: demonOutline, ears: [[10, 37], [19, 48], [26, 36.5]],
+      name: 'Maxwell’s Demon', desc: 'Sorts the mice by speed.', boss: 'maxwell', fit: [0.89, 50, 58], outline: demonOutline, ears: false, face: false, whiskers: false,
       behind: x => {
         for (const [a, h] of [[55, 9], [62, 14], [69, 11], [76, 7]]) { poly(x, [[a - 3.4, 82], [a + 3.4, 82], [a + 0.4, 83 + h]]); paint(x, '#d4f0ff', '#7cc4ff', 1); } // icicles on the cold side
       },
@@ -364,7 +376,7 @@ const CAT_SKINS = (() => {
       }, demonOutline),
       over: (x, rgb, v) => {
         both(s => { x.beginPath(); x.moveTo(50 + s * 8, 32); x.bezierCurveTo(50 + s * 10, 20, 50 + s * 26, 22, 50 + s * 27, 3); x.bezierCurveTo(50 + s * 37, 17, 50 + s * 32, 30, 50 + s * 21, 34); x.quadraticCurveTo(50 + s * 14, 36, 50 + s * 8, 32); const g = x.createLinearGradient(0, 34, 0, 3); g.addColorStop(0, s < 0 ? '#7a1420' : '#173a86'); g.addColorStop(1, s < 0 ? '#ff7a4a' : '#8fdcff'); paint(x, g, s < 0 ? '#ffc0a8' : '#d4f0ff', 1.6); x.beginPath(); for (const [a, b, c, d] of [[15, 25.5, 19, 32.5], [21, 21, 27.5, 27.5], [25.5, 13.5, 31.5, 17.5]]) { x.moveTo(50 + s * a, b); x.lineTo(50 + s * c, d); } paint(x, null, s < 0 ? 'rgba(255,192,168,.7)' : 'rgba(212,240,255,.7)', 1.4); });
-        if (v !== 2) { x.beginPath(); both(s => { x.moveTo(50 + s * 22, 40); x.lineTo(50 + s * 6, 46); }); paint(x, null, '#12091a', 4.4); }
+        eye(x, 37, v, rgb); eye(x, 63, v, rgb); if (v !== 2) { x.beginPath(); both(s => { x.moveTo(50 + s * 22, 40); x.lineTo(50 + s * 6, 46); }); paint(x, null, '#12091a', 4.4); }
         x.beginPath(); x.moveTo(35.5, 65); x.quadraticCurveTo(50, 71, 64.5, 65); x.quadraticCurveTo(61, 79, 50, 79); x.quadraticCurveTo(39, 79, 35.5, 65); x.closePath(); paint(x, '#12091a', 'rgba(255,255,255,.85)', 1.3); x.fillStyle = '#fff'; for (const [a, b, h] of [[40.5, 67.3, 6], [45.2, 68.3, 4], [50, 68.6, 4], [54.8, 68.3, 4], [59.5, 67.3, 6]]) { poly(x, [[a - 2.2, b], [a + 2.2, b], [a, b + h]]); x.fill(); }
         poly(x, [[47, 60.5], [53, 60.5], [50, 64]]); x.fill();
       },
@@ -380,7 +392,7 @@ const CAT_SKINS = (() => {
       },
     },
     die: {
-      name: 'The Celestial Die', desc: 'Always lands on six feet. Four, usually.', boss: 'die', fillCol: '#2c2158', face: false,
+      name: 'The Celestial Die', desc: 'Always lands on six feet. Four, usually.', boss: 'die', fillCol: '#2c2158', face: false, whiskers: OUTER,
       under: x => inside(x, () => { const g = x.createLinearGradient(0, 14, 0, 84); g.addColorStop(0, '#5a45ad'); g.addColorStop(1, '#251b4c'); x.fillStyle = g; x.fillRect(0, 0, 100, 100); box(x, 23.5, 35.5, 53, 42, 7); paint(x, 'rgba(12,8,30,.32)'); }), // one face of the die, set into the cat
       over: x => smile(x, '#f1edff'),
       live: {
@@ -470,7 +482,7 @@ const CAT_SKINS = (() => {
         x.fillStyle = HOT; x.fillRect(10, 0, 36, 24.5); x.fillStyle = '#4a86ff'; x.fillRect(54, 0, 36, 24.5); // a pole on each ear
         x.save(); x.translate(50, 56); x.rotate(0.3); both(s => { const g = x.createLinearGradient(s * 34, -30, 0, 28); g.addColorStop(0, '#5d7499'); g.addColorStop(1, '#1a2438'); x.beginPath(); x.arc(s * 3.6, 0, 26.5, s < 0 ? PI / 2 : -PI / 2, s < 0 ? PI * 1.5 : PI / 2); x.closePath(); paint(x, g, s < 0 ? '#ff4a5e' : '#5a94ff', 3); }); // the two dees
         x.beginPath(); x.moveTo(0, -30); for (let k = 0; k < 6; k++) x.lineTo(k % 2 ? 1.7 : -1.7, -24 + k * 3.6); x.moveTo(0, 9); for (let k = 0; k < 5; k++) x.lineTo(k % 2 ? 1.7 : -1.7, 12 + k * 3.6); paint(x, null, '#bff3ff', 1.3); x.restore(); // sparks in the gap
-        spiral(x, 50, 56, 4, 24, 0.6, 14.4); paint(x, null, 'rgba(190,236,255,.55)', 1.5);
+        spiral(x, 50, 56, 4, 24, 0.6, 14.4); paint(x, null, 'rgba(190,236,255,.28)', 1.5);
       }, roundOutline),
       over: (x, rgb, v) => {
         x.save(); x.translate(0, -7); eye(x, 36, v, rgb); eye(x, 64, v, rgb); x.restore(); glow(x, 50, 57, 11, '143,220,255', 0.95); dot(x, 50, 57, 3.8, '#fff'); x.save(); x.translate(0, -4.5); smile(x, '#fff'); x.restore(); // the source is its nose
@@ -514,7 +526,7 @@ const CAT_SKINS = (() => {
         x.beginPath(); x.arc(50, 46, 12, PI, TAU); x.closePath(); paint(x, '#efe8cc', '#9a93c4', 1.4); x.beginPath(); for (let k = 1; k < 6; k++) { const a = PI + k / 6 * PI; x.moveTo(50 + Math.cos(a) * 8.6, 46 + Math.sin(a) * 8.6); x.lineTo(50 + Math.cos(a) * 10.6, 46 + Math.sin(a) * 10.6); } paint(x, null, '#4a4260', 1); // the meter
         x.save(); x.translate(0, 3); eye(x, 34, v, rgb); eye(x, 66, v, rgb); x.translate(0, -7); x.fillStyle = rgbStr(rgb); poly(x, [[47, 63], [53, 63], [50, 66.5]]); x.fill(); smile(x, rgbStr(rgb)); x.restore();
         box(x, 35, 68.5, 30, 10.5, 2); paint(x, '#0b1a12', '#5b5280', 1.2);
-        x.beginPath(); for (const [a, b, c, d] of [[74, 62, 98, 58], [74, 66, 98, 67], [74, 70, 96, 76]]) { x.moveTo(a, b); x.lineTo(c, d); } x.moveTo(26, 62); x.lineTo(3, 56); paint(x, null, rgba(rgb, 0.7), 1.6);
+        x.beginPath(); for (const s of [-1, 1]) for (const [b, d] of [[59, 52.5], [62, 58.5]]) { x.moveTo(50 + s * 25, b); x.lineTo(50 + s * 47, d); } paint(x, null, rgba(rgb, 0.7), 1.6);
         const flask = () => { x.beginPath(); x.moveTo(45, -14); x.lineTo(45, -2.5); x.arc(50, 12.5, 15.8, -PI / 2 - 0.33, -PI / 2 + 0.33, true); x.lineTo(55, -14); x.closePath(); }; // the flask of poison
         glow(x, 50, 14, 24, '93,255,122', 0.45); flask(); paint(x, 'rgba(30,60,50,.75)'); x.save(); flask(); x.clip(); x.beginPath(); x.moveTo(30, 9); x.quadraticCurveTo(42, 5, 50, 9); x.quadraticCurveTo(58, 13, 70, 9); x.lineTo(70, 32); x.lineTo(30, 32); x.closePath(); paint(x, '#4dff72'); x.restore();
         flask(); paint(x, null, WHITE, 2.4); x.beginPath(); x.arc(50, 12.5, 11.6, PI * 1.02, PI * 1.32); paint(x, null, 'rgba(255,255,255,.8)', 2); box(x, 43.5, -18, 13, 5.6, 1.6); paint(x, '#c48e55', '#5a3a1c', 1.4);

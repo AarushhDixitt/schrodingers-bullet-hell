@@ -33,12 +33,13 @@ const Calib = {
   },
   // what unlocking changes, kept once so it can be put back exactly (anything earned since, elsewhere, is kept)
   snap() {
-    if (store('preunlock')) return; const S = Save.d, c = o => JSON.parse(JSON.stringify(o || {}));
-    store('preunlock', { unlock: c(S.unlock), reached: c(S.reached), tracks: c(S.tracks), cos: c(S.cos), obs: c(S.obs) });
+    const S = Save.d, c = o => JSON.parse(JSON.stringify(o || {})), P = store('preunlock');
+    if (P) { if (!P.upg) store('preunlock', { ...P, upg: c(S.upg) }); return; } // one kept before grants were unlocked too
+    store('preunlock', { unlock: c(S.unlock), reached: c(S.reached), tracks: c(S.tracks), cos: c(S.cos), obs: c(S.obs), upg: c(S.upg) });
   },
   restore() {
     const P = store('preunlock'); if (!P) return; const S = Save.d;
-    Object.assign(S, { unlock: P.unlock, reached: P.reached, tracks: P.tracks, cos: P.cos, obs: P.obs });
+    Object.assign(S, { unlock: P.unlock, reached: P.reached, tracks: P.tracks, cos: P.cos, obs: P.obs, upg: P.upg || S.upg });
     try { localStorage.removeItem('qcat:preunlock'); } catch (e) {}
     Save.write(); UI.toast(this.L.undone); UI.refreshTitle(); this.build();
   },
@@ -148,6 +149,7 @@ const Calib = {
       this.snap(); const S = Save.d; Object.assign(S.unlock, { endless: true, rush: true, nobel: true, programme: true }); for (const k of DIFF_IDS) S.reached[k] = CHAPTERS.length;
       for (const k of BOSS_ORDER) S.tracks[k] = true;
       for (const [g, T] of [['skin', SKIN_COST], ['trail', TRAILS], ['pal', PALETTES], ['cursor', CURSORS]]) for (const k in T) S.cos.own[g + ':' + k] = true;
+      for (const u of UPGRADES) S.upg[u.id] = u.max;
       Notes.fillAll(); Save.write(); UI.toast(L.done); if (!run) UI.refreshTitle(); this.build();
     });
     chip(L.notes, () => { this.snap(); Notes.fillAll(); Save.write(); UI.toast(L.done); this.build(); });

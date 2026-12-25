@@ -197,7 +197,8 @@ const Save = {
   unlocked(what) { const u = this.d.unlock; return what === 'nobel' ? u.nobel || this.clearedFor('reviewer2') : what === 'programme' ? u.programme || this.bossesBeaten() >= 1 || this.bossOnGraduate() : u[what] || this.clearedFor('undergrad') || ((what === 'endless' || what === 'rush') && this.bossesBeaten() >= 3); },
   // has this boss been beaten on that difficulty or harder? Its papers know: one volume for each
   beatenOn(boss, diff) { const k = diffRank(diff); return !!this.d.ach['b_' + boss + (k ? '_' + (k + 1) : '')]; },
-  bossCat(boss) { return this.beatenOn(boss, BOSS_CAT_DIFF); },
+  // earned by beating the boss, or given by Unlock everything in the calibration room
+  bossCat(boss) { return this.beatenOn(boss, BOSS_CAT_DIFF) || !!this.d.cos.own['skin:' + Object.keys(CAT_SKINS).find(k => CAT_SKINS[k].boss === boss)]; },
   bossesBeaten() { return Object.values(this.d.beaten || {}).filter(n => n > 0).length; },
   // a boss beaten on Graduate or harder (or, for older saves, a campaign chapter past I reached there)
   bossOnGraduate() { const g = diffRank('graduate'), B = this.d.bossOn || {}; return DIFF_IDS.some(id => diffRank(id) >= g && (B[id] || (this.d.reached[id] || 1) >= 2 || this.d.cleared[id])); },
