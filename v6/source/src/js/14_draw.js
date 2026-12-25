@@ -222,11 +222,13 @@ function hudPart(c, key, ax, ay, fn, base = 1) {
 }
 // draw with every alpha multiplied by a (the code inside sets globalAlpha freely, so the property is wrapped)
 const ALPHA_D = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha');
+let ALPHA_K = 1; // one inside another multiplies
 function withAlpha(c, a, fn) {
   if (a >= 0.999 || !ALPHA_D) return fn();
-  Object.defineProperty(c, 'globalAlpha', { configurable: true, get() { return ALPHA_D.get.call(this) / a; }, set(v) { ALPHA_D.set.call(this, v * a); } });
-  const was = ALPHA_D.get.call(c); ALPHA_D.set.call(c, was * a);
-  try { return fn(); } finally { delete c.globalAlpha; ALPHA_D.set.call(c, was); }
+  const k = ALPHA_K, was = ALPHA_D.get.call(c); ALPHA_K = k * a;
+  if (k === 1) Object.defineProperty(c, 'globalAlpha', { configurable: true, get() { return ALPHA_D.get.call(this) / ALPHA_K; }, set(v) { ALPHA_D.set.call(this, v * ALPHA_K); } });
+  ALPHA_D.set.call(c, was * a);
+  try { return fn(); } finally { ALPHA_K = k; if (k === 1) delete c.globalAlpha; ALPHA_D.set.call(c, was); }
 }
 // the setup on the title screen: only the parts being arranged, with stand-in contents
 function drawSetupParts(c) {
@@ -283,11 +285,12 @@ function drawHUD() {
   txt(c, 'SCORE', L, T + 10, fontHud(10, 500), COLS.dim, 'left', 1.8);
   const sc = fmtInt(Game.score), sy = T + (small ? 34 : 40);
   txt(c, sc, L, sy, fontHud(small ? 20 : 26, 700), COLS.chalk);
-  txt(c, '×' + Game.mult.toFixed(2), L + c.measureText(sc).width + 10, sy, fontHud(small ? 12 : 15, 600), COLS.gold);
+  const mx = L + c.measureText(sc).width + 10, mt = '×' + Game.mult.toFixed(2); txt(c, mt, mx, sy, fontHud(small ? 12 : 15, 600), COLS.gold);
+  const scoreR = mx + c.measureText(mt).width; let subR = L; // where the score and the line under it end: the texts in the middle keep clear of them
   if (Game.mode === 'lab') txt(c, 'Laboratory · infinite lives', L, T + (small ? 54 : 62), fontSerif(14), COLS.dim);
   else if (Game.mode === 'tutorial') txt(c, 'Orientation', L, T + (small ? 54 : 62), fontSerif(14), COLS.dim);
   else if (arcade && Game.variant === 'programme') { const yy = T + (narrow ? 76 : small ? 54 : 62); canvasIcon(c, 'fund', L, yy - 12, 15, COLS.gold); txt(c, Programme.hudLine(), L + 20, yy, fontHud(11, 600), COLS.gold); } // on a phone, below the lives
-  else if (arcade && !narrow && !mini && !(short && Game.boss)) txt(c, D.name.toUpperCase() + (Game.daily ? ' · DAILY' : Game.variant === 'endless' ? ' · ENDLESS' : Game.variant === 'rush' ? ' · BOSS RUSH' : '') + (Mods.school ? ' · ' + SCHOOLS[Mods.school].name.toUpperCase() : ''), L, T + (short ? 52 : 60), fontHud(9.5, 600), PAL_CSS[PI_[D.col]], 'left', 1.4);
+  else if (arcade && !narrow && !mini && !(short && (Game.boss || Game.card))) { const s = D.name.toUpperCase() + (Game.daily ? ' · DAILY' : Game.variant === 'endless' ? ' · ENDLESS' : Game.variant === 'rush' ? ' · BOSS RUSH' : '') + (Mods.school ? ' · ' + SCHOOLS[Mods.school].name.toUpperCase() : ''); txt(c, s, L, T + (short ? 52 : 60), fontHud(9.5, 600), PAL_CSS[PI_[D.col]], 'left', 1.4); subR = L + c.measureText(s).width + s.length * 1.4; } // sideways, a wave card reaches up to this line
 
   // lives
   if (arcade) {
@@ -302,9 +305,14 @@ function drawHUD() {
 
   // wave label
   const d = Director.def, boss = Game.boss && !Game.boss.dead ? Game.boss : null;
+  let nameB = 0;
   if (d && arcade && !Game.card) {
-    if (narrow) { txt(c, waveLabel(d), Rr, T + 66, fontHud(10, 600), COLS.gold, 'right', 1.6); if (!d.boss) para(c, d.name, Rr, T + 82, Wc * 0.5, 15, fontSerif(12.5), COLS.chalk, 'right'); }
-    else { txt(c, waveLabel(d), Wc / 2, T + 10, fontHud(10.5, 600), COLS.gold, 'center', 2); if (!d.boss) txt(c, d.name, Wc / 2, T + (short ? 29 : 32), fontSerif(short ? 15 : 17), COLS.chalk, 'center'); }
+    if (narrow) { txt(c, waveLabel(d), Rr, T + 66, fontHud(10, 600), COLS.gold, 'right', 1.6); if (!d.boss) nameB = T + 82 + 15 * para(c, d.name, Rr, T + 82, Wc * 0.5, 15, fontSerif(12.5), COLS.chalk, 'right').length; }
+    else { txt(c, waveLabel(d), Wc / 2, T + 10, fontHud(10.5, 600), COLS.gold, 'center', 2); if (!d.boss) {
+      // several laws make a long name. If it would run into the score or the lives it is left out: the chips on the left name each law anyway
+      c.font = fontSerif(short ? 15 : 17); const half = c.measureText(d.name).width / 2 + 16, livesL = RrTop - 9 * 22 - 40;
+      if (Wc / 2 - half > Math.max(scoreR, small ? 0 : subR) && Wc / 2 + half < (small ? RrTop : livesL)) txt(c, d.name, Wc / 2, T + (short ? 29 : 32), c.font, COLS.chalk, 'center');
+    } }
     if (Game.variant === 'rush' && !narrow) drawRushStrip(c, Wc / 2, T + 18, d);
   }
   if (Game.mode === 'lab' && !boss) {
@@ -333,8 +341,8 @@ function drawHUD() {
   if (arcade && d && !Game.card && Director.how && !mini) {
     const fade = clamp(13 - (Game.howT || 0), 0, 1), keep = !small && !boss, alpha = keep ? 0.5 + 0.5 * fade : fade;
     if (alpha > 0.01) {
-      const w = boss ? Math.min(560, Wc - 2 * L) : narrow ? Wc - 2 * L : short ? Math.min(520, Wc - 2 * (L + 210)) : Wc >= 1100 ? 560 : Math.min(620, Wc - 2 * L);
-      const y0 = boss ? readY : narrow ? T + 132 : short ? T + 48 : Wc >= 1100 ? T + 54 : T + 72;
+      const w = boss ? Math.min(560, Wc - 2 * L) : narrow ? Wc - 2 * L : short ? Math.min(520, Math.max(260, Wc - 2 * (Math.max(L + 190, subR) + 22))) : Wc >= 1100 ? 560 : Math.min(620, Math.max(360, Wc - 2 * (subR + 22)));
+      const y0 = boss ? readY : narrow ? Math.max(T + 132, nameB + 8) : short ? T + (Wc / 2 - w / 2 - 14 < subR ? 74 : 48) : Wc >= 1100 ? T + 54 : T + 72;
       c.font = fontSerif(narrow ? 12 : small ? 13 : 14);
       const lines = wrapText(c, Director.how, w);
       c.globalAlpha = alpha * 0.85; c.fillStyle = 'rgba(12,10,24,.55)'; c.fillRect(Wc / 2 - w / 2 - 8, y0 - 14, w + 16, lines.length * 17 + 8);
@@ -346,15 +354,17 @@ function drawHUD() {
   Anom.hud(c, Wc / 2, readY);
   if (boss && boss.bossDef.hud && Director.phase !== 'bossIntro' && !short) boss.bossDef.hud(boss, c, Wc / 2, readY + Anom.ids().filter(id => LAWS[id].hud).length * 24 + (narrow ? 4 : 0));
 
-  hudPart(c, 'hudPsi', L, B, () => drawPsiPanel(c, L, B, narrow, short), !Input.touchMode && !narrow ? 0.85 : 1); // a little smaller on a computer
+  // a card lies over the play area: what it would cover fades out while it is up (the law chips, whose names are on the card, and the feed)
+  const cd = TouchLayout.editing ? null : Game.card, free = cd ? 1 - cardAlpha(cd) : 1, under = cd && cd.t < cd.dur / 2 ? 0 : free, low = cd && cd.exp && Hc < 640 ? free : 1; // in a low window, a new experiment's sheet reaches the bottom row
+  if (low > 0.01) withAlpha(c, low, () => hudPart(c, 'hudPsi', L, B, () => drawPsiPanel(c, L, B, narrow, short), !Input.touchMode && !narrow ? 0.85 : 1)); // a little smaller on a computer
   if (Game.state === 'playing' || Game.state === 'paused' || TouchLayout.editing) {
     const at = narrow && Input.touchMode ? [L, T + 104] : null;
-    hudPart(c, 'hudStrip', at ? at[0] : Wc / 2, at ? at[1] : B, () => Hints.drawStrip(c, Wc, B, at));
-    Hints.drawLaws(c, L, Hc, narrow); Hints.draw(c);
+    if (low > 0.01) withAlpha(c, low, () => hudPart(c, 'hudStrip', at ? at[0] : Wc / 2, at ? at[1] : B, () => Hints.drawStrip(c, Wc, B, at)));
+    if (under > 0.01) withAlpha(c, under, () => Hints.drawLaws(c, L, Hc, narrow, T)); else Hints.lawKey = ''; Hints.draw(c);
   }
   // bottom-right stack: splits, then the feed, both lifted above any touch button parked in that corner
   const BR = Feed.L.length || Splits.shown() || TouchLayout.editing ? Math.min(B, (TouchLayout.topRightOf((Rr - 250) * S) - 14) / S) : B;
-  hudPart(c, 'hudFeed', Rr, BR, k => { const sp = Splits.draw(c, Rr, BR), f = Feed.draw(c, Rr, BR, BR - (BR - T - (small ? 96 : 116)) / k); return unionRect(sp, f); });
+  hudPart(c, 'hudFeed', Rr, BR, k => { const sp = Splits.draw(c, Rr, BR), f = under < 1 ? null : Feed.draw(c, Rr, BR, BR - (BR - T - (small ? 96 : 116)) / k); return unionRect(sp, f); });
   if (Game.state === 'playing') drawOffscreen(c, Wc, Hc);
   if (document.body.classList.contains('touchplay') && Game.touchHintT > 0 && Game.state === 'playing' && !Game.card) drawTouchHint(c, Wc, Hc, L, Rr, short);
   if (Announce.cur && Announce.cur.kind === 'banner' && !TouchLayout.editing) drawBanner(c, Announce.cur, Wc, Hc);
@@ -495,7 +505,7 @@ function drawPsiPanel(c, L, B, narrow, short) {
   if (n && Holes.list.length) txt(c, (pw >= 250 ? 'outruns ' : '') + (lim === Infinity ? 'any hole' : lim < 0.3 ? 'no hole' : '< ' + fmtMass(+lim.toPrecision(2)) + ' M☉'), x + pw, my, fontHud(10, 700), P.held ? COLS.red : COLS.dim, 'right');
   const y = Y0;
   let py = y - 12; // power-ups (and insurance left)
-  const line = (s, col) => { txt(c, s, x, py, fontHud(10.5, 600), col); py -= 16; };
+  const side = Input.touchMode, line = (s, col) => { txt(c, s, side ? x + pw : x, py, fontHud(10.5, 600), col, side ? 'right' : 'left'); py -= 16; }; // on a touch screen the focus button is above the left end
   if (Mods.immortal > 0 && Game.mode === 'arcade') line('∞ quantum immortality × ' + Mods.immortal, COLS.gold);
   if (Mods.school === 'qb' && Game.mode === 'arcade') line('ℚ rerolls this wave · ' + P.rerolls, '#8cd4ff');
   if (P.shield) line('⊡ Zeno shield ready', COLS.cyan);
@@ -571,10 +581,13 @@ function drawBanner(c, bn, Wc, Hc) {
   c.globalAlpha = 1;
 }
 
+const cardAlpha = cd => { const f = cd.t / cd.dur; return f < 0.08 ? f / 0.08 : cd.t > cd.dur - CARD_FADE ? Math.max(0, (cd.dur - cd.t) / CARD_FADE) : 1; };
+// a long name (several laws at once) gets smaller until it takes no more than n lines
+function fitName(c, s, size, mw, n) { for (c.font = fontName(size); size > 17 && wrapText(c, s, mw).length > n; c.font = fontName(size)) size *= 0.94; return size; }
 function drawCard(c, cd, Wc, Hc) {
-  const f = cd.t / cd.dur, a = f < 0.08 ? f / 0.08 : cd.t > cd.dur - CARD_FADE ? Math.max(0, (cd.dur - cd.t) / CARD_FADE) : 1, narrow = Wc < 640 || Hc < 520, mw = Wc - 48;
+  const a = cardAlpha(cd), narrow = Wc < 640 || Hc < 520, mw = Wc - 48;
   if (!cd.exp) { // a wave: three short lines on a plate, then out of the way (sideways, the plate stays clear of the score and the pause button)
-    const y0 = Hc * (Hc < 520 ? 0.22 : 0.3), size = Math.min(narrow ? 22 : 46, Wc / 15, Hc / 10), room = Wc - (Hc < 520 ? 256 : 80), lf = fontSerif(narrow ? 13.5 : 18), gf = fontHud(narrow ? 10.5 : 12, 700);
+    const y0 = Hc * (Hc < 520 ? 0.22 : 0.3), size = fitName(c, cd.name, Math.min(narrow ? 22 : 46, Wc / 15, Hc / 10), mw, 2), room = Wc - (Hc < 520 ? 256 : 80), lf = fontSerif(narrow ? 13.5 : 18), gf = fontHud(narrow ? 10.5 : 12, 700);
     c.font = gf; setLS(c, 3); const gl = wrapTag(c, cd.tag || 'WAVE ' + cd.n, room), gw = Math.max(...gl.map(l => c.measureText(l).width)); setLS(c, 0);
     const y = y0 + (gl.length - 1) * 16; // the name's place: extra tag lines push it down, and the plate grows with them
     c.font = fontName(size); const nl = wrapText(c, cd.name, mw).slice(0, 2);
@@ -595,21 +608,23 @@ function drawCard(c, cd, Wc, Hc) {
   c.globalAlpha = a; c.textAlign = 'center';
   setLS(c, 5); c.font = fontHud(narrow ? 11 : 13, 700); c.fillStyle = COLS.gold;
   const tl = wrapTag(c, cd.tag || 'WAVE ' + cd.n, Wc - 40); tl.forEach((l, i) => c.fillText(l, Wc / 2, y - (tl.length - 1 - i) * 16)); setLS(c, 0);
-  const size = Math.min(narrow ? 24 : 56, Wc / 15, Hc / 9);
+  const size = fitName(c, cd.name, Math.min(narrow ? 24 : 56, Wc / 15, Hc / 9), mw, Hc < 520 ? 1 : 2);
   c.shadowColor = rgba(COL.hud, 0.45); c.shadowBlur = 24;
   const nl = para(c, cd.name, Wc / 2, y + size + 12, mw, size * 1.05, fontName(size), COLS.chalk); c.shadowBlur = 0;
   let yy = y + size + 12 + (nl.length - 1) * size * 1.05;
-  if (cd.line) yy += 28 + (para(c, cd.line, Wc / 2, yy + 28, Math.min(640, mw), narrow ? 19 : 23, fontSerif(narrow ? 13.5 : 17.5), COLS.soft).length - 1) * (narrow ? 19 : 23);
-  const w = Math.min(620, mw), lab = (k, txtS, yy0) => { txt(c, k, Wc / 2 - w / 2, yy0, fontHud(10.5, 700), COLS.gold, 'left', 1.6); return para(c, txtS, Wc / 2 - w / 2 + 78, yy0, w - 78, 21, fontSerif(narrow ? 13 : 16.5), COLS.chalk, 'left').length; };
+  const gap = narrow ? 28 : 34; if (cd.line) yy += gap + (para(c, cd.line, Wc / 2, yy + gap, Math.min(640, mw), narrow ? 19 : 23, fontSerif(narrow ? 13.5 : 17.5), COLS.soft).length - 1) * (narrow ? 19 : 23);
+  const w = Math.min(620, Hc < 520 ? Wc - 256 : mw), lab = (k, txtS, yy0) => { txt(c, k, Wc / 2 - w / 2, yy0, fontHud(10.5, 700), COLS.gold, 'left', 1.6); return para(c, txtS, Wc / 2 - w / 2 + 78, yy0, w - 78, 21, fontSerif(narrow ? 13 : 16.5), COLS.chalk, 'left').length; };
   c.font = fontSerif(narrow ? 13 : 16.5); const n1 = wrapText(c, cd.exp.aim, w - 78).length, n2 = wrapText(c, cd.exp.method, w - 78).length, hgt = (n1 + n2) * 21 + 34;
   c.globalAlpha = a * 0.9; c.fillStyle = 'rgba(12,10,24,.78)'; c.fillRect(Wc / 2 - w / 2 - 14, yy + 14, w + 28, hgt); c.strokeStyle = rgba(COL.hud2, 0.35); c.lineWidth = 1; c.strokeRect(Wc / 2 - w / 2 - 13.5, yy + 14.5, w + 27, hgt - 1);
   c.globalAlpha = a; const k1 = lab('AIM', cd.exp.aim, yy + 36); lab('METHOD', cd.exp.method, yy + 36 + k1 * 21 + 6);
   let ey = yy + 14 + hgt + 30;
   if (cd.exp.epi && Hc >= 420) {
-    const [q, who] = cd.exp.epi, ew = Math.min(560, mw);
-    c.globalAlpha = a * 0.92; const nq = para(c, '“' + q + '”', Wc / 2, ey, ew, 21, fontSerif(narrow ? 12.5 : 16, 400, true), COLS.soft).length;
-    txt(c, '— ' + who, Wc / 2 + ew / 2, ey + nq * 21 + 4, fontSerif(narrow ? 12.5 : 14, 400, true), COLS.dim, 'right');
-    ey += nq * 21 + 34;
+    const [q, who] = cd.exp.epi, ew = Math.min(560, mw), qf = fontSerif(narrow ? 12.5 : 16, 400, true); c.font = qf; const nq = wrapText(c, '“' + q + '”', ew).length;
+    if (ey + nq * 21 + 34 < Hc - 24) { // no room for the quotation: leave it out
+      c.globalAlpha = a * 0.92; para(c, '“' + q + '”', Wc / 2, ey, ew, 21, qf, COLS.soft);
+      txt(c, '— ' + who, Wc / 2 + ew / 2, ey + nq * 21 + 4, fontSerif(narrow ? 12.5 : 14, 400, true), COLS.dim, 'right');
+      ey += nq * 21 + 34;
+    }
   }
   if (cd.t > 0.8) { c.globalAlpha = a * (0.55 + 0.3 * Math.sin(Game.rt * 4)); txt(c, Input.touchMode ? 'TAP TO BEGIN' : 'PRESS ANY KEY TO BEGIN', Wc / 2, Math.min(Hc - 30, ey), fontHud(10.5, 700), COLS.dim, 'center', 2.4); }
   c.textAlign = 'center'; c.globalAlpha = 1;

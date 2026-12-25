@@ -135,11 +135,11 @@ const TouchLayout = {
       Object.assign(b.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto', transform: 'translate(-50%,-50%) scale(' + s + ')' });
     }
   },
-  // a HUD part's offset (HUD units), kept on screen using where it was drawn last frame
+  // a HUD part's offset (HUD units), kept on screen, a little inside the edge, using where it was drawn last frame
   hudOffset(key, Wc, Hc, S) {
     const p = Settings.hudPos && Settings.hudPos[key]; if (!p) return [0, 0];
     let ox = p[0] * Wc, oy = p[1] * Hc; const b = HUDBASE[key];
-    if (b) { ox = clamp(ox, -b.x / S, (R.cssW - b.x - b.w) / S); oy = clamp(oy, -b.y / S, (R.cssH - b.y - b.h) / S); }
+    if (b) { const m = 8; ox = clamp(ox, (m - b.x) / S, Math.max(m - b.x, R.cssW - m - b.x - b.w) / S); oy = clamp(oy, (m - b.y) / S, Math.max(m - b.y, R.cssH - m - b.y - b.h) / S); }
     return [ox, oy];
   },
   collapse(on) {

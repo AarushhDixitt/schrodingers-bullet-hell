@@ -60,5 +60,19 @@ await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
   for (const k of ['arcade shot', 'arcade click']) ok('sound at ħ = 1, ' + k + ': rough, but still heard', lv[k][0] > 1e-5 && lv[k][1] / lv[k][0] > 0.6 && lv[k][1] / lv[k][0] < 1.6, lv[k].map(v => v.toFixed(5)).join(' then '));
   await p.close();
 }
+// a phone that is turned: the page is fitted again, and the camera looks at where the figure is now. An iPhone sends the visual viewport's event last
+{
+  const c = await b.newContext({ viewport: { width: 926, height: 428 }, hasTouch: true, isMobile: true }), p = await c.newPage();
+  await p.addInitScript(() => localStorage.setItem('qcat:quality', '"low"'));
+  await p.goto(url); await p.waitForTimeout(1800);
+  await p.setViewportSize({ width: 428, height: 879 });
+  await p.evaluate(() => setTimeout(() => visualViewport.dispatchEvent(new Event('resize')), 20)); await p.waitForTimeout(1200);
+  const r = await p.evaluate(() => {
+    const { UI, R } = QCAT, f = UI.figView(), w = document.getElementById('fig-win').getBoundingClientRect(), pp = document.querySelector('.preprint'), was = pp.style.cssText;
+    UI.fitScreens(); return { off: Math.abs(f.x / R.sw * innerWidth - (w.left + w.width / 2 - innerWidth / 2)), was, now: pp.style.cssText, tall: w.height / innerHeight, btn: document.querySelector('.toc-i').getBoundingClientRect().height };
+  });
+  ok('turned: the camera aims at the figure', r.off < 2, r.off.toFixed(1) + ' px off'); ok('turned: the page is fitted again', r.was === r.now, r.was + ' / ' + r.now);
+  ok('upright: the buttons get room from the figure', r.tall < 0.35 && r.btn > 60, 'figure ' + Math.round(r.tall * 100) + '% of the height, buttons ' + Math.round(r.btn) + ' px'); await c.close();
+}
 await b.close();
 console.log(bad ? 'figure: ' + bad + ' FAILED' : 'figure: all passed'); process.exit(bad ? 1 : 0);

@@ -140,7 +140,7 @@ const UI = {
     const wide = '.pp-tog,.pp-gear,.pp-back,.pp-dates,h1>span,.ket,.toc-i,.toc-i .tx,.pp-mode,.pp-link,.pp-go .ct,.pp-new>span,.rp-tabs button,.rp-nav b,.rp-nav span', tall = '.abstract,.pp-meta,.pp-play,.toc,.pp-foot,.rp-refs,.rp-hist';
     const over = () => {
       const b = p.getBoundingClientRect(), cs = getComputedStyle(p), x = b.right - parseFloat(cs.paddingRight) + 1;
-      return p.scrollHeight > p.clientHeight + 1 || [...p.querySelectorAll(wide)].some(e => e.offsetParent && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline-block' || e.getBoundingClientRect().right > x))
+      return p.scrollHeight > p.clientHeight + 1 || [...p.querySelectorAll(wide)].some(e => e.offsetParent && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline-block' || e.getBoundingClientRect().right + Math.min(0, parseFloat(getComputedStyle(e).marginRight)) > x))
         || [...p.querySelectorAll(tall)].some(e => e.offsetParent && (e.scrollHeight > e.clientHeight + 2 || e.getBoundingClientRect().bottom > b.bottom + 1));
     };
     // bigger text first takes the room that is there: the labels on one line, then the text that wraps. If the plain size does not fit, all of it shrinks

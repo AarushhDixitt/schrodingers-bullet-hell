@@ -94,8 +94,9 @@ async function boot() {
     for (const ms of [400, 1500]) setTimeout(() => UI.fitScreens(), ms); } try { document.fonts.ready.then(() => UI.fitTitle()); } catch (e) {}
   Calib.init(); applyLook();
   let rt = 0;
-  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { resizeRenderer(); applyTextSize(); UI.fitScreens(); if (LabNotes.isOpen) LabNotes.fit(); }, 60); });
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resizeRenderer, 60); });
+  window.addEventListener('resize', () => { clearTimeout(rt); const fit = () => { resizeRenderer(); applyTextSize(); UI.fitScreens(); if (LabNotes.isOpen) LabNotes.fit(); }; rt = setTimeout(() => { fit(); rt = setTimeout(fit, 500); }, 60); }); // again once a phone has finished turning
+  // its own timer: an iPhone that is turned sends both events, and a shared one cancelled the fitting above, which left the other way up's sizes
+  let vt; if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { clearTimeout(vt); vt = setTimeout(resizeRenderer, 60); });
   try {
     if (document.fonts && document.fonts.load) {
       await Promise.race([

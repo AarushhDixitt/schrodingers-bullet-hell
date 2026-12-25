@@ -142,16 +142,20 @@ const Hints = {
   },
   // a power-up was picked up: remember its full length for the bar
   grant(k) { this.trayMax[k] = Player[k]; },
-  // left edge: one chip per suspended law
-  drawLaws(c, L, Hc, narrow) {
+  // left edge: one chip per suspended law. On a phone on its side the names cover too much of the play area, so they leave after a few seconds and
+  // the icons stay, a little smaller
+  lawKey: '', lawT: 0,
+  drawLaws(c, L, Hc, narrow, T) {
     const ids = Anom.ids(); if (!ids.length || Game.mode === 'attract') return;
-    const y0 = Hc * (narrow ? 0.3 : 0.36);
+    const low = !narrow && Hc < 520, y0 = low ? T + 80 : Hc * (narrow ? 0.3 : 0.36); // sideways, right under the score: three of them end above the focus button
+    const key = ids.join(); if (key !== this.lawKey) { this.lawKey = key; this.lawT = Game.rt; }
+    const names = narrow ? 0 : low ? clamp((5.5 + this.lawT - Game.rt) / 0.6, 0, 1) : 1, q = low ? 11 : 13;
     ids.forEach((id, i) => {
-      const y = y0 + i * 32, g = (typeof LAW_GLYPH !== 'undefined' && LAW_GLYPH[id]) || '∅';
-      c.fillStyle = 'rgba(12,10,24,.72)'; c.beginPath(); c.arc(L + 13, y, 13, 0, TAU); c.fill();
+      const y = y0 + i * (low ? 28 : 32), g = (typeof LAW_GLYPH !== 'undefined' && LAW_GLYPH[id]) || '∅';
+      c.fillStyle = 'rgba(12,10,24,.72)'; c.beginPath(); c.arc(L + q, y, q, 0, TAU); c.fill();
       c.strokeStyle = COLS.gold; c.lineWidth = 1.4; c.stroke();
-      txt(c, g, L + 13, y + 5, fontSerif(g.length > 2 ? 10 : 13, 700), COLS.gold, 'center');
-      if (!narrow) { const nm = LAWS[id].name.toUpperCase(); c.font = fontHud(9.5, 700); setLS(c, 1.2); const w = c.measureText(nm).width; setLS(c, 0); c.fillStyle = 'rgba(10,8,22,.72)'; c.fillRect(L + 27, y - 9, w + 12, 18); txt(c, nm, L + 32, y + 4, fontHud(9.5, 700), COLS.gold, 'left', 1.2); }
+      txt(c, g, L + q, y + (low ? 4 : 5), fontSerif(g.length > 2 ? 10 : 13, 700), COLS.gold, 'center');
+      if (names > 0.01) withAlpha(c, names, () => { const nm = LAWS[id].name.toUpperCase(); c.font = fontHud(9.5, 700); setLS(c, 1.2); const w = c.measureText(nm).width; setLS(c, 0); c.fillStyle = 'rgba(10,8,22,.72)'; c.fillRect(L + 2 * q + 1, y - 9, w + 12, 18); txt(c, nm, L + 2 * q + 6, y + 4, fontHud(9.5, 700), COLS.gold, 'left', 1.2); });
     });
   },
 };

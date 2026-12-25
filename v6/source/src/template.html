@@ -75,6 +75,11 @@ html,body{height:100%;overflow:hidden;background:var(--void);color:var(--chalk);
 @supports (-webkit-touch-callout:none) and (anchor-name:--a){
   @media (display-mode:standalone),(display-mode:fullscreen){:root{--st:calc(env(safe-area-inset-top,0px) + min(34px, 2 * env(safe-area-inset-top,0px)))}}
 }
+/* sideways, an iPhone hides its status bar, but a Home Screen app still gets the upright one's height as the top inset: an empty strip above
+   everything, and a title page shrunk to fit under it. The notch is at the side then, so nothing at the top needs clearing */
+@supports (-webkit-touch-callout:none){
+  @media (orientation:landscape) and (max-height:500px) and (display-mode:standalone),(orientation:landscape) and (max-height:500px) and (display-mode:fullscreen){:root{--st:0px}}
+}
 body{margin:0;font-family:var(--mono);font-size:14px;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #stage{position:fixed;inset:0;background:var(--void);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -127,8 +132,9 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .pp-dates b,.pp-meta b.y{color:var(--psi-1)}
 .preprint h1{margin:0;font-family:"Qtitle",var(--serif);font-style:italic;font-weight:900;font-size:calc(36.5 * var(--u));line-height:1.05;letter-spacing:-.01em;white-space:nowrap;color:#ece7ff;--gh:calc(5 * var(--u))}
 /* the title is in superposition: it drifts into two copies, and then someone looks */
-.preprint h1>span{position:relative;display:inline-block;isolation:isolate}
-.preprint h1>span::before,.preprint h1>span::after{content:attr(data-t);content:attr(data-t) / "";position:absolute;left:0;top:0;z-index:-1;pointer-events:none;will-change:transform}
+/* Safari cuts letters off at the edge of this box, and the italic S leans out of it: the padding gives it room */
+.preprint h1>span{position:relative;display:inline-block;isolation:isolate;padding:0 .14em;margin:0 -.14em}
+.preprint h1>span::before,.preprint h1>span::after{content:attr(data-t);content:attr(data-t) / "";position:absolute;left:0;top:0;padding:inherit;z-index:-1;pointer-events:none;will-change:transform}
 .preprint h1>span::before{color:rgba(255,63,180,.55);animation:ppghost 7s infinite}
 .preprint h1>span::after{color:rgba(76,242,255,.4);--gs:-1;animation:ppghost 7s infinite}
 .preprint h1 .q{font-weight:500;color:var(--psi-0)}
@@ -277,13 +283,20 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .pp-meta .sj{display:block}.pp-meta .rv{display:block}
   .pp-hd{gap:calc(3 * var(--u))}
 }
-/* upright with height to spare: the sections get part of it, the figure the rest */
+/* upright with height to spare (--sp): the figure keeps under half of it, and the rest makes the title, the text and above all the buttons bigger */
 @media (orientation:portrait){
+  .preprint:not(.rp){--sp:clamp(0px,calc(100dvh - var(--st) - var(--sb) - 705 * var(--u)),calc(130 * var(--u)));
+    row-gap:calc(8 * var(--u) + .008 * var(--sp));padding-bottom:calc(6 * var(--u) + .55 * var(--sb))} /* the last line is short text, so it can sit beside the home bar's strip */
+  .preprint:not(.rp) h1{font-size:calc(36 * var(--u))}.preprint:not(.rp) .pp-bar{gap:calc(6 * var(--u))}
   .pp-fig figcaption{height:2.5em}
-  .preprint:not(.rp){padding-bottom:calc(6 * var(--u) + .55 * var(--sb))} /* the last line is short text, so it can sit beside the home bar's strip */
-  .toc{--tb:clamp(calc(43 * var(--u)),calc(43 * var(--u) + (100dvh - var(--st) - var(--sb) - 705 * var(--u)) * .28),calc(60 * var(--u)))}
-  .preprint .toc-i{height:var(--tb);font-size:calc(var(--tb) * .07 + 12.3 * var(--u))}
-  .preprint .toc-i svg.ico{width:calc(var(--tb) * .12 + 15 * var(--u));height:calc(var(--tb) * .12 + 15 * var(--u))}
+  .ket{font-size:calc(17 * var(--u) + .012 * var(--sp))}.authors{font-size:calc(15 * var(--u) + .012 * var(--sp))}
+  .pp-meta{font-size:calc(13.5 * var(--u) + .006 * var(--sp))}
+  .preprint:not(.rp) .btn-primary{height:calc(50 * var(--u) + .1 * var(--sp));font-size:calc(15 * var(--u) + .02 * var(--sp))}
+  .preprint .pp-mode{height:calc(42 * var(--u) + .06 * var(--sp));font-size:calc(11.5 * var(--u) + .004 * var(--sp))}
+  .toc{--tb:calc(43 * var(--u) + .22 * var(--sp))}
+  .preprint .toc-i{height:var(--tb);padding-right:calc(7 * var(--u));font-size:calc(var(--tb) * .06 + 12.7 * var(--u))}
+  .toc-i small{font-size:calc(12 * var(--u) + .004 * var(--sp))}
+  .preprint .toc-i svg.ico{width:calc(var(--tb) * .16 + 13.5 * var(--u));height:calc(var(--tb) * .16 + 13.5 * var(--u))}
 }
 @media (orientation:portrait) and (min-width:700px){.preprint h1{font-size:calc(41 * var(--u))}.abstract .more{display:inline}}
 /* desktop */
@@ -685,7 +698,7 @@ body.btnedit #touch .tbtn.be-sel small{color:var(--psi-1)}
 #toast.on{opacity:1}
 body.playing:not(.touchplay) #toast{bottom:max(108px, calc(env(safe-area-inset-bottom, 0px) + 96px))}
 #toast b{color:var(--psi-1);font-weight:600}
-body.touchplay #toast{bottom:max(196px, calc(env(safe-area-inset-bottom, 0px) + 188px))}
+body.touchplay #toast{bottom:max(196px, calc(env(safe-area-inset-bottom, 0px) + 188px));max-width:calc(100vw - 172px)} /* between the focus and sprint buttons */
 @media (max-height:520px){body.touchplay #toast{bottom:max(12px, env(safe-area-inset-bottom, 0px));max-width:calc(100vw - 620px);min-width:260px;font-size:12px;padding:8px 12px}
   /* sideways: between the wavefunction panel, which grows with the HUD (--hud), and the buttons */
   body.touchplay:not(.lefty) #toast{left:calc(max(16px, var(--sl) + 8px) + 238px * var(--hud,1));right:calc(var(--gutter-r) + 156px);transform:none;width:fit-content;margin-inline:auto;max-width:none;min-width:0}}
