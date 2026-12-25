@@ -65,6 +65,18 @@ r = await ev(() => {
 check('every palette colours all six, readably', !r.length, r);
 r = await ev(() => Object.entries(QCAT.PALETTES).filter(([k, P]) => P.stops && new Set(P.stops.map(String)).size !== (k === 'prism' ? 7 : 4)).map(([k]) => k)); check('every palette has four colours, and Newton\'s prism has seven', !r.length, r);
 r = await ev(() => { const Q = QCAT, S = Q.Save.d.cos, was = S.pal; S.pal = 'grey'; Q.applyLook(); const T = Q.Theme.pick(3), o = [T.bg, T.grid, T.hot, T.arena, ...T.neb]; S.pal = was; Q.applyLook(); return o.filter(c => Math.max(...c) - Math.min(...c) > 0.5); }); check('Greyscale has no colour in its background', !r.length, r);
+// a lone cat (the first colour) stands out on its background, and two cats (the first and third) are told apart: CIELAB distance, and contrast as in WCAG
+r = await ev(() => {
+  const lin = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, Y = c => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]), dim = [], twins = [];
+  const lab = c => { const [r, g, b] = c.map(lin), f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116, y = f(0.2126 * r + 0.7152 * g + 0.0722 * b); return [116 * y - 16, 500 * (f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505) - y), 200 * (y - f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089))]; };
+  for (const [k, P] of Object.entries(QCAT.PALETTES)) {
+    if (!P.stops) continue; const a = P.stops[0], b = P.stops[Math.floor(P.stops.length / 2)], A = lab(a), B = lab(b), back = P.back.map(v => v * 0.065 + 6), c = (Y(a) + 0.05) / (Y(back) + 0.05);
+    if (c < 4) dim.push([k, +c.toFixed(1)]); if (Math.hypot(...A.map((v, i) => v - B[i])) < 30) twins.push(k);
+  }
+  return { dim, twins };
+});
+check('a lone cat stands out in every palette', !r.dim.length, r.dim); check('two cats never look alike', !r.twins.length, r.twins);
+
 // no two palettes look alike: how far apart they are to the eye (OKLab), from the 32 colours round the wheel, the HUD's two accents and the background
 r = await ev(() => {
   const Q = QCAT, C = Q.Save.d.cos, lin = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, L = {}, pairs = [];
