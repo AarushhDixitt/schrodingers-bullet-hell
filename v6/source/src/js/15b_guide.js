@@ -34,9 +34,14 @@ const TIPS = [
 const GUIDE_TABS = ['idea', 'screen', 'controls', 'pickups', 'modes', 'tips'];
 const GUIDE_ENEMIES = ['electron', 'proton', 'muon', 'tachyon', 'quark', 'physicist', 'positron', 'neutrino', 'turret', 'neutron', 'magnetar', 'alpha', 'atom', 'higgs', 'darkmatter', 'virtual'];
 
-// pick a column count the cards fill: no row with a single card hanging off the end
-function balanceGrid(g, min = 260) {
-  const n = g.children.length, fit = () => { const w = g.clientWidth || 860, max = Math.max(1, Math.min(3, Math.floor((w + 10) / (min + 10)))); let c = max; for (; c > 1; c--) if (n % c === 0 || n % c >= c - 1) break; g.style.gridTemplateColumns = `repeat(${c}, minmax(0, 1fr))`; };
+// pick a column count the cards fill: no row with a single card hanging off the end. even: a last row that is one card short
+// (five cards, three to a row) shares the whole width, so it leaves no hole
+function balanceGrid(g, min = 260, even) {
+  const fit = () => {
+    const kids = [...g.children], n = kids.length, w = g.clientWidth || 860, max = Math.max(1, Math.min(3, Math.floor((w + 10) / (min + 10)))); let c = max; for (; c > 1; c--) if (n % c === 0 || n % c >= c - 1) break;
+    const r = even && c > 2 ? n % c : 0; g.style.gridTemplateColumns = `repeat(${r ? c * r : c}, minmax(0, 1fr))`;
+    if (even) kids.forEach((k, i) => { k.style.gridColumn = r ? 'span ' + (i < n - r ? r : c) : ''; });
+  };
   fit(); if (!g.dataset.bal) { g.dataset.bal = 1; new ResizeObserver(fit).observe(g); }
 }
 const Guide = {
@@ -45,7 +50,7 @@ const Guide = {
     if (this.built) return; this.built = true;
     for (const k of ['cool', 'H', 'T', 'F', 'E', 'S', 'C']) this.card('g-pickups', 'pickup:' + k, PICKUP_INFO[k].name, '', PICKUP_INFO[k].desc);
     for (const [k, S] of Object.entries(SCHOOLS)) this.card('g-schools', null, S.icon + ' ' + S.name, '', [S.sig, 'Cost: ' + S.cost, 'Only offered to this school: ' + PERKS.filter(p => p.school === k).map(p => p.name).join(', ') + '.'], { eq: S.motto });
-    for (const g of document.querySelectorAll('#scr-guide .cards:not(.one)')) balanceGrid(g);
+    for (const g of document.querySelectorAll('#scr-guide .cards:not(.one)')) balanceGrid(g, 260, g.id === 'g-schools');
     const tl = $('g-tips'); for (const t of TIPS) { const li = document.createElement('li'); const s = document.createElement('span'); s.textContent = t; li.append(s); tl.append(li); }
     const on = q => $('scr-guide').querySelectorAll(q);
     handwrite(on('.manual h3,.manual .lede'), true); handwrite(on('.manual .card h4,.manual dt,.manual th'));

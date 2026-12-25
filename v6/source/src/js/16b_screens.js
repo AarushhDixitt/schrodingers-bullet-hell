@@ -532,9 +532,9 @@ const Screens = {
     const w = $('perks'); w.innerHTML = '';
     list.forEach(([ic, tag, name, desc, cost, motto], k) => { const b = el('button', 'pcard'); b.append(el('div', 'ic', ic), el('small', '', tag), el('h4', '', name)); if (motto) b.append(el('em', 'motto', '“' + motto + '”')); b.append(el('p', '', desc)); if (cost) b.append(el('p', 'cost', cost)); b.append(el('span', 'k', String(k + 1))); b.addEventListener('click', () => this.pickIndex(k)); w.append(b); });
     $('scr-choice').hidden = false; // shown first, so the grid is measured at its real width
-    balanceGrid(w, 190);
+    balanceGrid(w, 190, true);
     $('choice-note').textContent = 'Press ' + list.map((_, k) => k + 1).join(', ').replace(/, (\d)$/, ' or $1') + ', or click a card.';
-    setTimeout(() => { if (!$('scr-choice').hidden && w.firstChild) w.firstChild.focus(); }, 60);
+    setTimeout(() => { if (!$('scr-choice').hidden && w.firstChild) w.firstChild.focus({ preventScroll: true }); }, 60);
     Audio2.sfx('choose');
   },
   pickIndex(k) {
