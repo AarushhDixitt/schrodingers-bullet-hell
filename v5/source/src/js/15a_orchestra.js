@@ -9,10 +9,12 @@ const SEATS = { // where each one sits: [left to right, how much of the hall you
   glockenspiel: [-0.55, 0.7], marimba: [0.5, 0.45], timpani: [0.08, 0.6], timpaniRoll: [0.08, 0.6], cymbal: [0.15, 0.5], bassdrum: [-0.05, 0.5], snare: [-0.15, 0.4], snareRoll: [-0.15, 0.45], triangle: [-0.3, 0.6], woodblock: [0.35, 0.45],
   piano: [-0.1, 0.45], choir: [0, 0.8], oohs: [0.1, 0.9], organ: [0, 0.7], celesta: [-0.35, 0.65], vibes: [0.35, 0.6], taiko: [0, 0.5], gong: [0.1, 0.6],
   harpsichord: [0.12, 0.45], upright: [0.15, 0.25], epiano: [-0.22, 0.45], musicbox: [-0.25, 0.75], tubular: [0.4, 0.8], tremolo: [-0.2, 0.6], muted: [0.25, 0.6], perc: [0.3, 0.35],
-  blip: [0.4, 0.6], pulse: [-0.05, 0.25], tick: [-0.5, 0.35], theremin: [0.05, 0.85],
+  blip: [0.4, 0.6], reply: [-0.5, 0.6], pulse: [-0.05, 0.25], tick: [-0.5, 0.35], theremin: [0.05, 0.85], relay: [0.3, 0.3], sonar: [-0.15, 0.7], acid: [0.1, 0.25], wobble: [0, 0.2], hum: [0, 0.3],
 };
-// the laboratory, made on the spot: a readout that blips, a soft sequencer, a Geiger counter and a theremin
-const GADGETS = ['blip', 'pulse', 'tick', 'theremin'];
+// the laboratory, made on the spot: a readout that blips and a second one that replies from the other side, a soft sequencer, a Geiger counter,
+// a theremin, the relays of an old computer, a sonar, a synth bass with a squelch (acid) and one that swings once a beat (wobble), and
+// the hum of a machine
+const GADGETS = ['blip', 'reply', 'pulse', 'tick', 'theremin', 'relay', 'sonar', 'acid', 'wobble', 'hum'], ECHOES = ['blip', 'reply', 'sonar', 'celesta'];
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const CHORDS = { '': [0, 4, 7], m: [0, 3, 7], dim: [0, 3, 6], sus4: [0, 5, 7], maj7: [0, 4, 7, 11], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], '7sus4': [0, 5, 7, 10], add9: [0, 4, 7, 14], m6: [0, 3, 7, 9], 6: [0, 4, 7, 9], 5: [0, 7], sus2: [0, 2, 7], aug: [0, 4, 8], dim7: [0, 3, 6, 9], m7b5: [0, 3, 6, 10], madd9: [0, 3, 7, 14] };
 const pitchOf = s => { const m = /^([A-G])([#b]?)(-?\d)?$/.exec(s); if (!m) throw new Error('not a note: ' + s); return NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (m[3] === undefined ? 0 : 12 * (+m[3] + 1)); };
@@ -155,7 +157,7 @@ Object.assign(Audio2, {
   seat(n) {
     const B = this.band; if (B.seats[n]) return B.seats[n];
     const c = this.ctx, [x, wet] = SEATS[n] || [0, 0.5], p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(), s = c.createGain();
-    if (p.pan) p.pan.value = x; s.gain.value = wet; p.connect(B.out); p.connect(s); s.connect(B.wet); if (n === 'blip' || n === 'celesta') p.connect(B.echo); return B.seats[n] = p;
+    if (p.pan) p.pan.value = x; s.gain.value = wet; p.connect(B.out); p.connect(s); s.connect(B.wet); if (ECHOES.includes(n)) p.connect(B.echo); return B.seats[n] = p;
   },
   // the old music fades while the new one starts
   dropBand() {
@@ -182,9 +184,17 @@ Object.assign(Audio2, {
   gadget(n, m, t, dur, v, from) {
     const c = this.ctx, to = this.seat(n), f = m && mtof(m), p = Math.pow(v, 1.5);
     if (n === 'tick') { if (Math.random() < v) this.noiseBurst(t + rand(0, 0.05), 0.012, to, rand(0.05, 0.14), 'bandpass', rand(2200, 3400), null, 2.5); return; } // decays come when they come
+    if (n === 'relay') { this.noiseBurst(t, 0.014, to, p * 0.42, 'bandpass', rand(1500, 1700), 900, 2.2); this.noiseBurst(t + 0.03, 0.01, to, p * 0.2, 'bandpass', rand(2300, 2600), null, 3); return; } // closes, then lets go
     const o = c.createOscillator(), g = c.createGain(); g.gain.value = 0; g.gain.setValueAtTime(0, t); let last = o, end;
-    if (n === 'blip') { o.type = 'sine'; g.gain.linearRampToValueAtTime(p * 0.3, t + 0.004); g.gain.setTargetAtTime(0, t + 0.012, 0.055); end = t + 0.5; o.frequency.setValueAtTime(f * 1.5, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.012); }
+    if (n === 'blip' || n === 'reply') { o.type = 'sine'; g.gain.linearRampToValueAtTime(p * 0.3, t + 0.004); g.gain.setTargetAtTime(0, t + 0.012, 0.055); end = t + 0.5; o.frequency.setValueAtTime(f * 1.5, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.012); }
     else if (n === 'pulse') { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; lp.frequency.setValueAtTime(300 + 1500 * v, t); lp.frequency.exponentialRampToValueAtTime(260, t + 0.16); o.type = 'sawtooth'; o.frequency.value = f; o.connect(lp); last = lp; g.gain.linearRampToValueAtTime(p * 0.34, t + 0.006); g.gain.setTargetAtTime(0, t + Math.min(dur, 0.1), 0.05); end = t + Math.min(dur, 0.1) + 0.35; }
+    else if (n === 'sonar') { o.type = 'sine'; o.frequency.setValueAtTime(f * 1.015, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.25); g.gain.linearRampToValueAtTime(p * 0.3, t + 0.012); g.gain.setTargetAtTime(0, t + 0.03, 0.28); end = t + 1.6; }
+    else if (n === 'acid') { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 9; lp.frequency.setValueAtTime(f * (2 + 9 * v), t); lp.frequency.exponentialRampToValueAtTime(f * 1.6, t + 0.2); o.type = 'sawtooth'; o.frequency.value = f; o.connect(lp); last = lp; g.gain.linearRampToValueAtTime(p * 0.26, t + 0.006); g.gain.setTargetAtTime(0, t + Math.min(dur, 0.5), 0.04); end = t + Math.min(dur, 0.5) + 0.3; }
+    else if (n === 'wobble' || n === 'hum') { // two that are a little out of tune with each other, behind a filter that opens and closes
+      const o2 = c.createOscillator(), lp = c.createBiquadFilter(), lfo = c.createOscillator(), d = c.createGain(), w = n === 'wobble'; o.type = o2.type = 'sawtooth'; o.frequency.value = o2.frequency.value = f; o.detune.value = -7; o2.detune.value = 7; lp.type = 'lowpass'; lp.Q.value = w ? 5 : 1;
+      lp.frequency.value = f * (w ? 5 : 3.2); d.gain.value = f * (w ? 3.6 : 1.2); lfo.frequency.value = w ? this.bpm * this.bpmMul / 60 : 0.23; lfo.connect(d); d.connect(lp.frequency); o.connect(lp); o2.connect(lp); last = lp;
+      const a = w ? 0.02 : Math.min(0.6, dur / 3), r = w ? 0.06 : 0.25; g.gain.linearRampToValueAtTime(p * (w ? 0.2 : 0.13), t + a); g.gain.setTargetAtTime(0, t + dur, r); end = t + dur + r * 5; for (const x of [o2, lfo]) { x.start(t); x.stop(end); }
+    }
     else {
       const vib = c.createOscillator(), d = c.createGain(); o.type = 'triangle'; if (from) { o.frequency.setValueAtTime(mtof(from), t); o.frequency.setTargetAtTime(f, t + 0.02, 0.045); } else o.frequency.value = f;
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = f * 1.6; o.connect(lp); last = lp; vib.frequency.value = 5.3; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(22, t + Math.min(0.5, dur)); vib.connect(d); d.connect(o.detune);
