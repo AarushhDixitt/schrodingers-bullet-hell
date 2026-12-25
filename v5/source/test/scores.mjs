@@ -6,12 +6,12 @@ const open = async (file = 'harness.html') => { const p = await b.newPage({ view
 const setup = () => {
   const A = QCAT.Audio2, S = QCAT.Save.d, G = QCAT.Game; for (const k of Object.keys(S.reached)) S.reached[k] = 9; S.reached.graduate = 99; for (const t of ['bell', 'observer', 'laplace', 'die', 'maxwell', 'slit', 'threebody', 'oscillator', 'cyclotron', 'apparatus']) S.tracks[t] = true;
   QCAT.Settings.sound = QCAT.Settings.music = true; clearInterval(A.seqTimer); G.update = () => {}; G.mode = 'arcade'; G.state = 'playing'; QCAT.Player.nq = 3;
-  window.fresh = (id, secs = 1) => { A.ctx = null; A.ready = false; A.init(new OfflineAudioContext(2, 22050 * secs, 22050)); clearInterval(A.seqTimer); QCAT.Settings.musicPick = id; A.trackId = null; A.music('wave', 1, true); };
+  window.fresh = (id, secs = 1) => { A.ctx = null; A.ready = false; A.init(new OfflineAudioContext(2, 22050 * secs, 22050)); clearInterval(A.seqTimer); QCAT.Settings.musicPick = id === 'over' ? 'auto' : id; A.trackId = null; A.music(id === 'over' ? 'over' : 'wave', 1, true); };
 };
 const p = await open(); await p.evaluate(setup);
 const r = await p.evaluate(async () => {
   const A = QCAT.Audio2, G = QCAT.Game, out = [];
-  for (const id of A.tracks().map(t => t.id)) {
+  for (const id of [...A.tracks().map(t => t.id), 'over']) {
     fresh(id); const S = A.score; if (!S) continue;
     const o = { id, insts: S.insts.length, waits: false, ready: false, broken: false, pass: 0, seen: [], notes: 0, late: 0 };
     const tune = A.tuneUp; A.tuneUp = () => false; A.playStep(0, 0.1); o.waits = !A.place; A.tuneUp = tune; // nothing is decoded yet: the old track plays
