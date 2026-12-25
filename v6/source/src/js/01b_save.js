@@ -102,6 +102,23 @@ const ACH = [
   ['tutorial', 'Orientation', 'Finish the tutorial.', 30], ['names', 'Survived by many', 'Lose 50 named cats in one run.', 80], ['weather', 'Space weather', 'Live through ten random events in one run.', 150],
   ['gold', 'Gold split', 'Set your fastest ever time on a wave.', 40], ['decorated', 'Decorated', 'Earn ten medals.', 120],
   ['published', 'Published', 'Finish a research programme.', 400], ['tenured', 'Tenured', 'Survive two cycles of Tenure track.', 600],
+  ['allgrad', 'Qualifying exam', 'Defeat every boss on Graduate or harder.', 200], ['allpost', 'Visiting fellow', 'Defeat every boss on Postdoc or harder.', 300],
+  ['allrev', 'Point-by-point reply', 'Defeat every boss on Reviewer 2 or harder.', 500], ['allnobel', 'Banquet speech', 'Defeat every boss on Nobel Committee.', 1000],
+  ['cleanall', 'Hands off', 'Defeat every boss without being measured, on any difficulty.', 500], ['streak3', 'Triple blind', 'Defeat three bosses in a row without being measured.', 250],
+  ['lone', 'Classical trajectory', 'Defeat a boss without splitting during the fight.', 200], ['quick', 'Short communication', 'Defeat a boss in under 30 seconds.', 100],
+  ['lastlife', 'Sample size of one', 'Defeat a boss on your last life.', 80], ['crowd', 'Ensemble average', 'Be sixteen cats or more when a boss falls.', 100], ['bossfold', 'Destructive interference', 'Finish a boss with a fold.', 80],
+  ['schools', 'Agnostic', 'Defeat a boss with each of the five interpretations.', 200],
+  ['chain16', 'Supercritical', 'Kill sixteen enemies with a single fold.', 200], ['fold64', 'Inflation', 'Fold sixty-four or more cats at once.', 200],
+  ['perfect50', 'Muscle memory', 'Make 50 perfect folds in one run.', 200], ['phase5', 'Phase locked', 'Make five folds in a row, all of them perfect.', 100],
+  ['clean5', 'Decoherence-free', 'Clear five waves in a row without being measured.', 200], ['cleanexp', 'Clean room', 'Finish an experiment of the campaign, boss included, without being measured.', 250],
+  ['lucky90', 'One in ten', 'Survive a measurement you had at least a 90% chance of failing.', 100], ['steady', 'Repeatable result', 'Survive ten measurements in a row on one life.', 100],
+  ['graze300', 'Near field', 'Graze 300 bullets in one run.', 200], ['tenmillion', 'Eight figures', 'Score 10,000,000 points in one run.', 100],
+  ['elite10', 'Department head', 'Defeat ten elites in one run.', 100], ['holes20', 'Waste disposal', 'Let black holes swallow twenty enemies in one run.', 100],
+  ['nolife', 'Preserved specimen', 'Finish the campaign from experiment I without losing a life.', 600], ['unfunded', 'Unfunded', 'Finish the campaign with grants switched off.', 300],
+  ['endless30', 'Proton decay', 'Reach wave 30 in Endless.', 300], ['endless50', 'Eternal return', 'Reach wave 50 in Endless.', 600], ['daily15', 'Control group', 'Reach wave 15 in a daily experiment.', 200],
+  ['rushlife', 'Keynote speaker', 'Defeat every boss in Boss rush without losing a life.', 500], ['proghard', 'Principal investigator', 'Finish a research programme on Postdoc or harder.', 300], ['rival', 'Scooped', 'Beat the rival group in a research programme.', 80],
+  ['price3', 'Faustian bargain', 'Hold three discoveries that have a price.', 200], ['vets3', 'Old guard', 'Have three veteran cats with you at once.', 100],
+  ['lawless', 'Lawless', 'Outlast every suspended law.', 200], ['forecast', 'Full forecast', 'Live through every kind of space weather.', 200],
   ['notes50', 'Field notes', 'Observe fifty different subjects.', 150], ['notesall', 'Complete works', 'Write a conclusion for every subject in the lab notes.', 1200],
 ].map(([id, name, desc, cites]) => ({ id, name, desc, cites }));
 // boss papers come in volumes: I for beating it on High School, up to VI on Nobel Committee (volume I keeps the old id)
@@ -130,7 +147,7 @@ const Mods = {
     if (this.school === 'qb') { this.score *= 0.75; this.rerolls = 1; }
     for (const p of PERKS) if (!p.once) for (let k = this.perks[p.id] || 0; k > 0; k--) p.apply(this);
   },
-  take(id) { const p = PERK[id]; if (!p) return; this.perks[id] = (this.perks[id] || 0) + 1; if (Game.stats) Game.stats.perks = (Game.stats.perks || 0) + 1; if (p.once) p.apply(this); this.compute(); Player.foresee(); },
+  take(id) { const p = PERK[id]; if (!p) return; this.perks[id] = (this.perks[id] || 0) + 1; if (Game.stats) Game.stats.perks = (Game.stats.perks || 0) + 1; if (p.once) p.apply(this); this.compute(); Player.foresee(); if (PERKS.filter(q => q.price && this.perks[q.id]).length >= 3) Ach.unlock('price3'); },
   choose(school) { this.school = school; this.compute(); Player.foresee(); },
   can(p, alone) {
     if ((this.perks[p.id] || 0) >= p.max || p.school && p.school !== this.school || p.not && p.not === this.school) return false;
@@ -165,6 +182,7 @@ const Save = {
     if (!(d.life.runs > 0) && d.last.diff === 'graduate') d.last.diff = 'undergrad'; // never played: start where the game is easiest to learn
     Notes.migrate(d);
     d.v = 4; this.d = d;
+    this.owed = Medals.settle();
     const worn = CAT_SKINS[d.cos.skin]; if (worn && worn.boss && !this.bossCat(worn.boss)) d.cos.skin = 'classic'; // for a short while any win was enough
   },
   // grant-office upgrades apply, except in the daily experiment, where everyone starts equal
@@ -186,16 +204,18 @@ const Save = {
   diffLocked(id) { return !!DIFFS[id].locked && !this.unlocked('nobel'); },
   bestScore() { let m = 0; for (const k in this.d.rec) m = Math.max(m, this.d.rec[k].score || 0); return m; },
   award(n) { n = Math.max(0, Math.round(n)); this.d.cites += n; this.d.life.citesEarned += n; return n; },
-  // medals: only for mastery, and each reason pays once (key)
-  medal(key, n, why) {
-    if (!Game.counts() || this.d.medalKeys[key]) return 0;
-    this.d.medalKeys[key] = Date.now(); this.d.medals += n; this.d.life.medalsEarned += n;
+  // medals: only for mastery, and each reason pays once (key, see Medals below)
+  medal(key, why) { return this.medalNote(Game.counts() ? Medals.give(key) : 0, why); },
+  medalNote(n, why) {
+    if (!n) return 0;
     Game.stats.medals = (Game.stats.medals || 0) + n;
-    UI.note('Medal' + (n > 1 ? ' ×' + n : ''), why);
+    UI.note(n > 1 ? n + ' medals' : 'Medal', why);
     Audio2.sfx('medal');
     if (this.d.life.medalsEarned >= 10) Ach.unlock('decorated');
     this.write(); return n;
   },
+  // tells the player about medals paid for the past, once the title page can be seen
+  settled() { if (this.owed > 0) { UI.note(this.owed + (this.owed === 1 ? ' medal' : ' medals'), 'For what you have already done, and looks cost less now. The cabinet shows what else pays.', 7000); this.write(); UI.refreshTitle(); } this.owed = 0; },
   achCount() { return Object.keys(this.d.ach).filter(k => ACH_BY[k]).length; },
   exportCode() { const b = new TextEncoder().encode(JSON.stringify(this.d)); let s = ''; for (const c of b) s += String.fromCharCode(c); return 'QCAT4-' + btoa(s); },
   // read a code without touching the current save; returns { d } or { why }
@@ -250,15 +270,83 @@ function applyLook() {
   applyCursor();
 }
 
+// ---------- what pays medals ----------
+// Every first pays once on each difficulty. The rows go from High School to Nobel Committee, and the cabinet shows them.
+// Payouts are small, a few medals at most, and so are the prices in the cabinet: someone who finishes everything on Postdoc
+// and gets a little further can afford all of it (test/medals.mjs adds it up). Nothing pays just for playing, so the daily pays
+// nothing of its own, but its waves count towards Endless on Graduate.
+const Medals = {
+  PAY: {
+    boss: [1, 1, 2, 2, 3, 4], // each boss beaten
+    clean: [1, 1, 2, 2, 3, 4], // each boss, without being measured once
+    clear: [2, 3, 4, 5, 6, 7], // the campaign finished
+    rush: [0, 0, 3, 4, 5, 6], // all ten bosses in one Boss rush
+    endless: [0, 0, 1, 2, 3, 4], // every tenth wave
+    cycle: [0, 0, 1, 1, 2, 2], // every cycle of the Research programme but the third
+    programme: [0, 0, 2, 3, 4, 5], // the third cycle, which publishes the paper
+  },
+  publication: cites => cites < 80 ? 1 : cites < 200 ? 2 : cites < 500 ? 3 : 4,
+  // what a reason is worth, read from its key: clear:postdoc, boss:die:nobel, endless:graduate:20, cycle:postdoc:2, ach:rush
+  worth(key) {
+    const [what, a, b] = key.split(':'), P = this.PAY, at = (row, id) => row[diffRank(id)] || 0;
+    if (what === 'ach') return !ACH_BY[a] || a.startsWith('b_') ? 0 : this.publication(ACH_BY[a].cites); // the boss papers: beating the boss pays already
+    if (what === 'boss') return at(P.boss, b);
+    if (what === 'flawless') return at(P.clean, b);
+    return P[what] ? at(P[what], a) : what === 'pb' ? 1 : 0;
+  },
+  // Version 5 shares this save and pays less for these, so what version 6 adds has a key of its own (with a +)
+  inV5(key) { const [what, a] = key.split(':'); return what === 'flawless' || what === 'programme' ? 1 : what === 'clear' ? Math.max(1, diffRank(a)) : 0; },
+  parts(key) { const all = this.worth(key), old = Math.min(all, this.inV5(key)); return [[key, old || all], [key + '+', old ? all - old : 0]].filter(p => p[1] > 0); },
+  paid(key) { const p = this.parts(key); return p.length > 0 && p.every(([k]) => Save.d.medalKeys[k]); },
+  give(key) {
+    const d = Save.d; let n = 0;
+    for (const [k, m] of this.parts(key)) if (!d.medalKeys[k]) { d.medalKeys[k] = Date.now(); n += m; }
+    d.medals += n; d.life.medalsEarned += n; return n;
+  },
+  // everything a save can prove was done, so nobody has to do it again: older versions paid less, or nothing
+  proven(d) {
+    const K = Object.keys(d.medalKeys), out = Object.keys(d.ach).map(k => 'ach:' + k).concat(K.filter(k => this.inV5(k) && !k.endsWith('+')), K.filter(k => /^flawless:.*[^+]$/.test(k)).map(k => k.replace('flawless', 'boss')));
+    for (const b of BOSS_ORDER) { const on = DIFF_IDS.filter(id => Save.beatenOn(b, id)).pop(); if (on) out.push('boss:' + b + ':' + on); } // its papers say how hard the hardest win was
+    for (const id of DIFF_IDS) {
+      const rec = v => d.rec[v + ':' + id] || {}, wave = Math.min(1000, Math.max(rec('endless').wave || 0, rec('daily').wave || 0));
+      if (d.cleared[id]) out.push('clear:' + id);
+      for (let n = 10; n < wave; n += 10) out.push('endless:' + id + ':' + n); // the record is the wave reached, so the one before it was cleared
+      if (rec('rush').wave > BOSS_ORDER.length) out.push('rush:' + id);
+      if (rec('programme').clears) out.push('cycle:' + id + ':1', 'cycle:' + id + ':2', 'programme:' + id);
+    }
+    return out;
+  },
+  // when a save loads: pay what it proves, and give back the difference to anyone who bought looks when they cost more
+  settle() {
+    const d = Save.d, before = d.medals; for (const id of Ach.standing()) { d.ach[id] = Date.now(); Save.award(ACH_BY[id].cites); }
+    for (const k of this.proven(d)) this.give(k);
+    let spent = 0; for (const [g, T] of [['skin', CAT_SKINS], ['trail', TRAILS], ['pal', PALETTES], ['cursor', CURSORS]]) for (const k in T) if (d.cos.own && d.cos.own[g + ':' + k]) spent += T[k].cost || 0;
+    d.medals = Math.max(d.medals, d.life.medalsEarned - spent); return d.medals - before;
+  },
+};
+
 const Ach = {
   has(id) { return !!(Save.d && Save.d.ach[id]); },
-  unlock(id, anyMode, quiet) {
-    const a = ACH_BY[id]; if (!a || !Save.d || Save.d.ach[id]) return false;
-    if (!anyMode && !Game.counts()) return false;
-    Save.d.ach[id] = Date.now();
-    const n = Save.award(a.cites); Save.write();
-    if (quiet) return true;
-    UI.note('Published: ' + a.name, a.desc + ' +' + n + ' citations.', 4200);
+  // publications about everything done so far, not about one run: the ones the save can already prove and doesn't have yet
+  standing() {
+    const d = Save.d, T = d.tally, all = id => BOSS_ORDER.every(b => Save.beatenOn(b, id)), wave = v => Math.max(...DIFF_IDS.map(id => (d.rec[v + ':' + id] || {}).wave || 0));
+    return Object.entries({
+      allgrad: all('graduate'), allpost: all('postdoc'), allrev: all('reviewer2'), allnobel: all('nobel'),
+      cleanall: BOSS_ORDER.every(b => DIFF_IDS.some(id => d.medalKeys['flawless:' + b + ':' + id])),
+      schools: Object.keys(SCHOOLS).every(k => d.bossSchool && d.bossSchool[k]),
+      lawless: LAW_IDS.every(k => T.law[k]), forecast: EVENT_IDS.every(k => T.event[k]),
+      endless30: wave('endless') >= 30, endless50: wave('endless') >= 50, daily15: wave('daily') >= 15,
+    }).filter(([id, yes]) => yes && !d.ach[id]).map(([id]) => id);
+  },
+  // also: papers that come with it and share its note (a boss's easier volumes), won: medals already paid that the note should name
+  unlock(id, anyMode, also = [], won = 0) {
+    if (!Save.d || (!anyMode && !Game.counts())) return false;
+    const got = [id, ...also].filter(k => ACH_BY[k] && !Save.d.ach[k]); if (!got.length) return false;
+    const a = ACH_BY[got[0]]; let n = 0, m = 0;
+    for (const k of got) { Save.d.ach[k] = Date.now(); n += Save.award(ACH_BY[k].cites); m += Medals.give('ach:' + k); }
+    if (Game.stats && Game.counts()) Game.stats.medals = (Game.stats.medals || 0) + m + won;
+    Save.write();
+    UI.note('Published: ' + a.name, a.desc + ' +' + n + ' citations' + (m + won ? ', +' + (m + won) + (m + won === 1 ? ' medal' : ' medals') : '') + '.', 4200);
     Audio2.sfx('ach');
     return true;
   },

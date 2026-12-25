@@ -24,7 +24,7 @@ const RunSave = {
   },
   write() { store('run', this.sn); this.sn = JSON.parse(JSON.stringify(this.sn)); },
   mark() { if (!this.mine || !this.sn || !Game.counts()) return; this.sn.now = { score: Game.score, wave: Game.wave, stats: this.pack(Game.stats), cats: this.cats() }; this.write(); },
-  died() { if (!this.mine || !this.sn || !Game.counts()) return; if (Game.lives <= 0) this.clear(); else { this.sn.lives = Math.max(1, this.sn.lives - 1); this.write(); } },
+  died() { if (!this.mine || !this.sn || !Game.counts()) return; if (Game.lives <= 0) this.clear(); else { this.sn.lives = Math.max(1, this.sn.lives - 1); this.sn.stats.deaths++; this.write(); } },
   clear() { this.sn = null; this.mine = false; store('run', null); },
   // leaving for the title: the run stays saved instead of ending
   suspend() { if (!this.mine || !this.sn) return false; this.mark(); this.mine = false; Notes.flush(); Lineage.run = null; return true; },

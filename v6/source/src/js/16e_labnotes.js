@@ -256,7 +256,7 @@ const LabNotes = {
     const g = el('div', 'pubs');
     for (const a of ACH) {
       const got = S.ach[a.id], c = el('div', 'pub' + (got ? '' : ' locked'));
-      { const sm = el('small', '', (got ? 'Published ' + relDate(got) + ' · ' : '') + '+' + a.cites + ' citations'); sm.prepend(icon('cite')); c.append(el('h4', '', a.name), el('p', '', a.desc), sm); }
+      { const sm = el('small', '', (got ? 'Published ' + relDate(got) + ' · ' : '') + '+' + a.cites + ' citations' + (Medals.worth('ach:' + a.id) ? ', ' + Medals.worth('ach:' + a.id) + (Medals.worth('ach:' + a.id) === 1 ? ' medal' : ' medals') : '')); sm.prepend(icon('cite')); c.append(el('h4', '', a.name), el('p', '', a.desc), sm); }
       g.append(c);
     }
     pane.append(el('p', 'nbintro', Save.achCount() + ' of ' + ACH.length + ' published.'));

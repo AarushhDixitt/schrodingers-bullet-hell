@@ -134,11 +134,11 @@ const Programme = {
   afterRoom() {
     const k = this.room, got = this.earn((ROOM_KINDS[k].fund || 40) * (1 + 0.15 * (this.act - 1)));
     Feed.add('+' + got + ' funding', 'gold', ROOM_KINDS[k].name.toLowerCase());
-    if (this.race) { this.race = false; this.offerDiscovery('You beat the rival group. Choose a discovery.', () => this.showMap()); return; }
+    if (this.race) { this.race = false; Ach.unlock('rival'); this.offerDiscovery('You beat the rival group. Choose a discovery.', () => this.showMap()); return; }
     this.showMap();
   },
   afterBoss() {
-    const d = Director.def; this.bossesUsed.push(d.boss); this.nextBoss = null;
+    const d = Director.def, act = this.act; this.bossesUsed.push(d.boss); this.nextBoss = null;
     this.earn(ROOM_KINDS.boss.fund * (1 + 0.15 * (this.act - 1)));
     const next = () => {
       if (this.act === PROG_ACTS && !this.published) { this.publish(); return; }
@@ -149,11 +149,13 @@ const Programme = {
       if (!Mods.school) UI.showSchool(go, paper); else go();
     } else next();
     if (this.act - PROG_ACTS >= 2 && Game.counts()) Ach.unlock('tenured');
+    if (act === PROG_ACTS) Save.medal('programme:' + Game.diffId, `Research programme published on ${Game.D.name}.`);
+    else Save.medal('cycle:' + Game.diffId + ':' + act, `${act > PROG_ACTS ? 'Tenure track cycle ' + (act - PROG_ACTS) : 'Grant cycle ' + ROMAN[act]} finished on ${Game.D.name}.`);
   },
   // after the third boss the run is published; Tenure track is optional
   publish() {
     this.published = true; Game.state = 'choice'; Input.capture = false;
-    if (Game.counts()) { const r = Save.rec('programme', Game.diffId); r.clears++; Ach.unlock('published'); Save.medal('programme:' + Game.diffId, 1, 'Research programme published on ' + Game.D.name + '.'); Save.write(); }
+    if (Game.counts()) { const r = Save.rec('programme', Game.diffId); r.clears++; Ach.unlock('published'); if (diffRank(Game.diffId) >= diffRank('postdoc')) Ach.unlock('proghard'); Save.write(); }
     $('room-title').textContent = 'Published.'; $('room-sub').textContent = 'Three grant cycles, three bosses, and the paper is out. The run counts as finished. You can stop here, or go on into Tenure track: endless cycles, each harder than the last.';
     this.roomCards([
       ['seal', 'Tenure track', 'Keep going', 'More cycles, harder every time, for as long as you last. Your score keeps counting.', () => { this.tenure = true; this.act++; this.newMap(); this.closeRoom(); this.showMap(); }],

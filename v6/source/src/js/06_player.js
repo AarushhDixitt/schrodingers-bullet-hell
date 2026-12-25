@@ -97,7 +97,7 @@ const Player = {
       if (this.branches.length < 64) FX.ring(b.px, b.py, 4, 46, 0.4, phaseIndex(Math.atan2(im1, re1)), 2.5);
       if (Mods.dense) Bullets.ringPlayer(b.px, b.py, 8, this.ci(a1));
     }
-    this.branches = out; this.nq = q + 1; Lineage.given = null;
+    this.branches = out; this.nq = q + 1; Lineage.given = null; if (out.filter(b => b.trait).length >= 3) Ach.unlock('vets3');
     if (this.fridge <= 0) this.coh = Math.max(0, this.coh - CFG.coh.splitCost * Mods.splitCost);
     this.splitCd = 0.22 * Mods.splitCd;
     const st = Game.stats; st.splits++; Game.waveSplits++; st.maxBranches = Math.max(st.maxBranches, this.n);
@@ -203,13 +203,13 @@ const Player = {
       this.invuln = Math.max(this.invuln, 0.35);
       if (now - this.lastPerfect > F.perfectCd) { k = F.perfectBlast; refund(F.perfectRefund); if (Mods.kickback) { this.splitCd = 0; this.kick = 3; } }
       this.lastPerfect = now;
-      Ach.unlock('perfect1'); if (Game.stats.perfect >= 25) Ach.unlock('perfect25');
+      Ach.unlock('perfect1'); if (Game.stats.perfect >= 25) Ach.unlock('perfect25'); if (Game.stats.perfect >= 50) Ach.unlock('perfect50');
       Game.toastOnce('hint-perfect', four ? 'Perfect fold: bigger blast.' : 'Perfect fold: bigger blast, coherence back.');
     }
     if (Mods.echoFold) for (let j = 0; j < Math.min(4, N); j++) { const a = j / 4 * TAU; this.ghosts.push({ ox: this.foldFrom[0] - this.x + Math.cos(a) * 30, oy: this.foldFrom[1] - this.y + Math.sin(a) * 30, life: 4, max: 4, ci: (j * 8) % 32, fireT: 0 }); }
     if (Mods.purity && !this.perfect) { FX.ring(this.x, this.y, 10, 70, 0.35, PI_.cyan, 2); Audio2.sfx('fold', N); }
     else Game.foldBlast(this.x, this.y, N, k * (Mods.merge ? 1 + 0.15 * this.drones() : 1), Mods.purity ? 3 : 1);
-    Game.stats.folds++;
+    Game.stats.folds++; Game.stats.phase = this.perfect ? (Game.stats.phase || 0) + 1 : 0; if (Game.stats.phase >= 5) Ach.unlock('phase5');
   },
   // four of the cats come out of the fold: you, any veterans, then whoever comes first
   foldToFour() {

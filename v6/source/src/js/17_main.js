@@ -41,7 +41,7 @@ const Boot = {
   go() {
     const b = $("boot"); this.ready = true; this.tGo = performance.now();
     // only the game's own tests skip it: an automated browser on a local file (some apps' built-in browsers report automation too)
-    if (navigator.webdriver && location.protocol === 'file:' && !/[?&]boot\b/.test(location.search)) { b.hidden = true; this.done = this.out = true; clearInterval(this.poll); return; }
+    if (navigator.webdriver && location.protocol === 'file:' && !/[?&]boot\b/.test(location.search)) { b.hidden = true; this.done = this.out = true; clearInterval(this.poll); Save.settled(); return; }
     if (!this.t0) this.t0 = performance.now();
     const min = this.hurry ? 0 : /[?&]daily\b/.test(location.search) ? 1300 : 1700;
     setTimeout(() => this.measure(), Math.max(0, this.t0 + min - performance.now()));
@@ -69,7 +69,7 @@ const Boot = {
     // the buzz lands when the two meet (a phone only allows it after a tap)
     setTimeout(() => { if (this.hurry || (navigator.userActivation && navigator.userActivation.hasBeenActive)) Haptics.ui('confirm'); }, 480);
     setTimeout(() => b.classList.add('out'), 1000);
-    setTimeout(() => { b.hidden = true; this.out = true; }, 1700);
+    setTimeout(() => { b.hidden = true; this.out = true; Save.settled(); }, 1700);
   },
   // while the overlay is up, the demo behind it pauses after a few warm-up frames, so the animation has the machine to
   // itself; it starts again once the overlay has gone
@@ -115,7 +115,7 @@ async function boot() {
 window.QCAT = {
   CAT_SKINS, TRAILS, PALETTES, CURSORS, catSprite, drawCat, applyLook, ACH_BY, COL, COLS, PAL, PI_, ROLES,
   RunSave,
-  Boot, NOTES, Haptics, Game, Player, Caption, Bullets, Anom, Director, Bot, FX, Grid, R, cam, Audio2, UI, Settings, ANOMS: LAWS, LAWS, BOSS_DEFS, EB, PB, Fields, Mass, ET, Input, Save, Mods, Theme, Screens, PERKS, UPGRADES, ACH, GROUPS, Holes, Events, ELITE_IDS, EVENT_IDS, Calib, Splits, SCHOOLS, Tutorial, Guide, Feed, TouchLayout, NOTES, Notes, ATK_NAMES, HOLE_CLASS, holeProps, LabNotes, Programme, Lineage, Photo, Announce, Hints, Flavour, CAMPAIGN, Daily, Seeded,
+  Boot, NOTES, Haptics, Game, Player, Caption, Bullets, Anom, Director, Bot, FX, Grid, R, cam, Audio2, UI, Settings, ANOMS: LAWS, LAWS, BOSS_DEFS, EB, PB, Fields, Mass, ET, Input, Save, Mods, Theme, Screens, PERKS, UPGRADES, ACH, Medals, GROUPS, Holes, Events, ELITE_IDS, EVENT_IDS, Calib, Splits, SCHOOLS, Tutorial, Guide, Feed, TouchLayout, NOTES, Notes, ATK_NAMES, HOLE_CLASS, holeProps, LabNotes, Programme, Lineage, Photo, Announce, Hints, Flavour, CAMPAIGN, Daily, Seeded,
   debug: {
     start(n = 1, mode = 'arcade', opts) { UI.start(n, mode, opts); },
     bot(on = true) { Bot.on = on; },

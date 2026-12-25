@@ -98,7 +98,7 @@ check('no palette changes the coherence strip or bar', Object.values(r).every(v 
 
 r = await ev(() => {
   const Q = QCAT, C = Q.Save.d.cos, tab = i => document.querySelectorAll('#cab-tabs .tab')[i].click(), cards = () => [...document.querySelectorAll('#cab-body .cos')], card = n => cards().find(b => b.children[1].textContent === n);
-  Q.Save.d.medals = 20; Q.Screens.cabinet('scr-title'); const n = [0, 1, 2, 3].map(i => { tab(i); return cards().length; }); tab(0); const G = [...document.querySelectorAll('#cab-body .cosm')].map(g => g.children.length), line = document.querySelectorAll('#cab-body .cab-line').length;
+  Q.Save.d.medals = 9; Q.Screens.cabinet('scr-title'); const n = [0, 1, 2, 3].map(i => { tab(i); return cards().length; }); tab(0); const G = [...document.querySelectorAll('#cab-body .cosm')].map(g => g.children.length), line = document.querySelectorAll('#cab-body .cab-line').length;
   tab(0); card('Superposition').click(); const focus = document.activeElement === card('Superposition'); tab(1); card('Paw prints').click(); const m = Q.Save.d.medals; tab(2); card('Hubble').click();
   const lines = [...document.querySelectorAll('#cab-body .cab-line h3')].map(h => h.textContent), PG = [...document.querySelectorAll('#cab-body .cosm')].map(g => g.children.length);
   return { n, G, line, lines, PG, focus, all: Object.keys(Q.CAT_SKINS).length + Object.keys(Q.TRAILS).length + Object.keys(Q.PALETTES).length + Object.keys(Q.CURSORS).length, m, left: Q.Save.d.medals, skin: C.skin, trail: C.trail, pal: C.pal };

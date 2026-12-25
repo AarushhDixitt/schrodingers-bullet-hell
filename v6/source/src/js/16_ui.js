@@ -487,7 +487,7 @@ const UI = {
   // menus own the screen: a hint toast left over from play would sit on top of their buttons
   hushToasts() { this.toastQ.length = 0; clearTimeout(this.toastT); const t = $('toast'); if (t) t.classList.remove('on'); this.toastOn = false; },
   // explanations queue up behind each other
-  note(title, desc, ms = 5200) { this.toastQ.push({ title, desc, ms }); if (this.toastQ.length > 6) this.toastQ.shift(); if (!this.toastOn) this.nextToast(); },
+  note(title, desc, ms = 5200) { this.toastQ.push({ title, desc, ms }); if (this.toastQ.length > 8) this.toastQ.shift(); if (!this.toastOn) this.nextToast(); },
   showToast(item) {
     const el = $('toast'); el.textContent = '';
     if (item.title) { const b = document.createElement('b'); b.textContent = item.title + '. '; el.append(b); }

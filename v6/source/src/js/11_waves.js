@@ -146,7 +146,7 @@ const Director = {
   afterBoss() {
     const d = this.def, V = Game.variant;
     if (V === 'campaign' && d.boss === BOSS_ORDER[BOSS_ORDER.length - 1]) { this.phase = 'ending'; this.t = 0; Game.beginEnding(); return; }
-    if (V === 'rush' && d.n % BOSS_ORDER.length === 0) Ach.unlock('rush');
+    if (V === 'rush' && d.n % BOSS_ORDER.length === 0) { Ach.unlock('rush'); if (!Game.stats.deaths) Ach.unlock('rushlife'); Save.medal('rush:' + Game.diffId, `Every boss beaten in one Boss rush on ${Game.D.name}.`); }
     this.clear();
     if (V === 'programme') { this.phase = 'map'; Programme.afterBoss(); return; }
     if (Game.mode === 'arcade' && Mods.on) {

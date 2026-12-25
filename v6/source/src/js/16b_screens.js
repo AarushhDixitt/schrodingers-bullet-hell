@@ -122,6 +122,7 @@ const Screens = {
     on('b-nb-back', () => this.close('scr-notebook'));
     on('b-set-back', () => this.close('scr-settings'));
     on('b-cab-back', () => this.close('scr-cabinet'));
+    on('b-cab-earn', () => { if (this.cabTab === 'earn') this.cabTab = this.cabWas; else { this.cabWas = this.cabTab; this.cabTab = 'earn'; } this.renderCabinet(); $('cab-body').scrollTop = 0; });
     on('b-begin', () => this.begin());
     for (const v of ['campaign', 'programme', 'endless', 'rush']) on('mode-' + v, () => { const su = this.su; su.variant = v; if (gradOnly(v) && diffRank(su.diff) < diffRank('graduate')) { su.prevDiff = su.diff; su.diff = 'graduate'; } else if (v === 'campaign' && su.prevDiff) { su.diff = su.prevDiff; su.prevDiff = null; } this.renderSetup(); });
     $('use-upg').addEventListener('change', e => { Save.d.useUpg = e.target.checked; Save.write(); });
@@ -319,7 +320,7 @@ const Screens = {
     });
     mk('Import save', b => {
       if (area.hidden || b.dataset.ready !== '1') { area.hidden = false; area.value = ''; area.placeholder = 'Paste a save code here, then press Import save again.'; area.focus(); b.dataset.ready = '1'; return; }
-      const r = Save.importCode(area.value);
+      const r = Save.importCode(area.value); if (r.ok) Save.settled();
       if (r.ok) { UI.toast('Save loaded. Your old save is kept: Undo import brings it back.'); b.dataset.ready = ''; area.hidden = true; UI.refreshTitle(); this.renderSettings(); }
       else UI.toast(r.why || 'That code did not work.');
     });
@@ -452,7 +453,7 @@ const Screens = {
     draw();
   },
   // ----- cabinet: medals buy cat designs, bullet trails, colour palettes and mouse cursors -----
-  cabinet(from) { this.open('scr-cabinet', from); this.renderCabinet(); $('b-cab-back').focus(); },
+  cabinet(from) { if (this.cabTab === 'earn') this.cabTab = this.cabWas; this.open('scr-cabinet', from); this.renderCabinet(); $('b-cab-back').focus(); },
   cabTab: 'skin',
   renderCabinet() {
     const S = Save.d, C = S.cos, box = $('cab-body'), tabs = $('cab-tabs'); $('medal-bal').textContent = String(S.medals);
@@ -466,7 +467,7 @@ const Screens = {
       { id: 'pal', name: 'Palettes', col: '#7dff8a', note: Settings.cb && Settings.cb !== 'off' ? 'A colour-blind mode is on, so palettes are paused until you switch it off in Settings.' : 'A palette colours your cats and shots, superposition effects, the background, the HUD and power-ups. Enemies, warnings, the coherence bar and its snowflakes never change.', list: ['', ...Object.keys(PAL_GROUPS)].flatMap(g => items('pal', PALETTES, v => (v.group || '') === g).sort(byCost)), draw(c, k) { palIcon(c, PALETTES[k]); } },
       { id: 'cursor', name: 'Cursors', col: '#ff7fd0', note: 'For playing with a mouse. Point at a card to try its cursor, and at the picture to see it over a button. The colours come from your palette.', list: items('cursor', CURSORS).sort(byCost), draw: cursorCard }
     ];
-    const now = TABS.find(t => t.id === this.cabTab) || TABS[0], go = (t, focus) => { this.cabTab = t.id; this.renderCabinet(); box.scrollTop = 0; if (focus) { const on = $('cab-tabs').querySelector('[aria-selected="true"]'); on.focus(); on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } };
+    const earn = this.cabTab === 'earn', now = earn ? { name: 'How to earn medals', list: [] } : TABS.find(t => t.id === this.cabTab) || TABS[0], go = (t, focus) => { this.cabTab = t.id; this.renderCabinet(); box.scrollTop = 0; if (focus) { const on = $('cab-tabs').querySelector('[aria-selected="true"]'); on.focus(); on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } };
     tabs.innerHTML = '';
     for (const t of TABS) {
       const b = el('button', 'tab', t.name); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(t === now)); b.setAttribute('aria-controls', 'cab-body'); b.style.setProperty('--tc', t.col);
@@ -476,6 +477,7 @@ const Screens = {
     tabs.onkeydown = e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { go(TABS[(TABS.indexOf(now) + d + TABS.length) % TABS.length], true); e.preventDefault(); } };
     // the open tab's cards
     box.innerHTML = ''; box.setAttribute('aria-label', now.name); if (now.note) box.append(el('p', 'cab-note', now.note));
+    $('b-cab-earn').setAttribute('aria-pressed', String(earn)); if (earn) { box.append(this.earnTable(), el('p', 'cab-note', 'Each pays the first time on each difficulty. Gold is what you have earned. Publications pay 1 to 4 (the lab notes list them), and a new best score pays 1.')); return; }
     let w = el('div', 'cosm'), title = ''; box.append(w); const moving = []; // the cats move on their cards too
     now.list.forEach((it, i) => {
       const head = it.boss ? ['Boss cats', `Beat a boss on ${DIFFS[BOSS_CAT_DIFF].name} or harder and its cat is yours. No medals needed.`] : PAL_GROUPS[it.group];
@@ -488,7 +490,7 @@ const Screens = {
       b.addEventListener('click', () => {
         if (!it.have) {
           if (it.boss) { UI.toast(`Beat ${BOSS_DEFS[it.boss].name} on ${DIFFS[BOSS_CAT_DIFF].name} or harder to get its cat. It waits at the end of experiment ${ROMAN[BOSS_ORDER.indexOf(it.boss) + 1]}.`); return; }
-          if (S.medals < it.cost) { UI.toast(`You need ${it.cost - S.medals} more medal${it.cost - S.medals === 1 ? '' : 's'}. Medals come from mastery: flawless bosses, harder difficulties, new bests.`); return; }
+          if (S.medals < it.cost) { UI.toast(`You need ${it.cost - S.medals} more medal${it.cost - S.medals === 1 ? '' : 's'}. “How to earn more”, above, shows what pays.`); return; }
           S.medals -= it.cost; C.own[it.g + ':' + it.k] = true; Audio2.sfx('medal');
         }
         C[it.g] = it.k; Save.write(); applyLook(); this.renderCabinet(); UI.refreshTitle();
@@ -497,6 +499,20 @@ const Screens = {
       w.append(b);
     });
     if (moving.length && !CALM) this.moveCards(moving, box);
+  },
+  // what pays medals, on every difficulty. The numbers come from Medals, so this page can't be wrong about them
+  earnTable() {
+    const boss = what => id => BOSS_ORDER.map(b => what + ':' + b + ':' + id), one = what => id => [what + ':' + id], K = Object.keys(Save.d.medalKeys);
+    const many = what => id => { const got = K.filter(k => k.startsWith(what + ':' + id + ':')); return got.length ? got : [what + ':' + id + ':1']; };
+    const rows = [['Each boss beaten', boss('boss')], ['Boss untouched', boss('flawless')], ['Campaign finished', one('clear')], ['Boss rush, all 10', one('rush')], ['10 Endless waves', many('endless')], ['Research cycle', many('cycle')], ['Research published', one('programme')]];
+    const t = el('table', 'ctable earn'), h = el('tr'), body = el('tbody'), head = el('thead'); h.append(el('th', '', 'Medals for'));
+    DIFF_IDS.forEach((id, i) => { const th = el('th'); th.append(el('span', 'full', DIFFS[id].name.replace(' Committee', '')), el('span', 'short', ['High', 'Under', 'Grad', 'Post', 'Rev 2', 'Nobel'][i])); h.append(th); });
+    for (const [name, keys] of rows) {
+      const tr = el('tr'); tr.append(el('td', '', name));
+      for (const id of DIFF_IDS) { const ks = keys(id), n = Medals.worth(ks[0]), got = ks.filter(k => Medals.paid(k)).length, td = el('td', got ? 'got' : n ? '' : 'no', n ? String(n) : '–'); if (got) { if (got > 1) td.append(el('small', '', '×' + got)); td.setAttribute('aria-label', n + ', earned ' + (got > 1 ? got + ' times' : 'once')); } tr.append(td); }
+      body.append(tr);
+    }
+    head.append(h); t.append(head, body); return t;
   },
   // redraws the cats that can be seen, thirty times a second, until their cards are gone. They smile under the mouse, and an eye follows it
   moveCards(cards, box) {

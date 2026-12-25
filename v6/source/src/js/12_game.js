@@ -28,7 +28,7 @@ const Game = {
   enemies: [], spawns: [], triads: [], pickups: [], speech: [], card: null,
   boss: null, tx: W / 2, ty: H / 2,
   variant: 'campaign', diffId: 'graduate', level: 1, scoreMul: 1, runActive: false,
-  wall: null, box: null, zaps: [], blasts: [], bossHits: 0, waveSplits: 0, foldKills: 0, inFold: false, chainDepth: 0,
+  wall: null, box: null, zaps: [], blasts: [], bossHits: 0, bossFrom: null, waveSplits: 0, waveMeas: 0, foldKills: 0, inFold: false, chainDepth: 0,
   enemySpeedMul: 1, fireRateMul: 1, hpMul: 1, bulletSpeedMul: 1,
   stats: null, post: null, toasts: new Set(), cohFlash: 0, dropPity: 0, dyingT: 0,
 
@@ -253,7 +253,7 @@ const Game = {
     b.hp = b.maxHp = Math.round(def.hp * CFG.boss.hp * (this.mode === 'arcade' ? this.D.boss : 1) * (1 + 0.35 * cycle) * hpMul * (this.mode === 'lab' ? 0.7 : 1));
     def.init(b);
     b.def = { update: (e, dt) => BK.update(e, dt, def), draw: (e, ctx) => def.draw(e, ctx), field: def.field };
-    this.bossHits = 0;
+    this.bossHits = 0; this.bossFrom = { t: this.stats.time, splits: this.stats.splits };
     this.enemies.push(b); this.boss = b;
     Guide.firstSeen('boss:' + kind); Notes.see('boss:' + kind);
     FX.ring(b.x, b.y, 20, 600, 1.1, b.col, 8); Grid.impulse(b.x, b.y, 900, 600); addTrauma(0.7);
@@ -310,6 +310,7 @@ const Game = {
       if (Math.random() < 0.7) FX.track(x, y, e.r > 15 ? 4 : 2, [e.col, PI_.white, e.col], 200 + e.r * 8);
       Grid.impulse(x, y, 120 + e.r * 9, 90 + e.r * 4); Audio2.explode(e.r); addTrauma(e.r > 20 ? 0.25 : 0.04);
     }
+    if (cause === 'blackhole' && (this.stats.holeKills = (this.stats.holeKills || 0) + 1) >= 20) Ach.unlock('holes20');
     if (['shot', 'fold', 'blackhole', 'chain'].includes(cause) || cause === 'annihilate' && !silent) {
       this.stats.kills++;
       this.mult = Math.min(CFG.multMax, this.mult + CFG.multStep * (1 + 0.25 * Player.nq));
@@ -367,9 +368,11 @@ const Game = {
       if (!progBefore && Save.unlocked('programme')) this.later(3400, () => UI.note('Unlocked', 'The Research programme: a branching map of experiments, played on Graduate or harder.', 7000));
       if (!openBefore && Save.unlocked('endless')) this.later(4200, () => UI.note('Unlocked', 'Endless and Boss rush: three bosses beaten. Find them on the title page.', 7000));
       const hadCat = Save.bossCat(b.type);
-      const r = diffRank(this.diffId); for (let k = r; k >= 0; k--) Ach.unlock('b_' + b.type + (k ? '_' + (k + 1) : ''), false, k !== r); // this volume, and every easier one
+      const r = diffRank(this.diffId); const vols = DIFF_IDS.slice(0, r + 1).map((_, k) => 'b_' + b.type + (k ? '_' + (k + 1) : '')).reverse(); const won = Medals.give('boss:' + b.type + ':' + this.diffId), name = `${b.bossDef.name} beaten on ${this.D.name}`;
+      if (!Ach.unlock(vols[0], false, vols.slice(1), won)) Save.medalNote(won, name + '.'); // this volume, and every easier one
       const gift = !hadCat && Save.bossCat(b.type) && Object.values(CAT_SKINS).find(c => c.boss === b.type); if (gift) this.later(2100, () => UI.note('New cat', gift.name + ' is now a cat in your cabinet.'));
-      if (this.bossHits === 0) { Ach.unlock('flawless'); Save.medal('flawless:' + b.type + ':' + this.diffId, 1, `${b.bossDef.name} beaten without being measured once (${this.D.name}).`); }
+      if (this.bossHits === 0) { Ach.unlock('flawless'); Save.medal('flawless:' + b.type + ':' + this.diffId, name + ' without being measured once.'); }
+      this.bossFeats(b);
       if (this.stats.bossDmg > 0 && this.stats.windowDmg / this.stats.bossDmg > 0.6) Ach.unlock('window');
       if (!Save.d.tracks[b.type]) { Save.d.tracks[b.type] = true; this.later(2600, () => UI.note('Song unlocked', `“${SONGS['boss:' + b.type][0]}” is now in the settings, under Sound.`)); }
       Save.write();
@@ -389,6 +392,15 @@ const Game = {
     for (let k = 0; k < (Mods.noCool ? 1 : 5); k++) this.spawnPickup(k === 0 ? pick(['H', 'T', 'F'], Seeded.g('power')) : 'cool', b.x + rand(-90, 90), b.y + rand(-60, 60));
     Audio2.sfx('bossDeath'); Audio2.say(b.bossDef.name.replace('’', '') + ' collapsed.', 2); Input.rumble(1, 600);
   },
+  // publications for how a boss was beaten
+  bossFeats(b) {
+    const S = this.stats, F = this.bossFrom || {}, A = (c, id) => c && Ach.unlock(id), D = Save.d;
+    S.cleanBosses = this.bossHits ? 0 : (S.cleanBosses || 0) + 1;
+    A(S.cleanBosses >= 3, 'streak3'); A(S.splits === F.splits, 'lone'); A(S.time - F.t < 30, 'quick'); A(this.lives === 1, 'lastlife'); A(Player.n >= 16, 'crowd'); A(this.inFold, 'bossfold');
+    A(this.variant === 'campaign' && this.exp && S.measurements === this.exp.meas, 'cleanexp');
+    if (Mods.school) (D.bossSchool || (D.bossSchool = {}))[Mods.school] = true;
+    for (const id of Ach.standing()) Ach.unlock(id);
+  },
   // killing something a boss summoned takes a slice of the boss's health, straight through its armour
   summonHurt(e, b) {
     if (b.dead || Director.phase === 'bossIntro') return;
@@ -405,7 +417,7 @@ const Game = {
     FX.ring(e.x, e.y, 10, 260, 0.7, PI_.gold, 6); this.hitStop = 0.06; addTrauma(0.4);
     if (!this.counts()) return;
     const L = Save.d.life; L.elites[e.type] = (L.elites[e.type] || 0) + 1;
-    Ach.unlock('elite1'); if (ELITE_IDS.every(k => L.elites[k])) Ach.unlock('elites5');
+    Ach.unlock('elite1'); if (this.stats.eliteKills >= 10) Ach.unlock('elite10'); if (ELITE_IDS.every(k => L.elites[k])) Ach.unlock('elites5');
   },
   // Copenhagen: a measurement you survive collapses violently
   collapseWave(x, y) {
@@ -455,8 +467,8 @@ const Game = {
     }
     FX.text(x, y - 40, 'Ĥ' + (N > 2 ? '^⊗' + Math.log2(N).toFixed(0) : '') + '  fold ×' + N, PI_.cyan, { size: 16, font: 'serif', life: 0.9 });
     this.inFold = false;
-    if (this.foldKills >= 8) Ach.unlock('chain8');
-    if (N >= 16) Ach.unlock('fold16');
+    if (this.foldKills >= 8) Ach.unlock('chain8'); if (this.foldKills >= 16) Ach.unlock('chain16');
+    if (N >= 16) Ach.unlock('fold16'); if (N >= 64) Ach.unlock('fold64');
   },
   beamHit(x, y, a, L, hw, owner, cause) { Player.hit(Player.onLine(x, y, a, L, hw), cause || (owner && owner.boss ? owner.bossDef.name : 'laser')); },
 
@@ -617,12 +629,13 @@ const Game = {
   onSurvive(p) {
     this.buzz(25);
     if (p >= 0.5 - 1e-9) Ach.unlock('coin');
-    if (p >= 0.75 - 1e-9) Ach.unlock('odds');
+    if (p >= 0.75 - 1e-9) Ach.unlock('odds'); if (p >= 0.9 - 1e-9) Ach.unlock('lucky90');
+    if ((this.stats.steady = (this.stats.steady || 0) + 1) >= 10) Ach.unlock('steady'); // on this life
     this.post.ca = Math.max(this.post.ca, 0.008); this.post.glitch = Math.max(this.post.glitch, 0.25); addTrauma(0.2);
     if (p >= 0.5) Audio2.say(pick(['Against the odds.', 'The universe blinked.', 'Very unlikely.']), 1); else if (Math.random() < 0.3) Audio2.say(pick(['Alive.', 'Still here.', 'The dice were kind.', 'Not this branch.']), 0);
   },
   onPlayerDeath(cause, x, y) {
-    const st = this.stats; st.deaths++; st.lastCause = cause || 'bullet';
+    const st = this.stats; st.deaths++; st.steady = 0; st.lastCause = cause || 'bullet';
     Feed.add(Player.name + ' died', 'red', CAUSE_SHORT[cause] || cause || 'bullet'); st.causes[cause] = (st.causes[cause] || 0) + 1;
     if (this.mode !== 'lab' && this.mode !== 'attract') { this.lives--; RunSave.died(); }
     // say plainly what happened: which cat, what got it, what the odds were, and what is left
@@ -670,7 +683,8 @@ const Game = {
       const A = (c, id) => c && Ach.unlock(id);
       A(r >= diffRank('highschool'), 'matric'); A(r >= diffRank('postdoc'), 'tenure'); A(r >= diffRank('reviewer2'), 'reviewer'); A(r >= diffRank('nobel'), 'laureate');
       if (Mods.school) Ach.unlock('s_' + Mods.school);
-      Save.medal('clear:' + this.diffId, 1 + Math.max(0, r - 1), `Campaign finished on ${this.D.name}.`);
+      A(!this.stats.deaths && this.stats.startWave === 1, 'nolife'); A(!S.useUpg, 'unfunded');
+      Save.medal('clear:' + this.diffId, `Campaign finished on ${this.D.name}.`);
     }
     Audio2.music('title', 1);
     UI.showVictory(this.endRun('win'));
@@ -705,7 +719,7 @@ const Game = {
     S.hist.length = Math.min(S.hist.length, 30);
     // records beaten, for the post-run report
     const R = res.records = [];
-    if (res.isBest && res.prevBest > 0) { R.push('Best score on ' + this.D.name + (V === 'campaign' ? '' : ' ' + V) + ' (was ' + fmtInt(res.prevBest) + ')'); if (this.score >= res.prevBest * 1.1) Save.medal(`pb:${V}:${this.diffId}:${Math.floor(Math.log(this.score) / Math.log(1.5))}`, 1, 'New personal best score.'); }
+    if (res.isBest && res.prevBest > 0) { R.push('Best score on ' + this.D.name + (V === 'campaign' ? '' : ' ' + V) + ' (was ' + fmtInt(res.prevBest) + ')'); if (this.score >= res.prevBest * 1.1) Save.medal(`pb:${V}:${this.diffId}:${Math.floor(Math.log(this.score) / Math.log(1.5))}`, 'New personal best score.'); }
     if (res.bestWave && rec.runs > 1) R.push('Furthest wave: ' + this.wave);
     if (Splits.finish() && rec.runs > 1) R.push('New personal best splits');
     if (st.maxBranches > L.maxCats) R.push('Most cats at once: ' + st.maxBranches);
@@ -716,18 +730,21 @@ const Game = {
     const A = (c, id) => c && Ach.unlock(id);
     A(this.score >= 1e6, 'million'); A(st.log10p <= -6, 'improbable'); A(st.log10p <= -15, 'astro'); A(st.grazes >= 100, 'graze100'); A(L.kills >= 5000, 'kills5k');
     A(V === 'endless' && this.wave >= 20, 'endless20'); A(V === 'endless' && this.wave >= 40, 'endless40');
+    A(this.score >= 1e7, 'tenmillion'); A(st.grazes >= 300, 'graze300'); for (const id of Ach.standing()) Ach.unlock(id);
     L.maxCats = Math.max(L.maxCats, st.maxBranches); L.bestOdds = Math.min(L.bestOdds, st.log10p);
     Save.write();
     return res;
   },
   onWaveStart(d) {
-    this.waveSplits = 0;
+    this.waveSplits = 0; this.waveMeas = this.stats.measurements;
     if (this.counts() && this.variant === 'campaign' && d.chapter > Save.reached(this.diffId)) { Save.d.reached[this.diffId] = d.chapter; Save.write(); }
   },
   onWaveClear(d) {
     if (this.mode !== 'arcade') return;
     if (d.n === 1 && this.variant === 'campaign') Ach.unlock('first');
     if (d.n >= 3 && !d.boss && this.waveSplits === 0) Ach.unlock('classical');
+    this.stats.cleanWaves = this.stats.measurements === this.waveMeas ? (this.stats.cleanWaves || 0) + 1 : 0; if (this.stats.cleanWaves >= 5) Ach.unlock('clean5');
+    if (this.variant === 'endless' && d.n % 10 === 0) Save.medal('endless:' + this.diffId + ':' + d.n, `Wave ${d.n} of Endless cleared on ${this.D.name}.`); // the daily too: it is Endless on Graduate
   },
 
   // ----- helpers -----
