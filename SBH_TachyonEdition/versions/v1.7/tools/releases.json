@@ -1,8 +1,13 @@
 {
  "setup": [
-  "1.6",
-  "tachyon-v1.6/SBH_TachyonEdition-Launcher.exe",
-  "SBH_TachyonEdition-v1.6-Launcher.exe"
+  "1.7",
+  "tachyon-v1.7/SBH_TachyonEdition-Launcher.exe",
+  "SBH_TachyonEdition-v1.7-Launcher.exe"
+ ],
+ "1.7": [
+  "2026-12-27",
+  "tachyon-v1.7/SBH_TachyonEdition.zip",
+  "SBH_TachyonEdition-v1.7.zip"
  ],
  "1.6": [
   "2026-12-27",

@@ -80,8 +80,8 @@ Every version has its whole source in a folder of its own, so that you can compa
 
 | Folder | Version |
 |---|---|
-| [`versions/v1.7/`](versions/v1.7/README.md) | being worked on, not released yet: a Mac app, and a button in the launcher that looks for new versions |
-| [`versions/v1.6/`](versions/v1.6/README.md) | the newest: in the browser too, a new title page, working links |
+| [`versions/v1.7/`](versions/v1.7/README.md) | the newest: a Mac app, and a button in the launcher that looks for new versions |
+| [`versions/v1.6/`](versions/v1.6/README.md) | in the browser too, a new title page, working links |
 | [`versions/v1.5/`](versions/v1.5/README.md) | the Android app, and a clearer panel for Superdeterminism |
 | [`versions/v1.4/`](versions/v1.4/README.md) | a darker box for the older versions in the launcher |
 | [`versions/v1.3/`](versions/v1.3/README.md) | the launcher |
@@ -92,9 +92,9 @@ Every version has its whole source in a folder of its own, so that you can compa
 | `versions/v0.8/` | a test version: the first with every page. 0.8 and 0.9 were still called Native Edition |
 
 [VERSIONS.md](VERSIONS.md) says what changed in each. To study the code, begin with the tour,
-[HOW-IT-WORKS.md](versions/v1.6/HOW-IT-WORKS.md). To build the game, see [the README of v1.6](versions/v1.6/README.md).
+[HOW-IT-WORKS.md](versions/v1.7/HOW-IT-WORKS.md). To build the game, see [the README of v1.7](versions/v1.7/README.md).
 
-`install.ps1` is what the terminal command runs, `versions.json` is the list the launcher reads (made by `versions/v1.6/tools/versions.py`), `play/` is the browser version (made by `./build.sh web`), and `docs/` has the pictures on this page.
+`install.ps1` is what the terminal command runs, `versions.json` is the list the launcher reads (made by `versions/v1.7/tools/versions.py`), `play/` is the browser version (made by `./build.sh web`, now version 1.6: nothing in the game itself changed since), and `docs/` has the pictures on this page.
 
 ## Made with
 
@@ -103,5 +103,5 @@ Every version has its whole source in a folder of its own, so that you can compa
 music player, is Carbon Lattice, the engine written for this game.
 
 Fonts: STIX Two, Playfair Display, Chakra Petch, Martian Mono, Caveat, Reenie Beanie, all under the SIL Open Font License
-(`versions/v1.6/data/fonts/licence-*.txt`). Instruments: VSCO 2 Community Edition (CC0) and Fluid R3 by Frank Wen (MIT,
-`versions/v1.6/data/sound/orchestra/`). All recordings and their makers are in the game: References, Credits.
+(`versions/v1.7/data/fonts/licence-*.txt`). Instruments: VSCO 2 Community Edition (CC0) and Fluid R3 by Frank Wen (MIT,
+`versions/v1.7/data/sound/orchestra/`). All recordings and their makers are in the game: References, Credits.
