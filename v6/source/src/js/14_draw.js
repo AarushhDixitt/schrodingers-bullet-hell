@@ -364,7 +364,7 @@ function drawHUD() {
 
   // a card lies over the play area: what it would cover fades out while it is up (the law chips, whose names are on the card, and the feed)
   const cd = TouchLayout.editing ? null : Game.card, free = cd ? 1 - cardAlpha(cd) : 1, under = cd && cd.t < cd.dur / 2 ? 0 : free, low = cd && cd.exp && Hc < 640 ? free : 1; // in a low window, a new experiment's sheet reaches the bottom row
-  if (low > 0.01) withAlpha(c, low, () => hudPart(c, 'hudPsi', L, B, () => drawPsiPanel(c, L, B, narrow, short), !Input.touchMode && !narrow ? 0.85 : 1)); // a little smaller on a computer
+  if (low > 0.01) withAlpha(c, low, () => hudPart(c, 'hudPsi', L, B, () => drawPsiPanel(c, L, B, narrow, short), Input.touchMode || narrow ? 1 : fateOn() ? 1.1 : 0.85)); // a little smaller on a computer, unless it shows a decided hit
   if (Game.state === 'playing' || Game.state === 'paused' || TouchLayout.editing) {
     const at = narrow && Input.touchMode ? [L, T + 104] : null;
     if (low > 0.01) withAlpha(c, low, () => hudPart(c, 'hudStrip', at ? at[0] : Wc / 2, at ? at[1] : B, () => Hints.drawStrip(c, Wc, B, at)));
@@ -450,43 +450,21 @@ function drawBlasts(ctx) {
     Tele.ring(ctx, x, y, b.r, PAL[PI_.red], 0.55 + 0.35 * k, [8, 7], 2);
   }
 }
-// Superdeterminism: what the next hit needs, by your cats all the time. In large letters the next move, or SAFE; under it the numbers of cats,
-// where the ones that survive are lit and a pointer shows how many you are now
-const FATE_STEPS = ['1', '2', '4', '8', '16+'], FATE_X = [-61, -38, -15, 8, 31], FATE_W = [20, 20, 20, 20, 30];
-let fateSeen = -1, fateT0 = 0;
+// Superdeterminism: the next hit is decided, and the panel shows it. The numbers of cats that survive are lit, a pointer shows how many you are
+// now, and your own number is red while it isn't one of them
 const fateOn = () => Mods.school === 'sd' && Player.fate.length > 0 && !Player.dead;
-let plate = null; // where the banner or the wave's card was drawn last, as [left, top, right, bottom]: the numbers keep clear of it
-const fateSize = () => hudSize() * clamp(Math.min(R.cssW / 1.6, R.cssH) / 620, 1, 1.6); // grows with the HUD-size setting and on a big screen
-function fateAt() { // the middle of the row of numbers: above the cats, or below them near the top of the screen or under a message
-  const k = fateSize(), [cx, y] = worldToCss(ix(Player.x), iy(Player.y)), x = holdIn(cx, 62 * k, R.cssW), lift = Player.branches.reduce((m, b) => Math.max(m, Math.hypot(b.ox, b.oy)), 0) * cam.zoom / R.rs + 20, up = y - lift - 18 * k, down = y + lift + 6 + 36 * k;
-  const p = Game.card || Announce.cur && Announce.cur.kind === 'banner' ? plate : null, hit = v => p && x + 66 * k > p[0] && x - 66 * k < p[2] && v + 22 * k > p[1] && v - 40 * k < p[3];
-  return up > 96 && !hit(up) ? { x, y: up, k, up: true } : { x, y: hit(down) ? p[3] + 44 * k : down, k };
-}
-function drawFate(c, near) {
-  const P = Player, [, lo, hi] = P.needs(P.fate[0]), m = P.fateMove(), F = fateAt();
-  if (fateSeen !== P.fate[0]) { fateSeen = P.fate[0]; fateT0 = Game.rt; }
-  const pop = 1 + 0.45 * (1 - easeOutCubic(clamp((Game.rt - fateT0) / 0.35, 0, 1))); // a new one jumps out
-  const seen = Game.card && Game.card.exp ? 1 - cardAlpha(Game.card) : 1; // a new experiment's sheet covers the whole arena
-  c.save(); c.translate(F.x, F.y); c.scale(F.k * pop, F.k * pop); c.globalAlpha = seen * (m ? 1 : Math.max(0.9, near)); c.textBaseline = 'middle';
-  FATE_STEPS.forEach((s, i) => {
-    const ok = 1 << i >= lo && 1 << i <= hi; rrect(c, FATE_X[i], -9, FATE_W[i], 18, 4);
-    c.fillStyle = ok ? RISK.ok : 'rgba(10,8,22,.72)'; c.fill(); if (!ok) { c.strokeStyle = 'rgba(154,147,196,.55)'; c.lineWidth = 1; c.stroke(); }
-    c.font = fontHud(12, 700); c.textAlign = 'center'; c.fillStyle = ok ? '#0a0816' : 'rgba(190,184,222,.75)'; c.fillText(s, FATE_X[i] + FATE_W[i] / 2 - 0.5, 0.5);
+function drawFate(c, x, y, w, h) {
+  const [, lo, hi] = Player.needs(Player.fate[0]), n = Player.n, gap = 4, bw = (w - 4 * gap) / 5, at = Math.min(4, Math.log2(n)); // three cats: between 2 and 4
+  ['1', '2', '4', '8', '16+'].forEach((s, i) => {
+    const ok = 1 << i >= lo && 1 << i <= hi, me = i === at, bx = x + i * (bw + gap); rrect(c, bx, y, bw, h, 5);
+    c.fillStyle = ok ? RISK.ok : me ? RISK.bad : 'rgba(236,231,255,.07)'; c.fill(); if (!ok && !me) { c.strokeStyle = 'rgba(154,147,196,.4)'; c.lineWidth = 1; c.stroke(); }
+    c.font = fontHud(h * 0.56, 700); c.textAlign = 'center'; c.fillStyle = ok ? '#0a0816' : me ? '#fff' : 'rgba(190,184,222,.7)'; c.fillText(s, bx + bw / 2 - 0.5, y + h * 0.72);
   });
-  const k = Math.min(4, Math.log2(P.n)), i = Math.floor(k), mid = j => FATE_X[j] + FATE_W[j] / 2, px = i < 4 ? lerp(mid(i), mid(i + 1), k - i) : mid(4); // three cats: between 2 and 4
-  c.beginPath(); c.moveTo(px, 10); c.lineTo(px - 6, 18); c.lineTo(px + 6, 18); c.closePath(); c.fillStyle = '#fff'; c.strokeStyle = '#0a0816'; c.lineWidth = 2.5; c.stroke(); c.fill();
-  if (m) {
-    const s = m[0] === 'fold' ? 'FOLD' : 'SPLIT ' + (['', 'ONCE', 'TWICE'][m[1]] || m[1] + ' TIMES');
-    c.font = fontHud(14.5, 700); setLS(c, 1.2); const w = c.measureText(s).width + 16; rrect(c, -w / 2, -35, w, 21, 5); c.fillStyle = RISK.bad; c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(s, 0.6, -24); setLS(c, 0);
-  } else txt(c, 'SAFE', 0, -21, fontHud(14.5, 700), RISK.ok, 'center', 1.2);
-  c.textBaseline = 'alphabetic'; c.restore(); c.globalAlpha = 1;
+  const px = x + bw / 2 + at * (bw + gap); c.beginPath(); c.moveTo(px, y - 2); c.lineTo(px - 6, y - 10); c.lineTo(px + 6, y - 10); c.closePath(); c.fillStyle = '#fff'; c.fill();
 }
-
 // the odds by your cats when a bullet is close: what a hit right now would cost
 function drawDanger(c) {
-  const P = Player, near = clamp(P.danger * 1.6, 0, 1); if (P.dead || P.meas) return;
-  if (fateOn()) return drawFate(c, near);
-  if (near < 0.08) return;
+  const P = Player, near = clamp(P.danger * 1.6, 0, 1); if (P.dead || P.meas || near < 0.08 || fateOn()) return; // a decided hit has no odds
   const [x, y] = worldToCss(ix(P.x), iy(P.y)), n = P.n, lift = (SPREAD[P.nq] || 0) * cam.zoom / R.rs + 34;
   const p = n === 1 ? 1 : 1 / n, col = p >= 0.5 ? RISK.bad : p >= 0.2 ? RISK.low : RISK.ok;
   c.globalAlpha = near;
@@ -512,7 +490,7 @@ function drawPsiPanel(c, L, B, narrow, short) {
   if (Game.mode === 'attract' && !TouchLayout.editing) return null;
   // laid out top to bottom with fixed gaps, so nothing touches: band · header · amplitudes · coherence · mass
   const P = Player, cmp = short || (narrow && Input.touchMode), pw = narrow ? (Input.touchMode ? 164 : 196) : short ? 214 : 276, pad = cmp ? 10 : 12;
-  const band = cmp ? 7 : 10, gHead = cmp ? 8 : 11, headH = cmp ? 31 : 34, gHist = cmp ? 7 : 10, histH = short ? 12 : cmp ? 16 : 30, gCoh = cmp ? 11 : 15, labH = 10, gBar = cmp ? 6 : 8, barH = cmp ? 8 : 11, massH = cmp ? 17 : 21;
+  const sd = fateOn(), safe = sd && P.safe(), band = cmp ? 7 : 10, gHead = cmp ? 8 : 11, headH = cmp ? 31 : 34, gHist = sd ? (cmp ? 15 : 13) : cmp ? 7 : 10, histH = sd ? (cmp ? 21 : 34) : short ? 12 : cmp ? 16 : 30, gCoh = cmp ? 11 : 15, labH = 10, gBar = cmp ? 6 : 8, barH = cmp ? 8 : 11, massH = cmp ? 17 : 21;
   const cardH = band + gHead + headH + gHist + histH + gCoh + labH + gBar + barH + massH + pad, X0 = L - 6, Y0 = B - cardH, cw = pw + 2 * pad, x = X0 + pad;
   const f = clamp(P.coh / CFG.coh.max, 0, 1), flash = Game.cohFlash > 0 && Math.sin(Game.rt * 40) > 0, low = f < 0.22 && P.fridge <= 0;
   const cc = flash ? RISK.bad : P.fridge > 0 ? '#bfe9ff' : f > 0.5 ? RISK.ok : f > 0.22 ? RISK.low : RISK.bad;
@@ -522,22 +500,22 @@ function drawPsiPanel(c, L, B, narrow, short) {
   c.save(); rrect(c, X0, Y0, cw, cardH, 10); c.clip();
   c.globalAlpha = low ? 0.75 + 0.25 * Math.sin(Game.rt * 10) : 0.95; c.fillStyle = cc; c.fillRect(X0, Y0, cw, band);
   c.restore(); c.globalAlpha = 1;
-  c.strokeStyle = 'rgba(92,80,150,.75)'; c.lineWidth = 1; rrect(c, X0 + 0.5, Y0 + 0.5, cw - 1, cardH - 1, 10); c.stroke();
+  if (sd) { c.save(); c.shadowColor = c.strokeStyle = safe ? RISK.ok : RISK.bad; c.shadowBlur = safe ? 6 : 14; c.lineWidth = safe ? 1.5 : 2.5; rrect(c, X0, Y0, cw, cardH, 10); c.stroke(); c.restore(); } // the whole card says whether the next hit kills
+  else { c.strokeStyle = 'rgba(92,80,150,.75)'; c.lineWidth = 1; rrect(c, X0 + 0.5, Y0 + 0.5, cw - 1, cardH - 1, 10); c.stroke(); }
   // header: |ψ⟩ and the cats on the left, the odds a hit kills you on the right
   const hy = Y0 + band + gHead, n = P.dead ? 0 : P.n;
   txt(c, '|ψ⟩', x, hy + 22, fontSerif(22), COLS.chalk);
   txt(c, P.dead ? '|dead⟩' : n === 1 ? '1 cat' : n + ' cats', x + 42, hy + 13, fontHud(12.5, 700), COLS.chalk);
   if (pw >= 200) txt(c, P.dead ? 'collapsed' : n === 1 ? 'classical' : P.nq + ' qubit' + (P.nq > 1 ? 's' : ''), x + 42, hy + 29, fontHud(10, 600), COLS.dim);
-  const sd = fateOn(), safe = sd && P.safe();
-  const odds = sd ? (safe ? 'SAFE' : P.fateShort(P.fate[0])) : P.dead || P.n === 1 ? '1' : fmtFrac(1 / P.n), oc = sd ? (safe ? RISK.ok : RISK.bad) : P.dead || P.n === 1 ? RISK.bad : P.n <= 2 ? RISK.low : RISK.ok;
-  if (sd) { // dark on bright, so it stands out from the odds of the other interpretations
-    c.font = fontHud(16, 700); const w = c.measureText(odds).width + 14; rrect(c, x + pw - w, hy - 3, w, 21, 5); c.fillStyle = oc; c.fill(); c.fillStyle = safe ? '#0a0816' : '#fff'; c.textAlign = 'right'; c.fillText(odds, x + pw - 7, hy + 13.5);
+  const odds = sd ? (safe ? 'SAFE' : (pw >= 200 ? 'NEEDS ' : '') + P.fateShort(P.fate[0])) : P.dead || P.n === 1 ? '1' : fmtFrac(1 / P.n), oc = sd ? (safe ? RISK.ok : RISK.bad) : P.dead || P.n === 1 ? RISK.bad : P.n <= 2 ? RISK.low : RISK.ok;
+  if (sd) { // a filled badge, so it stands out from the odds of the other interpretations
+    c.font = fontHud(cmp ? 15.5 : 17, 700); const w = c.measureText(odds).width + 14; rrect(c, x + pw - w, hy - 3, w, 21, 5); c.fillStyle = oc; c.fill(); c.fillStyle = safe ? '#0a0816' : '#fff'; c.textAlign = 'right'; c.fillText(odds, x + pw - 7, hy + 13.5);
   } else txt(c, odds, x + pw, hy + 15, fontHud(short ? 16 : 19, 700), oc, 'right');
   txt(c, sd ? P.fateText(P.fate[0]) : pw >= 200 ? 'P(dead | hit)' : 'P(dead|hit)', x + pw, hy + 31, fontSerif(11.5), COLS.dim, 'right');
-  // amplitudes: one bar per basis state (a solid strip once there are too many to draw one by one)
+  // amplitudes: one bar per basis state (a solid strip once there are too many to draw one by one). A decided hit has no use for them
   const ay = hy + headH + gHist, slots = P.dead ? 1 : 1 << P.nq, gap = slots > 16 ? 1 : 3, bw = (pw - gap * (slots - 1)) / slots;
   const byBits = new Map(); let maxA = 0; for (const br of P.branches) { byBits.set(br.bits, br); maxA = Math.max(maxA, Math.hypot(br.re, br.im)); }
-  for (let k = 0; k < slots; k++) {
+  if (sd) drawFate(c, x, ay, pw, histH); else for (let k = 0; k < slots; k++) {
     const br = byBits.get(k), bx = x + k * (bw + gap);
     if (!br || P.dead) { c.fillStyle = 'rgba(236,231,255,.12)'; c.fillRect(bx, ay + histH - 2, bw, 2); continue; }
     const h = Math.max(3, histH * Math.hypot(br.re, br.im) / (maxA || 1));
@@ -628,7 +606,6 @@ function drawBanner(c, bn, Wc, Hc) {
   setLS(c, narrow ? 2 : 3); c.font = tf; const tw = c.measureText(bn.title).width; setLS(c, 0);
   c.font = sf; const sw = lines.reduce((m, l) => Math.max(m, c.measureText(l).width), 0);
   const w = Math.min(Wc - 24, Math.max(tw, sw) + (narrow ? 32 : 48)), h = (narrow ? 44 : 54) + lines.length * lh, y = Hc * (Hc < 520 ? 0.4 : 0.34), x = Wc / 2 - w / 2, top = narrow ? 28 : 34;
-  plate = [x, y - top, x + w, y - top + h].map(v => v * HUD_S);
   const col = bn.prio >= 5 ? 'rgba(255,59,85,' : bn.prio >= 4 ? 'rgba(255,63,180,' : rgba(COL.hud, '').slice(0, -1);
   c.globalAlpha = a * 0.9; c.fillStyle = 'rgba(10,8,22,.86)'; c.fillRect(x, y - top, w, h);
   c.globalAlpha = a; c.fillStyle = col + '.9)'; c.fillRect(x, y - top, w, 2);
@@ -650,7 +627,6 @@ function drawCard(c, cd, Wc, Hc) {
     c.font = lf; const ll = cd.line ? wrapText(c, cd.line, Math.min(620, room)).slice(0, 4) : [];
     const w = Math.min(Wc - 24, Math.max(...nl.map(l => { c.font = fontName(size); return c.measureText(l).width; }), ...ll.map(l => { c.font = lf; return c.measureText(l).width; }), gw, 260) + 56);
     const h = 40 + (gl.length - 1) * 16 + nl.length * size * 1.05 + ll.length * 24 + 17;
-    plate = [Wc / 2 - w / 2, y0 - 30, Wc / 2 + w / 2, y0 - 30 + h].map(v => v * HUD_S);
     c.globalAlpha = a * 0.88; c.fillStyle = 'rgba(10,8,22,.86)'; c.fillRect(Wc / 2 - w / 2, y0 - 30, w, h);
     c.globalAlpha = a; c.fillStyle = cd.boss ? '#ff3fb4' : COLS.gold; c.fillRect(Wc / 2 - w / 2, y0 - 30, w, 2);
     gl.forEach((l, i) => txt(c, l, Wc / 2, y0 - 6 + i * 16, gf, cd.boss ? '#ff3fb4' : COLS.gold, 'center', 3));

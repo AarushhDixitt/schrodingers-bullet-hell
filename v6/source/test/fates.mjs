@@ -33,11 +33,6 @@ r = await ev(() => { const P = QCAT.Player; T.go('sd'); const n = {}; for (let k
 r = await ev(() => { const P = QCAT.Player, bad = []; T.go('sd'); // from one cat, splitting alone reaches a number that survives: no hit is fatal whatever you do
   for (let k = 0; k < 1000; k++) { const u = k / 1000, [, lo] = P.needs(u); T.clear(); P.reset(); if (T.cats(lo) !== lo || !P.fits(u) || /fatal/.test(P.fateText(u))) bad.push([u, lo, P.n]); } return bad; });
 check('every decided hit can be survived', !r.length, r.slice(0, 5));
-r = await ev(() => { const P = QCAT.Player, bad = []; // doing the move it shows, again and again, ends at SAFE: for every need and every number of cats a run can leave you with, with and without Tetraquark
-  for (const tetra of [1, 4]) for (let k = 0; k < 40; k++) for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 16]) { T.go('sd'); QCAT.Mods.foldMin = tetra; T.cats(2 ** Math.ceil(Math.log2(n))); P.branches.length = n; P.fate = [k / 40]; const did = [];
-    for (let i = 0; i < 9 && P.fateMove(); i++) { const [m, times] = P.fateMove(); did.push(m); P.fridge = 1; P.coh = 90; P.splitCd = P.foldCd = 0; if (m === 'split') { for (let j = 0; j < times; j++) { P.splitCd = 0; P.split(); } } else { P.foldN = P.n; P.foldTo = { x: 0, y: 0 }; P.foldFrom = [P.x, P.y]; P.finishFold(); } P.fridge = 0; }
-    if (!P.safe() || !!P.fateMove() || did.length > 3) bad.push([tetra, k / 40, n, P.n, did.join()]); } return bad; });
-check('the move shown always leads to SAFE', !r.length, r.slice(0, 5));
 r = await ev(() => { const P = QCAT.Player, share = {}; T.go('sd'); for (const n of [1, 2, 3, 4, 5, 7, 8, 16]) { T.go('sd'); T.cats(16); P.branches.length = n; let k = 0; for (let u = 0.0005; u < 1; u += 0.001) if (P.fits(u)) k++; share[n] = +(k / 1000).toFixed(2); } return share; });
 check('no number of cats is safe most of the time', r[1] === 0 && Object.values(r).every(x => x < 0.62) && Math.min(r[2], r[4], r[8], r[16]) > 0.4, r);
 r = await ev(() => { const P = QCAT.Player, bad = []; // what is shown is what happens, for every count and every number of cats hit
