@@ -1,0 +1,133 @@
+# How it works
+
+A tour for reading the code. Every file starts with a few lines about what it's for, so this page only shows how the
+pieces fit together and where to begin.
+
+All the engines together are called **Carbon Lattice**. Carbon atoms locked in a lattice are what a diamond is, and the C hints at
+C++. In the picture of the building below, everything from `core/` up to `page/`, without `game/` and `meta/`, is Carbon Lattice.
+The rest is this one game.
+
+## Four words
+
+- **Engine:** a part that can do one job for anybody. The sound engine plays any song; it doesn't know what a cat is.
+- **Framework:** a half-finished thing with holes to fill. The boss framework runs the fight; a new boss only fills in its attacks.
+- **Pipeline:** steps that always come in the same order, each using what the last one made.
+- **Module:** a folder or file with one job and a short list of what others may ask of it. That list is its `.h` file; how it's
+  done is in the `.cpp` file with the same name. Read the `.h` first.
+
+## The floors of the building
+
+Each floor uses only the ones below it.
+
+```
+screens/   the menus: title, settings, lab notes, cabinet ...
+page/      page engine: boxes, text and buttons from data/pages (like a tiny browser)
+meta/      what stays between runs: save, medals, grants, publications, daily run
+game/      the rules: cat, waves, enemies, bosses, laws, HUD
+space/     bullets, black holes, mass, the grid, particles
+look/      colours, cats, drawings that are painted once and reused
+sound/     sound engine, music player, orchestra
+draw/      drawing engine: shapes and letters to triangles to the graphics card
+platform/  window, clock, keyboard, controller, touch (through SDL)
+core/      maths, colours, dice, files, JSON, events
+```
+
+## One picture, from key press to screen
+
+`src/main.cpp` does this 60 or more times a second:
+
+1. **Hands** (`platform/input`): keys, mouse and controller become a `Steering`: which way, aim where, split or not.
+2. **Rules** (`Game::frame` in `game/game.cpp`): the time since the last picture is cut into steps of at most 1/120 of a
+   second, and `Game::step` moves the world once for each. `step` is the best page to read first. In about 15 lines it shows
+   the order of everything: cats, laws, black holes, enemies, bullets, hits.
+3. **Drawing** (`game/scene.cpp`): grid, holes, bullets, enemies, cats. Nothing is sent to the graphics card yet; it's
+   collected as triangles (`draw/gpu`).
+4. **After-effects** (`draw/post`): glow, flashes, colour shifts.
+5. **HUD and menus** (`game/hud`, `page`) on top.
+6. The whole pile goes to the graphics card in a handful of calls.
+
+Why small steps? A bullet that flies fast could otherwise jump right through a cat on a slow PC. And the game plays the same
+at 60, 144 or 30 pictures a second.
+
+## Why it's fast
+
+- Bullets, particles and triangles lie in long rows, packed, and are reused when they're gone. Nothing is asked from Windows
+  in the middle of a fight.
+- To find out what a bullet touches, the arena is divided into squares, and only the enemies in the same square are looked at.
+- Glows, cats and letters are painted once into one big picture (the atlas, `draw/atlas`). Drawing one is then two triangles.
+- The code that runs thousands of times a second is plain. The flexible, comfortable code is where things happen once.
+
+Try it: `SchrodingersBulletHell --speedtest` plays nine busy scenes and writes `speed.txt` into the save folder.
+
+## The engines
+
+| Engine | Where | In one line |
+|---|---|---|
+| Drawing | `draw/canvas.h`, `gpu`, `soft`, `raster` | a browser-like canvas with two painters: one for the graphics card, one exact one for sprites |
+| Pages | `page/` | reads a small part of HTML and CSS, works out where everything goes |
+| Sound | `sound/mixer`, `dsp`, `reverb` | up to 400 voices, rooms made of real echoes |
+| Music | `sound/score`, `player`, `orchestra` | plays scores from `data/sound/scores`; more instruments join when it gets dangerous |
+| Mass and gravity | `space/mass`, `holes`, `fields` | everything has a mass, and every pull goes through one place |
+| Particles | `space/particles` | sparks, rings and debris, up to a few thousand |
+
+## The frameworks: adding something
+
+**An enemy.** Give it a row in `data/enemies.json`: size, health, speed, how it moves, what it fires. If it should do something
+special, hang a function onto that row in one of the files in `game/enemies/`:
+
+```cpp
+edit("proton").draw = [](Enemy& e, Canvas& c, double x, double y) { ... };
+```
+
+**A boss** is a class in `game/bosses/`, made of a `think` (how it moves) and moves, which are dealt out like cards. How long
+each lasts and how often it fires is in `data/bosses.json`. The comment on top of `bosses/kit.h` explains it with an example.
+
+**A law of physics** is a small class in `game/laws/`. It fills in only what it changes: `update` for every step,
+`onAdd` when an enemy arrives, `onKill` when one dies, `drawUnder` to paint something. Name, equation and explanation are in
+`data/laws.json`.
+
+**A page** is a piece of `data/pages/`, and its buttons are filled in by a file in `screens/`. `style.css` comes from the web version;
+`own.css` holds what only this edition has. The box that opens at the start is no page: `screens/boot.cpp` draws it.
+The revision history is `data/text/history.json`.
+
+The laboratory finds new enemies and laws by itself.
+
+## Events: how the parts talk
+
+When a cat is hit, the rules only say so: `events::send(...)`. Who cares, listens: the sound plays, the lab notes write it
+down, medals are counted, the controller shakes. The rules don't know any of them, so each can be changed alone.
+The things that can be said are in `game/say.h`.
+
+## Two kinds of dice
+
+`rnd()` belongs to the rules. In a daily run it starts from the date, so everybody meets the same run. `looks()` is for things
+that only look nice, like sparks. If a spark used the first kind, the daily run would be different for everyone.
+
+## Laws of the house
+
+- The rules use `double` (exact, like the web version). Things that exist by the thousand use `float` (half the memory).
+- Numbers for tuning and all texts belong into `data/`, not into the code.
+- A comment says why. What it does should be readable from the names.
+- One line is one thought. Lines may be long.
+
+## Checking that it still works
+
+`./build.sh test-monkey` builds a test into `build/` (on Windows: `cmake --build build --config Release --target test-monkey`).
+
+| Test | What it does |
+|---|---|
+| `test-monkey 1 9000` | presses everything at random; finds crashes |
+| `test-numbers` with `tools/compare/numbers.mjs` | are the waves, enemies and prices the same as in v6? |
+| `test-codes tools/compare/codes.json`, and with `node tools/compare/codes.mjs` | does this edition write and read the same save codes as the web version? How a code is made: `meta/codes.cpp` |
+| `test-rules` | small experiments, each of them once a mistake: what killed you, wormholes, two laws at once ... |
+| `test-balance 3 1 40` | an autopilot plays all waves three times and writes down how it went |
+| `test-storm` | the drawing engine with far more than the game ever has |
+| `test-tune` | plays songs and effects into .wav files |
+
+## Where to begin
+
+1. `src/main.cpp`: short, and shows the whole order.
+2. `Game::step` in `src/game/game.cpp`.
+3. `src/game/laws/matter.cpp`: many small classes, each one an idea from physics. The friendliest place to change something.
+4. `data/config.json`: change a number, start the game, see what happens.
+5. `src/space/mass.h`, then one boss, for example `src/game/bosses/slit.cpp`.

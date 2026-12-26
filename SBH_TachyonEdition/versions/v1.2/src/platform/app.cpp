@@ -1,0 +1,71 @@
+#include "platform/app.h"
+#include "core/version.h"
+#include "core/log.h"
+#include "platform/gl.h"
+#include <SDL3/SDL.h>
+
+namespace app {
+SDL_Window* window = nullptr; int w = 1280, h = 720; double scale = 1, refresh = 60; bool focused = true, minimised = false;
+static SDL_GLContext context = nullptr; static bool vsyncOn = true; static GLsync fence = nullptr;
+
+void measure() {
+  SDL_GetWindowSizeInPixels(window, &w, &h); w = std::max(w, 1); h = std::max(h, 1);
+  scale = SDL_GetWindowDisplayScale(window); if (!(scale > 0.2)) scale = 1;
+  const SDL_DisplayMode* m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window)); refresh = m && m->refresh_rate > 20 ? m->refresh_rate : 60;
+}
+bool start(const Options& o) {
+  SDL_SetHint(SDL_HINT_TIMER_RESOLUTION, "1"); SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0"); SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
+  if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) { logLine("no video: %s", SDL_GetError()); return false; }
+  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3); SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3); SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+  SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1); SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0); SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
+  int ww = o.w, wh = o.h;
+  if (!ww) { SDL_Rect r{0, 0, 1280, 720}; SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &r); ww = r.w * 4 / 5; wh = r.h * 4 / 5; }
+  window = SDL_CreateWindow(("Schrödinger's Bullet Hell · " + VERSION_NAME).c_str(), ww, wh, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (o.hidden ? SDL_WINDOW_HIDDEN : 0) | (o.fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
+  if (!window) { logLine("no window: %s", SDL_GetError()); return false; }
+  SDL_SetWindowMinimumSize(window, 320, 320);
+  context = SDL_GL_CreateContext(window); if (!context) { logLine("no OpenGL 3.3: %s", SDL_GetError()); return false; }
+  if (!gl::load()) return false;
+  setVsync(o.vsync); measure(); logLine("window %d x %d, zoom %.2f, %.1f Hz", w, h, scale, refresh); return true;
+}
+void stop() { if (context) SDL_GL_DestroyContext(context); if (window) SDL_DestroyWindow(window); context = nullptr; window = nullptr; }
+bool pump(const std::function<void(const SDL_Event&)>& each) {
+  SDL_Event e; bool go = true;
+  while (SDL_PollEvent(&e)) {
+    switch (e.type) {
+      case SDL_EVENT_QUIT: case SDL_EVENT_WINDOW_CLOSE_REQUESTED: go = false; break;
+      case SDL_EVENT_WINDOW_FOCUS_GAINED: focused = true; break;
+      case SDL_EVENT_WINDOW_FOCUS_LOST: focused = false; break;
+      case SDL_EVENT_WINDOW_MINIMIZED: minimised = true; break;
+      case SDL_EVENT_WINDOW_RESTORED: case SDL_EVENT_WINDOW_MAXIMIZED: minimised = false; measure(); break;
+      case SDL_EVENT_WINDOW_RESIZED: case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: case SDL_EVENT_WINDOW_DISPLAY_CHANGED: case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED: measure(); break;
+      default: break;
+    }
+    if (each) each(e);
+  }
+  return go;
+}
+// Never let the graphics card fall more than one picture behind: every waiting picture is a delay between hand and screen.
+void present() {
+  if (fence) { gl::ClientWaitSync(fence, GL_SYNC_FLUSH_COMMANDS_BIT, 100000000); gl::DeleteSync(fence); }
+  fence = gl::FenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+  SDL_GL_SwapWindow(window);
+}
+double seconds() { return double(SDL_GetTicksNS()) * 1e-9; }
+
+// The time between two pictures. Measured times jitter by a millisecond or two although the screen itself is perfectly
+// regular, and moving things by a jittery time looks like stutter. So a time close to a whole number of screen periods
+// becomes exactly that, and the small error is carried over, so that the game's clock never drifts away from the real one.
+double tick() {
+  static double last = seconds(), owed = 0; double now = seconds(), raw = now - last; last = now;
+  if (raw > 0.25) { owed = 0; return 1 / refresh; }                 // the window was moved, or the PC was asleep
+  double period = 1 / refresh, n = std::round(raw / period);
+  if (!vsyncOn || n < 1 || std::fabs(raw - n * period) > 0.2 * period) { owed = 0; return raw; }
+  owed += raw - n * period;
+  if (std::fabs(owed) > period * 0.5) { double back = owed; owed = 0; return most(0.0005, n * period + back); }
+  return n * period;
+}
+void setVsync(bool on) { vsyncOn = on; if (on && SDL_GL_SetSwapInterval(-1)) return; if (!SDL_GL_SetSwapInterval(on ? 1 : 0) && on) vsyncOn = false; }
+void minimise() { SDL_MinimizeWindow(window); }
+void setFullscreen(bool on) { SDL_SetWindowFullscreen(window, on); }
+bool isFullscreen() { return SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN; }
+}

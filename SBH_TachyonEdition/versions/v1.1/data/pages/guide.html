@@ -1,0 +1,144 @@
+<section id="scr-guide" class="screen scrim" hidden="" aria-label="Field guide">
+  <div class="panel guide book">
+    <div class="guide-head">
+      <div>
+        <h2>Field guide</h2>
+        <p class="sub">The rules of the experiment. Everything you discover goes in the Lab notes.</p>
+      </div>
+      <button class="btn" id="b-guide-close">Back</button>
+    </div>
+    <div class="book-body">
+      <div class="dividers" role="tablist" aria-label="Guide sections">
+        <button class="tab" role="tab" id="tab-idea" aria-controls="tp-idea" aria-selected="true"><span class="tno">§1</span>The idea</button>
+        <button class="tab" role="tab" id="tab-screen" aria-controls="tp-screen" aria-selected="false"><span class="tno">§2</span>The screen</button>
+        <button class="tab" role="tab" id="tab-controls" aria-controls="tp-controls" aria-selected="false"><span class="tno">§3</span>Controls</button>
+        <button class="tab" role="tab" id="tab-pickups" aria-controls="tp-pickups" aria-selected="false"><span class="tno">§4</span>Power-ups</button>
+        <button class="tab" role="tab" id="tab-modes" aria-controls="tp-modes" aria-selected="false"><span class="tno">§5</span>Modes &amp; progress</button>
+        <button class="tab" role="tab" id="tab-tips" aria-controls="tp-tips" aria-selected="false"><span class="tno">§6</span>Tips</button>
+      </div>
+      <div class="book-pages">
+    <div class="tp manual" id="tp-idea" role="tabpanel" aria-labelledby="tab-idea">
+      <p class="lede">You are Schrödinger’s cat, and you can be in several places at once.</p>
+      <canvas class="diagram" id="g-diagram" aria-label="One cat splits into two, four, then eight cats"></canvas>
+      <ol class="steps">
+        <li><span><b>Split</b> to become 2 cats, then 4, 8 and 16. Every cat fires, so more cats means a lot more firepower. New cats can’t be hit for a moment while they fly out (they look faded).</span></li>
+        <li><span>When a bullet or enemy touches <em>any</em> of your cats, the universe <b>measures</b> you. With N cats you die with probability 1/N. If you survive, only the cat that was touched disappears. With a single cat, a hit is certain death.</span></li>
+        <li><span>Staying split drains <b>coherence</b> (the bar under your cats’ histogram). Enemies near you drain it faster. When it hits zero, you collapse into one cat at random. That is decoherence.</span></li>
+        <li><span><b>Fold</b> before that happens: every cat merges back into one and releases a shockwave that wipes out nearby bullets and hurts enemies. The more cats you fold, the bigger the blast, and you get some coherence back.</span></li>
+        <li><span>A fold is also a <b>dodge</b>. You collapse onto the cat furthest in the direction you are steering, and you can’t be hit while it happens. Fold just as something is about to hit you for a <b>perfect fold</b>: a bigger blast and coherence back.</span></li>
+        <li><span><b>Sprint</b>: hold Alt (or » on touch) to run faster, the opposite of focus. It starts with a small burst, and drains coherence for as long as you hold it: moving fast couples you to the environment, more the more cats you are. <b>Tap</b> it instead for a bigger burst, a dash. Neither gives any protection.</span></li>
+        <li><span>Hold <b>focus</b> to move slowly, pull your cats into a tight formation and show their hitboxes. Use it to thread gaps.</span></li>
+        <li><span>Enemies aim at your <b>expectation value ⟨x⟩</b>, the average position of all your cats. When you are spread out, that average can be empty space.</span></li>
+        <li><span>Every wave <b>suspends a law of physics</b>. The card at the start of the wave names it, and the line under the wave name at the top of the screen says what it does. Every fourth wave is a <b>boss</b>.</span></li>
+        <li><span>Everything you meet is written up in your <b>Lab notes</b>: first sighting, observations, a hypothesis, and a conclusion once you have beaten it, with the real physics behind it.</span></li>
+      </ol>
+      <p class="pno">p. 1</p>
+    </div>
+    <div class="tp manual" id="tp-screen" role="tabpanel" aria-labelledby="tab-screen" hidden="">
+      <h3>Your wavefunction (bottom left)</h3>
+      <div class="annot">
+        <div class="mock">
+          <div class="ttl">|ψ⟩<small>3 cats · 2 qubits</small></div>
+          <div class="bars"><i style="height:100%;background:var(--psi-0)"></i><i class="gone"></i><i style="height:100%;background:var(--psi-2)"></i><i style="height:100%;background:var(--psi-3)"></i></div>
+          <div class="pd">P(dead | hit) = 1/3</div>
+          <div class="coh"><span>COHERENCE</span><b>T₂ ≈ 6.2 s</b></div>
+          <div class="cbar"><i></i></div>
+          <div class="coh"><span>MASS</span><b>12 kg</b></div>
+        </div>
+        <ul>
+          <li>One bar per possible cat. The colour is that cat’s quantum phase. An <b>empty slot</b> is a cat you lost to a measurement.</li>
+          <li><b>P(dead | hit)</b> is the chance that the next hit kills you. Lower is safer.</li>
+          <li><b>Coherence</b> drains while you are split. <b>T₂</b> is how many seconds you have left at the current drain. Fold before it runs out.</li>
+          <li><b>Mass</b>: 4 kg a cat. While a black hole is about, it also shows how heavy a hole you can still outrun. Compare it with the mass under the hole.</li>
+        </ul>
+      </div>
+      <h3>Odds by your cats, and the measurement</h3>
+      <p>When a bullet comes close, <b>P(dead)</b> appears above your cats: what a hit right now would cost. When something touches a cat, the world nearly stops and the measurement appears right next to it.</p>
+      <div class="annot">
+        <div class="mock meas">
+          <div class="lbl">MEASUREMENT · IS THE CAT HIT?</div>
+          <div class="mbar"><span class="no">MISSED 2/3</span><span class="yes">HIT 1/3</span><span class="needle"></span></div>
+          <div class="verdict">ALIVE</div>
+        </div>
+        <ul>
+          <li>Time slows down while the universe decides. The needle lands in the blue (you survive and lose only the touched cat, whose name you will see) or the red (you die).</li>
+          <li>Physicists and The Observer make softer measurements: they don’t kill you, but they collapse your cats near them (or far from them).</li>
+        </ul>
+      </div>
+      <h3>Everything else</h3>
+      <dl class="legend">
+        <div><dt>Score and ×multiplier</dt><dd>Top left. Kills raise the multiplier, faster while you are split. Dying resets it.</dd></div>
+        <div><dt>Lives</dt><dd>The row of cat heads. Crossed-out heads are timelines you lost. Extra lives at 100k, 250k, 500k and 1M points (not on Reviewer 2 or harder).</dd></div>
+        <div><dt>Wave and suspended law</dt><dd>Top centre. Underneath, one line says what the law does right now.</dd></div>
+        <div><dt>The feed</dt><dd>Bottom right. Cats lost, folds, power-ups, black hole mergers and new Lab notes, stacking upward and fading.</dd></div>
+        <div><dt>White dots</dt><dd>Each cat’s real hitbox. Only the dot counts, not the whole cat.</dd></div>
+        <div><dt>Dashed lines</dt><dd>A warning. Something (a laser, a beam, a tachyon) is about to go along that line.</dd></div>
+        <div><dt>Threads between enemies</dt><dd>An entangled pair. Follow the thread to the other half.</dd></div>
+        <div><dt>Edge arrows</dt><dd>Enemies outside the view. Big arrow means boss; a pulsing gold arrow is an Anchor.</dd></div>
+        <div><dt>Masses under black holes</dt><dd>In suns (M☉). Light ones are hot and evaporate; heavy ones are slow and fire jets.</dd></div>
+        <div><dt>A dashed circle round a black hole</dt><dd>In there you are too many cats to outrun it. Fold: one cat always can.</dd></div>
+        <div><dt>Armoured / WEAK</dt><dd>Under the boss bar. Bosses take little damage until their weak window opens; then the bar glows green and says why.</dd></div>
+        <div><dt>Faded cats</dt><dd>Cats that just split off. They can’t be hit until they settle into place.</dd></div>
+        <div><dt>Background colour</dt><dd>Each experiment has its own. In Endless it changes every wave. You can pin one in Settings.</dd></div>
+      </dl>
+      <p class="pno">p. 2</p>
+    </div>
+    <div class="tp manual" id="tp-controls" role="tabpanel" aria-labelledby="tab-controls" hidden="">
+      <div class="tscroll">
+        <table class="ctable">
+          <thead><tr><th>Action</th><th>Keyboard &amp; mouse</th><th>Touch</th><th>Gamepad</th></tr></thead>
+          <tbody>
+            <tr><td>Move</td><td>WASD or arrow keys</td><td>Drag anywhere on the left half</td><td>Left stick</td></tr>
+            <tr><td>Aim</td><td>Mouse (you fire automatically)</td><td>Drag on the right half, or let it auto-aim</td><td>Right stick</td></tr>
+            <tr><td>Split Ĥ</td><td>Space, E or left click</td><td>Tap the right half, or the Ĥ button</td><td>A or RT</td></tr>
+            <tr><td>Fold Ĥ†</td><td>Q, K or right click</td><td>The Ĥ† button</td><td>B or RB</td></tr>
+            <tr><td>Sprint (hold) · dash (tap)</td><td>Alt</td><td>The » button</td><td>X</td></tr>
+            <tr><td>Focus (hold, or toggle in Settings)</td><td>Shift</td><td>Hold the ◎ button</td><td>LB or LT</td></tr>
+            <tr><td>Pause</td><td>Esc or P</td><td><svg class="ico" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg> button, top right</td><td>Start</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Every key can be rebound in Settings. On a touch screen, <b>Settings → Controls → Touch button layout</b> lets you drag and resize Ĥ, Ĥ†, ◎ and » wherever your thumbs want them.</p>
+      <p class="pno">p. 3</p>
+    </div>
+    <div class="tp manual" id="tp-pickups" role="tabpanel" aria-labelledby="tab-pickups" hidden="">
+      <p>Enemies drop power-ups now and then; elites always drop one. Walk over them to collect.</p>
+      <div class="cards" id="g-pickups"></div>
+      <p class="pno">p. 4</p>
+    </div>
+    <div class="tp manual" id="tp-modes" role="tabpanel" aria-labelledby="tab-modes" hidden="">
+      <h3>Modes</h3>
+      <p><b>Campaign.</b> Ten experiments of four waves: three with laws suspended, then a boss. Beat the tenth boss, The Apparatus, to open the box. You can start from any experiment you have reached.</p>
+      <p><b>Research programme.</b> A new map every run. Choose your way through branching rooms (experiments, risky experiments, anomalies, a grant office, peer review, conferences) to a boss at the end of each of three grant cycles. Funding is spent inside the run and is gone when it ends. Win and the run is published; carry on into Tenure track if you dare.</p>
+      <p><b>Endless.</b> Random combinations of laws, elites, space weather and a random boss every fifth wave. It never stops getting harder.</p>
+      <p><b>Boss rush.</b> Every boss back to back, each with a random law suspended, then around again, tougher.</p>
+      <h3>Difficulty</h3>
+      <p>Six levels: <b>High School</b> (for learning), <b>Undergrad</b>, <b>Graduate</b>, <b>Postdoc</b>, <b>Reviewer 2</b> and <b>Nobel Committee</b>. Harder settings shorten every warning, narrow the gaps in bullet walls, and multiply your score and citations. <b>Elites and space weather only appear from Graduate upward</b>, and every boss learns an extra attack on Postdoc and another on Reviewer 2. Endless, Boss rush and the Research programme open when you finish the campaign on Undergrad or harder; Nobel Committee opens when you finish it on Reviewer 2.</p>
+      <h3>Interpretations</h3>
+      <p>After your first boss you choose how to read quantum mechanics. It lasts the whole run and decides which discoveries you are offered.</p>
+      <div class="cards" id="g-schools"></div>
+      <h3>Lab notes</h3>
+      <p>Every enemy, elite, boss, law, event and black hole gets a page. See something once, in any run, and it is written down for good: a first sighting, then one observation per behaviour or attack, then a hypothesis once you have seen enough, and a conclusion (beat the boss, or defeat enough of an enemy). Every conclusion comes with a footnote on the real physics. That is volume I, <b>Observations</b>. Volume II, <b>Records</b>, keeps your results for every mode and difficulty, tallies (what you destroyed, what got you, which laws you outlasted), lifetime totals, the <b>lineage</b> of named cats that survived (they come back in later runs, each good at one thing), a logbook of recent runs, and your papers.</p>
+      <h3>Medals and the cabinet</h3>
+      <p><b>Medals</b> come from firsts, and harder difficulties pay more: beating a boss, beating it untouched, finishing the campaign or a Boss rush, every tenth wave of Endless and every cycle of the Research programme. Publications pay too. The cabinet has the full list. Spend them in the <b>cabinet</b> on cat designs, bullet trails, colour palettes and mouse cursors.</p>
+      <h3>Discoveries (during a run)</h3>
+      <p>Every boss you beat publishes a paper, and you choose one of three <b>discoveries</b> that last for the rest of the run. The pause menu lists the ones you have. Some are much stronger than the rest and have a <b>price</b>, written on the card. You are never given one of those without choosing it.</p>
+      <h3>Citations and grants (permanent)</h3>
+      <p>Every run earns <b>citations</b> based on score, waves cleared and bosses beaten, scaled by difficulty. The first time you beat each boss pays extra, and so does every <b>publication</b> (achievement). Spend citations in the <b>grant office</b> on permanent upgrades. You can switch grants off for a pure run, or refund them at any time.</p>
+      <h3>Speedrun splits</h3>
+      <p>Switch on <b>speedrun splits</b> in Settings for a timer per wave, compared with your personal best (green is ahead) and your best ever time for that wave (gold).</p>
+      <h3>Saving</h3>
+      <p>Records, notes, statistics, citations and settings are saved on this computer automatically. To move them to another device, use <b>Export save</b> in Settings and paste the code into <b>Import save</b> there.</p>
+      <p class="pno">p. 5</p>
+    </div>
+    <div class="tp manual" id="tp-tips" role="tabpanel" aria-labelledby="tab-tips" hidden="">
+      <ol class="steps" id="g-tips"></ol>
+      <div class="guide-foot">
+        <button class="chip sel" id="b-hints-reset">Show first-time hints again</button>
+      </div>
+      <p class="pno">p. 6</p>
+    </div>
+      </div>
+    </div>
+  </div>
+</section>

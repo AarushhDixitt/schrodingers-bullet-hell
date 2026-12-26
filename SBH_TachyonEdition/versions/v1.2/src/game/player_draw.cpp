@@ -1,0 +1,41 @@
+// The cat, part three: what it looks like.
+#include "game/game.h"
+#include "look/cats.h"
+#include "meta/lineage.h"
+#include "meta/settings.h"
+#include "space/mass.h"
+#include "space/particles.h"
+
+void Player::draw(GpuCanvas& c) {
+  if (dead) return;
+  bool many = n() > 64; double total = norm();
+  if (n() > 1) { // the edges of the cube: these cats belong together
+    c.blend = Blend::Light; c.lineWidth = many ? 0.8 : 1.4; c.alpha = many ? 0.12 : 0.22;
+    for (size_t i = 0; i < cats.size(); i++) for (size_t j = i + 1; j < cats.size(); j++) {
+      int d = cats[i].bits ^ cats[j].bits; if (d & (d - 1)) continue; // neighbours differ in one direction only
+      double px = cam.nearX(cats[i].x), py = cam.nearY(cats[i].y); Vec line[2] = {{px, py}, {px + world::dx(cats[j].x - cats[i].x), py + world::dy(cats[j].y - cats[i].y)}}; c.wire(line, 2, c.lineWidth, addLight(PAL[hue(cats[i])], c.alpha));
+    }
+    c.alpha = 1; c.blend = Blend::Over;
+  }
+  double s0 = cfg.player.drawSize;
+  for (auto& g : ghosts) { c.alpha = (g.drone ? 0.4 : 0.28) * least(1, g.life / 1.2); cats::draw(c, g.hue, cats::Blink, cam.nearX(x + g.ox), cam.nearY(y + g.oy), s0 * 0.9); }
+  // each cat blinks and breathes in its own time; a big crowd stands still, to save work
+  if (game.state != State::Paused) liveT += game.real;
+  double T = many || cats::calm || (n() > 32 && cats::live(cats::skin)) ? -1 : liveT; Vec look{std::cos(aim), std::sin(aim)};
+  double base = s0 * cfg.catScale[splits], flick = safeT > 0 && !meas && folding <= 0 ? (std::sin(game.now * 40) > 0 ? 0.45 : 1) : 1, noise = splits ? clamp(1 - coh / 35, 0, 1) : 0; int face = happyT > 0 ? cats::Happy : T < 0 && blinkT < 0 ? cats::Blink : cats::Open;
+  static vector<const Cat*> row; row.clear(); for (auto& k : cats) row.push_back(&k); if (!many) std::stable_sort(row.begin(), row.end(), [](const Cat* a, const Cat* b) { return a->depth < b->depth; }); // far ones first
+  for (const Cat* b : row) {
+    double s = base * b->scale * (1 + b->flash * 0.6), px = cam.nearX(b->x), py = cam.nearY(b->y); if (noise > 0) { px += (rnd() - 0.5) * 6 * noise; py += (rnd() - 0.5) * 6 * noise; } // coherence runs out: they shiver
+    double w = std::sqrt(b->weight() / total * n()) * (0.7 + 0.3 * b->scale);
+    c.alpha = flick * (b->grace > 0 ? 0.45 : 1) * (n() == 1 ? 1 : settings.highVis ? clamp(0.62 + 0.38 * w, 0.5, 1) : clamp(0.42 + 0.58 * w, 0.25, 1)) * (noise > 0 && rnd() < noise * 0.25 ? 0.4 : 1);
+    mass::stretched(c, px, py, b->x, b->y, [&] { cats::draw(c, hue(*b), face, px, py, s, T, b->bits, &look); });
+    if (!many && lineage::isVet(b->name)) { c.strokeStyle = PAL[Hue::mark]; c.lineWidth = 1.6; c.beginPath(); c.ellipse(px, py - s * 0.62, s * 0.24, s * 0.07); c.stroke(); } // a small halo for a veteran
+  }
+  c.alpha = 1;
+  // the dot that can be hit, larger while you focus
+  bool big = settings.bigDots || focusK > 0.5; double r = game.hitR() * (big ? 1 : 0.6);
+  if (big) { c.strokeStyle = BLACK; c.lineWidth = 2.5; for (auto& b : cats) c.ring(cam.nearX(b.x), cam.nearY(b.y), r + 1); }
+  c.fillStyle = big ? PAL[Hue::dot] : WHITE; for (auto& b : cats) if (b.grace <= 0) c.dot(cam.nearX(b.x), cam.nearY(b.y), r);
+  if (focusK > 0.05) { c.alpha = 0.5 * focusK; warn::ring(c, cam.nearX(x), cam.nearY(y), cfg.spread[splits] * cfg.player.focusSpread + 22, PAL[Hue::focus], 0.5, {3, 5}, 1.2); c.alpha = 1; }
+  if (shield) { halo(c, Hue::fx, cam.nearX(x), cam.nearY(y), 46, 0.35); warn::ring(c, cam.nearX(x), cam.nearY(y), 30, PAL[Hue::fx], 0.7, {}, 2); }
+}
