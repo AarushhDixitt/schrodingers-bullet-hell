@@ -4,11 +4,11 @@
 #include "core/text.h"
 #include "core/version.h"
 #include "launcher/copies.h"
+#include "launcher/saves.h"
 #include "launcher/shelf.h"
 #include "launcher/system.h"
 #include "launcher/tasks.h"
 #include "meta/daily.h"
-#include "meta/runsave.h"
 #include "page/page.h"
 #include "platform/app.h"
 #include <SDL3/SDL.h>
@@ -35,7 +35,7 @@ void turnTo(const string& p) { shown = p; sureOf = nullptr; if (p == "copies") k
 
 // ----- playing -----
 void play(const string& v, const vector<string>& more = {}) {
-  if (game) return; wrong.clear(); if (shelf::best() && shelf::newer(shelf::best()->v, v)) copies::make("Before playing " + v); // an older version might not understand everything in the save
+  if (game) return; wrong.clear(); if (wrong = saves::turn(v); !wrong.empty()) { stale = true; return; }
   string exe = shelf::program(v), in = exe.substr(0, exe.rfind('/')); vector<const char*> words{exe.c_str()}; for (auto& m : more) words.push_back(m.c_str()); words.push_back(nullptr);
   SDL_PropertiesID p = SDL_CreateProperties(); SDL_SetPointerProperty(p, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, words.data()); SDL_SetStringProperty(p, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, in.c_str());
   game = SDL_CreateProcessWithProperties(p); SDL_DestroyProperties(p); if (!game) { logLine("could not start %s: %s", exe.c_str(), SDL_GetError()); wrong = "Windows couldn’t start it. Settings, Repair may help."; } else { gameV = v; wantsAway = options.close; } stale = true;
@@ -88,10 +88,10 @@ void frontPage() {
   if (!wrong.empty() && !work.on) sayUnder(wrong, b && !next.empty() ? "Play " + b->v : "", b ? std::function<void()>([v = b->v] { play(v); }) : nullptr, true);
 
   // the player's own lines, from the save
-  bool can = b && knows(b->v); Json save = copies::save(), run = copies::run(); string day = daily::today(); const Json& first = std::as_const(save)["daily"][day]["first"]; bool played = first.isObject();
+  bool can = b && knows(b->v); Json save = can ? copies::read(b->v) : Json(); string day = daily::today(); const Json& first = std::as_const(save)["daily"][day]["first"]; bool played = first.isObject();
   need("r-daily").hide(!can || history); need("daily-t").html(safe(daily::brief(day)) + (played ? str(", wave <em>%d</em>, <em>%s</em>", first["w"].whole(), fmtInt(first["s"].num()).c_str()) : ", <em>not played yet</em>")); need("b-daily").say(played ? "Practise" : "Play it");
-  bool waits = run.isObject() && run["n"].isNum() && run["lives"].num() > 0; need("r-run").hide(!can || !waits || history); if (waits) need("run-t").html((run["daily"].text().empty() ? "" : "the daily, ") + string("stopped at <em>") + safe(runsave::where(run)) + "</em>");
-  auto* fresh = n ? n : b; need("r-news").hide(!fresh || history); if (fresh) { need("news-l").say("New in " + fresh->v + ":"); need("news-t").say(fresh->name); } for (const char* id : {"b-daily", "b-run"}) if (game) need(id).set("disabled"); else need(id).drop("disabled");
+  double score = std::as_const(save)["life"]["bestScore"].num(); int wave = std::as_const(save)["life"]["bestWave"].whole(); need("r-best").hide(score <= 0 || history); need("best-t").html("<em>" + fmtInt(score) + "</em>" + (wave ? str(", wave <em>%d</em>", wave) : ""));
+  auto* fresh = n ? n : b; need("r-news").hide(!fresh || history); if (fresh) { need("news-l").say("New in " + fresh->v + ":"); need("news-t").say(fresh->name); } if (game) need("b-daily").set("disabled"); else need("b-daily").drop("disabled");
   need("abstract").hide(history); need("b-history").html(string("<svg class=\"tri\" viewBox=\"0 0 10 10\"><path d=\"") + (history ? "M1 2.5h8L5 8.5z" : "M2 1v8l6-4z") + "\"/></svg>Submission history"); Node& h = need("history"); h.hide(!history).look("max-height", need("under").hidden() ? "220px" : "190px"); h.clear(); if (!history) return;
 
   for (auto& k : shelf::all()) {
@@ -108,8 +108,8 @@ void settingsPage() {
   if (work.on || game) need("b-repair").set("disabled"); else need("b-repair").drop("disabled");
 }
 void copiesPage() {
-  need("copies-t").say(game ? "Close the game first, then you can bring a copy back." : "Bringing one back replaces the progress you have now. That is copied first, so you can undo it."); Node& l = need("copies-list"); l.clear();
-  for (auto& c : kept) { Made r = el("div", "v copy", "<span>" + safe(copies::when(c.when)) + "<small>" + safe(c.why) + (c.best > 0 ? " · best " + fmtInt(c.best) : "") + "</small></span>"); r->add(pill("Bring back", "", [c](Node& me) { twice(me, "Replace?", [c] { if (!copies::bringBack(c)) wrong = "That copy couldn’t be brought back."; turnTo("front"); }); }, !game)); l.add(std::move(r)); }
+  need("copies-t").say(game ? "Close the game first, then you can bring a copy back." : "Bringing one back replaces your progress in " + (shelf::best() ? shelf::best()->v : string("the game")) + ". That is copied first, so you can undo it."); Node& l = need("copies-list"); l.clear();
+  for (auto& c : kept) { Made r = el("div", "v copy", "<span>" + safe(copies::when(c.when)) + "<small>" + (c.v.empty() ? "" : "from " + safe(c.v) + " · ") + safe(c.why) + (c.best > 0 ? " · best " + fmtInt(c.best) : "") + "</small></span>"); r->add(pill("Bring back", "", [c](Node& me) { twice(me, "Replace?", [c] { if (!(shelf::best() && copies::bringBack(c, shelf::best()->v))) wrong = "That copy couldn’t be brought back."; turnTo("front"); }); }, !game)); l.add(std::move(r)); }
 }
 void refresh() {
   stale = false; sureOf = nullptr; page::focus(nullptr); for (const char* p : PAGES) need(p).hide(shown != p); need("b-gear").cls("on", shown == "settings" || shown == "copies"); need("ver").say("Launcher " + VERSION + (!asked ? "" : !online ? " · can’t reach GitHub, so only what is on this PC" : news() ? "" : " · nothing newer on GitHub"));
@@ -121,12 +121,12 @@ bool playing() { return game; } bool skips() { return options.skip; }
 bool news() { auto* n = shelf::newest(); auto* b = shelf::best(); return !shelf::setup().v.empty() || (n && !n->here && (!b || shelf::newer(n->v, b->v))); }
 bool playNow() { auto* b = shelf::best(); if (!b) return false; play(b->v); return game != nullptr; }
 void start(const string& from) {
-  source = from; load(); page::back = [] { if (shown == "front") { if (!history) return false; history = false; } turnTo(shown == "copies" ? "settings" : "front"); return true; };
+  source = from; load(); saves::start(shelf::best() ? shelf::best()->v : ""); page::back = [] { if (shown == "front") { if (!history) return false; history = false; } turnTo(shown == "copies" ? "settings" : "front"); return true; };
   click("b-min", [] { app::minimise(); }); click("b-close", [] { leaving = true; }); click("b-go", [] { if (goes) goes(); }); click("b-under", [] { if (under) under(); });
-  click("b-daily", [] { if (auto* b = shelf::best()) play(b->v, {"--daily"}); }); click("b-run", [] { if (auto* b = shelf::best()) play(b->v, {"--continue"}); }); click("b-news", [] { turnTo("news"); }); click("b-history", [] { history = !history; stale = true; });
+  click("b-daily", [] { if (auto* b = shelf::best()) play(b->v, {"--daily"}); }); click("b-news", [] { turnTo("news"); }); click("b-history", [] { history = !history; stale = true; });
   click("b-gear", [] { repairText.clear(); repairBad = false; turnTo(shown == "settings" || shown == "copies" ? "front" : "settings"); }); for (Node* b : page::root.all(".back")) b->on([] { page::back(); });
   for (auto [id, set] : {std::pair<const char*, bool*>{"s-close", &options.close}, {"s-auto", &options.automatic}, {"s-skip", &options.skip}}) click(id, [set] { *set = !*set; store(); stale = true; });
-  click("b-copy", [] { need("copy-t").say(copies::make("You asked for it") ? "Copied just now" : "There is no progress to copy yet"); need("b-copies").hide(copies::all().empty()); }); click("b-copies", [] { turnTo("copies"); }); click("b-repair", repair); click("b-folder", [] { SDL_OpenURL(("file:///" + shelf::home()).c_str()); });
+  click("b-copy", [] { need("copy-t").say((shelf::best() && copies::make(shelf::best()->v, "You asked for it")) ? "Copied just now" : "There is no progress to copy yet"); need("b-copies").hide(copies::all().empty()); }); click("b-copies", [] { turnTo("copies"); }); click("b-repair", repair); click("b-folder", [] { SDL_OpenURL(("file:///" + shelf::home()).c_str()); });
   ask();
 }
 void tick(double dt) {

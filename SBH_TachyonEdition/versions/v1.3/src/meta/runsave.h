@@ -9,7 +9,6 @@ void start();                                              // listens to the gam
 const Json& saved();                                       // the run that waits, empty if there is none
 bool any();
 string where(); string what();                             // "wave 7", "Graduate · 3 lives"
-string where(const Json& run);                             // the same, from run.json as the launcher reads it
 void go();                                                 // go on with it
 void suspend();                                            // the player leaves for the title: the run stays saved instead of ending. Ends it if it can't be saved
 void mark();                                               // how it stands now, for the record if it is never continued

@@ -98,7 +98,7 @@ The laboratory finds new enemies and laws by itself.
 example of how to build something new with Carbon Lattice. Behind the page is the picture of the version picker, drawn by the
 graphics card (`cat.glsl`).
 
-Every version of the game has a folder of its own, `versions/1.3/`, with nothing shared but the player's progress. Which versions
+Every version of the game has a folder of its own, `versions/1.3/`, so that they never mix. Which versions
 exist is in [`versions.json`](../../versions.json) on GitHub, and the launcher reads it each time it opens:
 
 1. It fetches the zip of a version (`net.cpp`) and works out its fingerprint, SHA-256 (`sum.cpp`). If that isn't the one in the list,
@@ -113,7 +113,8 @@ next picture. That way two parts of the program never touch the same list at onc
 If the launcher itself is out of date, it fetches the new installer instead, starts it and closes. The installer
 (`installer/work.cpp`) waits for that, swaps the files and opens the launcher again.
 
-An older version of the game might not understand everything in the progress of a newer one. So before one starts, `copies.cpp` puts a copy of the progress aside.
+Each version has its own progress, but all of them look for it in the same place. So before a version starts, `saves.cpp` puts that
+version's progress there and stores the other one in `progress/1.2/`. Only an update gets a copy of the newest progress.
 
 ## Events: how the parts talk
 

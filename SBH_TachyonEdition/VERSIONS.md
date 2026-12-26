@@ -7,14 +7,14 @@ The newest one is on top. The same list is in the game: title page, Revision his
 **New**
 - A small window opens first: the launcher. PLAY starts the newest version.
 - It looks for new versions on GitHub each time it opens. One click installs them, and your progress stays. In its settings you can let it do that by itself.
-- "Submission history" lists the older versions. Each can be installed next to the others, played and removed again. Cloud Edition is there too and opens in the browser.
-- It shows today's daily, the run you haven't finished and what's new. "Play it" and "Carry on" go straight there.
-- It copies your progress before an older version starts, and whenever you want. A copy can be brought back.
+- "Submission history" lists the older versions. Each can be installed next to the others, played and removed again. Each has its own progress; only an update takes your progress along. Cloud Edition is there too and opens in the browser.
+- It shows today's daily, your best result and what's new. "Play it" goes straight into the daily.
+- It copies your progress whenever you want, and can bring a copy back.
 - It finds damaged files and fetches them again.
 - "Skip this window" starts the game straight away. Hold Shift while it starts to see the launcher again.
 
 **Changed**
-- The installer puts the launcher on the PC, with the game inside, so it still needs no internet. It turns an older installation into the new kind by itself.
+- The download is called `SBH_TachyonEdition-Launcher.exe` now. It puts the launcher and the game on the PC, so installing still needs no internet. It turns an older installation into the new kind by itself.
 - The game is the same as 1.2. The zip still holds only the game, without the launcher.
 
 ## 1.2, "Everything fits" (26 December 2026)

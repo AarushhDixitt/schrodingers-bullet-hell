@@ -3,7 +3,8 @@
 //
 //   main.cpp    the window              cat.cpp     the picture behind it
 //   front.cpp   pages and buttons       shelf.cpp   the versions on this PC and on GitHub
-//   copies.cpp  copies of the progress  net.cpp     downloads        sum.cpp  is a download the right one?
+//   saves.cpp   whose progress is it?   net.cpp     downloads        sum.cpp  is a download the right one?
+//   copies.cpp  copies of the progress
 #include "core/files.h"
 #include "core/log.h"
 #include "core/version.h"

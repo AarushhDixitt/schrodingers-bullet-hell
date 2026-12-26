@@ -83,7 +83,7 @@ string bring(const Version& v, net::Watch& w) {
   if (!rename(part, to)) { rename(to + ".old", to); return CLOSED; } fs::remove_all(at(to + ".old"), e); logLine("installed %s", v.v.c_str()); return "";
 }
 string bringSetup(const Setup& s, net::Watch& w, string& where) {
-  string exe, why = fetch(s.file, s.sum, s.bytes, w, exe); if (!why.empty()) return why; std::error_code e; where = words(fs::temp_directory_path(e) / "SBH_TachyonEdition-setup.exe"); return files::write(where, exe) ? "" : "Windows doesn’t let me save the update.";
+  string exe, why = fetch(s.file, s.sum, s.bytes, w, exe); if (!why.empty()) return why; std::error_code e; where = words(fs::temp_directory_path(e) / "SBH_TachyonEdition-Launcher.exe"); return files::write(where, exe) ? "" : "Windows doesn’t let me save the update.";
 }
 bool whole(const string& v) {
   auto l = lines(folder(v) + "/" + SUMS); if (l.empty()) return false;

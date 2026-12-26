@@ -1,19 +1,19 @@
 {
  "setup": {
   "v": "1.3",
-  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.3/SBH_TachyonEdition-setup.exe",
-  "size": 15603522,
-  "sha256": "a63bb2ce6af220e7325d143af3804f424e77673cf61ba4a6a2a73a5573d1027d"
+  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.3/SBH_TachyonEdition-Launcher.exe",
+  "size": 15585267,
+  "sha256": "14e27ce4e01675e6c7375bbfd07f6006a0dc35fd9522d83a387f438591965a61"
  },
  "versions": [
   {
    "v": "1.3",
    "name": "The launcher",
-   "text": "A small window opens first. It starts the game, tells you when there is a new version on GitHub and installs it with one click. Older versions can be installed next to the new one and all of them share your progress. The launcher also shows today’s daily and an unfinished run, keeps copies of your progress, and repairs damaged files. If you don’t want to see it, switch it off in its settings; hold Shift while it starts to get it back.",
+   "text": "A small window opens first. It starts the game, tells you when there is a new version on GitHub and installs it with one click. Your progress comes along when you update. Older versions can be installed next to the new one, and each of them has its own progress. The launcher also shows today’s daily and your best result, keeps copies of your progress, and repairs damaged files. If you don’t want to see it, switch it off in its settings; hold Shift while it starts to get it back.",
    "date": "2026-12-26",
    "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.3/SBH_TachyonEdition.zip",
-   "size": 8681463,
-   "sha256": "6bf624d3158bf17191ed72902d37a77c2e74f03debb4a2090d5f43dd165154cf"
+   "size": 8681546,
+   "sha256": "72524f52ec2b6d3ab51601f2f8c374415aef9a4a80866f90be07e4ccf78e5c44"
   },
   {
    "v": "1.2",

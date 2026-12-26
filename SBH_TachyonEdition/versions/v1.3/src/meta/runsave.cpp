@@ -51,8 +51,7 @@ bool good(const Json& s) { // can this version still play it?
 void clear() { sheet = Json(); mine = false; write(); }
 const Json& saved() { return sheet; }
 bool any() { return !sheet.isNull() && !mine; }
-string where(const Json& s) { int act = s["programme"]["act"].whole(1); return s["variant"].text() != "programme" ? str("wave %d", s["n"].whole()) : act > programme::CYCLES ? str("tenure %d", act - programme::CYCLES) : string("cycle ") + roman(act); }
-string where() { return where(sheet); }
+string where() { return sheet["variant"].text() == "programme" ? sheet["programme"]["act"].whole() > programme::CYCLES ? str("tenure %d", sheet["programme"]["act"].whole() - programme::CYCLES) : string("cycle ") + roman(sheet["programme"]["act"].whole(1)) : str("wave %d", sheet["n"].whole()); }
 string what() {
   int lives = sheet["lives"].whole(); string day = sheet["daily"].text(); Variant v = variantOf(sheet["variant"].text()); string s = !day.empty() ? "Daily " + daily::brief(day) : v == Variant::Campaign ? config::difficulty(sheet["difficulty"].text()).name : v == Variant::Programme ? "Research programme" : v == Variant::Endless ? "Endless" : "Boss rush"; return s + str(" · %d %s", lives, lives == 1 ? "life" : "lives");
 }

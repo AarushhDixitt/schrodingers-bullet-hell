@@ -12,8 +12,8 @@ light.
 
 Both downloads are on the [Releases page](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest).
 
-- **Installer:** `SBH_TachyonEdition-setup.exe`. Choose a folder, get a shortcut on the desktop and in the Start menu.
-  The shortcut opens the launcher, and PLAY starts the game. Installing needs no internet. If you choose a protected folder such as Program Files, Windows asks for your permission. To remove the game: Windows Settings, Apps.
+- **Launcher:** `SBH_TachyonEdition-Launcher.exe`. The first time, it installs itself and the game: choose a folder, get a shortcut on the desktop and in
+  the Start menu. From then on the shortcut opens the launcher, and PLAY starts the game. Installing needs no internet. If you choose a protected folder such as Program Files, Windows asks for your permission. To remove the game: Windows Settings, Apps.
 - **Zip:** `SBH_TachyonEdition.zip`, the game without the launcher. Unpack it anywhere and start `SchrodingersBulletHell.exe`.
 - **From the terminal:** paste this into PowerShell. It downloads the newest version and installs it straight away, with the usual folder and shortcuts.
 
@@ -26,12 +26,12 @@ irm https://raw.githubusercontent.com/AarushhDixitt/schrodingers-bullet-hell/mai
 ![The launcher: a small window with a card, a PLAY button and a neon cat coming out of a box](docs/launcher.jpg)
 
 It looks for a new version each time it opens and installs it with one click. Under "Submission history" are the older versions, which you
-can install next to the new one. It also shows today's daily and your unfinished run. Behind the gear are copies of your progress,
+can install next to the new one. Each version has its own progress, and an update takes yours along. The launcher also shows today's daily and your best result. Behind the gear are copies of your progress,
 a repair for damaged files, and a switch to skip the launcher and go straight to the game.
 
 The only thing it asks the internet for is this repository's list of versions, [`versions.json`](versions.json), and the downloads. It sends nothing about you.
 
-Without the launcher, run a newer installer or the same command again. Your progress stays either way.
+If the launcher can't update, run a newer download or the same command again. Your progress comes along either way.
 
 Windows may warn about an unknown app, because the program isn't signed: "More info", then "Run anyway".
 

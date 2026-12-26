@@ -7,7 +7,7 @@ There are two editions of the same game, with the same rules and numbers. Save c
 | Edition | Where it runs | How to play |
 |---|---|---|
 | **Cloud Edition**, written in JavaScript | any browser, also on phones | https://aarushhdixitt.github.io/schrodingers-bullet-hell/ (it can be installed as an app from there), or open `index.html` (or any `vN/index.html`) in a browser. Each version is one file; there is nothing to install. |
-| **Tachyon Edition**, written in C++ | Windows 10 and 11 | the installer or the zip on the [Releases page](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest), or one command in the terminal. More in [`SBH_TachyonEdition/`](SBH_TachyonEdition/README.md) |
+| **Tachyon Edition**, written in C++ | Windows 10 and 11 | the launcher or the zip on the [Releases page](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest), or one command in the terminal. More in [`SBH_TachyonEdition/`](SBH_TachyonEdition/README.md) |
 
 > **I did not make this.** The game was written by Claude (Anthropic's AI) in conversation with me. I designed, suggested ideas and played it; Claude wrote the code, the art, the music, the physics notes and the text. I'm sharing it so people can play it.
 

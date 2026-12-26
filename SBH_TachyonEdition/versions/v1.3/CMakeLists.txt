@@ -52,8 +52,8 @@ add_executable(SchrodingersBulletHell WIN32 src/main.cpp)
 target_link_libraries(SchrodingersBulletHell PRIVATE game)
 
 # The launcher: a second, small program that uses the game's page engine. Its pages and pictures, and those fonts it needs, go beside it
-set(SHELF launcher/shelf.cpp launcher/net.cpp launcher/sum.cpp launcher/tasks.cpp installer/archive.cpp)
-add_executable(Launcher WIN32 launcher/main.cpp launcher/front.cpp launcher/copies.cpp launcher/cat.cpp launcher/system.cpp ${SHELF})
+set(SHELF launcher/shelf.cpp launcher/saves.cpp launcher/copies.cpp launcher/net.cpp launcher/sum.cpp launcher/tasks.cpp installer/archive.cpp)
+add_executable(Launcher WIN32 launcher/main.cpp launcher/front.cpp launcher/cat.cpp launcher/system.cpp ${SHELF})
 target_link_libraries(Launcher PRIVATE game)
 target_include_directories(Launcher PRIVATE ${CMAKE_SOURCE_DIR})
 set(LAUNCHER_FONTS text text-italic text-bold text-bolditalic math mono-400 mono-700 title-700 title-900 hand-bold) # the installer takes its fonts from here as well
