@@ -83,7 +83,7 @@ const Lineage = {
     const add = (k, v) => { if (v) dl.append(el('dt', '', k), el('dd', '', v)); };
     if (c.alive) { const T = this.traitOf(c.name); add(T.name, T.desc); }
     add('Runs', String(c.runs)); add('Measurements', String(c.meas)); add('Coin flips won', c.coin ? String(c.coin) : '');
-    add('Greatest escape', this.escape(c)); add('First seen', c.first ? relDate(c.first) : ''); add(c.alive ? 'Last seen' : 'Collapsed', c.alive ? (c.last ? relDate(c.last) : '') : (CAUSE_TEXT[c.died && c.died.cause] || 'measured') + (c.died && c.died.wave ? ', wave ' + c.died.wave : ''));
+    add('Greatest escape', this.escape(c)); add('First seen', c.first ? relDate(c.first) : ''); add(c.alive ? 'Last seen' : 'Collapsed', c.alive ? (c.last ? relDate(c.last) : '') : (c.died && c.died.cause ? causeLine(c.died.cause) : 'measured') + (c.died && c.died.wave ? ', wave ' + c.died.wave : ''));
     card.append(dl); return card;
   },
   // a family tree: one column per name, generation by generation
@@ -109,7 +109,7 @@ const Lineage = {
     const cards = el('div', 'vcards'); for (const c of alive) cards.append(this.card(c)); if (alive.length) lp.append(cards);
     rp.append(el('h5', '', 'Memorial · ' + dead.length));
     if (!dead.length) rp.append(el('p', 'pending', 'Nobody yet.'));
-    for (const c of dead.slice(0, 12)) { const p = el('p', 'hand dead'); p.append(document.createTextNode(c.name), el('span', 'lmeta', `${c.runs} run${c.runs === 1 ? '' : 's'}, ${c.meas} measurements · ${CAUSE_TEXT[c.died && c.died.cause] || 'measured'}${c.died && c.died.wave ? ', wave ' + c.died.wave : ''}${c.best ? ' · greatest escape: ' + this.escape(c) : ''}`)); rp.append(p); }
+    for (const c of dead.slice(0, 12)) { const p = el('p', 'hand dead'); p.append(document.createTextNode(c.name), el('span', 'lmeta', `${c.runs} run${c.runs === 1 ? '' : 's'}, ${c.meas} measurements · ${c.died && c.died.cause ? causeLine(c.died.cause) : 'measured'}${c.died && c.died.wave ? ', wave ' + c.died.wave : ''}${c.best ? ' · greatest escape: ' + this.escape(c) : ''}`)); rp.append(p); }
     if (dead.length > 12) rp.append(el('p', 'pending', '…and ' + (dead.length - 12) + ' more.'));
     // family trees: names that have passed down
     const lines = {}; for (const c of R) (lines[this.coreOf(c.name)] = lines[this.coreOf(c.name)] || []).push(c);

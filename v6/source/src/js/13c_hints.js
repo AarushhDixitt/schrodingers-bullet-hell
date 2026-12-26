@@ -58,7 +58,7 @@ const Hints = {
     const P = Player;
     if (P.nq === 0 && Director.phase === 'fight' && Director.t > 1.2 && Game.stats.splits === 0) return this.offer('split', 'start');
     if (P.nq > 0 && P.coh < 30 && P.fridge <= 0) return this.offer('fold', 'coh');
-    let near = 0; for (let i = 0; i < EB.n && near < 8; i++) if (EB.delay[i] <= 0 && wdx(EB.x[i] - P.x) ** 2 + wdy(EB.y[i] - P.y) ** 2 < 230 * 230) near++;
+    let near = 0; for (let i = 0; i < EB.n && near < 8; i++) if (EB.delay[i] <= 0 && EB.warp[i] <= 0 && wdx(EB.x[i] - P.x) ** 2 + wdy(EB.y[i] - P.y) ** 2 < 230 * 230) near++;
     if (near >= 7) return this.offer(P.nq === 0 && this.usedN('split') < 6 ? 'split' : 'focus', 'crowd');
     let close = 1e9; for (const e of Game.enemies) if (!e.dead && !e.harmless) close = Math.min(close, wdx(e.x - P.x) ** 2 + wdy(e.y - P.y) ** 2);
     this.farT = Game.enemies.length && !Game.boss && close > 760 * 760 ? this.farT + dt : 0;

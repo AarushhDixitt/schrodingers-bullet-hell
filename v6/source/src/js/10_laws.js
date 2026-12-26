@@ -165,8 +165,10 @@ const LAWS = {
       if (g !== 'Z') { // X: mirror the whole universe left to right
         const mx = x => W - x, flip = o => { o.x = mx(o.x); if (o.vx !== undefined) o.vx = -o.vx; };
         flip(Player); for (const b of Player.branches) { b.ox = -b.ox; b.px = mx(b.px); }
-        for (const e of Game.enemies) { flip(e); if (e.anchor) e.anchor = { x: mx(e.anchor.x), y: e.anchor.y }; if (e.sp) for (const p of e.sp) p.dx = -p.dx; if (e.type === 'tachyon') e.dx = mx(e.dx); }
-        for (const L of [Game.triads, Game.pickups, Game.spawns, Holes.list, Anom.on.zombie ? Anom.on.zombie.boxes : []]) for (const o of L) flip(o);
+        for (const e of Game.enemies) { flip(e); if (e.anchor) e.anchor = { x: mx(e.anchor.x), y: e.anchor.y }; if (e.sp) for (const p of e.sp) { p.dx = -p.dx; p.a = PI - p.a; } if (e.type === 'tachyon') e.dx = mx(e.dx); if (e.qx !== undefined) e.qx = mx(e.qx); if (e.lx !== undefined) e.lx = mx(e.lx); if (e.hist) for (let i = 1; i < e.hist.length; i += 3) e.hist[i] = mx(e.hist[i]); }
+        for (const T of Game.triads) { T.a = PI - T.a; T.s = -(T.s || 1); } // the three quarks turn the other way round
+        const wh = Anom.on.wormhole; if (wh) { for (const q of wh.pairs) { flip(q.a); flip(q.b); } if (wh.next) for (const q of wh.next) q.forEach(flip); }
+        for (const L of [Game.triads, Game.pickups, Game.spawns, Game.blasts, Holes.list, Anom.on.zombie ? Anom.on.zombie.boxes : []]) for (const o of L) flip(o);
         for (const P of [EB, PB]) for (let i = 0; i < P.n; i++) { P.x[i] = mx(P.x[i]); P.vx[i] = -P.vx[i]; }
         cam.x = mx(cam.x); Grid.reset();
       }
@@ -202,10 +204,10 @@ const LAWS = {
   uncertainty: {
     name: 'Heisenberg Uncertainty', eq: 'Δx · Δp ≥ ℏ / 2', line: 'Move, and you lose track of where they are. Stand still, and you lose track of where they’re going.',
     how: 'Moving blurs where enemies are. Standing still makes where they are going unpredictable.', short: 'Moving blurs enemies. Standing still makes them erratic.',
-    start(s) { s.dx = 0; s.dp = 0; },
-    update(s, dt) { const v = Math.hypot(Player.vx, Player.vy) / CFG.player.speed; s.dx += (clamp(v, 0, 1) * 75 - s.dx) * damp(4, dt); s.dp += ((1 - clamp(v * 1.5, 0, 1)) * 240 - s.dp) * damp(4, dt); },
-    acc(s, x, y, k, o) { if (k === K_EN) { o[0] += gauss() * s.dp * 6; o[1] += gauss() * s.dp * 6; } },
-    rot: (s, x, y, k) => (k === K_EB ? gauss() * s.dp * 0.016 : 0),
+    start(s) { s.dx = 0; s.dp = 0; s.k = 1; },
+    update(s, dt) { const v = Math.hypot(Player.vx, Player.vy) / CFG.player.speed; s.dx += (clamp(v, 0, 1) * 75 - s.dx) * damp(4, dt); s.dp += ((1 - clamp(v * 1.5, 0, 1)) * 240 - s.dp) * damp(4, dt); s.k = Math.sqrt(SIM_DT / Math.max(dt, 1e-5)); }, // k: shorter steps need stronger kicks to shake things equally far
+    acc(s, x, y, k, o) { if (k === K_EN) { o[0] += gauss() * s.dp * 6 * s.k; o[1] += gauss() * s.dp * 6 * s.k; } },
+    rot: (s, x, y, k) => (k === K_EB ? gauss() * s.dp * 0.016 * s.k : 0),
     hud(s, ctx, x, y) { ctx.font = 'italic 400 17px Qtext, Qmath, serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ece7ff'; ctx.fillText('Δx = ' + s.dx.toFixed(0) + '   Δp = ' + s.dp.toFixed(0), x, y); },
   },
   manyworlds: {
@@ -249,7 +251,10 @@ const LAWS = {
     name: 'Cosmic Expansion', eq: 'v = H₀ d', line: 'Space is expanding. The longer a bullet travels, the faster it goes.',
     how: 'Enemy bullets keep speeding up the longer they fly. Shots from close by are slow; shots from across the arena arrive fast.', short: 'Bullets speed up as they fly.',
     start(s) { s.t = 0; }, update(s, dt) { s.t += dt; },
-    bullet(s, B, i, dt, k) { if (k === K_EB && B.vx[i] ** 2 + B.vy[i] ** 2 < 1000 * 1000) { B.vx[i] *= 1 + 0.6 * dt; B.vy[i] *= 1 + 0.6 * dt; } },
+    bullet(s, B, i, dt, k) { 
+      if (k !== K_EB) return; const v0 = B.dop[i] || Math.hypot(B.vx[i], B.vy[i]); if (v0 >= 1000) return; // dop: its speed before the Doppler shift, which has to grow too
+      const g = 1 + 0.6 * dt; B.vx[i] *= g; B.vy[i] *= g; B.dop[i] *= g;
+    },
     drawUnder(s, ctx) { ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 2; for (let k = 0; k < 4; k++) { const f = (s.t * 0.12 + k / 4) % 1; ctx.strokeStyle = rgba(Theme.c.hot, 0.16 * (1 - f)); ring(ctx, W / 2, H / 2, 60 + f * f * 1500); ctx.stroke(); } ctx.globalCompositeOperation = 'source-over'; },
   },
   slowlight: {
@@ -370,35 +375,46 @@ const LAWS = {
   },
   wormhole: {
     name: 'Einstein–Rosen Bridges', eq: 'ds² = −dt² + dl² + (b₀² + l²) dΩ²', line: 'Two pairs of wormholes have opened. Whatever goes into one comes out of its twin.', noBoss: true,
-    how: 'Wormholes come in pairs of the same colour. You, enemies and every bullet that enters one comes out of its twin, still moving the same way. They jump to new places every fifteen seconds (dashed circles show where).', short: 'Linked portals: in one, out of its twin.',
-    R: 42, COLS: ['orange', 'cyan'],
+    how: 'Wormholes come in pairs of the same colour. You, enemies and every bullet that enters one comes out of its twin, still moving the same way. Bullets are faint and harmless just after they come out, and so nothing can hit you just after you do. They jump to new places every fifteen seconds (dashed circles show where).', short: 'Linked portals: in one, out of its twin.',
+    R: 42, COLS: ['orange', 'cyan'], SAFE: 0.2, AGAIN: 0.5, // s that bullets are harmless and cats untouchable after coming out, and until a cat can go in again
     start(s) { s.cd = 0; s.pairs = []; this.place(s); },
     spot(s) { for (let k = 0; k < 30; k++) { const p = Game.farPoint(260, 220); if (s.pairs.every(q => [q.a, q.b].every(e => !e || Math.hypot(e.x - p.x, e.y - p.y) > 380))) return p; } return Game.farPoint(200, 220); },
     place(s) {
       s.pairs = []; s.next = null; s.move = Game.mode === 'lab' ? 20 : 15;
       for (let k = 0; k < 2; k++) { const q = { c: PI_[this.COLS[k]], a: null, b: null }; s.pairs.push(q); q.a = this.spot(s); q.b = this.spot(s); }
+      this.doors(s);
     },
+    doors(s) { s.doors = s.pairs.flatMap(q => [{ p: q.a, t: q.b, c: q.c }, { p: q.b, t: q.a, c: q.c }]); }, // every way in, with its way out
+
     update(s, dt) {
       if ((s.move -= dt) < 2 && !s.next) s.next = s.pairs.map(() => [this.spot(s), this.spot(s)]);
-      if (s.move <= 0) { const nx = s.next; s.pairs.forEach((q, k) => { FX.ring(q.a.x, q.a.y, this.R, 6, 0.4, q.c, 3); FX.ring(q.b.x, q.b.y, this.R, 6, 0.4, q.c, 3); [q.a, q.b] = nx[k]; }); s.next = null; s.move = Game.mode === 'lab' ? 20 : 15; Audio2.sfx('door'); }
+      if (s.move <= 0) { const nx = s.next; s.pairs.forEach((q, k) => { FX.ring(q.a.x, q.a.y, this.R, 6, 0.4, q.c, 3); FX.ring(q.b.x, q.b.y, this.R, 6, 0.4, q.c, 3); [q.a, q.b] = nx[k]; }); this.doors(s); s.next = null; s.move = Game.mode === 'lab' ? 20 : 15; Audio2.sfx('door'); }
       const R2 = this.R * this.R, jump = (o, cd) => {
-        for (const q of s.pairs) for (const [p, t] of [[q.a, q.b], [q.b, q.a]]) {
+        for (const { p, t, c } of s.doors) {
           if (wdx(o.x - p.x) ** 2 + wdy(o.y - p.y) ** 2 > R2) continue;
           const v = Math.hypot(o.vx, o.vy), ux = v > 20 ? o.vx / v : wdx(o.x - p.x) || 1, uy = v > 20 ? o.vy / v : wdy(o.y - p.y), u = Math.hypot(ux, uy) || 1;
           o.x = t.x + ux / u * (this.R + 30); o.y = t.y + uy / u * (this.R + 30);
-          FX.ring(p.x, p.y, 8, this.R * 1.6, 0.35, q.c, 3); FX.ring(t.x, t.y, this.R * 1.6, 8, 0.35, q.c, 3); Grid.impulse(t.x, t.y, 300, 160);
+          FX.ring(p.x, p.y, 8, this.R * 1.6, 0.35, c, 3); FX.ring(t.x, t.y, this.R * 1.6, 8, 0.35, c, 3); Grid.impulse(t.x, t.y, 300, 160);
           return cd;
         }
         return 0;
       };
-      if ((s.cd -= dt) <= 0 && !Player.dead && Player.folding <= 0 && (s.cd = jump(Player, 0.7))) { contain(Player, 18); Audio2.sfx('foldStart'); }
-      for (const e of Game.enemies) if (!e.boss && !e.dead && (e.wcd = (e.wcd || 0) - dt) <= 0) e.wcd = jump(e, 1);
+      if ((s.cd -= dt) <= 0 && !Player.dead && Player.folding <= 0 && (s.cd = jump(Player, this.AGAIN))) { contain(Player, 18); Player.invuln = Math.max(Player.invuln, this.SAFE); Audio2.sfx('foldStart'); }
+      for (const e of Game.enemies) if (!e.boss && !e.dead && (e.wcd = (e.wcd || 0) - dt) <= 0) {
+        const x = e.x, y = e.y, q = e.qx !== undefined; if (q) { e.x = e.qx; e.y = e.qy; } // at ħ = 1 what you see lags behind where it is
+        const b = e.rides; e.wcd = jump(e, 1);
+        if (e.wcd && b) { // quarks and mirror pairs ride on one body, so they go through together
+          const mx = e.x - (q ? e.qx : x), my = e.y - (q ? e.qy : y); b.x += mx; b.y += my;
+          for (const o of Game.enemies) if (o.rides === b && o !== e) { o.x += mx; o.y += my; if (o.qx !== undefined) { o.qx += mx; o.qy += my; } if (o.lx !== undefined) { o.lx += mx; o.ly += my; } o.wcd = 1; }
+        }
+        if (q && e.wcd) { e.qx = e.lx = e.x; e.qy = e.ly = e.y; } else if (q) { e.x = x; e.y = y; }
+      }
     },
-    bullet(s, B, i) {
+    bullet(s, B, i, dt, k) {
       const R2 = this.R * this.R;
-      for (const q of s.pairs) for (const [p, t] of [[q.a, q.b], [q.b, q.a]]) {
+      for (const { p, t } of s.doors) {
         if (wdx(B.x[i] - p.x) ** 2 + wdy(B.y[i] - p.y) ** 2 > R2) continue;
-        const v = Math.hypot(B.vx[i], B.vy[i]) || 1; B.x[i] = t.x + B.vx[i] / v * (this.R + 4); B.y[i] = t.y + B.vy[i] / v * (this.R + 4); return;
+        const v = Math.hypot(B.vx[i], B.vy[i]) || 1; B.x[i] = t.x + B.vx[i] / v * (this.R + 4); B.y[i] = t.y + B.vy[i] / v * (this.R + 4); if (k === K_EB) B.warp[i] = this.SAFE; return;
       }
     },
     drawUnder(s, ctx) {
@@ -439,7 +455,10 @@ const Anom = {
   ids() { return Object.keys(this.on); },
   start(id) { const s = {}; this.on[id] = s; if (LAWS[id].start) LAWS[id].start(s); this.rehook(); Notes.see('law:' + id); },
   stop(id) { const s = this.on[id]; if (!s) return; if (LAWS[id].stop) LAWS[id].stop(s); delete this.on[id]; if (id === 'godel') this.unwind = true; this.rehook(); },
-  set(ids) { for (const id of this.ids()) if (!ids.includes(id)) this.stop(id); for (const id of ids) if (!this.on[id] && LAWS[id]) this.start(id); },
+  set(ids) {
+    for (const id of this.ids()) if (!ids.includes(id)) this.stop(id); for (const id of ids) if (!this.on[id] && LAWS[id]) this.start(id);
+    for (const v of Events.list) if (v.own && ids.includes('gravity')) v.own = null; // the wave wants gravity itself, so a passing event may not take it away
+  },
   toggle(id) { if (this.on[id]) this.stop(id); else this.start(id); },
   clear() { for (const id of this.ids()) this.stop(id); },
   rehook() { const b = this.hooks.bullet = []; for (const id in this.on) if (LAWS[id].bullet) b.push(LAWS[id], this.on[id]); },

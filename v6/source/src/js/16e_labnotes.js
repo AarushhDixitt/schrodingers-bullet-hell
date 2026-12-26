@@ -225,7 +225,7 @@ const LabNotes = {
       const name = k => NOTES['enemy:' + k] ? noteTitle('enemy:' + k) : (ET[k] ? ET[k].info[0] : k.replace(/^./, c => c.toUpperCase()));
       blocks.push(['Destroyed, by kind', kills.length ? this.ntable([{ h: 'Subject' }, { h: 'Destroyed', n: 1 }], kills.map(([k, n]) => { const c = el('span'); c.append(document.createTextNode(I(n)), this.bar(n, kmax, ELITE_IDS.includes(k) ? 'var(--psi-1)' : 'var(--psi-0)')); return [name(k), c]; }), { top: 1 }) : el('p', 'pending', 'Nothing destroyed in a counted run yet.'), Math.max(2, kills.length + 1)]);
       const deaths = Object.entries(T.death || {}).sort((a, b) => b[1] - a[1]);
-      blocks.push(['What got you', deaths.length ? this.ntable([{ h: 'Cause' }, { h: 'Lives', n: 1 }], deaths.map(([k, n]) => [(CAUSE_TEXT[k] || k).replace(/^./, c => c.toUpperCase()), I(n)]), { top: 1 }) : el('p', 'pending', 'No lives lost yet.'), Math.max(2, deaths.length + 1)]);
+      blocks.push(['What got you', deaths.length ? this.ntable([{ h: 'Cause' }, { h: 'Lives', n: 1 }], deaths.map(([k, n]) => [causeLine(k).replace(/^./, c => c.toUpperCase()), I(n)]), { top: 1 }) : el('p', 'pending', 'No lives lost yet.'), Math.max(2, deaths.length + 1)]);
       const laws = Object.entries(T.law || {}).sort((a, b) => b[1] - a[1]);
       blocks.push(['Laws outlasted (waves)', laws.length ? this.ntable([{ h: 'Suspended law' }, { h: 'Waves', n: 1 }], laws.map(([k, n]) => [LAWS[k] ? LAWS[k].name : k, I(n)])) : el('p', 'pending', 'Clear a wave with a law suspended.'), Math.max(2, laws.length + 1)]);
       const ev = Object.entries(T.event || {}).sort((a, b) => b[1] - a[1]);
@@ -247,7 +247,7 @@ const LabNotes = {
     }
     if (s.id === 'runs') {
       if (!S.hist.length) return this.spreadOf(pane, s, [['', el('p', 'pending', 'No finished runs yet. They are written here when a run ends.'), 1]]);
-      const out = o => o === 'win' ? 'opened the box' : o === 'quit' ? 'quit' : (CAUSE_TEXT[o] || 'measured by ' + o);
+      const out = o => o === 'win' ? 'opened the box' : o === 'quit' ? 'quit' : causeLine(o);
       const rows = S.hist.map(h => [relDate(h.d), VARIANT_NAME[h.v] || h.v, (DIFFS[h.df] || DIFFS.graduate).name, I(h.s), String(h.w), fmtTime(h.t), [out(h.o), 'h wrap']]);
       const t = this.ntable([{ h: 'When' }, { h: 'Mode' }, { h: 'Difficulty' }, { h: 'Score', n: 1 }, { h: 'Wave', n: 1 }, { h: 'Time', n: 1 }, { h: 'Outcome' }], rows); t.classList.add('logbook');
       return this.spreadOf(pane, s, [['', t, rows.length]]);

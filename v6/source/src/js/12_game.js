@@ -28,7 +28,7 @@ const Game = {
   enemies: [], spawns: [], triads: [], pickups: [], speech: [], card: null,
   boss: null, tx: W / 2, ty: H / 2,
   variant: 'campaign', diffId: 'graduate', level: 1, scoreMul: 1, runActive: false,
-  wall: null, box: null, zaps: [], blasts: [], bossHits: 0, bossFrom: null, waveSplits: 0, waveMeas: 0, foldKills: 0, inFold: false, chainDepth: 0,
+  wall: null, box: null, zaps: [], blasts: [], cues: [], bossHits: 0, bossFrom: null, waveSplits: 0, waveMeas: 0, foldKills: 0, inFold: false, chainDepth: 0,
   enemySpeedMul: 1, fireRateMul: 1, hpMul: 1, bulletSpeedMul: 1,
   stats: null, post: null, toasts: new Set(), cohFlash: 0, dropPity: 0, dyingT: 0,
 
@@ -42,11 +42,13 @@ const Game = {
   init() { this.stats = this.freshStats(); this.post = this.freshPost(); Theme.init(); Grid.init(); },
   resetWorld() {
     if (this.boss && this.boss.bossDef.cleanup) this.boss.bossDef.cleanup(this.boss);
-    Object.assign(this, { enemies: [], spawns: [], triads: [], pickups: [], speech: [], zaps: [], blasts: [], card: null, boss: null, wall: null, box: null, timeScale: 1, slowT: 0, hitStop: 0, post: this.freshPost() });
+    Object.assign(this, { enemies: [], spawns: [], triads: [], pickups: [], speech: [], zaps: [], blasts: [], cues: [], card: null, boss: null, wall: null, box: null, timeScale: 1, slowT: 0, hitStop: 0, post: this.freshPost() });
     Announce.clear(); Bullets.clear(); FX.clear(); Grid.reset(); Anom.clear(); Holes.clear(); Events.clear(); World.wrap = false;
     cam.rot = 0; Anom.unwind = false; cam.free = false;
   },
   // a timer that only fires if the same run is still going
+  // after some seconds of play: waits while the game is paused, and a new run forgets it
+  cue(sec, fn) { this.cues.push({ t: 0, dur: sec, fn }); },
   later(ms, fn) { const id = this.runId; setTimeout(() => { if (this.runId === id) fn(); }, ms); },
   newRun(mode, startWave = 1, opts = {}) {
     if (this.runActive) { if (mode === 'attract' && RunSave.suspend()) this.runActive = false; else this.endRun('quit'); }
@@ -135,6 +137,7 @@ const Game = {
     this.stepReq = false;
     Grid.update(realDt); this.updateCamera(realDt); this.updatePost(realDt);
     const tick = (L, f) => { for (let i = L.length - 1; i >= 0; i--) if ((L[i].t += realDt) > L[i].dur) L.splice(i, 1); else if (f) f(L[i]); };
+    for (const c of this.cues.slice()) if ((c.t += realDt) >= c.dur) { this.cues.splice(this.cues.indexOf(c), 1); c.fn(); }
     tick(this.speech); Announce.tick(realDt); Hints.tick(realDt); Hints.touchState();
     this.cohFlash = Math.max(0, this.cohFlash - realDt);
     this.howT = (this.howT || 0) + realDt;
@@ -242,9 +245,10 @@ const Game = {
   },
   queueSpawn(type, x, y, delay = 0, opts) {
     const bx = this.box, p = { x, y };
-    if (World.wrap) { p.x = wrapX(x); p.y = wrapY(y); } else { p.x = clamp(x, (bx ? bx.x0 : 0) + 40, (bx ? bx.x1 : W) - 40); p.y = clamp(y, (bx ? bx.y0 : 0) + 40, (bx ? bx.y1 : H) - 40); }
+    const into = (x, y) => { p.x = clamp(x, (bx ? bx.x0 : 0) + 40, (bx ? bx.x1 : W) - 40); p.y = clamp(y, (bx ? bx.y0 : 0) + 40, (bx ? bx.y1 : H) - 40); }; // the arena may have closed in
+    if (World.wrap) { p.x = wrapX(x); p.y = wrapY(y); } else into(x, y);
     const dx = wdx(p.x - Player.x), dy = wdy(p.y - Player.y), d = Math.hypot(dx, dy); // never right on top of the cat
-    if (d < 170) { p.x = Player.x + dx / (d || 1) * 170; p.y = Player.y + dy / (d || 1) * 170; if (!World.wrap) { p.x = clamp(p.x, 40, W - 40); p.y = clamp(p.y, 40, H - 40); } }
+    if (d < 170) { p.x = Player.x + dx / (d || 1) * 170; p.y = Player.y + dy / (d || 1) * 170; if (!World.wrap) into(p.x, p.y); }
     this.spawns.push({ type, x: p.x, y: p.y, t: 0, dur: 0.75, delay, opts, by: this.summonBy || null });
   },
   spawnBoss(kind, cycle = 0, hpMul = 1) {
@@ -313,7 +317,7 @@ const Game = {
     if (cause === 'blackhole' && (this.stats.holeKills = (this.stats.holeKills || 0) + 1) >= 20) Ach.unlock('holes20');
     if (['shot', 'fold', 'blackhole', 'chain'].includes(cause) || cause === 'annihilate' && !silent) {
       this.stats.kills++;
-      this.mult = Math.min(CFG.multMax, this.mult + CFG.multStep * (1 + 0.25 * Player.nq));
+      this.mult = Math.max(this.mult, Math.min(CFG.multMax, this.mult + CFG.multStep * (1 + 0.25 * Player.nq))); // the Dutch book can lift it past the maximum
       this.stats.bestMult = Math.max(this.stats.bestMult, this.mult);
       this.addScore(e.score * (e.zombie ? 1.5 : 1), x, y, e.elite ? e.def.name : null);
       if (!e.zombie) { Notes.obs('enemy:' + e.type, 'kill'); Notes.count('enemy:' + e.type); }
@@ -382,7 +386,7 @@ const Game = {
     this.stats.papers.push({ boss: b.type, text: Flavour.abstract(b.type, this.stats), journal: Flavour.journal(), res });
     if (b.bossDef.onDeath) b.bossDef.onDeath(b);
     this.hitStop = 0.25; this.slowmo(1.6, 0.25); addTrauma(1);
-    for (let k = 0; k < 6; k++) setTimeout(() => { FX.burst(b.x + rand(-80, 80), b.y + rand(-80, 80), 50, 520, [b.col, PI_.white, PI_.gold], { life: 1, size: 5 }); FX.ring(b.x, b.y, 20, 300 + k * 80, 0.9, b.col, 6); Audio2.explode(60); }, k * 140);
+    for (let k = 0; k < 6; k++) this.cue(k * 0.14, () => { FX.burst(b.x + rand(-80, 80), b.y + rand(-80, 80), 50, 520, [b.col, PI_.white, PI_.gold], { life: 1, size: 5 }); FX.ring(b.x, b.y, 20, 300 + k * 80, 0.9, b.col, 6); Audio2.explode(60); });
     FX.shatter(b.x, b.y, b.col, 60, 40, 600); FX.track(b.x, b.y, 36, [b.col, PI_.white, PI_.gold, PI_.cyan], 620);
     Grid.impulse(b.x, b.y, 1800, 900);
     this.post.flash = [1, 1, 1, 0.9]; this.post.glitch = 1;
@@ -519,9 +523,9 @@ const Game = {
     const P = Player, B = EB, hr = this.hitR(), invuln = P.invuln > 0 || P.folding > 0 || this.god, gr = CFG.grazeR * Mods.grazeR, oR = CFG.meas.oddsR;
     let reach = 40; for (const b of P.branches) reach = Math.max(reach, Math.abs(b.ox) + Math.abs(b.oy) + 40);
     const hitSet = new Set(), hitBullets = [], sr = Math.max(reach, oR);
-    let danger = 1e9;
+    let danger = 1e9, body = null; // body: what was touched, if it was not a bullet
     for (let i = 0; i < B.n; i++) {
-      if (B.delay[i] > 0 || Math.abs(wdx(B.x[i] - P.x)) > sr || Math.abs(wdy(B.y[i] - P.y)) > sr) continue;
+      if (B.delay[i] > 0 || B.warp[i] > 0 || Math.abs(wdx(B.x[i] - P.x)) > sr || Math.abs(wdy(B.y[i] - P.y)) > sr) continue;
       const r = B.r[i];
       for (const b of P.branches) {
         const dx = wdx(B.x[i] - b.px), dy = wdy(B.y[i] - b.py), d2 = dx * dx + dy * dy;
@@ -540,16 +544,16 @@ const Game = {
       if (e.dead || e.spawning || e.harmless || (e.ghost && !e.boss)) continue;
       if (!e.boss && (Math.abs(wdx(e.x - P.x)) > reach + 110 || Math.abs(wdy(e.y - P.y)) > reach + 110)) continue;
       const touching = (x, y, r) => P.branches.filter(b => b.grace <= 0 && wdx(b.px - x) ** 2 + wdy(b.py - y) ** 2 < (r + hr) ** 2);
-      if (e.boss) { const tf = e.bossDef.touch; for (const b of P.branches) if (b.grace <= 0 && (tf ? tf.call(e.bossDef, e, e.x + wdx(b.px - e.x), e.y + wdy(b.py - e.y), hr) : wdx(b.px - e.x) ** 2 + wdy(b.py - e.y) ** 2 < (e.r * 0.85 + hr) ** 2)) hitSet.add(b); continue; }
+      if (e.boss) { const tf = e.bossDef.touch; for (const b of P.branches) if (b.grace <= 0 && (tf ? tf.call(e.bossDef, e, e.x + wdx(b.px - e.x), e.y + wdy(b.py - e.y), hr) : wdx(b.px - e.x) ** 2 + wdy(b.py - e.y) ** 2 < (e.r * 0.85 + hr) ** 2)) { hitSet.add(b); body = e; } continue; }
       if (e.sp) {
         const k = e.sp.findIndex(p => touching(e.x + p.dx, e.y + p.dy, e.r).length); if (k < 0) continue;
         const pts = touching(e.x + e.sp[k].dx, e.y + e.sp[k].dy, e.r);
-        if (this.resolveSuperposed(e, k, e.x + e.sp[k].dx, e.y + e.sp[k].dy)) for (const b of pts) hitSet.add(b);
+        if (this.resolveSuperposed(e, k, e.x + e.sp[k].dx, e.y + e.sp[k].dy)) for (const b of pts) { hitSet.add(b); body = e; }
         continue;
       }
       const t = touching(e.x, e.y, e.r * 0.85);
       if (!t.length) continue;
-      for (const b of t) hitSet.add(b);
+      for (const b of t) hitSet.add(b); body = e;
       const dx = wdx(e.x - P.x), dy = wdy(e.y - P.y), d = Math.hypot(dx, dy) || 1;
       e.vx += dx / d * 500 / e.mass; e.vy += dy / d * 500 / e.mass; this.damageEnemy(e, 2, e.x, e.y);
     }
@@ -559,7 +563,7 @@ const Game = {
     if (P.shield && hitBullets.length) { // Zeno guard eats one bullet
       P.shield = false; P.shieldCd = 6; P.invuln = 0.3; FX.ring(P.x, P.y, 10, 70, 0.4, PI_.cyan, 4); Audio2.sfx('glass'); return;
     }
-    P.measureHit([...hitSet], 'bullet');
+    P.measureHit([...hitSet], hitBullets.length || !body ? 'bullet' : bodyCause(body));
   },
   hitR() { return CFG.player.hitR * Mods.hitR * (this.mode === 'arcade' ? this.D.hitR : 1); },
 
@@ -616,7 +620,7 @@ const Game = {
   // ----- scoring & outcomes -----
   counts() { return this.mode === 'arcade' && !Bot.on && !Calib.on; }, // does this run go on the record?
   addScore(base, x, y, label, quiet) {
-    const pts = Math.round(base * this.mult * this.scoreMul);
+    const pts = Math.round(base * this.mult * this.scoreMul * Mods.score);
     if (this.mode === 'attract') return pts;
     this.score += pts;
     if (!quiet && x !== undefined && (Settings.popups || label)) FX.text(x, y - 8, label ? label + '  +' + fmtInt(pts) : '+' + fmtInt(pts), label ? PI_.gold : PI_.chalk, { size: label ? 14 : 11, life: label ? 1.3 : 0.7, vy: -50 });
@@ -644,7 +648,7 @@ const Game = {
       const M = Player.meas && Player.meas.kind === 'hit' && Player.meas.out ? Player.meas : null, who = (M && M.b && M.b.name) || Player.name || 'The cat';
       const odds = !M ? '' : M.p >= 0.999 ? 'it was the only cat' : M.fixed ? 'it needed ' + M.fixed + ' and you were ' + M.n : 'a ' + fmtFrac(M.p) + ' chance it was this one';
       const left = this.mode !== 'arcade' ? '' : this.lives <= 0 ? 'no lives left' : this.lives === 1 ? 'last life' : this.lives + ' lives left';
-      this.banner(this.mode === 'arcade' && this.lives <= 0 ? 'THE CAT IS DEAD' : 'COLLAPSED', [who + ' was ' + (CAUSE_TEXT[cause] || 'hit by ' + (CAUSE_SHORT[cause] || cause || 'a bullet')), odds, left].filter(Boolean).join(' · '), 2.2, 5);
+      this.banner(this.mode === 'arcade' && this.lives <= 0 ? 'THE CAT IS DEAD' : 'COLLAPSED', [who + ' was ' + (CAUSE_TEXT[cause] || (isBody(cause) ? causeLine(cause) : 'hit by ' + (CAUSE_SHORT[cause] || cause || 'a bullet'))), odds, left].filter(Boolean).join(' · '), 2.2, 5);
     }
     this.mult = 1; this.buzz([70, 40, 140]);
     FX.burst(x, y, 70, 520, [PI_.red, PI_.white, PI_.magenta], { life: 1.1, size: 5 }); FX.shatter(x, y, PI_.red, 18, 18, 420); FX.track(x, y, 10, [PI_.red, PI_.magenta, PI_.white], 420);
@@ -670,7 +674,7 @@ const Game = {
     this.banner('THE BOX IS OPEN', 'The cat is alive.', 4);
     this.post.flash = [1, 1, 0.9, 0.9];
     Audio2.sfx('life'); Audio2.say('The box is open. The cat is alive.', 2);
-    for (let k = 0; k < 8; k++) setTimeout(() => FX.ring(Player.x, Player.y, 20, 300 + k * 120, 1.2, k % 2 ? PI_.gold : PI_.white, 5), k * 260);
+    for (let k = 0; k < 8; k++) this.cue(k * 0.26, () => FX.ring(Player.x, Player.y, 20, 300 + k * 120, 1.2, k % 2 ? PI_.gold : PI_.white, 5));
   },
   victory() {
     this.state = 'won';
@@ -702,7 +706,8 @@ const Game = {
     const rec = Save.rec(this.daily ? 'daily' : V, this.diffId);
     const res = { isBest: this.score > rec.score && this.score > 0, bestWave: this.wave > rec.wave, cites: 0, win: outcome === 'win', prevBest: rec.score };
     rec.runs++; rec.score = Math.max(rec.score, this.score); rec.wave = Math.max(rec.wave, this.wave); rec.kills = Math.max(rec.kills, st.kills);
-    if (res.win) { rec.clears++; if (!rec.fastest || st.time < rec.fastest) rec.fastest = Math.round(st.time); }
+    if (res.win) { if (!(V === 'programme' && Programme.published)) rec.clears++; // publishing counted it already
+      if (!rec.fastest || st.time < rec.fastest) rec.fastest = Math.round(st.time); }
     res.cites = Save.award((8 * Math.sqrt(this.score / 1000) + 6 * st.wavesCleared + 60 * st.bossKills + (res.win ? 400 : 0)) * this.D.cites);
     const L = S.life;
     for (const k of ['kills', 'deaths', 'splits', 'folds', 'perfect', 'survived', 'measurements', 'observed', 'decohered', 'grazes', 'wavesCleared', 'bossKills', 'eliteKills', 'pickups', 'time', 'catsLost', 'dashes', 'sprintT', 'mergers', 'events', 'perks', 'rerolls']) L[k] = (L[k] || 0) + (st[k] || 0);

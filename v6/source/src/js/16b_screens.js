@@ -114,7 +114,7 @@ const SET_PAGE = {
 const padDoes = i => { const a = Object.keys(Input.pads).find(k => Input.pads[k].includes(i)); return a ? PAD_NAMES[i] + ' ' + (ACT_VERB[a] || a) : ''; }, padBoth = (i, j) => Object.values(Input.pads).some(L => L.includes(i) && L.includes(j)) ? PAD_NAMES[i] + ' · ' + padDoes(j) : [padDoes(i), padDoes(j)].filter(Boolean).join(' · ');
 const PAD_MAP = [[118, 64, () => padBoth(4, 6), 4], [402, 64, () => padBoth(5, 7), 5], [392, 150, () => padDoes(0), 0], [432, 112, () => padDoes(1), 1], [352, 112, () => padDoes(2), 2, 'up'], [278, 112, () => padDoes(9), 9, 'down'], [140, 150, 'Left stick: move', 10], [330, 200, 'Right stick: aim', 11], [190, 205, 'D-pad: menus', 12]];
 const Screens = {
-  fromMap: {}, su: null, choiceOpts: [], choiceDone: null, nbTab: 'records', confirmT: 0,
+  fromMap: {}, su: null, choiceOpts: [], choiceDone: null, nbTab: 'records',
   init() {
     const on = (id, fn) => $(id).addEventListener('click', fn);
     on('b-setup-back', () => this.close('scr-setup'));
@@ -237,10 +237,8 @@ const Screens = {
     if (l + 1 >= u.max) Ach.unlock('maxed', true);
     this.renderGrants(); UI.refreshTitle();
   },
-  refund() {
-    const now = performance.now();
-    if (now - this.confirmT > 4000) { this.confirmT = now; $('b-refund').textContent = 'Click again to refund'; return; }
-    this.confirmT = 0;
+  refund() { UI.twice($('b-refund'), 'Click again to refund', () => this.refundNow()); },
+  refundNow() {
     const S = Save.d; let back = 0;
     for (const u of UPGRADES) { const l = S.upg[u.id] || 0; for (let k = 0; k < l; k++) back += u.cost[k]; }
     S.cites += back; S.upg = {}; Save.write();
@@ -326,9 +324,7 @@ const Screens = {
     });
     if (Save.hasBackup()) mk('Undo import', () => { if (Save.undoImport()) { UI.toast('Your previous save is back.'); UI.refreshTitle(); this.renderSettings(); } else UI.toast('There is no earlier save to go back to.'); });
     mk('Erase all progress', b => {
-      const now = performance.now();
-      if (now - this.confirmT > 4000) { this.confirmT = now; b.textContent = 'Click again to erase everything'; return; }
-      this.confirmT = 0; Save.reset(); UI.toast('All progress erased.'); UI.refreshTitle(); this.renderSettings();
+      UI.twice(b, 'Click again to erase everything', () => { Save.reset(); UI.toast('All progress erased.'); UI.refreshTitle(); this.renderSettings(); });
     });
     box.append(btns, area);
   },

@@ -218,16 +218,14 @@ const Save = {
   // tells the player about medals paid for the past, once the title page can be seen
   settled() { if (this.owed > 0) { UI.note(this.owed + (this.owed === 1 ? ' medal' : ' medals'), 'For what you have already done, and looks cost less now. The cabinet shows what else pays.', 7000); this.write(); UI.refreshTitle(); } this.owed = 0; },
   achCount() { return Object.keys(this.d.ach).filter(k => ACH_BY[k]).length; },
-  exportCode() { const b = new TextEncoder().encode(JSON.stringify(this.d)); let s = ''; for (const c of b) s += String.fromCharCode(c); return 'QCAT4-' + btoa(s); },
+  exportCode() { return Codes.pack(JSON.stringify(this.d)); },
   // read a code without touching the current save; returns { d } or { why }
   decode(code) {
-    let d;
-    try {
-      const raw = String(code || '').trim(); if (!raw) return { why: 'The box is empty. Paste a save code first.' };
-      if (!/^QCAT\d-/.test(raw)) return { why: 'That is not a save code: it should start with QCAT4-.' };
-      const bin = atob(raw.replace(/^QCAT\d-/, '').replace(/\s+/g, ''));
-      d = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
-    } catch (e) { return { why: 'That code is damaged or cut short. Copy it again, all of it.' }; }
+    const raw = String(code || '').replace(/\s+/g, '').toUpperCase(); let d;
+    if (!raw) return { why: 'The box is empty. Paste a save code first.' };
+    if (/^QCAT[1-4]-/.test(raw)) return { why: 'That is an old save code, and this version only reads new ones, which start with QCAT5-.' };
+    if (!raw.startsWith('QCAT5-')) return { why: 'That is not a save code: it should start with QCAT5-.' };
+    try { d = JSON.parse(Codes.unpack(raw)); } catch (e) { return { why: 'That code was changed, damaged or cut short. Copy it again, all of it.' }; }
     const why = this.check(d); return why ? { why } : { d };
   },
   // every field the game reads is checked, so a bad code can never leave a half-broken save behind

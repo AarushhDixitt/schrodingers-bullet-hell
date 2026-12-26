@@ -37,13 +37,11 @@ check('the run came back as it was', ['wave', 'score', 'n', 'name', 'names', 'sc
 check('a life lost mid-wave stays lost', u.lives === r.lives - 1, [r.lives, u.lives]);
 await ev(() => { QCAT.Player.invuln = 99; QCAT.debug.ff(6); }); check('it plays on', await ev(() => QCAT.Game.state === 'playing' && QCAT.Game.t > 4), await ev(() => QCAT.Game.enemies.length + QCAT.Game.spawns.length));
 
-// ----- second presses, and quitting keeps the run -----
-await ev(() => { QCAT.Game.card = null; QCAT.UI.pause(); }); await page.click('#b-quit'); await frames(80);
-r = await ev(() => ({ st: QCAT.Game.state, btn: document.getElementById('b-quit').innerText, sub: document.getElementById('pause-sub').innerText }));
-check('one press of Quit only asks', r.st === 'paused' && /again/i.test(r.btn) && /wave 6/.test(r.sub), r);
-await page.click('#b-restart'); r = await ev(() => [QCAT.Game.state, document.getElementById('b-quit').innerText, document.getElementById('b-restart').innerText]); check('asking moves to the other button', r[0] === 'paused' && /quit/i.test(r[1]) && /again/i.test(r[2]), r);
-await page.click('#b-quit'); await frames(300); const h0 = await ev(() => QCAT.Save.d.hist.length); await page.click('#b-quit'); await frames(200);
-r = await ev(() => ({ st: QCAT.Game.state, cont: !document.getElementById('b-continue').hidden, hist: QCAT.Save.d.hist.length })); check('Quit keeps the run', r.st === 'title' && r.cont && r.hist === h0, r);
+// ----- Restart asks for a second press; quitting takes one, and keeps the run -----
+await ev(() => { QCAT.Game.card = null; QCAT.UI.pause(); }); await page.click('#b-restart'); await frames(80);
+r = await ev(() => ({ st: QCAT.Game.state, btn: document.getElementById('b-restart').innerText })); check('one press of Restart only asks', r.st === 'paused' && /again/i.test(r.btn), r);
+const h0 = await ev(() => QCAT.Save.d.hist.length); await page.click('#b-quit'); await frames(200);
+r = await ev(() => ({ st: QCAT.Game.state, cont: !document.getElementById('b-continue').hidden, hist: QCAT.Save.d.hist.length })); check('one press of Quit leaves, and keeps the run', r.st === 'title' && r.cont && r.hist === h0, r);
 await ev(() => QCAT.UI.start(1, 'tutorial')); await frames(100); await ev(() => QCAT.UI.toTitle()); check('the tutorial leaves it alone', await ev(() => !!QCAT.RunSave.load()), true);
 // a new run asks first, then the old one goes on the record
 await page.click('#b-start'); await frames(200); await page.click('#b-begin'); await frames(300);

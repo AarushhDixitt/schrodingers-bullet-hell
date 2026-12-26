@@ -145,6 +145,13 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .preprint h1 .q::after{color:rgba(125,92,255,.7)}
 @keyframes ppghost{0%{transform:none;animation-timing-function:cubic-bezier(.45,0,.35,1)}66%{transform:translate(calc(-1 * var(--gs,1) * var(--gh)),calc(.7 * var(--gs,1) * var(--gh)));animation-timing-function:cubic-bezier(.2,.9,.3,1)}70%,100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.preprint h1>span::before,.preprint h1>span::after{animation:none;transform:translate(calc(-.7 * var(--gs,1) * var(--gh)),calc(.5 * var(--gs,1) * var(--gh)))}}
+/* which edition this is: a card like one from the periodic table. Beside the title on a desktop, under it on a phone */
+.pp-ed{--e:#8fdcff;display:flex;align-items:center;gap:.7em;width:fit-content;font-family:var(--serif);font-size:calc(10.5 * var(--u));line-height:1.2;white-space:nowrap;color:var(--e)}
+.pp-ed .el{flex:none;display:grid;place-items:center;width:3.3em;height:3.3em;border:.12em solid;border-radius:.3em;background:#0c0a18;background:color-mix(in srgb,var(--e) 13%,#0c0a18)}
+.pp-ed svg{width:2.5em;height:2.5em;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.pp-ed .tx{display:grid;gap:.15em}
+.pp-ed b{font:700 .95em/1.1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:inherit}
+.pp-ed small{font-size:.92em;font-style:italic;color:#c4bde8}
 .pp-by{grid-area:by;display:flex;flex-direction:column;gap:calc(3 * var(--u))}
 .ket{margin:0;font-style:italic;font-size:calc(17 * var(--u));line-height:1.3;color:var(--dim);white-space:nowrap}
 .ket b{font-weight:400;transition:color .25s}
@@ -274,6 +281,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .preprint .pp-link{height:calc(30 * var(--u))}
   .pp-side{display:block}
 }
+/* sideways on a phone the edition takes the place of the dates */
+@media (orientation:landscape) and (max-height:559px){.pp-dates{display:none}.pp-ed{font-size:calc(9.3 * var(--u))}}
 /* sideways on a small phone: the abstract makes room */
 @media (orientation:landscape) and (max-height:350px),(orientation:landscape) and (max-width:750px){
   .preprint{--u:calc(var(--tk,1) * min((100vw - 2 * max(var(--sl),18px)) / 730, (100vh - var(--sb)) / 330, 1.5px));--u:calc(var(--tk,1) * min((100vw - 2 * max(var(--sl),18px)) / 730, (100dvh - var(--sb)) / 330, 1.5px));grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
@@ -302,7 +311,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .toc-i small{font-size:calc(12 * var(--u) + .004 * var(--sp))}
   .preprint .toc-i svg.ico{width:calc(var(--tb) * .16 + 13.5 * var(--u));height:calc(var(--tb) * .16 + 13.5 * var(--u))}
 }
-@media (orientation:portrait) and (min-width:700px){.preprint h1{font-size:calc(41 * var(--u))}.abstract .more{display:inline}}
+@media (orientation:portrait) and (min-width:700px){.pp-dates{display:none}.pp-ed{font-size:calc(9.3 * var(--u))}.preprint h1{font-size:calc(41 * var(--u))}.abstract .more{display:inline}}
 /* desktop */
 @media (orientation:landscape) and (min-width:1000px) and (min-height:521px) and (pointer:fine){
   .preprint{--u:calc(var(--tk,1) * min(100vw / 1440, 100vh / 833, 1.35px));--u:calc(var(--tk,1) * min(100vw / 1440, 100dvh / 833, 1.35px));--pl:calc(72 * var(--u));--pr:calc(72 * var(--u));padding-bottom:calc(14 * var(--u));
@@ -312,7 +321,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .preprint #s-aim,.preprint #s-full{display:inline-flex}.preprint #s-full[hidden]{display:none}
   .preprint .chip{font-size:calc(11 * var(--u))}
   .pp-hd{align-items:center;gap:calc(8 * var(--u))}
-  .pp-dates{font-size:calc(14 * var(--u))}
+  .pp-dates{display:block;font-size:calc(14 * var(--u))}
+  .pp-hd{position:relative}.pp-ed{position:absolute;left:calc(4 * var(--u));bottom:0;font-size:calc(17.5 * var(--u))}
   .preprint h1{font-size:calc(56 * var(--u));--gh:calc(7 * var(--u))}
   .pp-by{flex-direction:row;justify-content:center;align-items:baseline;gap:calc(34 * var(--u))}
   .ket{font-size:calc(22 * var(--u))}
@@ -994,7 +1004,9 @@ body.lefty #t-focus{left:auto;right:var(--gutter-r)}
 .keys .kb{font-family:var(--mono);font-size:11px;border:1px solid var(--rule);border-radius:4px;padding:4px 8px;background:var(--void-2);color:var(--chalk);cursor:var(--cur-on,pointer);min-width:84px}
 .keys .kb.wait{border-color:var(--psi-1);color:var(--psi-1)}
 .pad{display:block;width:100%;max-width:660px;height:auto;margin:6px 0 4px}
-.btn.sure,.btn-primary.sure{color:var(--psi-1);border-color:var(--psi-1)}
+/* a button that asks for a second press is red until it gets one */
+.btn.sure,.btn-primary.sure,.btn.sure:hover,.btn-primary.sure:hover,.btn.sure:focus-visible,.btn-primary.sure:focus-visible{color:#fff;background:#c81e3a;border-color:#ff5c74;box-shadow:0 0 18px #ff3b5566}
+.btn-primary.sure::after{background:#c81e3a}
 .ask{color:var(--psi-1)!important}
 .btnrow.one{align-items:center}
 #pause-sub.ask{display:block!important}
@@ -1531,6 +1543,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
     <div class="pp-hd">
       <p class="pp-dates" id="pp-dates">[Submitted 28 Nov 2026 (v1)]</p>
       <h1><span data-t="Schrödinger’s">Schrödinger’s</span> <span class="q" data-t="Bullet Hell">Bullet Hell</span></h1>
+      <p class="pp-ed"><span class="el" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="17" rx="2"/><path d="M2 8h20"/><path d="M4.6 5.8h.01M7 5.8h.01M9.4 5.8h.01" stroke-width="1.9"/><path d="M9 17.4a2.5 2.5 0 0 1-.3-5 3.5 3.5 0 0 1 6.7.7 2.2 2.2 0 0 1-.1 4.3z"/></svg></span><span class="tx"><b>Cloud Edition</b><small>written in JavaScript</small></span></p>
     </div>
     <div class="pp-by">
       <p class="ket" id="ket">|ψ⟩ = <span style="font-style:normal">1/√2</span> (|<b id="ket-a">alive</b>⟩ + |<b id="ket-b">dead</b>⟩)</p>
@@ -1586,7 +1599,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
       <div class="rp-list" id="rc-list"></div>
     </div>
     <div class="rp-hist" id="rp-hist">
-      <div class="v on"><button aria-expanded="true"><b>[v6]</b><span>A new box</span></button><p>A fifth interpretation, Superdeterminism: your next hit is already decided, and you can see how many cats you must be to survive it, sometimes many and sometimes only two. Some discoveries are much stronger and have a price, written on the card. Veteran cats come back at every split and are each good at one thing. The mouse has its own cursor, in your palette’s colours, and the cabinet has 25 more. More things pay medals, there are 36 new publications, and everything in the cabinet costs less. Every song has a name, you can pick which one plays on the title page, and one song fades into the next. Version 5 is finished, and this one uses the same save, so your progress, cats and settings are already here. An app installed as version 5 offers to update. The older versions can still be played from the version picker.</p></div>
+      <div class="v on"><button aria-expanded="true"><b>[v6]</b><span>A new box</span></button><p>A fifth interpretation, Superdeterminism: your next hit is already decided, and you can see how many cats you must be to survive it, sometimes many and sometimes only two. Some discoveries are much stronger and have a price, written on the card. Veteran cats come back at every split and are each good at one thing. The mouse has its own cursor, in your palette’s colours, and the cabinet has 25 more. More things pay medals, there are 36 new publications, and everything in the cabinet costs less. Every song has a name, you can pick which one plays on the title page, and one song fades into the next. This one is now called Cloud Edition, written in JavaScript. Wormholes carry everyone and every bullet, a sideways sprint slips out of the Observer’s gaze, and the Double Slit’s wall stops your shots everywhere but at the slits. Save codes are really codes now, so codes copied before this no longer load. Quitting takes one press, and a button that asks twice turns red. Version 5 is finished, and this one uses the same save, so your progress, cats and settings are already here. An app installed as version 5 offers to update. The older versions can still be played from the version picker.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v5.4]</b><span>Pick up where you left off</span></button><p>A run is saved at the start of every wave, and Continue on the title page picks it up again. A 3, 2, 1 before the run moves after a pause. Restart and Quit ask for a second press. Focus and sprint can be held or toggled. Controller buttons can be changed, and the game pauses if the controller disconnects. Everything has a mass: black holes pull heavy things hardest, grow by what they swallow and stretch whatever comes close, and anything heavy enough bends the space around it. The bigger the hole, the fewer cats can outrun it; one always can. Neutron stars, quasars and magnetars pull a little too, but never hold you. The settings are grouped by what you would look for, and each one says what its current choice does. The cabinet has 16 new cats, 12 new bullet trails and 10 new palettes, each in its own tab, a cat for every boss you beat, and the old cats fit their clothes. A palette now also colours the background, the HUD, power-ups and superposition effects.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v5.3]</b><span>A title page that fits</span></button><p>The title page and this one fit any screen without scrolling: a live Figure 1, a table with your best result, and plain names on the buttons with the section each one is in the paper. The demo cats no longer blink. Setting up a run and pausing fit without scrolling too.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v5.2]</b><span>Easier to read in a fight</span></button><p>Easier to read in a fight: bolder, brighter HUD text with dark outlines and dark bands behind it, a larger redesigned wavefunction panel, outlined enemy bullets, dimmer shots of your own, brighter cats, and a calmer background while bullets are flying. The camera keeps the boss in view, with a clear marker when it is off-screen. New players start on Undergrad. The Research programme opens after your first boss on any difficulty. The programme, Endless and Boss rush are played on Graduate or harder; the easier settings are for the campaign. Checkboxes match the rest of the game.</p></div>

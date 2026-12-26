@@ -123,7 +123,7 @@ const Director = {
       if (this.t > 3.4) { this.phase = 'boss'; this.t = 0; }
     } else if (this.phase === 'fight') {
       this.spawnT -= dt;
-      const alive = Game.enemies.filter(e => !e.dead && e.type !== 'virtual').length + Game.spawns.length;
+      const alive = Game.enemies.filter(e => !e.dead && e.type !== 'virtual').length + Game.spawns.length, boxes = Anom.on.zombie ? Anom.on.zombie.boxes.length : 0; // the last box has to be opened too
       const L = Game.level, cap = Math.min(64, 22 + L * 1.2);
       if (this.budget > 0 && this.spawnT <= 0 && alive < cap) {
         this.spawnGroup();
@@ -131,7 +131,7 @@ const Director = {
         if (this.groups <= 2) this.spawnT *= 0.6;
       }
       if (this.def.elites > 0 && this.groups >= 2 && alive < cap) { this.def.elites--; this.spawnElite(); }
-      if (this.budget <= 0 && alive === 0 && this.t > 3) this.clear();
+      if (this.budget <= 0 && alive + boxes === 0 && this.t > 3) this.clear();
     } else if (this.phase === 'boss') {
       if (Game.boss && Game.boss.dead && this.t > 0) { this.phase = 'bossDead'; this.t = 0; Splits.wave(this.def.n, Game.stats.time - this.t0); }
     } else if (this.phase === 'bossDead') {
@@ -177,8 +177,8 @@ const Director = {
     if (!this.def.boss) Splits.wave(this.def.n, Game.stats.time - this.t0);
     this.phase = 'clear'; this.t = 0;
     const bonus = 1000 * Math.min(this.def.n, 40) * (this.def.boss ? 3 : 1);
-    Game.addScore(bonus, Player.x, Player.y - 60, 'wave clear', true);
-    Game.banner('WAVE ' + this.def.n + ' CLEAR', '+' + fmtInt(bonus * Game.mult * Game.scoreMul | 0) + Notes.wrapUp(), 1.6, 1);
+    const won = Game.addScore(bonus, Player.x, Player.y - 60, 'wave clear', true);
+    Game.banner('WAVE ' + this.def.n + ' CLEAR', '+' + fmtInt(won) + Notes.wrapUp(), 1.6, 1);
     if (Game.mode === 'arcade') { for (const id of Anom.ids()) { Notes.count('law:' + id); Game.stats.lawWaves[id] = (Game.stats.lawWaves[id] || 0) + 1; } Notes.flush(); }
     Anom.set([]);
     Game.boss = null;

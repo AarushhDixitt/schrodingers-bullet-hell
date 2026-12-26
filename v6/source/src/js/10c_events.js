@@ -32,8 +32,8 @@ const EVENTS = {
   },
   gflip: {
     name: 'Gravity flip', line: 'Gravity switches on for twenty seconds. The floor will turn.', dur: 20,
-    start(v) { if (!Anom.on.gravity) { Anom.start('gravity'); Anom.on.gravity.t = 6; v.own = true; } },
-    stop(v) { if (v.own) Anom.stop('gravity'); },
+    start(v) { if (!Anom.on.gravity) { Anom.start('gravity'); Anom.on.gravity.t = 6; v.own = Anom.on.gravity; } },
+    stop(v) { if (v.own && v.own === Anom.on.gravity) Anom.stop('gravity'); }, // not a Gravity wave that started meanwhile,
   },
   flare: {
     name: 'Solar flare', line: 'A wall of plasma sweeps the arena. Find the gap.', dur: 9,

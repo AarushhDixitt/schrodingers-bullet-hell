@@ -54,7 +54,7 @@ function pullTo(o, x, y, cx, cy, GM, soft, rmax) {
 // your photons. flag: 1 ghost, 2 pierce, 4 ricochet, 8 came through a slit
 const PB = Pool(3000, 'x y vx vy life dmg col:u flag:u last:i kind:u age w');
 // enemy bullets. flag: 1 grazed, 2 superposed, 4 marked, 8 mine, 32 spring, 64 neutral, 128 molecule
-const EB = Pool(4000, 'x y vx vy r life col:u kind:u acc turn flag:u delay max min age gx gy cx cy k bn:u q:s dop');
+const EB = Pool(4000, 'x y vx vy r life col:u kind:u acc turn flag:u delay max min age gx gy cx cy k bn:u q:s dop warp'); // warp: seconds it stays harmless after coming out of a wormhole
 
 const Bullets = {
   clear() { PB.n = EB.n = 0; },
@@ -75,7 +75,7 @@ const Bullets = {
     EB.r[i] = o.r || 7; EB.life[i] = o.life || 9; EB.col[i] = o.col ?? PI_.red; EB.kind[i] = o.kind || 0;
     EB.acc[i] = (o.acc || 0) * sm; EB.turn[i] = o.turn || 0; EB.delay[i] = o.delay || 0;
     EB.max[i] = (o.max || 1e9) * sm; EB.min[i] = (o.min || 0) * sm; EB.age[i] = 0;
-    EB.gx[i] = o.gx || 0; EB.gy[i] = o.gy || 0; EB.bn[i] = o.bounce || 0; EB.q[i] = o.q || 0; EB.dop[i] = 0;
+    EB.gx[i] = o.gx || 0; EB.gy[i] = o.gy || 0; EB.bn[i] = o.bounce || 0; EB.q[i] = o.q || 0; EB.dop[i] = 0; EB.warp[i] = 0;
     EB.flag[i] = (o.spring ? 32 : 0) | (o.neutral ? 64 : 0) | (o.mol ? 128 : 0) | (o.mine ? 8 : 0) | (o.pop ? 16 : 0);
     if (o.spring) { EB.cx[i] = o.spring.x; EB.cy[i] = o.spring.y; EB.k[i] = o.spring.k; }
     Anom.each('onFire', EB, i);
@@ -97,7 +97,8 @@ const Bullets = {
       if (en && P.delay[i] > 0) { P.delay[i] -= dt; i++; continue; }
       P.age[i] += dt;
       if ((P.life[i] -= dt) <= 0) { this.expire(P, i); continue; }
-      const ox = P.x[i], oy = P.y[i], fl = en ? P.flag[i] : 0, neutral = !!(fl & 64);
+      let ox = P.x[i], oy = P.y[i]; if (en && P.warp[i] > 0) P.warp[i] -= dt;
+      const fl = en ? P.flag[i] : 0, neutral = !!(fl & 64);
       const m = fs ? Fields.time(ox, oy, k) : 1;
       let vx = P.vx[i], vy = P.vy[i];
       if (m > 0) {
@@ -115,7 +116,7 @@ const Bullets = {
         if (fr || fb) { const a = ((fr && Fields.spin(ox, oy, k, neutral)) + (fb && Fields.turn(ox, oy, vx, vy))) * dt; if (a) { const c = Math.cos(a), s = Math.sin(a), nx = vx * c - vy * s; vy = vx * s + vy * c; vx = nx; } }
         P.vx[i] = vx; P.vy[i] = vy;
         for (let h = 0; h < hooks.length; h += 2) hooks[h].bullet(hooks[h + 1], P, i, dt, k);
-        vx = P.vx[i]; vy = P.vy[i];
+        vx = P.vx[i]; vy = P.vy[i]; ox = P.x[i]; oy = P.y[i]; // a wormhole moves it
       }
       let x = ox + vx * dt * m, y = oy + vy * dt * m;
       if (fk && Fields.swallow(x, y, k)) { P.kill(i); continue; }
@@ -199,6 +200,7 @@ const Bullets = {
       const r = EB.r[i], kind = EB.kind[i];
       let s = r / EB_RING, alpha = 1;
       if (EB.delay[i] > 0) alpha = 0.35 + 0.3 * Math.sin(t * 30);
+      if (EB.warp[i] > 0) alpha = 0.3; // just out of a wormhole: harmless
       if (EB.flag[i] & 2) alpha *= 0.55; // superposed bullet
       if (EB.life[i] < 0.3) alpha *= EB.life[i] / 0.3;
       ctx.globalAlpha = alpha;

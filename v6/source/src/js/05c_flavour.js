@@ -18,6 +18,10 @@ const CAT_SUR = ['von Whiskers', 'McFluff', 'de Broglie', 'Bohr-Purr', 'Heisenpu
   'Nyankovic', 'Purrington', 'Whiskerton', 'Pawsley', 'Mewman', 'Clawsworth', 'Katzenberg', 'Billetail', 'Furrier', 'Kittington', 'Nekomura', 'Pawdhuri', 'Billiwhisk', 'Mewton', 'Purrandi', 'Furgusson'];
 const CAT_SUF = ['III', 'Jr.', 'the Uncertain', 'the Superposed', 'PhD', 'the Unobserved', 'II', 'Esq.', 'the Entangled', 'of No Fixed Position'];
 // what took a cat, in a word or two (for the feed)
+// touching something is not a bullet: the cause is then what you ran into, "a proton" or "Wigner’s friend"
+const bodyCause = e => { if (e.boss) return e.bossDef.name; const n = e.def.info[0].split(' ').map(w => /^(Higgs|Bell|Wigner)/.test(w) ? w : w.toLowerCase()).join(' '); return /^(dark matter|Wigner)/.test(n) ? n : (/^[aeio]/i.test(n) ? 'an ' : 'a ') + n; };
+const isBody = c => /^(an? |dark matter|Wigner)/.test(c || '');
+const causeLine = c => CAUSE_TEXT[c] || (isBody(c) ? 'run over by ' : 'measured by ') + c;
 const CAUSE_SHORT = { bullet: 'bullet', laser: 'laser', spaghettified: 'black hole', annihilation: 'antimatter', poison: 'poison', 'gravitational wave': 'gravitational wave', 'polar jet': 'polar jet', 'solar flare': 'solar flare', 'cosmic ray': 'cosmic ray', verdict: 'the Verdict', pulsar: 'pulsar', 'quasar jet': 'quasar jet', 'vacuum decay': 'vacuum decay' };
 const Flavour = {
   // names come from the lineage: veterans can return, and dead veterans' names pass down with a numeral
@@ -41,7 +45,7 @@ const Flavour = {
   },
   // the title of the paper a whole run produces
   title(st, outcome, wave, cause) {
-    const how = { bullet: 'Projective Measurement', laser: 'Coherent Light', spaghettified: 'Spaghettification', poison: 'Cyanide', annihilation: 'Antimatter', 'gravitational wave': 'Spacetime Ripples' }[cause] || 'Peer Review';
+    const how = { bullet: 'Projective Measurement', laser: 'Coherent Light', spaghettified: 'Spaghettification', poison: 'Cyanide', annihilation: 'Antimatter', 'gravitational wave': 'Spacetime Ripples' }[cause] || (isBody(cause) ? 'Inelastic Scattering' : 'Peer Review');
     return outcome === 'win'
       ? pick([`The Box Is Open: Evidence for a Living Cat After ${fmtTime(st.time)}`, `On the Survival of a Feline Through Ten Experiments`, `Observation of a Macroscopic Cat in ${st.maxBranches} Places at Once, and Other Results`])
       : pick([`On the ${how} of Felines in Wave ${wave}`, `A Null Result: ${how} Is Bad for Cats`, `Toward a Theory of ${how}, as Experienced by a Cat`, `${st.maxBranches} Cats, One Outcome: ${how} in Wave ${wave}`, `Why the Cat Died (Wave ${wave}): A ${how} Study`]);

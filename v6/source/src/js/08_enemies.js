@@ -172,7 +172,7 @@ const ET = {
     init(e, o) { e.triad = e.rides = o.triad; e.slot = o.slot; e.col = [PI_.red, PI_.green, PI_.blue][o.slot]; },
     update(e, dt) {
       const T = e.triad; if (!T) { moveEnemy(e, dt); return; }
-      const a = T.a + e.slot * TAU / 3, rr = 34 + 6 * Math.sin(Game.t * 3 + e.slot), nx = T.x + Math.cos(a) * rr, ny = T.y + Math.sin(a) * rr;
+      const a = T.a + (T.s || 1) * e.slot * TAU / 3, rr = 34 + 6 * Math.sin(Game.t * 3 + e.slot), nx = T.x + Math.cos(a) * rr, ny = T.y + Math.sin(a) * rr;
       e.vx = wdx(nx - e.x) / Math.max(dt, 1e-4); e.vy = wdy(ny - e.y) / Math.max(dt, 1e-4);
       e.x = World.wrap ? wrapX(nx) : nx; e.y = World.wrap ? wrapY(ny) : ny;
     },
@@ -486,11 +486,11 @@ function updateTriad(T, dt) {
   const m = Fields.time(T.x, T.y, K_EN, T);
   T.x += T.vx * dt * m; T.y += T.vy * dt * m;
   if (World.wrap) { T.x = wrapX(T.x); T.y = wrapY(T.y); } else { T.x = clamp(T.x, 50, W - 50); T.y = clamp(T.y, 50, H - 50); }
-  T.a += dt * (1.3 + (3 - live) * 0.8);
+  T.a += (T.s || 1) * dt * (1.3 + (3 - live) * 0.8);
   if (T.done) return;
   for (let s = 0; s < 3; s++) {
     if (T.members[s] || T.regen[s] <= 0 || (T.regen[s] -= dt) > 0) continue;
-    const a = T.a + s * TAU / 3, x = T.x + Math.cos(a) * 34, y = T.y + Math.sin(a) * 34;
+    const a = T.a + (T.s || 1) * s * TAU / 3, x = T.x + Math.cos(a) * 34, y = T.y + Math.sin(a) * 34;
     T.members[s] = Game.addEnemy('quark', x, y, { triad: T, slot: s });
     FX.text(T.x, T.y - 26, 'confinement', PI_.white, { size: 11, font: 'serif', life: 0.8 }); Notes.obs('enemy:quark', 'confine'); FX.burst(x, y, 10, 120, T.members[s].col, { life: 0.4 });
   }

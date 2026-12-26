@@ -68,7 +68,7 @@ const Player = {
   near(x, y, r) { return this.dead ? [] : this.branches.filter(b => b.grace <= 0 && wdx(b.px - x) ** 2 + wdy(b.py - y) ** 2 < r * r); },
   onLine(x, y, a, L, hw) {
     if (this.dead) return [];
-    const c = Math.cos(a), s = Math.sin(a), R = hw + CFG.player.hitR * Mods.hitR;
+    const c = Math.cos(a), s = Math.sin(a), R = hw + Game.hitR();
     return this.branches.filter(b => { if (b.grace > 0) return false; const dx = wdx(b.px - x), dy = wdy(b.py - y), t = dx * c + dy * s; return t >= 0 && t <= L && Math.abs(dx * s - dy * c) < R; });
   },
   protected() { return this.dead || this.invuln > 0 || this.folding > 0 || Game.god; },
@@ -175,9 +175,9 @@ const Player = {
   },
   // is something about to hit one of the cats? (a bullet's closest approach within the perfect-fold window, or a body or ring right here)
   threatened() {
-    const T = CFG.fold.perfectLook * Mods.perfectW, pad = CFG.fold.perfectPad * Mods.perfectW, hr = CFG.player.hitR * Mods.hitR;
+    const T = CFG.fold.perfectLook * Mods.perfectW, pad = CFG.fold.perfectPad * Mods.perfectW, hr = Game.hitR();
     for (let i = 0; i < EB.n; i++) {
-      if (EB.delay[i] > 0 || Math.abs(wdx(EB.x[i] - this.x)) > 400 || Math.abs(wdy(EB.y[i] - this.y)) > 400) continue;
+      if (EB.delay[i] > 0 || EB.warp[i] > 0 || Math.abs(wdx(EB.x[i] - this.x)) > 400 || Math.abs(wdy(EB.y[i] - this.y)) > 400) continue;
       const vx = EB.vx[i] - this.vx, vy = EB.vy[i] - this.vy, v2 = vx * vx + vy * vy + 1e-6, R = EB.r[i] + hr + pad;
       for (const b of this.branches) {
         const dx = wdx(EB.x[i] - b.px), dy = wdy(EB.y[i] - b.py), t = clamp(-(dx * vx + dy * vy) / v2, 0, T);

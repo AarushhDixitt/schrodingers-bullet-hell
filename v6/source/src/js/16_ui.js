@@ -59,12 +59,12 @@ const UI = {
     on('b-resume', () => this.resume());
     // in a run, both take a second press: one ends it, the other leaves the wave you are in
     on('b-restart', () => this.sure('b-restart', () => this.restart(), 'Restart ends this run and starts a new one.'));
-    on('b-quit', () => this.sure('b-quit', () => this.toTitle(), RunSave.mine && Game.counts() ? 'You can continue later, from the start of ' + RunSave.where(RunSave.sn) + '.' : 'This run is not saved, so quitting ends it.'));
+    on('b-quit', () => this.toTitle());
     on('b-continue', () => this.continueRun());
     on('p-guide', () => Guide.show('scr-pause'));
     on('p-notes', () => LabNotes.open('scr-pause'));
     on('b-map-notes', () => LabNotes.open('scr-map'));
-    on('b-map-quit', () => { if (this.mapQuit && Date.now() - this.mapQuit < 3000) { this.mapQuit = 0; $('scr-map').hidden = true; this.toTitle(); } else { this.mapQuit = Date.now(); UI.toast(RunSave.mine ? 'Press Quit again. You can continue this programme later.' : 'Press Quit again to abandon this programme.'); } });
+    on('b-map-quit', () => { $('scr-map').hidden = true; this.toTitle(); });
     on('room-leave', () => Programme.leave());
     on('p-settings', () => Screens.settings('scr-pause'));
     on('b-again', () => this.restart());
@@ -108,7 +108,7 @@ const UI = {
   reviews() {
     const S = Save.d, L = S.life, H = S.hist, out = TIPS.map(t => ['Reviewer 1', t]);
     const deaths = H.slice(0, 10).filter(h => h.o !== 'win' && h.o !== 'quit');
-    if (deaths.length >= 3) { const c = {}; for (const h of deaths) c[h.o] = (c[h.o] || 0) + 1; const [top, n] = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; if (n >= 2) out.push(['Reviewer 2', `The cat was ${CAUSE_TEXT[top] || 'measured by ' + top} in ${n} of the last ${deaths.length} failed runs. The authors should address this before resubmitting.`]); }
+    if (deaths.length >= 3) { const c = {}; for (const h of deaths) c[h.o] = (c[h.o] || 0) + 1; const [top, n] = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; if (n >= 2) out.push(['Reviewer 2', `The cat was ${causeLine(top)} in ${n} of the last ${deaths.length} failed runs. The authors should address this before resubmitting.`]); }
     if (L.splits > 30 && L.folds < L.splits * 0.15) out.push(['Reviewer 2', 'The authors split far more often than they fold. Coherence does not grow on trees.']);
     if (L.runs > 3 && !L.perfect) out.push(['Reviewer 2', 'Not a single perfect fold. I am not convinced the authors have read the methods.']);
     const ob = Notes.stats(['enemy:', 'boss:', 'law:', 'event:', 'hole:']);
@@ -200,6 +200,12 @@ const UI = {
     const n = $(note);
     b.sure = { t: now, kids: [...b.childNodes], note: n, kept: [...n.childNodes], timer: setTimeout(() => this.unsure(b), 4000) };
     b.style.minWidth = b.offsetWidth + 'px'; b.classList.add('sure'); b.replaceChildren('Press again'); n.replaceChildren(why); n.classList.add('ask'); this.fitScreens();
+  },
+  // the same for a button without a line of text next to it: the words on the button say it all
+  twice(b, words, go) {
+    const now = performance.now(); if (b.armed) { if (now - b.armed < 250) return; b.disarm(); go(); return; }
+    const was = b.textContent; b.armed = now; b.classList.add('sure'); b.textContent = words;
+    const id = setTimeout(() => b.disarm(), 4000); b.disarm = () => { clearTimeout(id); b.armed = 0; b.classList.remove('sure'); b.textContent = was; };
   },
   unsure(b) { const s = b.sure; if (!s) return; clearTimeout(s.timer); b.sure = null; b.style.minWidth = ''; b.classList.remove('sure'); b.replaceChildren(...s.kids); s.note.replaceChildren(...s.kept); s.note.classList.remove('ask'); this.fitScreens(); },
   refreshTitle() {
@@ -355,7 +361,7 @@ const UI = {
     box.innerHTML = '';
     const top = Object.entries(st.causes).sort((a, b) => b[1] - a[1])[0];
     rows.push(['Paper', '“' + (st.paperTitle || (st.paperTitle = Flavour.title(st, outcome, Game.wave, st.lastCause))) + '”']);
-    if (top) rows.push(['Most common death', (CAUSE_TEXT[top[0]] || 'measured by ' + top[0]) + (top[1] > 1 ? ' (' + top[1] + '×)' : '')]);
+    if (top) rows.push(['Most common death', causeLine(top[0]) + (top[1] > 1 ? ' (' + top[1] + '×)' : '')]);
     const combo = Mods.list().sort((a, b) => b.n - a.n).slice(0, 3).map(o => o.p.name + (o.n > 1 ? ' ×' + o.n : ''));
     if (Mods.school || combo.length) rows.push(['Best combination', [Mods.school ? SCHOOLS[Mods.school].name : null, ...combo].filter(Boolean).join(' + ')]);
     if (st.perfect) rows.push(['Perfect folds', String(st.perfect)]);
@@ -412,7 +418,7 @@ const UI = {
     this.report($('win-report'), res, 'win');
     $('scr-win').hidden = false; $('b-win-endless').focus();
   },
-  causeText(c = Game.stats.lastCause || 'bullet') { return CAUSE_TEXT[c] || ('measured by ' + c); },
+  causeText(c = Game.stats.lastCause || 'bullet') { return causeLine(c); },
   // a few short paragraphs, built from what actually happened
   obituary() {
     const st = Game.stats, d = Director.def, name = Player.name;
@@ -424,7 +430,7 @@ const UI = {
       const few = lost.slice(-4).reverse().map(c => `${c.name} (${this.causeText(c.cause).replace(/^measured by /, '')}, wave ${c.wave})`);
       P.push(`${name} was predeceased by ${lost.length} of their own branches: ${few.join(', ')}${lost.length > 4 ? ', and ' + (lost.length - 4) + ' others whose names the universe did not keep' : ''}. They are survived by ${st.maxBranches > 1 ? st.maxBranches - 1 : 'no'} versions of themselves in neighbouring timelines, none of whom return calls.`);
     } else P.push(st.maxBranches > 1 ? `${name} split into as many as ${st.maxBranches} cats and lost none of them, which the committee finds suspicious.` : `${name} never once entered superposition, which the committee finds baffling.`);
-    if (st.lucky) P.push(`Their luckiest moment came in wave ${st.lucky.wave}: ${st.lucky.cause === 'bullet' ? 'a bullet' : 'the ' + st.lucky.cause} touched them while they were ${st.lucky.n} cats, with a ${Math.round(st.lucky.p * 100)}% chance of death, and they walked away.`);
+    if (st.lucky) P.push(`Their luckiest moment came in wave ${st.lucky.wave}: ${st.lucky.cause === 'bullet' ? 'a bullet' : isBody(st.lucky.cause) || /^the /i.test(st.lucky.cause) ? st.lucky.cause : 'the ' + st.lucky.cause} touched them while they were ${st.lucky.n} cats, with a ${Math.round(st.lucky.p * 100)}% chance of death, and they walked away.`);
     const disc = Mods.list().map(o => o.p.name), paper = st.papers[st.papers.length - 1];
     const school = Mods.school ? `A committed ${{ cph: 'Copenhagenist', mw: 'Many-Worlder', pw: 'Bohmian', qb: 'QBist', sd: 'Superdeterminist' }[Mods.school]}` : 'Never one to pick an interpretation';
     P.push(`${school}, ${name} ${disc.length ? 'made ' + disc.length + ' discover' + (disc.length === 1 ? 'y' : 'ies') + ' (' + disc.slice(0, 4).join(', ') + (disc.length > 4 ? ', …' : '') + ')' : 'made no discoveries'}${paper ? ` and is best remembered for a paper in ${paper.journal} on ${BOSS_DEFS[paper.boss].name}` : ''}.`);
