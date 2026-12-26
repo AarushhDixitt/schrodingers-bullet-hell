@@ -19,7 +19,11 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/cache@v5 # nothing changed in the game since the last time: take the app from then
+        id: before
+        with: { path: "SBH_TachyonEdition/versions/*/build-mac/release", key: "mac-${{ env.VERSION }}-${{ hashFiles('SBH_TachyonEdition/versions/*/CMakeLists.txt', 'SBH_TachyonEdition/versions/*/mac/**', 'SBH_TachyonEdition/versions/*/tools/mac/build.sh', 'SBH_TachyonEdition/versions/*/src/**', 'SBH_TachyonEdition/versions/*/data/**') }}" }
       - name: Build
+        if: steps.before.outputs.cache-hit != 'true'
         run: |
           cd "SBH_TachyonEdition/versions/$VERSION" && ./build.sh mac
       - uses: actions/upload-artifact@v7

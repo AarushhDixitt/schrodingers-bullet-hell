@@ -3,7 +3,7 @@
 # It fails if the game closes by itself or its log speaks of an error.
 set -e; export LC_ALL=en_US.UTF-8; DMG=$1; OUT=$2; mkdir -p "$OUT"; bad=0
 SAVES="$HOME/Library/Application Support/SchrodingersBulletHell"
-disk=$(mktemp -d)/disk; hdiutil attach -quiet -nobrowse -readonly -mountpoint "$disk" "$DMG"; echo "on the disk:"; ls -la "$disk"
+disk=$(mktemp -d); hdiutil attach -nobrowse -readonly -mountpoint "$disk" "$DMG"; echo "on the disk:"; ls -la "$disk"
 name=$(cd "$disk"; echo *.app); app="/Applications/$name"; rm -rf "$app"; ditto "$disk/$name" "$app"; hdiutil detach -quiet "$disk" || true
 codesign --verify --strict --verbose=2 "$app"; sw_vers; uname -m
 
