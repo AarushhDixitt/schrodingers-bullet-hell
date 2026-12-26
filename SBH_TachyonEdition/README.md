@@ -52,6 +52,7 @@ Every version has its whole source in a folder of its own, so that you can compa
 
 | Folder | Version |
 |---|---|
+| [`versions/v1.6/`](versions/v1.6/README.md) | being worked on, not released yet: a link to the source code in the launcher |
 | [`versions/v1.5/`](versions/v1.5/README.md) | the newest: the Android app, and a clearer panel for Superdeterminism |
 | [`versions/v1.4/`](versions/v1.4/README.md) | a darker box for the older versions in the launcher |
 | [`versions/v1.3/`](versions/v1.3/README.md) | the launcher |

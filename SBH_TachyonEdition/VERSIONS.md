@@ -2,6 +2,11 @@
 
 The newest one is on top. The same list is in the game: title page, Revision history.
 
+## 1.6 (not released yet)
+
+**New**
+- The launcher has a link to the source code on GitHub, at the bottom right.
+
 ## 1.5, "In your pocket" (26 December 2026)
 
 **New**

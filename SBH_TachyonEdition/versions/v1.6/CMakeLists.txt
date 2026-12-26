@@ -1,0 +1,112 @@
+# How the game is built. All of the game except main.cpp goes into one library, so that the tests can use it too.
+#   Android: ./build.sh android
+#   Windows (Visual Studio 2022): build.bat      Linux: ./build.sh      Windows .exe from Linux: ./build.sh windows
+# The zip and the installer: build.bat release, or ./build.sh windows release
+cmake_minimum_required(VERSION 3.22)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") # Visual Studio: nothing extra has to be installed
+project(SchrodingersBulletHell VERSION 1.6.0 LANGUAGES C CXX)
+set(EDITION Tachyon)  # the edition's name: change it here, and the program, the installer and the zip all follow
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+# SDL opens the window and talks to keyboard, controller, touch screen and speakers. SDL_DIR: a folder where it is
+# already built. Without one, it is downloaded and built along.
+if(SDL_DIR)
+  add_library(sdl STATIC IMPORTED)
+  set_target_properties(sdl PROPERTIES IMPORTED_LOCATION "${SDL_DIR}/lib/libSDL3.a" INTERFACE_INCLUDE_DIRECTORIES "${SDL_DIR}/include")
+  if(WIN32)
+    set_property(TARGET sdl PROPERTY INTERFACE_LINK_LIBRARIES user32 gdi32 ole32 winmm imm32 ole32 oleaut32 version uuid advapi32 setupapi shell32)
+  else()
+    set_property(TARGET sdl PROPERTY INTERFACE_LINK_LIBRARIES m pthread dl)
+  endif()
+else()
+  include(FetchContent)
+  set(SDL_STATIC ON CACHE BOOL "" FORCE)
+  set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+  set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+  FetchContent_Declare(SDL3 URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz)
+  FetchContent_MakeAvailable(SDL3)
+  add_library(sdl ALIAS SDL3-static)
+endif()
+
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
+list(REMOVE_ITEM SOURCES ${CMAKE_SOURCE_DIR}/src/main.cpp)
+add_library(game STATIC ${SOURCES})
+target_include_directories(game PUBLIC src)
+target_include_directories(game SYSTEM PRIVATE libs)
+target_link_libraries(game PUBLIC sdl)
+set_property(SOURCE src/core/version.cpp PROPERTY COMPILE_DEFINITIONS "SBH_VERSION=\"${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}\";SBH_EDITION=\"${EDITION}\"") # the only place with the number is the project line above
+if(MINGW)
+  target_link_options(game PUBLIC -static) # nothing but the .exe itself has to be installed
+endif()
+if(MSVC)
+  target_compile_options(game PUBLIC /utf-8 /W3 /permissive- /fp:precise)
+else()
+  target_compile_options(game PUBLIC -Wall -Wextra -Wno-misleading-indentation -Wno-missing-field-initializers -ffp-contract=off)
+endif()
+
+if(ANDROID) # a phone has no programs, only a library that the Java half loads (android/java). No launcher and no installer either: Android does both
+  add_library(main SHARED src/main.cpp)
+  target_link_libraries(main PRIVATE game log)
+  target_link_options(main PRIVATE -Wl,-u,JNI_OnLoad -Wl,-z,max-page-size=16384 -Wl,--gc-sections) # JNI_OnLoad: where Java finds SDL; without a mention it would be left out
+  return()
+endif()
+
+add_executable(SchrodingersBulletHell WIN32 src/main.cpp)
+target_link_libraries(SchrodingersBulletHell PRIVATE game)
+
+# The launcher: a second, small program that uses the game's page engine. Its pages and pictures, and those fonts it needs, go beside it
+set(SHELF launcher/shelf.cpp launcher/saves.cpp launcher/copies.cpp launcher/net.cpp launcher/sum.cpp launcher/tasks.cpp installer/archive.cpp)
+add_executable(Launcher WIN32 launcher/main.cpp launcher/front.cpp launcher/cat.cpp launcher/system.cpp ${SHELF})
+target_link_libraries(Launcher PRIVATE game)
+target_include_directories(Launcher PRIVATE ${CMAKE_SOURCE_DIR})
+set(LAUNCHER_FONTS text text-italic text-bold text-bolditalic math mono-400 mono-700 title-700 title-900 hand-bold) # the installer takes its fonts from here as well
+set(LAUNCHER_FONT_FILES)
+foreach(f ${LAUNCHER_FONTS})
+  list(APPEND LAUNCHER_FONT_FILES ${CMAKE_SOURCE_DIR}/data/fonts/${f}.font)
+endforeach()
+foreach(f stix martian playfair caveat)
+  list(APPEND LAUNCHER_FONT_FILES ${CMAKE_SOURCE_DIR}/data/fonts/licence-${f}.txt)
+endforeach()
+add_custom_target(launcher-data ALL COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/launcher/data $<TARGET_FILE_DIR:Launcher>/launcher
+  COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:Launcher>/launcher/fonts COMMAND ${CMAKE_COMMAND} -E copy_if_different ${LAUNCHER_FONT_FILES} $<TARGET_FILE_DIR:Launcher>/launcher/fonts VERBATIM)
+add_dependencies(Launcher launcher-data)
+
+# ----- Windows: icons, the installer, and the two files that go to the players -----
+if(WIN32)
+  enable_language(RC)
+  add_executable(setup EXCLUDE_FROM_ALL WIN32 installer/setup.cpp installer/work.cpp installer/archive.cpp installer/setup.rc
+    src/draw/canvas.cpp src/draw/soft.cpp src/draw/raster.cpp src/draw/image.cpp src/draw/font.cpp src/draw/path.cpp src/core/text.cpp) # it draws with the game's own painter, but doesn't need the rest
+  target_sources(SchrodingersBulletHell PRIVATE installer/game.rc)
+  target_sources(Launcher PRIVATE launcher/launcher.rc)
+  target_link_libraries(Launcher PRIVATE winhttp dwmapi)
+  target_include_directories(setup PRIVATE ${CMAKE_SOURCE_DIR} src)
+  target_link_libraries(setup PRIVATE gdi32 ole32 shell32 uuid advapi32)
+  target_compile_definitions(setup PRIVATE UNICODE _UNICODE NOMINMAX SBH_VERSION="${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}" SBH_EDITION="${EDITION}")
+  set_property(SOURCE installer/game.rc installer/setup.rc launcher/launcher.rc PROPERTY COMPILE_DEFINITIONS "SBH_NUMBERS=${PROJECT_VERSION_MAJOR},${PROJECT_VERSION_MINOR},${PROJECT_VERSION_PATCH},0;SBH_SHORT=${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
+  if(MINGW)
+    target_compile_options(setup PRIVATE -Wall -Wextra -Wno-misleading-indentation -Wno-missing-field-initializers -ffunction-sections)
+    target_link_options(setup PRIVATE -static -municode -Wl,--gc-sections)
+  elseif(MSVC)
+    target_compile_options(setup PRIVATE /utf-8 /permissive-)
+    target_link_options(setup PRIVATE /MANIFEST:NO) # setup.rc has its own
+  endif()
+  add_custom_target(release DEPENDS SchrodingersBulletHell Launcher setup VERBATIM
+    COMMAND ${CMAKE_COMMAND} -DEXE=$<TARGET_FILE:SchrodingersBulletHell> -DLAUNCHER=$<TARGET_FILE:Launcher> -DSETUP=$<TARGET_FILE:setup> -DSOURCE=${CMAKE_SOURCE_DIR} -DWORK=${CMAKE_BINARY_DIR} -DEDITION=${EDITION} -DVERSION=${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR} -DSTRIP=${CMAKE_STRIP} -P ${CMAKE_SOURCE_DIR}/tools/cmake/release.cmake)
+endif()
+
+file(GLOB TESTS CONFIGURE_DEPENDS tests/*.cpp)
+foreach(t ${TESTS})
+  get_filename_component(n ${t} NAME_WE)
+  add_executable(test-${n} EXCLUDE_FROM_ALL ${t})
+  target_link_libraries(test-${n} PRIVATE game)
+endforeach()
+target_sources(test-launcher PRIVATE ${SHELF})
+target_include_directories(test-launcher PRIVATE ${CMAKE_SOURCE_DIR})
+if(WIN32)
+  target_link_libraries(test-launcher PRIVATE winhttp)
+endif()
