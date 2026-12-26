@@ -7,18 +7,23 @@ on:
       version: { description: "Which folder in SBH_TachyonEdition/versions", default: v1.7 }
   push:
     branches: ["claude/project-thread-28nzdt"]
+  release: # a new version is published: its .dmg is added to it, about ten minutes later
+    types: [published]
 permissions:
   contents: read
 concurrency: { group: "mac-${{ github.ref }}", cancel-in-progress: true } # a new try ends the one before
 env:
-  VERSION: ${{ inputs.version || 'v1.7' }}
+  VERSION: ${{ inputs.version || 'v1.7' }} # for a release it is taken from its tag instead
+  TAG: ${{ github.event.release.tag_name }}
 
 jobs:
   build:
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'tachyon-v')
     runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+      - run: if [ -n "$TAG" ]; then echo "VERSION=${TAG#tachyon-}" >> "$GITHUB_ENV"; fi
       - uses: actions/cache@v5 # nothing changed in the game since the last time: take the app from then
         id: before
         with: { path: "SBH_TachyonEdition/versions/*/build-mac/release", key: "mac-${{ env.VERSION }}-${{ hashFiles('SBH_TachyonEdition/versions/*/CMakeLists.txt', 'SBH_TachyonEdition/versions/*/mac/**', 'SBH_TachyonEdition/versions/*/tools/mac/build.sh', 'SBH_TachyonEdition/versions/*/src/**', 'SBH_TachyonEdition/versions/*/data/**') }}" }
@@ -36,6 +41,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      - run: if [ -n "$TAG" ]; then echo "VERSION=${TAG#tachyon-}" >> "$GITHUB_ENV"; fi
       - uses: actions/download-artifact@v8
         with: { name: SBH_TachyonEdition-mac, path: disk }
       - name: Start it and take pictures
@@ -44,3 +50,14 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "pictures-${{ matrix.mac }}", path: pictures }
+
+  hand-over: # only when a version is published
+    needs: start
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions: { contents: write } # to add a file to the release
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: SBH_TachyonEdition-mac, path: disk }
+      - run: gh release upload "$TAG" disk/SBH_TachyonEdition.dmg --repo "$GITHUB_REPOSITORY"
+        env: { GH_TOKEN: "${{ github.token }}" }
