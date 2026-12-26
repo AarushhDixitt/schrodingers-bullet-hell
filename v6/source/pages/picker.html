@@ -17,14 +17,29 @@ html{--cur:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr
   --serif:Qtext,Qmath,Georgia,'Times New Roman',serif;--mono:Qmono,Qmath,ui-monospace,Menlo,monospace;--hand:Qhand,Qtext,cursive}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-.howto{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(5,1,15,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
-.howto-card{width:min(420px,100%);background:linear-gradient(180deg,#1a1536,#0e0b1f);border:1px solid var(--rule);border-radius:16px;padding:22px 22px 18px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
-.howto h3{margin:0 0 10px;font:700 20px var(--serif)}
-.howto ol{margin:0;padding-left:22px;color:var(--chalk);line-height:1.55}
-.howto li{margin:6px 0}
-.howto li b{color:var(--cyan);font-weight:700}
-.howto-note{margin:12px 0 0;color:var(--dim);font-style:italic;font-size:14px}
-.howto button{margin-top:14px;font:700 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);background:transparent;border:1px solid rgba(76,242,255,.5);border-radius:999px;padding:8px 16px;cursor:var(--cur-on,pointer)}
+/* the window behind "Get the app": the Windows app and the web app side by side, each with what it is and how to get it */
+.get{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:rgba(5,1,15,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.get-card{position:relative;width:min(780px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;background:linear-gradient(180deg,#1a1536,#0e0b1f);border:1px solid var(--rule);border-radius:16px;padding:20px 22px 18px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.get-card.one{width:min(440px,100%)}
+.get h3{margin:0 40px 14px 0;font:700 21px/1.2 var(--serif)}
+.get-x{position:absolute;top:12px;right:12px;width:36px;height:36px;display:grid;place-items:center;padding:0;color:var(--dim);background:none;border:0;border-radius:50%}
+.get-x:hover{color:var(--chalk);background:rgba(120,104,190,.25)}
+.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.one .ways{grid-template-columns:1fr}
+.way{display:flex;flex-direction:column;border:1px solid color-mix(in srgb,var(--e) 45%,transparent);border-radius:12px;padding:14px 16px;background:rgba(12,10,24,.55)}
+.way .ed{margin:0 0 10px;color:var(--e)}
+.way p{margin:0;color:#d9d3f3;font-size:15px;line-height:1.42}
+.way .fine{margin-top:10px;color:var(--dim);font-size:13.5px;font-style:italic}
+.way ol{margin:10px 0 0;padding-left:20px;color:var(--chalk);font-size:14.5px;line-height:1.42}
+.way li{margin:4px 0}
+.way li b{color:var(--e)}
+.way .do{margin-top:auto;padding-top:12px}
+.way .do>*{display:inline-flex;align-items:center;gap:8px;font:700 11.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:var(--e);background:color-mix(in srgb,var(--e) 10%,transparent);border:1px solid var(--e);border-radius:999px;padding:10px 16px}
+.way .do>:hover{background:color-mix(in srgb,var(--e) 22%,transparent)}
+.get-x:focus-visible,.way .do>:focus-visible{outline:2px solid var(--chalk);outline-offset:3px}
+.get-note{margin:12px 0 0;color:var(--dim);font-size:14px;line-height:1.4}
+@media (max-width:640px) and (orientation:portrait){.get-card{padding:16px 14px 14px}.ways{grid-template-columns:1fr;gap:10px}.way{padding:12px 13px}}
+@media (max-height:430px){.get-card{padding:12px 16px}.get h3{font-size:18px;margin-bottom:8px}.get-x{top:6px;right:8px}.way{padding:10px 13px}.way .ed{font-size:11px;margin-bottom:6px}.way p{font-size:13.5px;line-height:1.35}.way ol{font-size:13px;margin-top:6px}.way li{margin:2px 0}.way .fine{font-size:12.5px;margin-top:6px}.way .do{padding-top:8px}.way .do>*{padding:7px 13px}.get-note{font-size:12.5px;margin-top:8px}}
 html{background:#070115}
 body{margin:0;min-height:100vh;min-height:100dvh;color:var(--chalk);font:16px/1.5 var(--serif);overflow-x:hidden;
   display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
@@ -63,6 +78,11 @@ h1 i{color:var(--cyan);font-style:italic;font-weight:400;text-shadow:0 0 24px rg
 .ed .tx{display:grid;gap:.15em}
 .ed b{font:700 .95em/1.1 var(--mono);letter-spacing:.09em;text-transform:uppercase}
 .ed small{font-size:.92em;font-style:italic;color:var(--dim)}
+.ed.cpp{--e:#ffcf4a}
+.cpp .el{position:relative}
+.cpp .el b{font:700 1.75em/1 var(--serif);letter-spacing:0;margin-top:.3em}
+.cpp .el sup{font:700 .62em/1 var(--mono);vertical-align:.75em;letter-spacing:-.06em;margin-left:.05em}
+.cpp .el i{position:absolute;left:.4em;top:.35em;font:700 .6em/1 var(--mono)}
 /* the main buttons */
 .play{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin:22px 0 10px}
 .btn{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--chalk);border-radius:14px;padding:14px 18px;transition:transform .15s,box-shadow .2s,border-color .2s,background .2s}
@@ -165,17 +185,31 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 
     <div class="foot">
       <a href="https://github.com/AarushhDixitt/schrodingers-bullet-hell"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>Source on GitHub</a>
-      <span id="inst"><button id="b-install" hidden><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Install as app</button></span>
+      <span id="inst"><button id="b-install" hidden><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Get the app</button></span>
     </div>
   </div>
 </main>
 <button class="music" id="b-music" data-s="off" aria-label="Play the music" title="Play the music"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
-<div class="howto" id="howto" hidden role="dialog" aria-modal="true" aria-labelledby="howto-h">
-  <div class="howto-card">
-    <h3 id="howto-h">Install as an app</h3>
-    <ol id="howto-steps"></ol>
-    <p class="howto-note" id="howto-note"></p>
-    <button id="howto-ok">Got it</button>
+<div class="get" id="get" hidden role="dialog" aria-modal="true" aria-labelledby="get-h">
+  <div class="get-card">
+    <h3 id="get-h">Two ways to get the app</h3>
+    <button class="get-x" id="get-x" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="ways">
+      <section class="way" id="way-win" style="--e:#ffcf4a">
+        <p class="ed cpp"><span class="el" aria-hidden="true"><i>v&gt;c</i><b>C<sup>++</sup></b></span><span class="tx"><b>Windows app</b><small>Tachyon Edition, written in C++</small></span></p>
+        <p>The same game, rewritten as a real Windows program. It runs without a browser and is made to be smoother and faster. It comes with a launcher that gets new versions and can start the older ones.</p>
+        <p class="fine" id="win-fine">For 64-bit Windows 10 and 11. Windows may warn you, because the app isn’t signed: click More info, then Run anyway.</p>
+        <div class="do"><a id="win-go" href="https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition-Launcher.exe"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg><span>Download, 16 MB</span></a></div>
+      </section>
+      <section class="way" id="way-web" style="--e:#8fdcff">
+        <p class="ed"><span class="el" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="17" rx="2"/><path d="M2 8h20"/><path d="M4.6 5.8h.01M7 5.8h.01M9.4 5.8h.01" stroke-width="1.9"/><path d="M9 17.4a2.5 2.5 0 0 1-.3-5 3.5 3.5 0 0 1 6.7.7 2.2 2.2 0 0 1-.1 4.3z"/></svg></span><span class="tx"><b>Web app</b><small>Cloud Edition, this website</small></span></p>
+        <p id="web-what"></p>
+        <ol id="web-steps" hidden></ol>
+        <p class="fine" id="web-fine" hidden></p>
+        <div class="do" id="web-do"><button id="web-go"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Add the shortcut</button></div>
+      </section>
+    </div>
+    <p class="get-note" id="get-note">Each app keeps its own progress. To take yours along, copy a save code under Settings, Save in one and import it in the other.</p>
   </div>
 </div>
 <script>
@@ -224,20 +258,23 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
   addEventListener('pageshow', e => { if (e.persisted && want && song) play(); }); // back from a version
   show(); if (want) play();
 })();
-// install as an app. Where the browser can install straight away (Chrome, Edge, Android), the button opens its install
-// dialog; everywhere else (iPhone and iPad, Safari or Firefox on a computer, or before Chrome is ready) it shows the steps.
+// get the app. The window explains the Windows app (a download) and the web app (a shortcut to this page in its own window).
+// Where the browser can install the web app straight away (Chrome, Edge, Android), its button opens the browser's own install
+// dialog; everywhere else (iPhone and iPad, Safari or Firefox on a computer, or before Chrome is ready) the steps are listed.
 (() => {
-  let ev = null; const b = document.getElementById('b-install'), box = document.getElementById('howto');
+  let ev = null; const $ = id => document.getElementById(id), b = $('b-install'), box = $('get');
   const installed = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
   const web = location.protocol === 'https:' || location.hostname === 'localhost';
-  if (installed || !web) return;                       // already an app, or opened from a file (browsers cannot install that)
-  b.hidden = false;
+  const pc = /Windows NT/.test(navigator.userAgent);
+  if ((installed || !web) && !pc) return;              // already an app, or opened from a file (browsers cannot install that)
+  b.hidden = false; if (installed || !web) only();
+  function only() { $('way-web').hidden = true; box.firstElementChild.classList.add('one'); $('get-h').textContent = 'Get the Windows app'; } // the web app is there already
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; });
-  addEventListener('appinstalled', () => { b.hidden = true; box.hidden = true; });
+  addEventListener('appinstalled', () => { box.hidden = true; if (pc) only(); else b.hidden = true; });
   const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const android = /android/i.test(ua), firefox = /firefox|fxios/i.test(ua), safari = /safari/i.test(ua) && !/chrome|crios|edg|fxios|android/i.test(ua);
   // which browser: Opera and Opera GX say "OPR", Edge says "Edg", Samsung says "SamsungBrowser", Brave hides as Chrome but has navigator.brave
-  const opera = /OPR\/|Opera|OPX\//.test(ua), edge = /Edg\//.test(ua), samsung = /SamsungBrowser/.test(ua), brave = !!navigator.brave, win = /Windows/.test(ua);
+  const opera = /OPR\/|Opera|OPX\//.test(ua), edge = /Edg\//.test(ua), samsung = /SamsungBrowser/.test(ua), brave = !!navigator.brave;
   const shortcut = 'Or make a desktop shortcut: drag the <b>padlock</b> at the left of the address bar onto your desktop. It opens in this browser, not as its own app.';
   function steps() {
     if (ios) return [[`Tap the <b>Share</b> button (the square with an arrow) ${/crios|fxios|edgios|opt\//i.test(ua) ? 'in the address bar or menu' : 'at the bottom of Safari'}.`, 'Scroll down and tap <b>Add to Home Screen</b>.', 'Tap <b>Add</b>. The cat icon is now on your home screen and opens full-screen.'], 'On iPhone and iPad this is the only way, in every browser: Apple does not let websites show an install button.'];
@@ -246,21 +283,31 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
     if (android && opera) return [['Tap the <b>⋮</b> menu.', 'Tap <b>Add to</b> → <b>Home screen</b>.'], ''];
     if (android) return [['Tap the <b>⋮</b> menu at the top right.', 'Tap <b>Install app</b> (or <b>Add to Home screen</b>).', 'Tap <b>Install</b>.'], 'If you do not see it yet, wait a few seconds after the page loads and try again.'];
     if (safari) return [['In the menu bar, choose <b>File → Add to Dock</b>.', 'Click <b>Add</b>. It opens in its own window from the Dock.'], 'Needs Safari 17 or newer on macOS Sonoma or later.'];
-    if (firefox && win) return [['Click the <b>web apps button</b> in the address bar.', 'Click <b>Yes</b> if Firefox asks to pin it to the taskbar.'], 'Needs Firefox 143 or newer on Windows. ' + 'If you do not see the button, open this page in Chrome or Edge instead.'];
-    if (firefox) return [['Firefox on Mac and Linux cannot install websites as apps.', 'Open this page in <b>Chrome</b>, <b>Edge</b> or <b>Brave</b> and press Install as app there.'], ''];
-    if (opera) return [['Opera and Opera GX cannot install websites as apps on a computer.', 'Open this page in <b>Chrome</b>, <b>Edge</b> or <b>Brave</b> and press Install as app there.', shortcut], ''];
+    if (firefox && pc) return [['Click the <b>web apps button</b> in the address bar.', 'Click <b>Yes</b> if Firefox asks to pin it to the taskbar.'], 'Needs Firefox 143 or newer on Windows. ' + 'If you do not see the button, open this page in Chrome or Edge instead.'];
+    if (firefox) return [['Firefox on Mac and Linux cannot install websites as apps.', 'Open this page in <b>Chrome</b>, <b>Edge</b> or <b>Brave</b> and press Get the app there.'], ''];
+    if (opera) return [['Opera and Opera GX cannot install websites as apps on a computer.', 'Open this page in <b>Chrome</b>, <b>Edge</b> or <b>Brave</b> and press Get the app there.', shortcut], ''];
     if (edge) return [['Click the <b>App available</b> icon at the right of the address bar,', 'or open the <b>…</b> menu → <b>Apps</b> → <b>Install this site as an app</b>.', 'Click <b>Install</b>.'], 'The direct install button works once Edge has finished loading the page; if this appeared instead, use the steps above.'];
     if (brave) return [['Click the <b>install icon</b> at the right of the address bar,', 'or open the <b>≡</b> menu and choose <b>Install Schrödinger’s Bullet Hell…</b> (in newer versions it is under <b>Save and share</b>).', 'Click <b>Install</b>.'], 'The direct install button works once Brave has finished loading the page; if this appeared instead, use the steps above.'];
     return [['Click the <b>install icon</b> at the right end of the address bar (a screen with a down arrow),', 'or open the <b>⋮</b> menu → <b>Cast, save and share</b> → <b>Install page as app</b>.', 'Click <b>Install</b>.'], 'The direct install button works once the browser has finished loading the page; if this appeared instead, use the steps above.'];
   }
-  b.addEventListener('click', async () => {
-    if (ev) { ev.prompt(); try { const r = await ev.userChoice; if (r && r.outcome === 'accepted') b.hidden = true; } catch (e) {} ev = null; return; }
-    const [list, note] = steps(); const ol = document.getElementById('howto-steps'); ol.innerHTML = '';
-    for (const t of list) { const li = document.createElement('li'); li.innerHTML = t; ol.append(li); }   // our own fixed text
-    document.getElementById('howto-note').textContent = note; box.hidden = false; document.getElementById('howto-ok').focus();
+  // an iPhone, an iPad and Safari on a Mac give a web app a save of its own; every other browser shares the one it has
+  $('web-what').textContent = 'A shortcut to this website that opens in its own window, like an app. There is nothing to download, it is always the newest version, and it also starts without internet.' + (ios || safari ? '' : ' It keeps the progress you have in this browser.');
+  const list = () => {
+    const [steps_, note] = steps(); $('web-steps').replaceChildren(...steps_.map(t => { const li = document.createElement('li'); li.innerHTML = t; return li; })); // our own fixed text
+    $('web-steps').hidden = false; $('web-fine').textContent = note; $('web-fine').hidden = !note; $('web-do').hidden = true;
+  };
+  if (!pc) { // not on Windows: the web app comes first, and there is nothing to download here
+    $('way-web').after($('way-win')); $('win-go').href = 'https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest'; $('win-go').lastElementChild.textContent = 'See it on GitHub'; $('win-go').firstElementChild.remove();
+    $('win-fine').textContent = 'Only for computers with 64-bit Windows 10 or 11.';
+  }
+  if (!('onbeforeinstallprompt' in window)) list();     // this browser only installs from its own menu
+  b.addEventListener('click', () => { box.hidden = false; $('get-x').focus(); });
+  $('web-go').addEventListener('click', async () => {
+    if (!ev) { list(); return; }
+    ev.prompt(); try { await ev.userChoice; } catch (e) {} ev = null;
   });
   const close = () => { box.hidden = true; b.focus(); };
-  document.getElementById('howto-ok').addEventListener('click', close);
+  $('get-x').addEventListener('click', close);
   box.addEventListener('click', e => { if (e.target === box) close(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) close(); });
 })();
