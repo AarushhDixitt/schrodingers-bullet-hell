@@ -2,8 +2,8 @@
  "setup": {
   "v": "1.3",
   "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.3/SBH_TachyonEdition-Launcher.exe",
-  "size": 15585267,
-  "sha256": "14e27ce4e01675e6c7375bbfd07f6006a0dc35fd9522d83a387f438591965a61"
+  "size": 15585326,
+  "sha256": "74f8af2ee2c118ba06ab43a8914cf3d61f0895710717244e65c59708477d753c"
  },
  "versions": [
   {
@@ -13,7 +13,7 @@
    "date": "2026-12-26",
    "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.3/SBH_TachyonEdition.zip",
    "size": 8681546,
-   "sha256": "72524f52ec2b6d3ab51601f2f8c374415aef9a4a80866f90be07e4ccf78e5c44"
+   "sha256": "be4f98a658ea612b16b1e36de4bf6634cea236ca59ef415d66ec200c015c02e8"
   },
   {
    "v": "1.2",
