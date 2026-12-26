@@ -21,4 +21,7 @@ try start 12
 try title 15 --no-box
 try run 25 --no-box --start rush 4 --watch
 cp ~/Library/Logs/DiagnosticReports/Schrodingers* "$OUT/" 2> /dev/null && bad=1
-ls -l "$OUT" "$SAVES"; exit $bad
+ls -l "$OUT" "$SAVES"
+echo; echo "The pictures as text, for reading them out of the log:   sed -n '/^BEGIN start/,/^END/p' log | sed '1d;$d' | base64 -d > start.jpg"
+for p in "$OUT"/*.png; do n=$(basename "$p" .png); sips -s format jpeg -s formatOptions 65 -Z 1280 "$p" --out "/tmp/$n.jpg" > /dev/null && { echo "BEGIN $n"; base64 -b 4000 -i "/tmp/$n.jpg"; echo "END $n"; }; done
+exit $bad

@@ -9,6 +9,7 @@ on:
     branches: ["claude/project-thread-28nzdt"]
 permissions:
   contents: read
+concurrency: { group: "mac-${{ github.ref }}", cancel-in-progress: true } # a new try ends the one before
 env:
   VERSION: ${{ inputs.version || 'v1.7' }}
 
