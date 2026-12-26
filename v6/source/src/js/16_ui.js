@@ -304,6 +304,7 @@ const UI = {
     this.pauseNow();
     const pl = $('pause-perks'); pl.innerHTML = '';
     for (const { p, n } of Mods.list()) { const s = document.createElement('span'); const i = document.createElement('i'); i.textContent = p.icon; s.append(i, document.createTextNode(p.name + (n > 1 ? ' ×' + n : ''))); s.title = p.desc; if (p.price) { s.className = 'priced'; s.append(el('em', '', 'Price: ' + p.price)); } pl.append(s); }
+    pl.closest('.panel').classList.toggle('solo', !pl.childElementCount && !$('pause-now').childElementCount); // nothing to list: a phone on its side needs no second column
     $('pause-sub').classList.toggle('ask', !!why);
     $('pause-sub').textContent = why || pick(['The wavefunction is holding its breath.', 'Time is frozen. Mostly.', 'The cat is in a superposition of paused and unpaused.', 'Nobody is looking. Anything could happen.']);
     $('scr-pause').hidden = false;
