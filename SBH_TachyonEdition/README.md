@@ -47,7 +47,8 @@ Every version has its whole source in a folder of its own, so that you can compa
 
 | Folder | Version |
 |---|---|
-| [`versions/v1.3/`](versions/v1.3/README.md) | the newest: the launcher |
+| [`versions/v1.4/`](versions/v1.4/README.md) | the newest: a darker box for the older versions in the launcher |
+| [`versions/v1.3/`](versions/v1.3/README.md) | the launcher |
 | [`versions/v1.2/`](versions/v1.2/README.md) | nothing cut off, eleven kinds of tape in the lab notes |
 | [`versions/v1.1/`](versions/v1.1/README.md) | a way out, red confirm buttons, new save codes, bug fixes |
 | [`versions/v1.0/`](versions/v1.0/README.md) | the first finished version, with an installer |
@@ -55,9 +56,9 @@ Every version has its whole source in a folder of its own, so that you can compa
 | `versions/v0.8/` | a test version: the first with every page. 0.8 and 0.9 were still called Native Edition |
 
 [VERSIONS.md](VERSIONS.md) says what changed in each. To study the code, begin with the tour,
-[HOW-IT-WORKS.md](versions/v1.3/HOW-IT-WORKS.md). To build the game, see [the README of v1.3](versions/v1.3/README.md).
+[HOW-IT-WORKS.md](versions/v1.4/HOW-IT-WORKS.md). To build the game, see [the README of v1.4](versions/v1.4/README.md).
 
-`install.ps1` is what the terminal command runs, `versions.json` is the list the launcher reads (made by `versions/v1.3/tools/versions.py`), and `docs/` has the pictures on this page.
+`install.ps1` is what the terminal command runs, `versions.json` is the list the launcher reads (made by `versions/v1.4/tools/versions.py`), and `docs/` has the pictures on this page.
 
 ## Made with
 
@@ -66,5 +67,5 @@ Every version has its whole source in a folder of its own, so that you can compa
 music player, is Carbon Lattice, the engine written for this game.
 
 Fonts: STIX Two, Playfair Display, Chakra Petch, Martian Mono, Caveat, Reenie Beanie, all under the SIL Open Font License
-(`versions/v1.3/data/fonts/licence-*.txt`). Instruments: VSCO 2 Community Edition (CC0) and Fluid R3 by Frank Wen (MIT,
-`versions/v1.3/data/sound/orchestra/`). All recordings and their makers are in the game: References, Credits.
+(`versions/v1.4/data/fonts/licence-*.txt`). Instruments: VSCO 2 Community Edition (CC0) and Fluid R3 by Frank Wen (MIT,
+`versions/v1.4/data/sound/orchestra/`). All recordings and their makers are in the game: References, Credits.

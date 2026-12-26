@@ -2,6 +2,14 @@
 
 The newest one is on top. The same list is in the game: title page, Revision history.
 
+## 1.4, "A darker box" (26 December 2026)
+
+**Changed, all of it in the launcher**
+- The older versions are in a darker box with its own scroll bar, so there is room for many more. What's new and the copies of your progress are in the same kind of box.
+- The settings button is a cog now. It looked like a sun.
+
+The game itself is the same as 1.3.
+
 ## 1.3, "The launcher" (26 December 2026)
 
 **New**

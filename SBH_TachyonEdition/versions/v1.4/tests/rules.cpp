@@ -1,0 +1,53 @@
+// Small experiments, each of them once a mistake that was found and put right. Without a window: only the rules run.
+#include "core/files.h"
+#include "core/rng.h"
+#include "game/game.h"
+#include "game/laws.h"
+#include "game/waves.h"
+#include "game/weather.h"
+#include "look/art.h"
+#include "look/cats.h"
+#include "look/theme.h"
+#include "meta/cabinet.h"
+#include "meta/mods.h"
+#include "meta/progress.h"
+#include "meta/save.h"
+#include "meta/settings.h"
+#include "space/bullets.h"
+#include <cstdio>
+
+static int wrong = 0;
+static void check(const char* what, bool ok, const string& got = "") { if (!ok) wrong++; std::printf("%s  %s%s\n", ok ? "ok   " : "WRONG", what, got.empty() ? "" : (" (" + got + ")").c_str()); }
+static void begin(const char* level = "graduate", Variant v = Variant::Campaign, vector<string> suspended = {}) { // an empty arena, the cat in the middle
+  game.newRun(Mode::Arcade, 9, {.difficulty = level, .variant = v}); game.state = State::Playing; director.has = false; game.spawns.clear(); game.enemies.clear(); game.triads.clear(); game.blasts.clear(); volley::clear(); weather::clear(); weather::next = 1e9; laws::set(suspended); player.x = W / 2; player.y = H / 2; player.vx = player.vy = 0; player.safeT = 0; run::immortal = 0; /* a late start may have found it */ for (auto& c : player.cats) { c.x = player.x; c.y = player.y; c.grace = 0; }
+}
+static void pass(double seconds, double dt = 1 / 120.0) { for (double t = 0; t < seconds - 1e-9; t += dt) game.step(dt, {}); }
+static double far(Vec a, double x, double y) { return len(a.x - x, a.y - y); }
+
+int main() {
+  files::init(); files::readOnly = true; settings_file::load(); fonts::load(); cats::load(); art::load("looks/trails.art", "trail"); buildPalette("off", nullptr); theme::load(); game.init(); cabinet::load(); papers::load(); save::load(); records::start(); screen.set(1280, 720, 1); cam.fit();
+
+  begin(); game.add("proton", player.x, player.y); pass(0.05); check("an enemy that touches you is the cause", game.stats.lastCause == "a proton", game.stats.lastCause);
+  begin(); game.add("darkmatter", player.x, player.y); game.add("proton", player.x, player.y); volley::fire(player.x, player.y, 0, 0); pass(0.05); check("a bullet in the same step stays the cause", game.stats.lastCause == "bullet", game.stats.lastCause);
+  begin(); game.mult = 19.5; game.kill(*game.add("electron", 300, 300), "shot"); check("a kill never lowers the multiplier", game.mult >= 19.5, fmtNum(game.mult)); game.mult = 15.99; game.kill(*game.add("electron", 300, 300), "shot"); check("a kill alone stops at the highest multiplier", game.mult == cfg.multMax, fmtNum(game.mult));
+  { begin("highschool"); auto width = [] { double y = 0; while (y < 60 && !player.onLine(player.x - 200, player.y + y, 0, 400, 5).empty()) y += 0.05; return y - 5; }; double small = width(); begin("graduate"); double normal = width(); check("the smaller cat counts for lasers", std::fabs(small / normal - 0.8) < 0.03, str("%.2f of %.2f", small, normal)); }
+
+  { begin("graduate", Variant::Endless, {"wormhole", "planck"}); auto holes = laws::mouths(); Enemy& e = *game.add("turret", holes[0].x + 3, holes[0].y); e.vx = 0; pass(0.3); check("with h-bar = 1, an enemy stays where the wormhole put it", far(holes[1], e.x, e.y) < 260, str("%.0f from the exit, %.0f from the entrance", far(holes[1], e.x, e.y), far(holes[0], e.x, e.y))); }
+  { begin("graduate", Variant::Endless, {"wormhole"}); auto h = laws::mouths(); enemies::spawnSpecial("@triad", h[0].x, h[0].y); pass(0.3); double worst = 0; int n = 0; for (Enemy* e : game.enemies.list()) { worst = most(worst, far(h[1], e->x, e->y)); n++; } check("a quark triad travels together", n == 3 && worst < 260, str("%d of them, the furthest %.0f from the exit", n, worst)); }
+  { begin("graduate", Variant::Endless, {"wormhole"}); auto h = laws::mouths(); Bullet* b = volley::fire(h[0].x - 60, h[0].y, 300, 0, {.life = 20}); float x0 = b->x; int steps = 0; while (bullets.n && bullets[0].warp <= 0 && steps++ < 200) pass(1 / 120.0); double at = far(h[1], bullets[0].x, bullets[0].y); (void)x0;
+    check("a bullet comes out at the other end", bullets.n == 1 && at < 60, str("%.0f from it", at)); auto put = [&] { player.x = bullets[0].x; player.y = bullets[0].y; player.vx = player.vy = 0; player.safeT = 0; for (auto& c : player.cats) { c.x = player.x; c.y = player.y; c.grace = 0; } bullets[0].vx = bullets[0].vy = 0; }; put(); int lives = game.lives, before = game.stats.measurements;
+    pass(0.15); check("it is harmless for 0.2 s", bullets.n == 1 && game.lives == lives && game.stats.measurements == before); put(); pass(0.1); check("and then it isn't", game.stats.measurements == before + 1, str("%d hits", game.stats.measurements - before)); }
+  { begin("graduate", Variant::Endless, {"wormhole"}); auto h = laws::mouths(); player.x = h[0].x + 5; player.y = h[0].y; pass(1 / 120.0); check("your cats travel, and can't be hit for 0.2 s", far(h[1], player.x, player.y) < 90 && player.safeT > 0.15 && player.safeT < 0.21, str("%.0f from the exit, safe for %.2f s", far(h[1], player.x, player.y), player.safeT));
+    while (shots.n) shots.kill(0); volley::shoot(h[0].x, h[0].y, 50, 0, 1, 0); pass(1 / 60.0); bool there = false; for (int i = 0; i < shots.n; i++) there |= far(h[1], shots[i].x, shots[i].y) < 60; check("your shots travel too", there); }
+
+  { begin("graduate", Variant::Endless, {"wormhole", "pauli"}); auto h = laws::mouths(); game.blasts.push_back({200, 300, 0, 80}); enemies::spawnSpecial("@triad", 700, 500); pass(5.02); auto now = laws::mouths(); check("Pauli's X mirrors the wormholes", std::fabs(now[0].x - (W - h[0].x)) < 1, str("%.0f became %.0f", h[0].x, now[0].x)); }
+  { begin("graduate", Variant::Endless, {"pauli"}); player.x = 2000; player.y = 1200; enemies::spawnSpecial("@triad", 300, 300); pass(4.99); vector<Vec> was; for (Enemy* e : game.enemies.list()) was.push_back({e->x, e->y}); pass(0.03); double worst = 0; size_t k = 0; for (Enemy* e : game.enemies.list()) { worst = most(worst, far({W - was[k].x, was[k].y}, e->x, e->y)); k++; } check("a triad is where the mirror puts it", k == 3 && worst < 12, str("%d of them, %.1f off", int(k), worst)); }
+
+  { auto after = [](vector<string> l) { begin("graduate", Variant::Endless, l); player.x = 200; player.y = 200; Bullet* b = volley::fire(1200, 700, 60, 0, {.life = 20}); (void)b; pass(2); return bullets.n ? len(bullets[0].vx, bullets[0].vy) : 0; }; double one = after({"doppler"}), both = after({"doppler", "hubble"}); check("the expansion works together with Doppler", both > one * 2.5, str("%.0f, without it %.0f", both, one)); }
+  { begin("graduate", Variant::Endless); weather::start("gflip"); director.def.laws = {"gravity"}; laws::set({"gravity"}); weather::clear(); check("the gravity flip leaves a wave's own law alone", laws::on(LawId::gravity)); begin("graduate", Variant::Endless); director.def.laws = {}; weather::start("gflip"); weather::clear(); check("and ends its own", !laws::on(LawId::gravity)); }
+  { auto spread = [](double dt) { double sum = 0; for (int k = 0; k < 300; k++) { begin("graduate", Variant::Endless, {"uncertainty"}); Law& L = laws::get(LawId::uncertainty); Vec v; for (double t = 0; t < 1.5; t += dt) { L.update(dt); Vec o; L.acc(nullptr, 0, 0, Kind::Enemy, o, 1); v.x += o.x * dt; v.y += o.y * dt; } sum += v.x * v.x + v.y * v.y; } return std::sqrt(sum / 60); }; double a = spread(1 / 120.0), b = spread(1 / 240.0); check("Uncertainty shakes as much with shorter steps", b / a > 0.8 && b / a < 1.25, str("%.2f times", b / a)); }
+  { begin("graduate", Variant::Endless, {"casimir"}); world::box.x0 = 700; world::box.x1 = W - 700; player.x = 740; player.y = 700; double worst = 1e9; for (int k = 0; k < 50; k++) game.queue("electron", 600 + k * 3, 700); for (auto& s : game.spawns) worst = least(worst, s.x); check("nobody arrives behind a plate", worst >= world::box.x0, str("%.0f, the plate is at %.0f", worst, world::box.x0)); }
+  { game.newRun(Mode::Arcade, 9, {.difficulty = "graduate", .variant = Variant::Endless}); game.state = State::Playing; laws::set({"zombie"}); weather::clear(); weather::next = 1e9; director.phase = Director::Fight; director.t = 10; director.budget = 0; director.def.elites = 0; director.def.laws = {"zombie"}; game.spawns.clear(); game.enemies.clear(); player.safeT = 1e9; Enemy* e = game.add("electron", 300, 300); game.kill(*e, "shot"); pass(0.5); check("the wave waits for the last box", director.phase == Director::Fight && laws::boxesLeft()); for (int k = 0; k < 40 && director.phase == Director::Fight; k++) { pass(0.5); for (Enemy* z : vector<Enemy*>(game.enemies.list())) game.kill(*z, "shot"); } check("and ends once it is open", director.phase == Director::Clear); }
+  { begin("graduate", Variant::Programme); auto clears = [] { return progress::record("programme", "graduate")["clears"].num(); }; double was = clears(); game.stats.time = 100; feat("published"); double one = clears(); game.endRun("win"); check("a finished programme counts once", one == was + 1 && clears() == one, str("%.0f, then %.0f", one - was, clears() - was)); }
+  std::printf("%d wrong\n", wrong); return wrong > 0;
+}
