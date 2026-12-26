@@ -454,11 +454,12 @@ function drawBlasts(ctx) {
 // now, and your own number is red while it isn't one of them
 const fateOn = () => Mods.school === 'sd' && Player.fate.length > 0 && !Player.dead;
 function drawFate(c, x, y, w, h) {
-  const [, lo, hi] = Player.needs(Player.fate[0]), n = Player.n, gap = 4, bw = (w - 4 * gap) / 5, at = Math.min(4, Math.log2(n)); // three cats: between 2 and 4
-  ['1', '2', '4', '8', '16+'].forEach((s, i) => {
-    const ok = 1 << i >= lo && 1 << i <= hi, me = i === at, bx = x + i * (bw + gap); rrect(c, bx, y, bw, h, 5);
+  const [, lo, hi] = Player.needs(Player.fate[0]), row = Player.fateRow(), at = row.indexOf(Math.min(Player.n, 16)), gap = 4, bw = (w - gap * (row.length - 1)) / row.length;
+  c.textAlign = 'center';
+  row.forEach((k, i) => {
+    const ok = k >= lo && k <= hi, me = i === at, bx = x + i * (bw + gap), fs = Math.min(h * 0.56, bw * (k === 16 ? 0.4 : 0.46)); rrect(c, bx, y, bw, h, 5);
     c.fillStyle = ok ? RISK.ok : me ? RISK.bad : 'rgba(236,231,255,.07)'; c.fill(); if (!ok && !me) { c.strokeStyle = 'rgba(154,147,196,.4)'; c.lineWidth = 1; c.stroke(); }
-    c.font = fontHud(h * 0.56, 700); c.textAlign = 'center'; c.fillStyle = ok ? '#0a0816' : me ? '#fff' : 'rgba(190,184,222,.7)'; c.fillText(s, bx + bw / 2 - 0.5, y + h * 0.72);
+    c.font = fontHud(fs, 700); c.fillStyle = ok ? '#0a0816' : me ? '#fff' : 'rgba(190,184,222,.7)'; c.fillText(k === 16 ? '16+' : k, bx + bw / 2 - 0.5, y + h / 2 + fs * 0.39);
   });
   const px = x + bw / 2 + at * (bw + gap); c.beginPath(); c.moveTo(px, y - 2); c.lineTo(px - 6, y - 10); c.lineTo(px + 6, y - 10); c.closePath(); c.fillStyle = '#fff'; c.fill();
 }

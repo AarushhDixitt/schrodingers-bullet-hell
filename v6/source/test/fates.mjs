@@ -63,6 +63,10 @@ await open(); await page.click('#b-continue'); await page.waitForTimeout(300);
 let t = await ev(() => ({ fate: QCAT.Player.fate.slice(), school: QCAT.Mods.school }));
 check('a continued run has the same fate', r.length === 3 && r.join() === t.fate.join() && t.school === 'sd', [r, t.fate]);
 
+// the panel has a box for your own number, also after a hit
+r = await ev(() => { const P = QCAT.Player, o = {}; T.go('sd'); for (const n of [1, 3, 4, 6, 12, 16, 20]) { T.clear(); P.branches.length = 1; P.nq = 0; T.cats(n > 16 ? 32 : 16); P.branches.length = n; o[n] = P.fateRow().join(' '); } return o; });
+check('the panel shows 3, 6 and 12 cats as well', r[1] === '1 2 4 8 16' && r[3] === '1 2 3 4 8 16' && r[4] === r[1] && r[6] === '1 2 4 6 8 16' && r[12] === '1 2 4 8 12 16' && r[16] === r[1] && r[20] === r[1], r);
+
 // ----- discoveries with a price -----
 r = await ev(() => { const Q = QCAT, price = new Set(Q.PERKS.filter(p => p.price).map(p => p.id)), out = { priced: [...price], most: 0, given: 0, seen: 0, short: 0 }; T.go('cph'); for (let k = 0; k < 600; k++) { const o = Q.Mods.offer(3), n = o.filter(x => price.has(x)).length; out.most = Math.max(out.most, n); out.seen += n; if (o.length < 3) out.short++; if (price.has(Q.Mods.offer(1)[0])) out.given++; } return out; });
 check('at most one per choice, never given', r.priced.length === 6 && r.most === 1 && r.given === 0 && r.seen > 60 && !r.short, r);

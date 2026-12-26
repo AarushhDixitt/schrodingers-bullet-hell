@@ -63,6 +63,8 @@ const Player = {
   // are you the right number of cats for this roll? Then you live, however many of them are hit
   fits(u) { const [, lo, hi] = this.needs(u); return this.n >= lo && this.n <= hi; },
   safe() { return this.fate.length > 0 && this.fits(this.fate[0]); },
+  // the boxes in the panel: what splitting gives you, and your own number too when a hit has left you with another one (3, 5, 6, 7 …)
+  fateRow() { const r = [1, 2, 4, 8, 16]; if (this.n < 16 && !r.includes(this.n)) r.push(this.n); return r.sort((a, b) => a - b); },
   fateText(u) { const [, lo, hi] = this.needs(u); return (hi === Infinity ? lo + ' or more' : lo === hi ? 'exactly ' + lo : lo + ' to ' + hi) + ' cats'; },
   fateShort(u) { const [, lo, hi] = this.needs(u); return hi === Infinity ? lo + '+' : lo === hi ? '' + lo : lo + '–' + hi; },
   // cats inside a circle / on a beam (for every kind of hazard); cats still flying out after a split don't count
