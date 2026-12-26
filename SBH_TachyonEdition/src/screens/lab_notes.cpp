@@ -34,6 +34,25 @@ static string missing(const string& id, const Json& D) { // what it still takes
   if (kind == "boss") return s + "defeat it in a run."; if (kind == "law") return s + "survive " + n + " waves with this law suspended" + so; if (kind == "event") return s + "live through it " + n + " times" + so;
   if (id == "hole:primordial") return s + "watch " + n + " evaporate" + so; if (id == "hole:merger") return s + "witness " + n + " mergers" + so; if (id == "hole:supermassive") return s + "see one form."; return s + (kind == "hole" ? "encounter " : "defeat ") + n + so;
 }
+// How a picture is taped to its page: how far it is tilted, then the strips: the middle of each in % of the picture, its length, its angle, the kind of tape
+struct Strip { double x, y, length, angle; const char* kind = ""; }; struct Taped { double tilt; vector<Strip> strips; };
+static const vector<Taped> TAPES = {
+  {1.6, {{50, -1, 42, -4}}},                                                         // one on top
+  {-1.4, {{8, 8, 28, -45, "clear"}, {92, 8, 28, 45, "clear"}}},                      // both upper corners
+  {2.4, {{34, 0, 26, -9}}},                                                          // a short one, off to the left
+  {-1, {{0, 46, 34, 88}, {100, 54, 30, 93}}},                                        // both sides
+  {-2.6, {{60, -1, 48, 5, "stripes"}}},                                              // striped, off to the right
+  {0.8, {{46, -1, 40, -13}, {55, 0, 38, 9}}},                                        // two pieces crossed
+  {-1.2, {{50, 0, 86, -1.5, "clear"}}},                                              // all the way across
+  {2, {{8, 8, 28, -46}, {92, 92, 28, -43}}},                                         // two opposite corners
+  {1.4, {{50, 5, 25, 86, "clear"}}},                                                 // upright, over the edge
+  {-1.8, {{0, 38, 30, 86, "stripes"}, {92, 8, 26, 46, "stripes"}}},                  // one side and one corner
+  {0.6, {{7, 7, 20, -45}, {93, 7, 20, 45}, {7, 93, 20, 45}, {93, 93, 20, -45}}}};    // all four corners
+static void tape(Node& figure, Made picture, int number, int section) { // a page always looks the same, and the ones next to it look different
+  const Taped& t = TAPES[size_t(number - 1 + 3 * section) % TAPES.size()]; figure.look("--tilt", str("%.1fdeg", t.tilt)); Made shot = el("div", "shot"); shot->add(std::move(picture));
+  for (auto& s : t.strips) { Made strip = el("i", string("tape ") + s.kind); strip->look("left", str("%.0f%%", s.x)).look("top", str("%.0f%%", s.y)).look("--len", str("%.0fpx", s.length)).look("--a", str("%.1fdeg", s.angle)); shot->add(std::move(strip)); }
+  shot->parent = &figure; figure.kids.insert(figure.kids.begin(), std::move(shot));
+}
 static void subjectPages(Node& spread, const string& id, int number, const Section& sec) {
   const Json &D = notes::subject(id), &r = notes::seen(id); int st = stateOf(id); string kind = D["kind"].text(), key = D["key"].text();
   if (!st) { spread.add(el("article", "npage one", "<div class=\"unknown\"><div class=\"q\">?</div>" + p("pending", "Not yet observed.") + p("nbintro", sec.hint) + "</div>")); return; }
@@ -41,7 +60,7 @@ static void subjectPages(Node& spread, const string& id, int number, const Secti
   string left = "<div class=\"phead\"><div>" + p("pkind", what + str(" · No. %d", number)) + "<h3 class=\"ptitle\">" + safe(notes::titleOf(id)) + "</h3>" + (eq.empty() ? "" : p("eqn", eq)) + p("seen", "first seen " + when(r["s"].num()) + (at.empty() ? "" : " · " + at)) + str("</div><figure><figcaption>fig. %d</figcaption></figure></div>", number);
   left += h5("First sighting") + p("hand", D["first"].text()) + h5(str("Observations · %d of %d", notes::seenCount(id), notes::total(id))) + "<ul class=\"obs hand\">"; const Json& all = D["obs"];
   for (auto& k : all.keys()) { string from = all[k]["diff"].text(); if (r["o"][k].yes()) left += (from.empty() ? "<li>" : "<li class=\"hard\">") + safe(all[k]["t"].text()) + "</li>"; else left += "<li class=\"blank\">not yet observed" + safe(from == "opt" ? " (only on easier difficulties, in a very long fight)" : from.empty() ? "" : " (" + config::difficulties[size_t(std::max(0, config::rank(from)))].name + " or harder, or a very long fight)") + "</li>"; }
-  Made lp = el("article", "npage lp", left + "</ul>"); Node& fig = *lp->find("figure"); Made art = pictureOf(id, 92); art->parent = &fig; fig.kids.insert(fig.kids.begin(), std::move(art)); spread.add(std::move(lp));
+  Made lp = el("article", "npage lp", left + "</ul>"); tape(*lp->find("figure"), pictureOf(id, 92), number, int(&sec - &sections[0])); spread.add(std::move(lp));
   bool wrong = st == 3 && D["wrong"].yes(); string right = h5("Hypothesis") + (st < 2 ? p("pending", "Not enough data yet. Keep observing.") : p(wrong ? "hand struck" : "hand", D["hyp"].text()) + (wrong ? p("scrawl", "Rejected: " + D["wrong"].text()) : ""));
   if (st < 3) right += h5("Conclusion") + p("pending", missing(id, D)); else { // how close the game's rule is to the real physics in the footnote
     string how = std::as_const(book)["footKind"][id].text("simple"); const Json& tag = std::as_const(book)["footTag"][how]; right += "<h5>Conclusion<span class=\"cstamp\">CONFIRMED</span></h5>" + p("concl", D["concl"].text()) + "<p class=\"foot\"><sup>1</sup><b>Further reading. </b><span class=\"ftag " + how + "\">" + safe(tag[0].text()) + "</span> " + safe(D["foot"].text()) + "</p>" + p("ftagkey", tag[1].text());
@@ -127,10 +146,16 @@ static void family(Node& pane) {
 }
 
 // ---- the book ----
+static void fitTitle() { // a long name gets smaller until its longest word fits beside the picture
+  Node *t = need("nb-pane").find(".ptitle"), *head = t ? t->closest(".phead") : nullptr, *fig = head ? head->find("figure") : nullptr; if (!fig) return; t->look("font-size", ""); page::layoutNow();
+  double widest = 1, room = head->w - fig->w - 14; for (Node* w : t->all(".w")) widest = std::max(widest, w->w); if (widest > room && t->style) { t->look("font-size", str("%.1fpx", std::max(16.0, std::floor(t->style->size * room / widest * 2) / 2))); page::layoutNow(); }
+}
 static void fitPages() { // no scroll bars on a big screen: the hand gets smaller until both pages fit, the same on both
-  auto pages = need("nb-pane").all(".spread > .npage"); Node* tabs = need("nb-pane").find(".stabs"); auto set = [&](double k) { for (Node* n : pages) { n->look("--k", str("%.2f", k)); n->look("--lh", str("%.0fpx", 28 * k)); } page::layoutNow(); }; set(1); if (page::view.w <= 900 || pages.empty()) return;
+  fitTitle(); auto pages = need("nb-pane").all(".spread > .npage"); Node* tabs = need("nb-pane").find(".stabs"); auto set = [&](double k) { for (Node* n : pages) { n->look("--k", str("%.2f", k)); n->look("--lh", str("%.0fpx", 28 * k)); } page::layoutNow(); }; set(1);
+  auto wide = [&] { for (Node* n : pages) for (Node* t : n->all("table")) if (t->w > n->w - n->padL - n->padR + 1) return true; return false; }; for (double k = 0.98; k >= 0.8 && wide(); k -= 0.02) set(k); // a table wider than its page
+  if (page::view.w <= 900 || pages.empty()) return;
   double low = page::view.h < 520 || settings.textSize > 1 ? 0.88 : 0.58; auto over = [&] { for (Node* n : pages) if (n->insideH > n->h + 1) return true; return false; }; if (over()) { int a = 1, b = int((1 - low) / 0.02 + 0.5); while (a < b) { int m = (a + b) / 2; set(1 - 0.02 * m); if (over()) a = m + 1; else b = m; } set(1 - 0.02 * a); } // a page that would get too small to read scrolls instead
-  if (tabs) for (const char* c : {"tight", "tighter", "icons"}) { if (tabs->insideH <= tabs->h + 1) break; tabs->cls(c); page::layoutNow(); }
+  if (tabs) for (const char* c : {"tight", "tighter", "icons"}) { if (tabs->insideH <= tabs->h + 1) break; tabs->cls(c); page::layoutNow(); fitTitle(); }
 }
 static void refresh() {
   const Section& s = section(now_); auto c = notes::count(KINDS); need("nb-sub").say(str("%d of %d subjects observed · %d concluded · %s runs · %d of %d papers", c.seen, c.all, c.done, fmtInt(S()["life"]["runs"].num()).c_str(), papers::count(), int(papers::all().size())));
@@ -138,8 +163,9 @@ static void refresh() {
     b->on([id] { auto& last = section(now_); if (id == last.volume) return; lastIn[last.volume] = now_; if (!lastIn[id].empty()) now_ = lastIn[id]; else for (auto& q : sections) if (q.volume == id) { now_ = q.id; break; } refresh(); }); vols.add(std::move(b)); }
   Node& tabs = need("nb-tabs").clear(); for (auto& q : sections) if (q.volume == s.volume) { int seen = 0; for (auto& k : q.subjects) seen += stateOf(k) > 0; Made b = el("button", "tab", "<span class=\"tno\">" + q.number + "</span>" + safe(q.name) + (q.subjects.empty() ? "" : str("<span class=\"tc\">%d/%d</span>", seen, int(q.subjects.size())))); b->set("role", "tab").set("aria-selected", q.id == s.id ? "true" : "false").look("--tc", "var(" + q.colour + ")"); b->on([id = q.id] { now_ = id; refresh(); }); tabs.add(std::move(b)); }
   Node& pane = need("nb-pane").clear(); pane.scrollY = 0; if (!s.subjects.empty()) subjects(pane, s); else if (s.id == "results") results(pane, s); else if (s.id == "tallies") tallies(pane, s); else if (s.id == "life") lifetime(pane, s); else if (s.id == "lineage") family(pane); else if (s.id == "runs") logbook(pane, s); else publications(pane);
-  handwrite(pane.all(".npage .ptitle,.npage h5"), true); handwrite(pane.all(".npage p.hand,.npage .obs li:not(.blank),.npage .concl,.npage p.pending,.npage .scrawl,.npage .seen,.npage .pkind,.npage .ntable th,.npage .ntable td,.npage .rec-note")); fitPages(); if (Node* t = pane.find(".stab[aria-current=\"true\"]")) page::scrollTo(*t); page::focus(nullptr);
+  handwrite(pane.all(".npage .ptitle,.npage h5"), true); handwrite(pane.all(".npage p.hand,.npage .obs li:not(.blank),.npage .concl,.npage p.pending,.npage .scrawl,.npage .seen,.npage .pkind,.npage .ntable th,.npage .ntable td,.npage .rec-note")); fitPages(); for (Node* t : {pane.find(".stab[aria-current=\"true\"]"), tabs.find(".tab[aria-selected=\"true\"]")}) if (t) page::scrollTo(*t); page::focus(nullptr);
 }
+void turned() { if (up("scr-notebook")) { if (Node* t = need("nb-pane").find(".stabs")) for (const char* c : {"tight", "tighter", "icons"}) t->cls(c, false); fitPages(); } }
 void open(const string& from, const string& where, const string& subject) { if (!where.empty()) now_ = where; if (!subject.empty()) page_[now_] = subject; show("scr-notebook", from); refresh(); page::focus(&need("b-nb-back")); }
 void start() {
   Json all = files::json("text/notes.json"); for (const char* k : {"volumes", "footTag", "footKind"}) book[k] = std::as_const(all)[k]; const Json& A = all;

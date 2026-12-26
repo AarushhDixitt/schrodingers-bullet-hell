@@ -105,7 +105,7 @@ static void drawEnemy(Canvas& c, Enemy& e, const View& v, double blur) {
   if (e.heavy) mark(ink(0xffe86e, 0.75), 2.2, e.r + 5);
   if (e.firstT > 0 && !e.spawning) { // never seen before: a ring and its name, for a moment
     e.firstT -= game.real; double k = clamp(e.firstT / 1.6, 0, 1), r = e.r + 10 + (1 - k) * 8; c.alpha = least(1, k * 2.5); mark(ink(0xffcf4a, 0.95), 2.2, r, {5, 4});
-    c.font = {Type::HudBold, 13.7}; c.spacing = 1.6; c.align = Align::Center; c.fillStyle = hex(0xffcf4a); c.fillText(upper(e.kind->name), x, y - r - 9); c.spacing = 0; c.align = Align::Left; c.alpha = 1;
+    c.font = {Type::HudBold, 13.7}; c.spacing = 1.6; c.align = Align::Center; c.fillStyle = hex(0xffcf4a); c.label(upper(e.kind->name), x, y - r - 9); c.spacing = 0; c.align = Align::Left; c.alpha = 1;
   }
 }
 static void drawEnemies(GpuCanvas& c, const View& v) {

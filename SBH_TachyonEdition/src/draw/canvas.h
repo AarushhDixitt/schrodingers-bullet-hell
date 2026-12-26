@@ -89,6 +89,8 @@ class Canvas : public CanvasState { // fade: a second alpha that multiplies the 
   void fillText(std::string_view s, double x, double y) { doText(s, x, y, false); }
   void strokeText(std::string_view s, double x, double y) { doText(s, x, y, true); }
   double measureText(std::string_view s) const { return fonts::width(font, s, spacing); }
+  Vec inward(double width, double x, double y) const;             // how far a word of this width has to move so that the edge of the picture cuts no letter off
+  void label(std::string_view s, double x, double y) { Vec d = inward(measureText(s), x, y); fillText(s, x + d.x, y + d.y); } // fillText for the name of something that may stand close to the edge
   Vec textStart(double width, double x, double y) const;          // from align and base to the left end of the line
 
   void drawImage(const Sprite& s, double x, double y, double w, double h) { doImage(s, 0, 0, s.img.w, s.img.h, x, y, w, h); }

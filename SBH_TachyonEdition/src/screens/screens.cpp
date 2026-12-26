@@ -47,7 +47,7 @@ static bool shown(const Node& n) { for (const Node* k = &n; k; k = k->parent) if
 // The title and the references are laid out in units of the window, so they fit as they are. If a long word or a bigger text
 // size still pushes something out, the unit gets a little smaller
 static void fitPaper(Node& p) {
-  static const char *const WIDE = ".pp-tog,.pp-gear,.pp-exit,.pp-ed,.pp-back,.pp-dates,h1>span,.ket,.toc-i,.toc-i .tx,.pp-mode,.pp-link,.pp-go .ct,.pp-new>span,.rp-tabs button,.rp-nav b,.rp-nav span", *const TALL = ".abstract,.pp-meta,.pp-play,.toc,.pp-foot,.rp-refs,.rp-hist";
+  static const char *const WIDE = ".pp-tog,.pp-gear,.pp-exit,.pp-ed,.pp-back,.pp-dates,h1>span,.ket,.toc-i,.toc-i .tx,.pp-mode,.pp-link,#cited,.pp-go .ct,.pp-new>span,.rp-tabs button,.rp-nav b,.rp-nav span", *const TALL = ".abstract,.pp-meta,.pp-play,.toc,.pp-foot,.rp-refs,.rp-hist";
   auto over = [&] {
     page::layoutNow(); Vec c = page::corner(p); double right = c.x + p.w - p.padR + 1, bottom = c.y + p.h + 1; if (p.insideH > p.h + 1) return true;
     for (Node* e : p.all(WIDE)) if (shown(*e)) { if (e->show != page::Show::InlineBlock && e->show != page::Show::Inline && e->insideW > e->w + 1) return true; if (page::corner(*e).x + e->w > right) return true; } for (Node* e : p.all(TALL)) if (shown(*e) && (e->insideH > e->h + 2 || page::corner(*e).y + e->h > bottom)) return true; return false;
@@ -147,7 +147,7 @@ bool event(const SDL_Event& e) {
 }
 void tick(double dt) {
   if (slipT > 0) { if ((slipT -= dt) <= 0) { need("toast").cls("on", false); slipGap = 0.38; } } else if ((slipGap -= dt) <= 0 && !waiting.empty() && !up("scr-choice")) nextSlip(); // notes wait until the player has chosen
-  if (ask.button && page::now - ask.t > 4) unsure(); title::tick(dt); bench::tick(dt); static double w = 0, h = 0; static bool coarse = false; page::view.coarse = input::touch; page::update(dt); if (w != page::view.w || h != page::view.h || coarse != page::view.coarse) { w = page::view.w; h = page::view.h; if (coarse != page::view.coarse) page::resize(); coarse = page::view.coarse; if (up("scr-map")) map::refresh(); fit(); options::again(); glass::place(); laboratory::place(); layout::turned(); } glass::tick(); layout::tick(); photo::tick(dt);
+  if (ask.button && page::now - ask.t > 4) unsure(); title::tick(dt); bench::tick(dt); static double w = 0, h = 0; static bool coarse = false; page::view.coarse = input::touch; page::update(dt); if (w != page::view.w || h != page::view.h || coarse != page::view.coarse) { w = page::view.w; h = page::view.h; if (coarse != page::view.coarse) page::resize(); coarse = page::view.coarse; if (up("scr-map")) map::refresh(); fit(); lab_notes::turned(); options::again(); glass::place(); laboratory::place(); layout::turned(); } glass::tick(); layout::tick(); photo::tick(dt);
 }
 void draw(GpuCanvas& c) { page::draw(c); boot::draw(c); }
 void start() { // boot.html is left out: screens/boot.cpp draws the box itself

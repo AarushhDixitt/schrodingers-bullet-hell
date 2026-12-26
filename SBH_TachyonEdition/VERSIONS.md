@@ -2,6 +2,22 @@
 
 The newest one is on top. The same list is in the game: title page, Revision history.
 
+## 1.2, "Everything fits" (26 December 2026)
+
+**New**
+- The pictures in the lab notes are taped to the page in eleven different ways, the same as in Cloud Edition.
+
+**Changed**
+- A long name in the lab notes gets smaller instead of pushing its picture off the page.
+- In a narrow window the logbook and the table of controls are written in short lines, so that nothing runs off the side.
+- Names and countdowns in the arena move in when they would be cut off at the edge of the screen.
+- The open tab always scrolls into view.
+
+**Fixed**
+- The top of the neutrino's name was missing in its picture.
+- The pages of the lab notes kept their old writing size when the window changed.
+- The last line of the title page could be too long.
+
 ## 1.1, "A way out" (26 December 2026)
 
 **New**

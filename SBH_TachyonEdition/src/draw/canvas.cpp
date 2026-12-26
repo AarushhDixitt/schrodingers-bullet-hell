@@ -29,6 +29,14 @@ Vec Canvas::textStart(double w, double x, double y) const {
   return {x, y};
 }
 
+Vec Canvas::inward(double w, double x, double y) const {
+  if (!width) return {}; Vec p = m(x, y), out{p.x - clamp(p.x, 0, width), p.y - clamp(p.y, 0, height)}; // once the thing it names is out of sight, the word leaves too, from where it is
+  Vec a = textStart(w, x, y); auto h = fonts::square(font); double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, gap = 4 * m.scale();
+  for (int i = 0; i < 4; i++) { Vec q = m(i & 1 ? a.x + w : a.x, i & 2 ? a.y + h.down : a.y - h.up) - out; x0 = least(x0, q.x); x1 = most(x1, q.x); y0 = least(y0, q.y); y1 = most(y1, q.y); }
+  auto push = [gap](double from, double to, double end) { return to - from > end - 2 * gap ? end / 2 - (from + to) / 2 : from < gap ? gap - from : to > end - gap ? end - gap - to : 0; }; // too long for the picture: in the middle
+  Vec d{push(x0, x1, width), push(y0, y1, height)}; return d.x || d.y ? m.inverse().turn(d) : d;
+}
+
 void gradientRow(const Gradient& g, double alpha, u32 out[256]) {
   auto& s = g.stops; if (s.empty()) { std::memset(out, 0, 1024); return; }
   size_t k = 0;

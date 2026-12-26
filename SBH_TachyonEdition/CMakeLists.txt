@@ -3,7 +3,7 @@
 # The zip and the installer: build.bat release, or ./build.sh windows release
 cmake_minimum_required(VERSION 3.22)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") # Visual Studio: nothing extra has to be installed
-project(SchrodingersBulletHell VERSION 1.1.0 LANGUAGES C CXX)
+project(SchrodingersBulletHell VERSION 1.2.0 LANGUAGES C CXX)
 set(EDITION Tachyon)  # the edition's name: change it here, and the program, the installer and the zip all follow
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

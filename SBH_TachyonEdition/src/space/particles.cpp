@@ -97,7 +97,7 @@ void drawWords(GpuCanvas& c) {
   for (Word& w : words) {
     double f = w.t / w.o.life, s = (w.o.pop && f < 0.15 ? easeOutBack(f / 0.15) : 1) * k; Vec p = cam.toPoint(cam.nearX(w.x), cam.nearY(w.y)); if (p.x < -200 || p.y < -100 || p.x > screen.w + 200 || p.y > screen.h + 100) continue;
     c.save(); c.translate(p.x, p.y); c.scale(s); c.alpha = f > 0.7 ? 1 - (f - 0.7) / 0.3 : 1; c.font = {w.o.serif ? Type::TextItalic : Type::HudBold, w.o.size};
-    c.fillStyle = ink(BLACK, 0.55); c.fillText(w.text, 1.5, 2); c.fillStyle = PAL[w.hue]; c.fillText(w.text, 0, 0); c.restore();
+    Vec d = c.inward(c.measureText(w.text), 0, 0); c.fillStyle = ink(BLACK, 0.55); c.fillText(w.text, d.x + 1.5, d.y + 2); c.fillStyle = PAL[w.hue]; c.fillText(w.text, d.x, d.y); c.restore();
   }
   c.restore();
 }

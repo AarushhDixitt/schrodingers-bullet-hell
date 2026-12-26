@@ -28,7 +28,7 @@ static void build() {
   for (auto& t : W["tips"]) need("g-tips").add(el("li", "", "<span>" + safe(t.text()) + "</span>")); Node& page = need("scr-guide"); handwrite(page.all(".manual h3,.manual .lede"), true); handwrite(page.all(".manual .card h4,.manual dt,.manual th"));
 }
 static void select(int k) {
-  tab = k; for (int i = 0; i < 6; i++) { need(string("tab-") + TABS[i]).set("aria-selected", i == k ? "true" : "false"); need(string("tp-") + TABS[i]).hide(i != k); } need(string("tp-") + TABS[k]).scrollY = 0; if (k == 3) grid(need("g-pickups"), 260, false); if (k == 4) grid(need("g-schools"), 260, true);
+  tab = k; for (int i = 0; i < 6; i++) { need(string("tab-") + TABS[i]).set("aria-selected", i == k ? "true" : "false"); need(string("tp-") + TABS[i]).hide(i != k); } need(string("tp-") + TABS[k]).scrollY = 0; page::scrollTo(need(string("tab-") + TABS[k])); if (k == 3) grid(need("g-pickups"), 260, false); if (k == 4) grid(need("g-schools"), 260, true);
 }
 void open(const string& from) { if (!built) build(); show("scr-guide", from); select(tab); page::focus(&need("b-guide-close")); }
 void start() {

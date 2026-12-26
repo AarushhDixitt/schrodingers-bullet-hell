@@ -12,13 +12,14 @@ static Vec pointOf(double x, double y) { return cam.toPoint(cam.nearX(x), cam.ne
 void markers(Canvas& c) {
   for (Enemy* e : game.enemies.list()) {
     if (!e->elite || e->dead) continue; Vec p = pointOf(e->x, e->y); double w = 110, y = p.y - (e->gridR ? e->gridR : e->r) * cam.zoom / screen.rs - 22; if (p.x < -80 || p.x > screen.w + 80 || y < -40 || y > screen.h + 40) continue;
-    c.fillStyle = ink(tint::glass, 0.8); c.fillRect(p.x - w / 2 - 2, y - 2, w + 4, 9); c.fillStyle = PAL[Hue::gold]; c.fillRect(p.x - w / 2, y, w * clamp(e->hp / e->maxHp, 0, 1), 5); text(c, upper(e->kind->name), p.x, y - 7, label(10.5, true), tint::gold, Align::Center, 1.2);
+    string name = upper(e->kind->name); c.font = label(10.5, true); c.spacing = 1.2; c.align = Align::Center; Vec d = c.inward(most(w + 4, c.measureText(name)), p.x, y - 7); p.x += d.x; y += d.y; c.spacing = 0; // close to the edge of the screen: name and bar move in together
+    c.fillStyle = ink(tint::glass, 0.8); c.fillRect(p.x - w / 2 - 2, y - 2, w + 4, 9); c.fillStyle = PAL[Hue::gold]; c.fillRect(p.x - w / 2, y, w * clamp(e->hp / e->maxHp, 0, 1), 5); text(c, name, p.x, y - 7, label(10.5, true), tint::gold, Align::Center, 1.2);
   }
   holes::labels(c);
 }
 void speech(Canvas& c) {
   for (auto& s : game.speech) {
-    if (s.who && !s.who->dead) { s.x = s.who->x; s.y = s.who->y; } Vec p = pointOf(s.x, s.y); double f = s.t / s.length, x = p.x, y = p.y - 34 * most(0.8, cam.zoom / screen.rs); c.font = serif(15); double w = c.measureText(s.text) + 18;
+    if (s.who && !s.who->dead) { s.x = s.who->x; s.y = s.who->y; } Vec p = pointOf(s.x, s.y); double f = s.t / s.length, x = p.x, y = p.y - 34 * most(0.8, cam.zoom / screen.rs); c.font = serif(15); double w = c.measureText(s.text) + 18, side = most(0, screen.w / 2 - w / 2 - 6); x = clamp(x, screen.w / 2 - side, screen.w / 2 + side) + p.x - clamp(p.x, 0, screen.w);
     c.alpha = f < 0.1 ? f / 0.1 : f > 0.85 ? (1 - f) / 0.15 : 1; c.fillStyle = ink(Rgb{244, 240, 255}, 0.95); c.beginPath(); c.roundRect(x - w / 2, y - 14, w, 26, 9); c.fill(); c.beginPath(); c.poly({{x - 6, y + 11}, {x + 2, y + 21}, {x + 6, y + 11}}); c.fill();
     c.base = Base::Middle; c.align = Align::Center; c.fillStyle = hex(0x1e1838); c.fillText(s.text, x, y); c.base = Base::Line;
   }

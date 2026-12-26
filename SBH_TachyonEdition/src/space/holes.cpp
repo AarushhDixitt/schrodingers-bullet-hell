@@ -174,10 +174,10 @@ void draw(GpuCanvas& c) {
   c.blend = Blend::Light;
   for (auto& w : waves) { double k = clamp(0.25 + w.s, 0.25, 1); struct { double d, a, lw; } L[] = {{0, 0.75, 4}, {-w.w, 0.25, 2}, {w.w, 0.25, 2}}; for (auto& l : L) { c.strokeStyle = ink(PAL[Hue::ice], l.a * k); c.lineWidth = l.lw * (0.5 + 0.5 * k); c.ring(cam.nearX(w.x), cam.nearY(w.y), most(1, w.r + l.d)); } }
   c.blend = Blend::Over; c.align = Align::Center;
-  for (auto& p : pairs) { double f = p->t / p->length, x = cam.nearX(p->cx), y = cam.nearY(p->cy); for (int k = 0; k < 3; k++) warn::ring(c, x, y, std::fmod(game.now * 300 + k * 120, 360) + 40, PAL[Hue::ice], 0.3 + 0.4 * f, {6, 10}); c.font = {Type::HudBold, 15}; c.fillStyle = ink(0xcfe9ff); c.fillText(str("MERGER IN %.1f", most(0, p->length - p->t)), x, y - 90); }
+  for (auto& p : pairs) { double f = p->t / p->length, x = cam.nearX(p->cx), y = cam.nearY(p->cy); for (int k = 0; k < 3; k++) warn::ring(c, x, y, std::fmod(game.now * 300 + k * 120, 360) + 40, PAL[Hue::ice], 0.3 + 0.4 * f, {6, 10}); c.font = {Type::HudBold, 15}; c.fillStyle = ink(0xcfe9ff); c.label(str("MERGER IN %.1f", most(0, p->length - p->t)), x, y - 90); }
   for (auto& hp : list) {
     Hole& h = *hp; double x = cam.nearX(h.x), y = cam.nearY(h.y), R = h.f.r; bool hot = h.M < 3;
-    if (h.arrive > 0) { double f = 1 - h.arrive / 1.6; warn::ring(c, x, y, 260 * (1 - f) + R, PAL[Hue::orange], 0.3 + 0.5 * f); c.font = {Type::HudBold, 12.5}; c.fillStyle = ink({255, 170, 90}, 0.8); c.fillText("SOMETHING HEAVY", x, y - 40); continue; }
+    if (h.arrive > 0) { double f = 1 - h.arrive / 1.6; warn::ring(c, x, y, 260 * (1 - f) + R, PAL[Hue::orange], 0.3 + 0.5 * f); c.font = {Type::HudBold, 12.5}; c.fillStyle = ink({255, 170, 90}, 0.8); c.label("SOMETHING HEAVY", x, y - 40); continue; }
     double k = h.there(), s = R / 30; if (h.jet) for (double q : {0.0, PI}) warn::beam(c, x, y, h.jetA + q, 1800, h.f.jetW, {170, 210, 255}, h.jet, game.now);
     halo(c, hot ? Hue::ice : Hue::orange, x, y, 150 * s, (hot ? 0.6 : 0.45) * k); if (hot) halo(c, Hue::white, x, y, 70 * s, clamp(0.9 / h.M, 0.2, 1) * k); // hotter as it shrinks
     auto disk = [&](bool front) { for (auto& d : h.disk) { double sn = std::sin(d.a); if ((sn > 0) == front) c.sprite(sprites::glow(d.hue, 32), x + std::cos(d.a) * d.r, y + sn * d.r * TILT, 10, 10, addLight(WHITE, least(1, d.t * 3) * (1 - d.t / d.life) * k)); } };
@@ -192,7 +192,7 @@ void labels(Canvas& c) { // on the HUD, where nothing bends them. In points
   double run = cfg.player.speed * mods.speed * laws::mul(&Law::grip), z = cam.zoom / screen.rs;
   for (auto& hp : list) {
     Hole& h = *hp; double k = h.there(); if (h.arrive > 0 || k < 0.4) continue; Vec p = cam.toPoint(cam.nearX(h.x), cam.nearY(h.y)); if (p.x < -60 || p.x > screen.w + 60 || p.y < -60 || p.y > screen.h + 60) continue;
-    c.alpha = 0.7 * k; c.align = Align::Center; c.font = {Type::Hud, 11.4}; c.fillStyle = h.M < 3 ? ink(0xcfe9ff) : ink(0xffd9a8); c.fillText(massText(h.M) + " M☉", p.x, p.y + h.f.r * 1.9 * z + 16); c.alpha = 1; c.align = Align::Left;
+    c.alpha = 0.7 * k; c.align = Align::Center; c.font = {Type::Hud, 11.4}; c.fillStyle = h.M < 3 ? ink(0xcfe9ff) : ink(0xffd9a8); c.label(massText(h.M) + " M☉", p.x, p.y + h.f.r * 1.9 * z + 16); c.alpha = 1; c.align = Align::Left;
     // as many cats as you are now can't outrun the hole inside this circle. It shows as you come near, and turns red once it holds you
     double r = player.dead ? 0 : reach(h, player.n(), run); if (!r) continue; double d = world::dist(h.x, h.y, player.x, player.y), near = clamp(2 - d / (r + 160), 0, 1) * k; if (near <= 0) continue;
     bool in = d < r; c.strokeStyle = in ? ink({255, 80, 110}, 0.9 * k) : ink({255, 190, 110}, 0.5 * near); c.lineWidth = in ? 2 : 1.4; c.setLineDash({5, 7}); c.ring(p.x, p.y, r * z); c.setLineDash({});

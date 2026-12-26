@@ -61,7 +61,7 @@ void paint(Canvas& c, const string& id, bool over, double size);   // its pictur
 extern string trying; extern bool tryOver;                        // a card in the cabinet lets you try one
 }
 namespace sketch { std::function<void(Canvas&, double, double)> of(const string& id); } // small moving pictures: "enemy:proton", "boss:die", "hole:stellar", "pickup:H"
-namespace lab_notes { void start(); void open(const string& from, const string& section = "", const string& subject = ""); }
+namespace lab_notes { void turned(); void start(); void open(const string& from, const string& section = "", const string& subject = ""); }
 namespace guide { void start(); void open(const string& from); }
 namespace refs { void start(); void open(const string& from); }
 namespace cabinet_page { void start(); void open(const string& from); }
