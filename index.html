@@ -64,7 +64,8 @@ html{--cur:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr
 .get-note{margin:12px 0 0;color:var(--dim);font-size:14px;line-height:1.4}
 @media (max-width:640px) and (orientation:portrait){.get-card{padding:16px 14px 14px}.ways{grid-template-columns:1fr;gap:6px}.or{justify-self:center}.way{padding:12px 13px}.way p,.get-intro{font-size:14.5px}.way .do>*{padding:9px 13px}}
 @media (max-height:430px){.get-card{padding:12px 16px}.get h3{font-size:18px;margin-bottom:2px}.get-intro{font-size:13.5px;line-height:1.35;margin-bottom:8px}.get-x{top:6px;right:8px}.way{padding:10px 13px}.way .ed{font-size:11px;margin-bottom:6px}.way p{font-size:13.5px;line-height:1.35}.way ol{font-size:13px;margin-top:6px}.way li{margin:2px 0}.way .fine{font-size:12.5px;margin-top:6px}.way .do{padding-top:8px}.way .do>*{padding:7px 13px}.get-note{font-size:12.5px;margin-top:8px}}
-html{background:#070115}
+html{background:#070115;touch-action:manipulation} /* a double tap does not zoom in; two fingers still do */
+@media (pointer:coarse){html{-webkit-user-select:none;user-select:none}} /* a long press selects no text */
 body{margin:0;min-height:100vh;min-height:100dvh;color:var(--chalk);font:16px/1.5 var(--serif);overflow-x:hidden;
   display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
 /* the background is drawn live on a canvas (see the script at the end): the neon cat on the right, the card on the left */

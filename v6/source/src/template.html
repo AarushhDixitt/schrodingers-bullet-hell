@@ -83,6 +83,10 @@ html,body{height:100%;overflow:hidden;background:var(--void);color:var(--chalk);
 body{margin:0;font-family:var(--mono);font-size:14px;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* the mouse cursor comes from the cabinet (01d_cursors.js): --cur at rest, --cur-on over anything that can be clicked */
 html{cursor:var(--cur,auto)}
+/* fingers scroll, but never zoom the page: an iPhone zooms in on a double tap, and could not get out again, because the arena and the buttons take every touch */
+html{touch-action:pan-x pan-y}
+/* on a touch screen a long press or a quick double tap selects no text; the boxes for save codes and a result to share still let you */
+@media (pointer:coarse){html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,#share-text{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}}
 :where(button,select,summary,a,input:not([type=text],[type=number])){cursor:var(--cur-on,pointer)}:where(label){cursor:inherit}
 .cos.cu{cursor:var(--cur)}
 #stage{position:fixed;inset:0;background:var(--void);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:var(--cur,crosshair)}

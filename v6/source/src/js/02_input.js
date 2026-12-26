@@ -68,6 +68,7 @@ function initInput(stage) {
     const S = Input.sticks, want = left ? 'move' : 'aim', other = left ? 'aim' : 'move';
     if (!S[want]) S[want] = s; else if (!S[other]) S[other] = s;
   }, { passive: false });
+  document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false }); // Safari's own two-finger zoom, see touch-action in template.html
   stage.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') { mouse(e); return; }
     for (const s of Object.values(Input.sticks)) {
