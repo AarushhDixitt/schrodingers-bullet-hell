@@ -131,11 +131,12 @@ const FX = {
       const f = t.t / t.life;
       const sc = (t.pop ? (f < 0.15 ? easeOutBack(f / 0.15) : 1) : 1) * k;
       const a = f > 0.7 ? 1 - (f - 0.7) / 0.3 : 1;
-      const [sx, sy] = worldToCss(ix(t.x), iy(t.y));
+      let [sx, sy] = worldToCss(ix(t.x), iy(t.y));
       if (sx < -200 || sy < -100 || sx > R.cssW + 200 || sy > R.cssH + 100) continue;
+      ctx.font = (t.font === 'serif' ? `italic ${t.weight} ${t.size}px Qtext, Qmath, serif` : fontHud(t.size, t.weight));
+      if (t.str.length > 2) { sx = holdIn(sx, ctx.measureText(t.str).width / 2 * sc, R.cssW); sy = holdIn(sy, t.size * 0.5 * sc, R.cssH); } // a word, not a letter that flies off
       ctx.save(); ctx.translate(sx, sy); if (t.rot) ctx.rotate(t.rot); ctx.scale(sc, sc);
       ctx.globalAlpha = a;
-      ctx.font = (t.font === 'serif' ? `italic ${t.weight} ${t.size}px Qtext, Qmath, serif` : fontHud(t.size, t.weight));
       ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(t.str, 1.5, 2);
       ctx.fillStyle = typeof t.col === 'number' ? PAL_CSS[t.col] : t.col; ctx.fillText(t.str, 0, 0);
       ctx.restore();

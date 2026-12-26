@@ -83,16 +83,16 @@ const Hints = {
   // near the cat: the label, or the pulsing tip
   draw(c) {
     if (Player.dead || Game.mode === 'attract' || Game.countT > 0) return;
-    const [x, y] = worldToCss(ix(Player.x), iy(Player.y));
+    const [cx, y] = worldToCss(ix(Player.x), iy(Player.y));
     const L = this.label;
     if (L) {
       const a = L.t < 0.12 ? L.t / 0.12 : L.t > L.dur - 0.3 ? Math.max(0, (L.dur - L.t) / 0.3) : 1;
-      c.globalAlpha = a; c.font = fontHud(11.5, 700); const w = c.measureText(L.text).width + 16;
+      c.globalAlpha = a; c.font = fontHud(11.5, 700); const w = c.measureText(L.text).width + 16, x = holdIn(cx, w / 2, R.cssW);
       c.fillStyle = 'rgba(10,8,22,.85)'; c.fillRect(x - w / 2, y - 66, w, 20); c.fillStyle = L.col; c.fillRect(x - w / 2, y - 66, 2, 20);
       txt(c, L.text, x, y - 52, fontHud(11.5, 700), L.col, 'center'); c.globalAlpha = 1;
     } else if (this.tip) {
       const T = this.tip, a = Math.min(1, T.t / 0.2, (T.dur - T.t) / 0.3), pulse = 1 + 0.08 * Math.sin(Game.rt * 9);
-      c.globalAlpha = a; c.save(); c.translate(x, y + 62); c.scale(pulse, pulse);
+      c.globalAlpha = a; c.save(); c.translate(cx, y + 62); c.scale(pulse, pulse);
       const w = drawCap(c, actCap(T.act), 0, 0, 24, COLS.gold, 'right');
       txt(c, ' ' + ACT_VERB[T.act], 6, 5, fontHud(13, 700), COLS.gold, 'left'); c.restore(); c.globalAlpha = 1;
       if (Input.touchMode) { const b = $(ACT_TOUCH_ID[T.act]); if (b) b.classList.add('t-pulse'); }

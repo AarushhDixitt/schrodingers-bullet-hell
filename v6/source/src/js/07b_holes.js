@@ -242,10 +242,10 @@ const Holes = {
       for (const [d, a, lw] of [[0, 0.75, 4], [-w.w, 0.25, 2], [w.w, 0.25, 2]]) { ctx.strokeStyle = rgba(COL.ice, a * k); ctx.lineWidth = lw * (0.5 + 0.5 * k); ring(ctx, ix(w.x), iy(w.y), Math.max(1, w.r + d)); ctx.stroke(); }
       ctx.globalCompositeOperation = 'source-over';
     }
-    for (const p of this.pairs) { const f = p.t / p.dur; for (let k = 0; k < 3; k++) Tele.ring(ctx, ix(p.cx), iy(p.cy), ((Game.rt * 300 + k * 120) % 360) + 40, COL.ice, 0.3 + 0.4 * f, [6, 10]); txt(ctx, 'MERGER IN ' + Math.max(0, p.dur - p.t).toFixed(1), ix(p.cx), iy(p.cy) - 90, fontHud(13, 700), '#cfe9ff', 'center', 2); }
+    for (const p of this.pairs) { const f = p.t / p.dur; for (let k = 0; k < 3; k++) Tele.ring(ctx, ix(p.cx), iy(p.cy), ((Game.rt * 300 + k * 120) % 360) + 40, COL.ice, 0.3 + 0.4 * f, [6, 10]); arenaTxt(ctx, 'MERGER IN ' + Math.max(0, p.dur - p.t).toFixed(1), ix(p.cx), iy(p.cy) - 90, iy(p.cy), fontHud(13, 700), '#cfe9ff', 2); }
     for (const h of this.list) {
       const x = ix(h.x), y = iy(h.y), R = h.L.rh, hot = h.M < 3;
-      if (h.arrive > 0) { const f = 1 - h.arrive / 1.6; Tele.ring(ctx, x, y, 260 * (1 - f) + R, COL.orange, 0.3 + 0.5 * f); txt(ctx, 'SOMETHING HEAVY', x, y - 40, fontHud(11, 700), 'rgba(255,170,90,.8)', 'center', 2); continue; }
+      if (h.arrive > 0) { const f = 1 - h.arrive / 1.6; Tele.ring(ctx, x, y, 260 * (1 - f) + R, COL.orange, 0.3 + 0.5 * f); arenaTxt(ctx, 'SOMETHING HEAVY', x, y - 40, y, fontHud(11, 700), 'rgba(255,170,90,.8)', 2); continue; }
       const k = h.born * (1 - h.fade), s = R / 30;
       if (h.jet) for (const sd of [0, PI]) Tele.beam(ctx, x, y, h.jetA + sd, 1800, h.L.jetW, [170, 210, 255], h.jet, Game.rt);
       halo(ctx, hot ? PI_.ice : PI_.orange, x, y, 150 * s, (hot ? 0.6 : 0.45) * k);

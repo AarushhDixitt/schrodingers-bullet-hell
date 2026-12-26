@@ -423,7 +423,7 @@ const BOSS_DEFS = {
           if (n[2] > 0.3) { const c = proj(f.c.map(v => v * 1.25)); ctx.font = `700 ${Math.round(22 * n[2])}px Qtext, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = f.v === 20 ? PAL_CSS[PI_.gold] : f.v === 1 ? PAL_CSS[PI_.red] : '#fff'; ctx.fillText(String(f.v), c[0], c[1]); }
         }
       }
-      if (b.stun > 0) { ctx.font = fontHud(18, 700); ctx.fillStyle = PAL_CSS[PI_.red]; ctx.textAlign = 'center'; ctx.fillText('STUNNED', x, y - 110); }
+      if (b.stun > 0) { arenaTxt(ctx, 'STUNNED', x, y - 110, y, fontHud(18, 700), PAL_CSS[PI_.red]); }
     },
     onDeath(b) {
       for (let k = 0; k < 60; k++) FX.spawn(b.x + rand(-60, 60), b.y + rand(-60, 60), rand(-400, 400), rand(-400, 400), rand(0.8, 1.6), rand(5, 10), pick([PI_.white, PI_.red, PI_.gold]), 2, 1.5);

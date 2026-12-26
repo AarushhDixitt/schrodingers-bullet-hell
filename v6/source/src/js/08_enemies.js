@@ -263,7 +263,7 @@ const ET = {
   },
   // flies straight through the arena, oscillating between flavours; only the electron flavour is solid
   neutrino: {
-    r: 9, hp: 2, score: 180, col: 'green', mass: 0.3, hideArrow: true, info: ['Neutrino', 'Streaks straight across the arena, cycling through three flavours. Only the solid green (electron) flavour can hit you or be hit. The dotted flavours pass through everything.'],
+    r: 9, hp: 2, score: 180, col: 'green', mass: 0.3, hideArrow: true, iconR: 19, info: ['Neutrino', 'Streaks straight across the arena, cycling through three flavours. Only the solid green (electron) flavour can hit you or be hit. The dotted flavours pass through everything.'],
     init(e, o) { e.ph = Math.random() * 3; e.trail = []; e.trT = 0; const a = o && o.a !== undefined ? o.a : Math.atan2(Game.ty - e.y, Game.tx - e.x) + rand(-0.12, 0.12); e.vx = Math.cos(a) * 420; e.vy = Math.sin(a) * 420; },
     update(e, dt) {
       e.flavor = Math.floor((e.t * 0.85 + e.ph) % 3); e.ghost = e.flavor !== 0; e.col = NU_COL()[e.flavor];

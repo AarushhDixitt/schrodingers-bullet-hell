@@ -1465,7 +1465,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
 .npage .ptitle.inkh{padding-bottom:7px}
 .npage .ptitle.inkh::after{height:10px;-webkit-mask-image:var(--ink-double);mask-image:var(--ink-double)}
 .npage h5{font-family:var(--hand);font-weight:600;font-size:calc(21px * var(--k,1));letter-spacing:0;text-transform:none;color:var(--psi-1)}
-.npage h5.inkh::after{--ink:var(--psi-1);opacity:.5;bottom:1px;height:6px}
+.npage h5.inkh::after{--ink:var(--psi-1);opacity:.5;bottom:calc(5px * var(--k,1) - 4px);height:6px}
 .npage h5.inkh:has(.cstamp)::after{right:auto;width:calc(86px * var(--k,1))}
 .npage figure canvas,.npage figure .gl{border:1.5px solid rgba(154,147,196,.6);border-radius:var(--rough)}
 .npage .phead>div:first-child{flex:1;min-width:0}
@@ -1520,6 +1520,8 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
   .logbook tr{display:flex;flex-wrap:wrap;box-shadow:inset 0 -1px rgba(255,63,180,.35)}
   .npage .logbook td{flex:0 0 33%;box-sizing:border-box;padding:0;border:0;line-height:var(--lh,28px);text-align:left}
   .npage .logbook td.n:not(.wrap){padding:0}
+  .npage .logbook td:nth-child(3){flex-basis:42%} /* room for Nobel Committee */
+  .npage .logbook td:nth-child(5){flex-basis:24%}
   .npage .logbook td:nth-child(4){order:-1;text-align:right}
   .npage .logbook td:nth-child(-n+2){order:-2}
   .npage .logbook td:nth-child(5)::before{content:'wave ';color:var(--dim)}

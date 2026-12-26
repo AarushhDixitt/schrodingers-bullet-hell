@@ -13,6 +13,14 @@ function hudStroke(c, s, x, y) { if (!HUDX.on) return; c.lineJoin = 'round'; c.l
 function setLS(ctx, px) { if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; }
 // one call for the HUD's most common thing: a line of text in a font, a colour, an alignment and letter-spacing
 function txt(c, s, x, y, font, col, align = 'left', ls = 0) { if (ls) setLS(c, ls); c.font = font; c.fillStyle = col; c.textAlign = align; hudStroke(c, s, x, y); c.fillText(s, x, y); if (ls) setLS(c, 0); }
+// words over something in the arena: at the edge of the screen they move in just far enough to be read, and they leave together with their owner
+const holdIn = (p, half, size, own = p) => { const g = half + 4; return 2 * g > size ? p : clamp(p, g + Math.min(0, own), size - g + Math.max(0, own - size)); };
+function arenaTxt(c, s, x, y, own, font, col, ls = 0) { // the owner is at (x, own)
+  if (Game.mode === 'attract') return txt(c, s, x, y, font, col, 'center', ls);
+  if (ls) setLS(c, ls); c.font = font; const half = c.measureText(s).width / 2, size = parseFloat(font.match(/([\d.]+)px/)[1]), z = cam.zoom / R.rs; if (ls) setLS(c, 0);
+  const [a, b] = worldToCss(x, y - size * 0.35), [ox, oy] = worldToCss(x, own), [dx, dy] = screenDirToWorld(holdIn(a, half * z, R.cssW, ox) - a, holdIn(b, size * 0.5 * z, R.cssH, oy) - b);
+  txt(c, s, x + dx / z, y + dy / z, font, col, 'center', ls);
+}
 function wrapText(ctx, text, maxW) {
   const lines = []; let cur = '';
   for (const w of text.split(' ')) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
@@ -129,7 +137,7 @@ function drawEnemies(ctx, vr) {
     if (e.firstT > 0 && !e.spawning) { // never seen before: a ring and its name, for a moment
       e.firstT -= Game.realDt; const k = clamp(e.firstT / 1.6, 0, 1), rr = e.r + 10 + (1 - k) * 8;
       ctx.globalAlpha = Math.min(1, k * 2.5); mark('rgba(255,207,74,.95)', 2.2, rr, [5, 4]);
-      txt(ctx, (ET[e.type] ? ET[e.type].info[0] : e.type).toUpperCase(), x, y - rr - 9, fontHud(12, 700), COLS.gold, 'center', 1.6); ctx.globalAlpha = 1;
+      arenaTxt(ctx, (ET[e.type] ? ET[e.type].info[0] : e.type).toUpperCase(), x, y - rr - 9, y, fontHud(12, 700), COLS.gold, 1.6); ctx.globalAlpha = 1;
     }
   }
   if (Game.zaps.length) {
@@ -142,11 +150,11 @@ function drawEnemies(ctx, vr) {
 function drawSpeech(ctx) {
   for (const s of Game.speech) {
     if (s.e && !s.e.dead) { s.x = s.e.x; s.y = s.e.y; }
-    const f = s.t / s.dur, [x, sy] = worldToCss(ix(s.x), iy(s.y)), y = sy - 34 * Math.max(0.8, cam.zoom / R.rs);
-    ctx.font = fontSerif(15); const w = ctx.measureText(s.text).width + 18;
+    const f = s.t / s.dur, [sx, sy] = worldToCss(ix(s.x), iy(s.y));
+    ctx.font = fontSerif(15); const w = ctx.measureText(s.text).width + 18, x = holdIn(sx, w / 2, R.cssW), y = holdIn(sy - 34 * Math.max(0.8, cam.zoom / R.rs) + 3.5, 18, R.cssH, sy) - 3.5, tip = clamp(sx, x - w / 2 + 14, x + w / 2 - 14);
     ctx.globalAlpha = f < 0.1 ? f / 0.1 : f > 0.85 ? (1 - f) / 0.15 : 1;
     ctx.fillStyle = 'rgba(244,240,255,.95)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y - 14, w, 26, 9); else ctx.rect(x - w / 2, y - 14, w, 26);
-    ctx.moveTo(x - 6, y + 11); ctx.lineTo(x + 2, y + 21); ctx.lineTo(x + 6, y + 11); ctx.fill();
+    ctx.moveTo(tip - 6, y + 11); ctx.lineTo(tip + 2, y + 21); ctx.lineTo(tip + 6, y + 11); ctx.fill();
     ctx.textBaseline = 'middle'; txt(ctx, s.text, x, y, fontSerif(15), '#1e1838', 'center'); ctx.textBaseline = 'alphabetic';
   }
   ctx.globalAlpha = 1;
@@ -455,10 +463,10 @@ function drawDanger(c) {
   const P = Player, sd = Mods.school === 'sd' && P.fate.length > 0; if (P.dead || P.meas) return;
   const near = sd && P.invuln > 0 && P.invuln < 5 && !P.safe() ? 1 : clamp(P.danger * 1.6, 0, 1); if (near < 0.08) return; // just hit: what the next one needs, while nothing can touch you
   const [x, y] = worldToCss(ix(P.x), iy(P.y)), n = P.n, lift = (SPREAD[P.nq] || 0) * cam.zoom / R.rs + 34;
-  if (sd) return drawFate(c, x, y - lift, near);
+  if (sd) return drawFate(c, holdIn(x, 60, R.cssW), holdIn(y - lift, 8, R.cssH, y), near);
   const p = n === 1 ? 1 : 1 / n, col = p >= 0.5 ? RISK.bad : p >= 0.2 ? RISK.low : RISK.ok;
   c.globalAlpha = near;
-  c.textBaseline = 'middle'; txt(c, n === 1 ? 'HIT = DEAD' : 'P(dead) ' + fmtFrac(p), x, y - lift, fontHud(n === 1 ? 12 : 13, 700), col, 'center', 1.2); c.textBaseline = 'alphabetic';
+  c.textBaseline = 'middle'; txt(c, n === 1 ? 'HIT = DEAD' : 'P(dead) ' + fmtFrac(p), holdIn(x, 56, R.cssW), holdIn(y - lift, 8, R.cssH, y), fontHud(n === 1 ? 12 : 13, 700), col, 'center', 1.2); c.textBaseline = 'alphabetic';
   c.globalAlpha = 1;
 }
 function drawTouchHint(c, Wc, Hc, L, Rr, short) {
