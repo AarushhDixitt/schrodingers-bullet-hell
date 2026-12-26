@@ -2,6 +2,20 @@
 
 The newest one is on top. The same list is in the game: title page, Revision history.
 
+## 1.5, "In your pocket" (26 December 2026)
+
+**New**
+- An Android app: `SBH_TachyonEdition.apk`. It is the same game, for Android 8 and newer. It plays by touch or with a controller, upright and sideways, and keeps clear of the camera and the round corners.
+- On a phone the game buzzes, photos go to the gallery, and the announcer uses the phone's own voices. The back button closes a page or pauses the run. When you leave the app, the run is paused and saved.
+
+**Changed**
+- Superdeterminism: the coherence panel shows what your next hit needs. A badge says SAFE or NEEDS 4+, and the numbers of cats that survive are lit. Your own number is always in the row, also when a hit has left you with 3 or 6. The texts by the cats are gone. Same as in Cloud Edition.
+
+**Fixed**
+- Controllers didn't vibrate.
+- Rounded shapes could have a small light line in them, for example the coherence bar.
+- Thin lines were blurred after the window moved to a screen with another zoom.
+
 ## 1.4, "A darker box" (26 December 2026)
 
 **Changed, all of it in the launcher**

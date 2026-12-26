@@ -1,6 +1,6 @@
 # Schrödinger's Bullet Hell: Tachyon Edition
 
-The game as a Windows program, written in C++. Same rules, looks, music and saves as version 6 of the web game (the Cloud
+The game as a Windows program and an Android app, written in C++. Same rules, looks, music and saves as version 6 of the web game (the Cloud
 Edition), without a browser in between. Built on Carbon Lattice.
 
 Why Tachyon? In physics c is the speed of light, so C++ is a little more than that. A tachyon is a particle that is faster than
@@ -10,7 +10,7 @@ light.
 
 ## Playing
 
-Both downloads are on the [Releases page](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest).
+All downloads are on the [Releases page](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest).
 
 - **Launcher:** `SBH_TachyonEdition-Launcher.exe`. The first time, it installs itself and the game: choose a folder, get a shortcut on the desktop and in
   the Start menu. From then on the shortcut opens the launcher, and PLAY starts the game. Installing needs no internet. If you choose a protected folder such as Program Files, Windows asks for your permission. To remove the game: Windows Settings, Apps.
@@ -20,6 +20,11 @@ Both downloads are on the [Releases page](https://github.com/AarushhDixitt/schro
 ```powershell
 irm https://raw.githubusercontent.com/AarushhDixitt/schrodingers-bullet-hell/main/SBH_TachyonEdition/install.ps1 | iex
 ```
+
+### On an Android phone
+
+`SBH_TachyonEdition.apk`, on the same page. Open it on the phone and allow your browser to install apps when Android asks. It needs Android 8 or newer.
+A new version is installed over the old one, and your progress stays. To bring progress over from the PC or the web game, use the save code in the settings.
 
 ### The launcher
 
@@ -47,7 +52,8 @@ Every version has its whole source in a folder of its own, so that you can compa
 
 | Folder | Version |
 |---|---|
-| [`versions/v1.4/`](versions/v1.4/README.md) | the newest: a darker box for the older versions in the launcher |
+| [`versions/v1.5/`](versions/v1.5/README.md) | the newest: the Android app, and a clearer panel for Superdeterminism |
+| [`versions/v1.4/`](versions/v1.4/README.md) | a darker box for the older versions in the launcher |
 | [`versions/v1.3/`](versions/v1.3/README.md) | the launcher |
 | [`versions/v1.2/`](versions/v1.2/README.md) | nothing cut off, eleven kinds of tape in the lab notes |
 | [`versions/v1.1/`](versions/v1.1/README.md) | a way out, red confirm buttons, new save codes, bug fixes |
@@ -56,9 +62,9 @@ Every version has its whole source in a folder of its own, so that you can compa
 | `versions/v0.8/` | a test version: the first with every page. 0.8 and 0.9 were still called Native Edition |
 
 [VERSIONS.md](VERSIONS.md) says what changed in each. To study the code, begin with the tour,
-[HOW-IT-WORKS.md](versions/v1.4/HOW-IT-WORKS.md). To build the game, see [the README of v1.4](versions/v1.4/README.md).
+[HOW-IT-WORKS.md](versions/v1.5/HOW-IT-WORKS.md). To build the game, see [the README of v1.5](versions/v1.5/README.md).
 
-`install.ps1` is what the terminal command runs, `versions.json` is the list the launcher reads (made by `versions/v1.4/tools/versions.py`), and `docs/` has the pictures on this page.
+`install.ps1` is what the terminal command runs, `versions.json` is the list the launcher reads (made by `versions/v1.5/tools/versions.py`), and `docs/` has the pictures on this page.
 
 ## Made with
 
@@ -67,5 +73,5 @@ Every version has its whole source in a folder of its own, so that you can compa
 music player, is Carbon Lattice, the engine written for this game.
 
 Fonts: STIX Two, Playfair Display, Chakra Petch, Martian Mono, Caveat, Reenie Beanie, all under the SIL Open Font License
-(`versions/v1.4/data/fonts/licence-*.txt`). Instruments: VSCO 2 Community Edition (CC0) and Fluid R3 by Frank Wen (MIT,
-`versions/v1.4/data/sound/orchestra/`). All recordings and their makers are in the game: References, Credits.
+(`versions/v1.5/data/fonts/licence-*.txt`). Instruments: VSCO 2 Community Edition (CC0) and Fluid R3 by Frank Wen (MIT,
+`versions/v1.5/data/sound/orchestra/`). All recordings and their makers are in the game: References, Credits.

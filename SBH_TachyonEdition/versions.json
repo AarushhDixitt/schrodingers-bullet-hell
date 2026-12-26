@@ -1,11 +1,20 @@
 {
  "setup": {
-  "v": "1.4",
-  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.4/SBH_TachyonEdition-Launcher.exe",
-  "size": 15585680,
-  "sha256": "8a145ff96271ddd2f07e664635536b64d8afc6614b67b010843b03de5b7fdc7a"
+  "v": "1.5",
+  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.5/SBH_TachyonEdition-Launcher.exe",
+  "size": 15592322,
+  "sha256": "49fc65247f1d3d02b72be30e8856a13e2ac6c950e8ee0c60c73231b64fcd4d59"
  },
  "versions": [
+  {
+   "v": "1.5",
+   "name": "In your pocket",
+   "text": "The game is an Android app too. It plays by touch, or with a controller, and buzzes when something happens. Its photos go to the phone’s gallery, and a save code brings your progress over from anywhere else. In Superdeterminism the panel at the bottom left now shows what your next hit needs: the numbers of cats that survive it are lit, and a small arrow points at your own number, also when a hit has left you with 3 or 6. Nothing about it appears by the cats any more. Fixed: controllers didn’t vibrate, and rounded shapes could have a small light line in them.",
+   "date": "2026-12-26",
+   "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.5/SBH_TachyonEdition.zip",
+   "size": 8685742,
+   "sha256": "beaa1d1952c0eaa7d22bff2df705eedaf3e541867a6917fb22eb974c926bf3ca"
+  },
   {
    "v": "1.4",
    "name": "A darker box",
