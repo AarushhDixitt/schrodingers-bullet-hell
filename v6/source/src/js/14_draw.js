@@ -364,7 +364,7 @@ function drawHUD() {
 
   // a card lies over the play area: what it would cover fades out while it is up (the law chips, whose names are on the card, and the feed)
   const cd = TouchLayout.editing ? null : Game.card, free = cd ? 1 - cardAlpha(cd) : 1, under = cd && cd.t < cd.dur / 2 ? 0 : free, low = cd && cd.exp && Hc < 640 ? free : 1; // in a low window, a new experiment's sheet reaches the bottom row
-  if (low > 0.01) withAlpha(c, low, () => hudPart(c, 'hudPsi', L, B, () => drawPsiPanel(c, L, B, narrow, short), Input.touchMode || narrow ? 1 : fateOn() ? 1.1 : 0.85)); // a little smaller on a computer, unless it shows a decided hit
+  if (low > 0.01) withAlpha(c, low, () => hudPart(c, 'hudPsi', L, B, () => drawPsiPanel(c, L, B, narrow, short), !Input.touchMode && !narrow ? 0.85 : 1)); // a little smaller on a computer
   if (Game.state === 'playing' || Game.state === 'paused' || TouchLayout.editing) {
     const at = narrow && Input.touchMode ? [L, T + 104] : null;
     if (low > 0.01) withAlpha(c, low, () => hudPart(c, 'hudStrip', at ? at[0] : Wc / 2, at ? at[1] : B, () => Hints.drawStrip(c, Wc, B, at)));
@@ -500,8 +500,7 @@ function drawPsiPanel(c, L, B, narrow, short) {
   c.save(); rrect(c, X0, Y0, cw, cardH, 10); c.clip();
   c.globalAlpha = low ? 0.75 + 0.25 * Math.sin(Game.rt * 10) : 0.95; c.fillStyle = cc; c.fillRect(X0, Y0, cw, band);
   c.restore(); c.globalAlpha = 1;
-  if (sd) { c.save(); c.shadowColor = c.strokeStyle = safe ? RISK.ok : RISK.bad; c.shadowBlur = safe ? 6 : 14; c.lineWidth = safe ? 1.5 : 2.5; rrect(c, X0, Y0, cw, cardH, 10); c.stroke(); c.restore(); } // the whole card says whether the next hit kills
-  else { c.strokeStyle = 'rgba(92,80,150,.75)'; c.lineWidth = 1; rrect(c, X0 + 0.5, Y0 + 0.5, cw - 1, cardH - 1, 10); c.stroke(); }
+  c.strokeStyle = 'rgba(92,80,150,.75)'; c.lineWidth = 1; rrect(c, X0 + 0.5, Y0 + 0.5, cw - 1, cardH - 1, 10); c.stroke();
   // header: |ψ⟩ and the cats on the left, the odds a hit kills you on the right
   const hy = Y0 + band + gHead, n = P.dead ? 0 : P.n;
   txt(c, '|ψ⟩', x, hy + 22, fontSerif(22), COLS.chalk);
@@ -509,9 +508,9 @@ function drawPsiPanel(c, L, B, narrow, short) {
   if (pw >= 200) txt(c, P.dead ? 'collapsed' : n === 1 ? 'classical' : P.nq + ' qubit' + (P.nq > 1 ? 's' : ''), x + 42, hy + 29, fontHud(10, 600), COLS.dim);
   const odds = sd ? (safe ? 'SAFE' : (pw >= 200 ? 'NEEDS ' : '') + P.fateShort(P.fate[0])) : P.dead || P.n === 1 ? '1' : fmtFrac(1 / P.n), oc = sd ? (safe ? RISK.ok : RISK.bad) : P.dead || P.n === 1 ? RISK.bad : P.n <= 2 ? RISK.low : RISK.ok;
   if (sd) { // a filled badge, so it stands out from the odds of the other interpretations
-    c.font = fontHud(cmp ? 15.5 : 17, 700); const w = c.measureText(odds).width + 14; rrect(c, x + pw - w, hy - 3, w, 21, 5); c.fillStyle = oc; c.fill(); c.fillStyle = safe ? '#0a0816' : '#fff'; c.textAlign = 'right'; c.fillText(odds, x + pw - 7, hy + 13.5);
+    const by = pw >= 200 ? hy + 4 : hy - 3; c.font = fontHud(cmp ? 15.5 : 17, 700); const w = c.measureText(odds).width + 14; rrect(c, x + pw - w, by, w, 21, 5); c.fillStyle = oc; c.fill(); c.fillStyle = safe ? '#0a0816' : '#fff'; c.textAlign = 'right'; c.fillText(odds, x + pw - 7, by + 16.5);
   } else txt(c, odds, x + pw, hy + 15, fontHud(short ? 16 : 19, 700), oc, 'right');
-  txt(c, sd ? P.fateText(P.fate[0]) : pw >= 200 ? 'P(dead | hit)' : 'P(dead|hit)', x + pw, hy + 31, fontSerif(11.5), COLS.dim, 'right');
+  if (!sd || pw < 200) txt(c, sd ? (safe ? 'next hit' : 'cats needed') : pw >= 200 ? 'P(dead | hit)' : 'P(dead|hit)', x + pw, hy + 31, fontSerif(11.5), COLS.dim, 'right');
   // amplitudes: one bar per basis state (a solid strip once there are too many to draw one by one). A decided hit has no use for them
   const ay = hy + headH + gHist, slots = P.dead ? 1 : 1 << P.nq, gap = slots > 16 ? 1 : 3, bw = (pw - gap * (slots - 1)) / slots;
   const byBits = new Map(); let maxA = 0; for (const br of P.branches) { byBits.set(br.bits, br); maxA = Math.max(maxA, Math.hypot(br.re, br.im)); }
