@@ -1,0 +1,64 @@
+{
+ "setup": {
+  "v": "1.3",
+  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.3/SBH_TachyonEdition-setup.exe",
+  "size": 15603522,
+  "sha256": "a63bb2ce6af220e7325d143af3804f424e77673cf61ba4a6a2a73a5573d1027d"
+ },
+ "versions": [
+  {
+   "v": "1.3",
+   "name": "The launcher",
+   "text": "A small window opens first. It starts the game, tells you when there is a new version on GitHub and installs it with one click. Older versions can be installed next to the new one and all of them share your progress. The launcher also shows today’s daily and an unfinished run, keeps copies of your progress, and repairs damaged files. If you don’t want to see it, switch it off in its settings; hold Shift while it starts to get it back.",
+   "date": "2026-12-26",
+   "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.3/SBH_TachyonEdition.zip",
+   "size": 8681463,
+   "sha256": "6bf624d3158bf17191ed72902d37a77c2e74f03debb4a2090d5f43dd165154cf"
+  },
+  {
+   "v": "1.2",
+   "name": "Everything fits",
+   "text": "The pictures in the lab notes are taped to the page in eleven different ways. A long name in the lab notes gets smaller instead of pushing its picture off the page. In a narrow window the logbook and the table of controls are written in short lines, so that nothing runs off the side. Names and countdowns in the arena move in when they would be cut off at the edge of the screen. Fixed: the top of the neutrino’s name was missing in its picture, the pages of the lab notes kept their old writing size when the window changed, and the last line of the title page could be too long.",
+   "date": "2026-12-26",
+   "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.3/SBH_TachyonEdition-v1.2.zip",
+   "size": 8680181,
+   "sha256": "55212a2b69aae245217eedada76ebbeebcf4cf87eae5f415a5e20cbcf0a4fde3"
+  },
+  {
+   "v": "1.1",
+   "name": "A way out",
+   "text": "The title page has buttons to minimise and close the game, and a card that says which edition this is. The box opens when the game starts, with its two cats. Quitting a run takes one click, and a button that asks for a second press turns red. Save codes are really in code now, the same in both editions; the old ones no longer load. Out of a wormhole, bullets are faint and harmless for 0.2 s, your cats can’t be hit for 0.2 s, and you can go in again after 0.5 s. This page is Tachyon Edition’s own history. Fixed: touching an enemy counted as a bullet, a kill could lower a Dutch book multiplier above 16, the smaller cat of the easy difficulties didn’t count for lasers, a finished research programme could count twice, enemies jumped back with some laws at ħ = 1, Doppler switched the expansion off, Uncertainty was weaker on fast screens, and a word in the menus could suddenly turn huge.",
+   "date": "2026-12-26",
+   "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.1/SBH_TachyonEdition.zip",
+   "size": 8672312,
+   "sha256": "3d41a438413a44c03a3a6f544c68241827c2f71f0912d9f521eeeb500670feaa"
+  },
+  {
+   "v": "1.0",
+   "name": "Tachyon Edition",
+   "text": "The first finished version, rewritten from nothing in C++ and built on Carbon Lattice. It has everything version 6 of Cloud Edition has: 40 waves, ten bosses, Endless, Boss rush, the daily, the Research programme, the cabinet, the lab notes and all the music. An installer puts it where you want, keeps your progress when you update, and asks Windows for permission if a folder needs it.",
+   "date": "2026-12-26",
+   "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.3/SBH_TachyonEdition-v1.0.zip",
+   "size": 8651497,
+   "sha256": "fe05871cc4e50bf1b8cfcb340ff58972854e36cbd26ab6ef2337367089a2079b"
+  },
+  {
+   "v": "0.9",
+   "name": "Fast",
+   "text": "Checked against Cloud Edition number by number, and much faster: the game’s own work for one picture takes about a tenth of the time. F3 shows a graph of it, the settings have a speed report, and a quality setting helps slower computers. Shots really go through wormholes, and the last boss no longer crashes the game on Postdoc and above.",
+   "date": "2026-12-26",
+   "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.3/SBH_NativeEdition-v0.9.zip",
+   "size": 8602221,
+   "sha256": "af5076863ad74ac91fc56d20ff8e8e133cc9a42b4390211ee1359ae06fe59941"
+  },
+  {
+   "v": "0.8",
+   "name": "Every page",
+   "text": "The first version you could play from the title page to the last box: every menu, the settings, the cabinet, photo mode, the touch layout, controllers, saved runs and save codes.",
+   "date": "2026-12-26",
+   "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.3/SBH_NativeEdition-v0.8.zip",
+   "size": 8545749,
+   "sha256": "f2ede4b59d6d5a24673d82c19ea1bfc528574e593cf1d7109b302a658a491699"
+  }
+ ]
+}

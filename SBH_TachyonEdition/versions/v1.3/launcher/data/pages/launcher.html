@@ -1,0 +1,53 @@
+<!-- The launcher's window: a title bar, and one card that shows one of four pages -->
+<div class="screen" id="win">
+  <div class="shade"></div>
+  <div class="bar">
+    <svg class="ico cat" viewBox="0 0 100 100"><path d="M24 82Q18 82 18 74L18 40 24 12 40 30 60 30 76 12 82 40 82 74Q82 82 74 82Z"/><path class="eyes" d="M34 46h10v10h-10ZM58 46h10v10h-10Z"/></svg>
+    <span>Schrödinger’s Bullet Hell</span><em></em>
+    <button id="b-min" aria-label="Minimise"><svg class="ico" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+    <button id="b-close" aria-label="Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+  </div>
+
+  <div class="card">
+    <div class="ax"><b>arXiv</b> › quant-ph › 2611.20415</div>
+
+    <div id="front">
+      <h1>Schrödinger’s <i>Bullet Hell</i></h1>
+      <div class="ed"><span class="el"><i>v&gt;c</i><b>C<sup>++</sup></b></span><span class="tx"><b>Tachyon Edition</b><small>written in C++</small></span></div>
+      <p class="abs" id="abstract"><b>ABSTRACT</b> We put a cat in a box and shoot at it.</p>
+      <button class="go btn-primary" id="b-go"><span class="fill" id="go-fill" hidden=""></span><span class="ic" id="go-ic"></span><span class="tx"><b id="go-t">Play</b><small id="go-s"></small></span></button>
+      <p class="under" id="under" hidden=""><span id="under-t"></span><button class="lk" id="b-under"></button></p>
+      <div class="rows" id="rows">
+        <div class="r3" id="r-daily"><span>Today’s run:</span><div id="daily-t"></div><button class="lk" id="b-daily">Play it</button></div>
+        <div class="r3" id="r-run"><span>Last time:</span><div id="run-t"></div><button class="lk" id="b-run">Carry on</button></div>
+        <div class="r3" id="r-news"><span id="news-l">New:</span><div id="news-t"></div><button class="lk" id="b-news">Read all</button></div>
+      </div>
+      <button class="lk sh" id="b-history">Submission history</button>
+      <div class="list" id="history" hidden=""></div>
+    </div>
+
+    <div id="news" hidden="">
+      <div class="top"><h2>What’s new</h2><button class="lk back">Back</button></div>
+      <div class="list long" id="news-list"></div>
+    </div>
+
+    <div id="settings" hidden="">
+      <div class="top"><h2>Settings</h2><button class="lk back">Back</button></div>
+      <div class="st"><div>Close when the game starts<small>It comes back when you stop playing</small></div><button class="sw" id="s-close" aria-label="Close when the game starts"><i></i></button></div>
+      <div class="st"><div>Get new versions by itself<small>Off: it only tells you there is one</small></div><button class="sw" id="s-auto" aria-label="Get new versions by itself"><i></i></button></div>
+      <div class="st"><div>Skip this window<small>Hold Shift while it starts to see it again</small></div><button class="sw" id="s-skip" aria-label="Skip this window"><i></i></button></div>
+      <div class="st"><div>Your progress<small id="copy-t"></small></div><div class="two"><button class="pill" id="b-copy">Copy now</button><button class="pill" id="b-copies">Bring back</button></div></div>
+      <div class="st"><div>Something broken?<small id="repair-t">Checks the files and fetches the bad ones again</small></div><button class="pill" id="b-repair">Repair</button></div>
+      <div class="st"><div>Folder<small id="folder-t"></small></div><button class="pill" id="b-folder">Open</button></div>
+    </div>
+
+    <div id="copies" hidden="">
+      <div class="top"><h2>Your progress</h2><button class="lk back">Back</button></div>
+      <p class="abs" id="copies-t"></p>
+      <div class="list long" id="copies-list"></div>
+    </div>
+  </div>
+
+  <p class="ver" id="ver"></p>
+  <button class="gear" id="b-gear" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></button>
+</div>

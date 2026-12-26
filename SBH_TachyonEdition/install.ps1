@@ -9,12 +9,12 @@
   if ($env:OS -ne 'Windows_NT') { Write-Host "$game needs Windows. In a browser: https://aarushhdixitt.github.io/schrodingers-bullet-hell/"; return }
   $setup = Join-Path $env:TEMP 'SBH_TachyonEdition-setup.exe'
   try {
-    Write-Host "Downloading $game (10 MB) ..."
+    Write-Host "Downloading $game (16 MB) ..."
     Invoke-WebRequest 'https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition-setup.exe' -OutFile $setup -UseBasicParsing
     Write-Host 'Installing ...'
     $done = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
     if ($done.ExitCode -ne 0) { throw 'The installer could not finish. If the game is open, close it and try again.' }
-    Write-Host 'Done. Start it from the desktop or the Start menu.' -ForegroundColor Green
+    Write-Host 'Done. Open it from the desktop or the Start menu.' -ForegroundColor Green
   } catch { Write-Host "It didn't work: $($_.Exception.Message)" -ForegroundColor Red }
   finally { Remove-Item $setup -ErrorAction SilentlyContinue }
 }
