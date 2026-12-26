@@ -149,7 +149,7 @@ BOSS_DEFS.cyclotron = {
     ctx.globalCompositeOperation = 'source-over';
     drawDees(ctx, b.x, b.y, b.rot, b.t, 1, b.flash > 0);
     if (b.quench > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(b.t * 30); ctx.drawImage(softSprite(PI_.white, 64), b.x - 90, b.y - 90, 180, 180); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
-    ctx.font = fontHud(11, 600); ctx.textAlign = 'center'; ctx.fillStyle = '#cfe9ff'; ctx.fillText('B = ' + b.B.toFixed(2) + ' T', b.x, b.y + 92);
+    arenaTxt(ctx, 'B = ' + b.B.toFixed(2) + ' T', b.x, b.y + 92, b.y, fontHud(11, 600), '#cfe9ff');
   },
   iconDraw(b, ctx, t) { drawDees(ctx, 0, 0, t * 0.6, t, 0.95); ctx.strokeStyle = 'rgba(140,212,255,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let k = 0; k < 160; k++) { const a = k * 0.16 + t * 2, r = 6 + k * 0.62; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.stroke(); },
   onDeath(b) {
@@ -276,7 +276,7 @@ BOSS_DEFS.apparatus = {
       const r = [[B0.x0, 0, mx - B0.x0, B0.y1], [mx, 0, B0.x1 - mx, B0.y1], [B0.x0, 0, B0.x1 - B0.x0, my], [B0.x0, my, B0.x1 - B0.x0, B0.y1 - my]][V.side];
       ctx.fillStyle = `rgba(255,59,85,${0.08 + 0.18 * f + 0.06 * Math.sin(b.t * (8 + 20 * f))})`; ctx.fillRect(...r);
       ctx.strokeStyle = 'rgba(255,59,85,.8)'; ctx.lineWidth = 4; ctx.setLineDash([16, 12]); ctx.strokeRect(...r); ctx.setLineDash([]);
-      txt(ctx, 'VERDICT IN ' + Math.max(0, V.dur - V.t).toFixed(1), r[0] + r[2] / 2, r[1] + r[3] / 2, fontHud(26, 700), '#ff3b55', 'center', 3);
+      arenaTxt(ctx, 'VERDICT IN ' + Math.max(0, V.dur - V.t).toFixed(1), r[0] + r[2] / 2, r[1] + r[3] / 2, r[1] + r[3] / 2, fontHud(26, 700), '#ff3b55', 3);
     }
     for (const g of b.gammas) Tele.beam(ctx, sx, sy, g.a, 1600, 6, [210, 255, 210], g.t < warn ? 1 : 2, b.t);
     for (const s of b.slams) { // hammer strikes: a shadow, then the head comes down

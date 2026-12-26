@@ -126,10 +126,11 @@ const ELITE_IDS = ['professor', 'lead', 'neutronstar', 'quasar', 'cooper'];
 function drawEliteBars(c) {
   for (const e of Game.enemies) {
     if (!e.elite || e.dead) continue;
-    const [x, y] = worldToCss(ix(e.x), iy(e.y)), lift = (e.gridR || e.r) * cam.zoom / R.rs + 22, w = 110, by = y - lift;
-    if (x < -80 || x > R.cssW + 80 || by < -40 || by > R.cssH + 40) continue;
+    const [sx, sy] = worldToCss(ix(e.x), iy(e.y)), lift = (e.gridR || e.r) * cam.zoom / R.rs + 22, w = 110, name = e.def.info[0].toUpperCase();
+    if (sx < -200 || sx > R.cssW + 200 || sy < -60 || sy > R.cssH + 60 + lift) continue;
+    c.font = fontHud(10.5, 700); setLS(c, 1.2); const x = holdIn(sx, Math.max(w / 2 + 2, c.measureText(name).width / 2), R.cssW), by = holdIn(sy - lift - 5, 13, R.cssH, sy) + 5; setLS(c, 0);
     c.fillStyle = 'rgba(12,10,24,.8)'; c.fillRect(x - w / 2 - 2, by - 2, w + 4, 9);
     c.fillStyle = PAL_CSS[PI_.gold]; c.fillRect(x - w / 2, by, w * clamp(e.hp / e.maxHp, 0, 1), 5);
-    txt(c, e.def.info[0].toUpperCase(), x, by - 7, fontHud(10.5, 700), '#ffcf4a', 'center', 1.2);
+    txt(c, name, x, by - 7, fontHud(10.5, 700), '#ffcf4a', 'center', 1.2);
   }
 }

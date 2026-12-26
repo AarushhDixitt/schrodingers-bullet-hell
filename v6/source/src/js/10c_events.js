@@ -57,7 +57,7 @@ const EVENTS = {
       }
       ctx.globalCompositeOperation = 'source-over';
       Tele.line(ctx, x - 80, top, x + 80, top, COL.cyan, 0.8, 2, []); Tele.line(ctx, x - 80, bot, x + 80, bot, COL.cyan, 0.8, 2, []);
-      if (warn) txt(ctx, 'FLARE IN ' + v.go.toFixed(1), x, top - 18, fontHud(14, 700), '#ffba48', 'center');
+      if (warn) arenaTxt(ctx, 'FLARE IN ' + v.go.toFixed(1), x, top - 18, top, fontHud(14, 700), '#ffba48');
     },
   },
   supernova: {

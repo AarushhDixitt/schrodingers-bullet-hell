@@ -260,7 +260,7 @@ BOSS_DEFS.slit = {
     }
     S.forEach((sx, k) => {
       halo(ctx, PI_.cyan, sx, b.by, 30, 0.8, glowSprite);
-      if (k === b.obs && !b.single) { ctx.strokeStyle = '#ffcf4a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(sx, b.by, 34, 18, 0, 0, TAU); ctx.stroke(); ctx.font = fontHud(10, 700); ctx.textAlign = 'center'; ctx.fillStyle = '#ffcf4a'; ctx.fillText('WATCHED', sx, b.by + 40); }
+      if (k === b.obs && !b.single) { ctx.strokeStyle = '#ffcf4a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(sx, b.by, 34, 18, 0, 0, TAU); ctx.stroke(); arenaTxt(ctx, 'WATCHED', sx, b.by + 40, b.by, fontHud(10, 700), '#ffcf4a'); }
     });
   },
   iconDraw(b, ctx, t) {
