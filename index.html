@@ -60,6 +60,7 @@ html{--cur:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr
 .way .do{margin-top:auto;padding-top:12px;display:flex;flex-wrap:wrap;gap:8px}.way .do[hidden]{display:none}
 .way .do>*{display:inline-flex;align-items:center;gap:8px;font:700 11.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;text-decoration:none;white-space:nowrap;color:var(--e);background:color-mix(in srgb,var(--e) 10%,transparent);border:1px solid var(--e);border-radius:999px;padding:10px 16px}
 .way .do>:hover{background:color-mix(in srgb,var(--e) 22%,transparent)}
+.way .do>[hidden]{display:none}.way .do>.more{border-color:transparent;background:none;padding-inline:8px;color:var(--dim);cursor:pointer}.way .do>.more:hover{color:var(--e)}
 .get-x:focus-visible,.way .do>:focus-visible{outline:2px solid var(--chalk);outline-offset:3px}
 .get-note{margin:12px 0 0;color:var(--dim);font-size:14px;line-height:1.4}
 @media (max-width:640px) and (orientation:portrait){.get-card{padding:16px 14px 14px}.ways{grid-template-columns:1fr;gap:6px}.or{justify-self:center}.way{padding:12px 13px}.way p,.get-intro{font-size:14.5px}.way .do>*{padding:9px 13px}}
@@ -231,9 +232,9 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
       <span class="or" id="or">or</span>
       <section class="way" id="way-tach" style="--e:#ffcf4a">
         <p class="ed cpp"><span class="el" aria-hidden="true"><i>v&gt;c</i><b>C<sup>++</sup></b></span><span class="tx"><b>Tachyon Edition</b><small>written in C++</small></span></p>
-        <p>The same game built again as a program you download. It runs by itself, without a browser, on Windows and Android. C++ is the language many big games are written in, and a tachyon is a particle that would be faster than light.</p>
-        <p class="fine" id="tach-fine">For 64-bit Windows 10 and 11, and for Android 8 or newer. iPhones, iPads and Macs can’t run it.</p>
-        <div class="do" id="tach-do"><a id="get-win" href="https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition-Launcher.exe"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Windows</a><a id="get-apk" href="https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition.apk"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Android</a></div>
+        <p><span id="tach-what"></span> C++ is the language many big games are written in, and a tachyon is a particle that would be faster than light.</p>
+        <p class="fine" id="tach-fine"></p>
+        <div class="do" id="tach-do"><a id="get-win" href="https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition-Launcher.exe"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Windows</a><a id="get-apk" href="https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition.apk"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Android</a><a id="get-web" href="SBH_TachyonEdition/play/"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>iPhone, iPad, Mac</a><button id="get-more" class="more" type="button">Other devices</button></div>
       </section>
     </div>
     <p class="get-note" id="get-note">Each edition keeps its own progress. A save code takes it along: export it in one, under Settings, Save, and import it in the other.</p>
@@ -292,12 +293,11 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
   let ev = null; const $ = id => document.getElementById(id), b = $('b-install'), box = $('get');
   const installed = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
   const web = location.protocol === 'https:' || location.hostname === 'localhost';
-  const pc = /Windows NT/.test(navigator.userAgent), runs = pc || /android/i.test(navigator.userAgent); // runs: Tachyon Edition works here
-  if ((installed || !web) && !runs) return;            // already an app, or opened from a file (browsers cannot install that)
-  b.hidden = false; if (installed || !web) only();
+  const pc = /Windows NT/.test(navigator.userAgent);
+  b.hidden = false; if (installed || !web) only();     // already an app, or opened from a file (browsers cannot install that)
   function only() { $('way-web').hidden = $('or').hidden = true; box.firstElementChild.classList.add('one'); $('get-h').textContent = 'Get Tachyon Edition'; $('get-intro').textContent = 'You already have Cloud Edition. This is the other edition, and it is the same game: the same cats, bosses, rules and numbers.'; } // the web app is there already
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; });
-  addEventListener('appinstalled', () => { box.hidden = true; if (runs) only(); else b.hidden = true; });
+  addEventListener('appinstalled', () => { box.hidden = true; only(); });
   const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const android = /android/i.test(ua), firefox = /firefox|fxios/i.test(ua), safari = /safari/i.test(ua) && !/chrome|crios|edg|fxios|android/i.test(ua);
   // which browser: Opera and Opera GX say "OPR", Edge says "Edg", Samsung says "SamsungBrowser", Brave hides as Chrome but has navigator.brave
@@ -323,9 +323,15 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
     const [steps_, note] = steps(); $('web-steps').replaceChildren(...steps_.map(t => { const li = document.createElement('li'); li.innerHTML = t; return li; })); // our own fixed text
     $('web-steps').hidden = false; $('web-fine').textContent = note; $('web-fine').hidden = !note; $('web-do').hidden = true;
   };
-  // Tachyon Edition: what this device needs to know, and its own download first
-  if (pc) $('tach-fine').textContent = '16 MB, for 64-bit Windows 10 or 11. Its launcher gets new versions for you. Windows may warn you, because the app isn’t signed: click More info, then Run anyway.';
-  else if (android) { $('tach-do').prepend($('get-apk')); $('tach-fine').textContent = '19 MB, for Android 8 or newer. Open the downloaded file and allow your browser to install apps. Android may warn you, because it isn’t from the Play Store. For a new version, download it again.'; }
+  // Tachyon Edition: only the version for this device; the others wait behind "Other devices"
+  const apple = /iphone|ipod/i.test(ua) ? 'iPhone' : ios ? 'iPad' : /Macintosh/.test(ua) ? 'Mac' : '';
+  const [mine, label, what, fine] = pc ? ['get-win', 'For Windows', 'The same game built again as a Windows program. You download it, and it runs by itself, without a browser.', '16 MB, for 64-bit Windows 10 or 11. Its launcher gets new versions for you. Windows may warn you, because the app isn’t signed: click More info, then Run anyway.']
+    : android ? ['get-apk', 'For Android', 'The same game built again as an Android app. You download it, and it runs by itself, without a browser.', '19 MB, for Android 8 or newer. Open the downloaded file and allow your browser to install apps. Android may warn you, because it isn’t from the Play Store. For a new version, download it again.']
+    : ['get-web', apple ? 'Play on ' + apple : 'Play in the browser', 'The same game built again. ' + (apple ? 'On ' + (apple === 'Mac' ? 'a ' : 'an ') + apple : 'Here') + ' it plays in the browser, so there is nothing to install.', 'It loads about 12 MB the first time.' + (!installed && (ios || safari) ? ' To keep it like an app, open it, then add it to your ' + (apple === 'Mac' ? 'Dock' : 'Home Screen') + ' the same way.' : '')];
+  $('tach-what').textContent = what; $('tach-fine').textContent = fine;
+  $('tach-do').prepend($(mine)); $(mine).lastChild.data = label;
+  const rest = [...$('tach-do').querySelectorAll('a')].slice(1); for (const a of rest) a.hidden = true;
+  $('get-more').addEventListener('click', () => { $('get-more').hidden = true; for (const a of rest) a.hidden = false; rest[0].focus(); });
   if (!('onbeforeinstallprompt' in window)) list();     // this browser only installs from its own menu
   b.addEventListener('click', () => { box.hidden = false; $('get-x').focus(); });
   $('web-go').addEventListener('click', async () => {
