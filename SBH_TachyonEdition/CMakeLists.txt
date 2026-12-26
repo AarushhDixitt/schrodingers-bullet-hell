@@ -1,0 +1,80 @@
+# How the game is built. All of the game except main.cpp goes into one library, so that the tests can use it too.
+#   Windows (Visual Studio 2022): build.bat      Linux: ./build.sh      Windows .exe from Linux: ./build.sh windows
+# The zip and the installer: build.bat release, or ./build.sh windows release
+cmake_minimum_required(VERSION 3.22)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") # Visual Studio: nothing extra has to be installed
+project(SchrodingersBulletHell VERSION 1.1.0 LANGUAGES C CXX)
+set(EDITION Tachyon)  # the edition's name: change it here, and the program, the installer and the zip all follow
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+# SDL opens the window and talks to keyboard, controller, touch screen and speakers. SDL_DIR: a folder where it is
+# already built. Without one, it is downloaded and built along.
+if(SDL_DIR)
+  add_library(sdl STATIC IMPORTED)
+  set_target_properties(sdl PROPERTIES IMPORTED_LOCATION "${SDL_DIR}/lib/libSDL3.a" INTERFACE_INCLUDE_DIRECTORIES "${SDL_DIR}/include")
+  if(WIN32)
+    set_property(TARGET sdl PROPERTY INTERFACE_LINK_LIBRARIES user32 gdi32 ole32 winmm imm32 ole32 oleaut32 version uuid advapi32 setupapi shell32)
+  else()
+    set_property(TARGET sdl PROPERTY INTERFACE_LINK_LIBRARIES m pthread dl)
+  endif()
+else()
+  include(FetchContent)
+  set(SDL_STATIC ON CACHE BOOL "" FORCE)
+  set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+  set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+  FetchContent_Declare(SDL3 URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz)
+  FetchContent_MakeAvailable(SDL3)
+  add_library(sdl ALIAS SDL3-static)
+endif()
+
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
+list(REMOVE_ITEM SOURCES ${CMAKE_SOURCE_DIR}/src/main.cpp)
+add_library(game STATIC ${SOURCES})
+target_include_directories(game PUBLIC src)
+target_include_directories(game SYSTEM PRIVATE libs)
+target_link_libraries(game PUBLIC sdl)
+set_property(SOURCE src/core/version.cpp PROPERTY COMPILE_DEFINITIONS "SBH_VERSION=\"${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}\";SBH_EDITION=\"${EDITION}\"") # the only place with the number is the project line above
+if(MINGW)
+  target_link_options(game PUBLIC -static) # nothing but the .exe itself has to be installed
+endif()
+if(MSVC)
+  target_compile_options(game PUBLIC /utf-8 /W3 /permissive- /fp:precise)
+else()
+  target_compile_options(game PUBLIC -Wall -Wextra -Wno-misleading-indentation -Wno-missing-field-initializers -ffp-contract=off)
+endif()
+
+add_executable(SchrodingersBulletHell WIN32 src/main.cpp)
+target_link_libraries(SchrodingersBulletHell PRIVATE game)
+
+# ----- Windows: icons, the installer, and the two files that go to the players -----
+if(WIN32)
+  enable_language(RC)
+  add_executable(setup EXCLUDE_FROM_ALL WIN32 installer/setup.cpp installer/work.cpp installer/archive.cpp installer/setup.rc
+    src/draw/canvas.cpp src/draw/soft.cpp src/draw/raster.cpp src/draw/image.cpp src/draw/font.cpp src/draw/path.cpp src/core/text.cpp) # it draws with the game's own painter, but doesn't need the rest
+  target_sources(SchrodingersBulletHell PRIVATE installer/game.rc)
+  target_include_directories(setup PRIVATE ${CMAKE_SOURCE_DIR} src)
+  target_link_libraries(setup PRIVATE gdi32 ole32 shell32 uuid advapi32)
+  target_compile_definitions(setup PRIVATE UNICODE _UNICODE NOMINMAX SBH_VERSION="${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}" SBH_EDITION="${EDITION}")
+  set_property(SOURCE installer/game.rc installer/setup.rc PROPERTY COMPILE_DEFINITIONS "SBH_NUMBERS=${PROJECT_VERSION_MAJOR},${PROJECT_VERSION_MINOR},${PROJECT_VERSION_PATCH},0;SBH_SHORT=${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
+  if(MINGW)
+    target_compile_options(setup PRIVATE -Wall -Wextra -Wno-misleading-indentation -Wno-missing-field-initializers -ffunction-sections)
+    target_link_options(setup PRIVATE -static -municode -Wl,--gc-sections)
+  elseif(MSVC)
+    target_compile_options(setup PRIVATE /utf-8 /permissive-)
+    target_link_options(setup PRIVATE /MANIFEST:NO) # setup.rc has its own
+  endif()
+  add_custom_target(release DEPENDS SchrodingersBulletHell setup VERBATIM
+    COMMAND ${CMAKE_COMMAND} -DEXE=$<TARGET_FILE:SchrodingersBulletHell> -DSETUP=$<TARGET_FILE:setup> -DSOURCE=${CMAKE_SOURCE_DIR} -DWORK=${CMAKE_BINARY_DIR} -DEDITION=${EDITION} -DVERSION=${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR} -DSTRIP=${CMAKE_STRIP} -P ${CMAKE_SOURCE_DIR}/tools/cmake/release.cmake)
+endif()
+
+file(GLOB TESTS CONFIGURE_DEPENDS tests/*.cpp)
+foreach(t ${TESTS})
+  get_filename_component(n ${t} NAME_WE)
+  add_executable(test-${n} EXCLUDE_FROM_ALL ${t})
+  target_link_libraries(test-${n} PRIVATE game)
+endforeach()

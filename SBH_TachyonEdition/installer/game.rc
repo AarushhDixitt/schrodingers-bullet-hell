@@ -1,0 +1,20 @@
+// Icon and description of the game's .exe
+#include <winver.h>
+#define TEXT_OF(x) #x
+#define AS_TEXT(x) TEXT_OF(x)
+1 ICON "game.ico"
+1 VERSIONINFO
+FILEVERSION SBH_NUMBERS
+PRODUCTVERSION SBH_NUMBERS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+{
+  BLOCK "StringFileInfo" { BLOCK "040904b0" {
+    VALUE "FileDescription", L"Schr\x00F6dinger's Bullet Hell"
+    VALUE "ProductName", L"Schr\x00F6dinger's Bullet Hell"
+    VALUE "CompanyName", "AarushhDixitt"
+    VALUE "FileVersion", AS_TEXT(SBH_SHORT)
+    VALUE "ProductVersion", AS_TEXT(SBH_SHORT)
+  } }
+  BLOCK "VarFileInfo" { VALUE "Translation", 0x409, 1200 }
+}

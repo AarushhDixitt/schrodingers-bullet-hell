@@ -1,0 +1,38 @@
+# Tachyon Edition: versions
+
+The newest one is on top. The same list is in the game: title page, Revision history.
+
+## 1.1, "A way out" (26 December 2026)
+
+**New**
+- Minimise and close buttons on the title page.
+- A card on the title page that says which edition this is.
+- The box opens when the game starts, with its two cats.
+- Quitting a run takes one click.
+- A button that asks for a second press turns red while it waits.
+- Save codes are really in code now, the same in both editions. Old ones no longer load.
+- Its own revision history.
+
+**Changed**
+- Out of a wormhole, bullets are faint and harmless for 0.2 s, your cats can't be hit for 0.2 s, and you can go in again after 0.5 s.
+
+**Fixed**
+- Touching an enemy counted as a bullet.
+- A kill could lower a Dutch book multiplier above 16.
+- The smaller cat of the easy difficulties didn't count for lasers.
+- A finished research programme could count twice.
+- Enemies jumped back with some laws at ħ = 1.
+- Doppler switched the cosmic expansion off.
+- Uncertainty was weaker on fast screens.
+- A word in the menus could suddenly turn huge.
+
+## 1.0, "Tachyon Edition" (26 December 2026)
+
+The first finished version, rewritten from nothing in C++ and built on Carbon Lattice. It has everything version 6 of Cloud
+Edition has: 40 waves, ten bosses, Endless, Boss rush, the daily, the Research programme, the cabinet, the lab notes and all
+the music. It comes with an installer.
+
+## Test versions before 1.0
+
+- **0.9, "Fast":** checked against Cloud Edition number by number, and much faster. F3 shows a speed graph, and a quality setting helps slower computers.
+- **0.8, "Every page":** the first one you could play from the title page to the last box, with every menu.

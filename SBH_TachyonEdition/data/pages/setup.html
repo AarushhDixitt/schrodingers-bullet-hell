@@ -1,0 +1,31 @@
+<section id="scr-setup" class="screen scrim" hidden="" aria-label="New experiment">
+  <div class="panel sheet">
+    <div class="guide-head">
+      <div>
+        <h2>New experiment</h2>
+        <p class="sub" id="setup-sub">Choose a mode and how hard the universe pushes back.</p>
+      </div>
+      <button class="btn" id="b-setup-back">Back</button>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Mode">
+      <button class="tab" role="tab" id="mode-campaign" aria-selected="true">Campaign</button>
+      <button class="tab" role="tab" id="mode-programme" aria-selected="false">Research programme</button>
+      <button class="tab" role="tab" id="mode-endless" aria-selected="false">Endless</button>
+      <button class="tab" role="tab" id="mode-rush" aria-selected="false">Boss rush</button>
+    </div>
+    <p class="mode-note" id="mode-note"></p>
+    <div id="setup-body">
+      <h3 class="sec-h">Difficulty</h3>
+      <div class="diffs" id="diffs" role="radiogroup" aria-label="Difficulty"></div>
+      <div id="chap-wrap">
+        <h3 class="sec-h">Start at</h3>
+        <div class="chaps" id="chaps" role="radiogroup" aria-label="Starting chapter"></div>
+      </div>
+      <p class="rec-line" id="rec-line"></p>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" id="b-begin">Begin</button>
+      <label class="chk"><input type="checkbox" id="use-upg"> Use grants</label>
+    </div>
+  </div>
+</section>

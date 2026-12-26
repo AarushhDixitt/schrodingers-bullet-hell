@@ -1,0 +1,67 @@
+// Schrödinger's Bullet Hell, Tachyon Edition. The program starts here: load everything, open the window, then one picture
+// after another until the player leaves.
+#include "core/files.h"
+#include "core/log.h"
+#include "game/attract.h"
+#include "game/game.h"
+#include "game/hud/hud.h"
+#include "game/pace.h"
+#include "game/speedtest.h"
+#include "look/art.h"
+#include "look/cats.h"
+#include "look/theme.h"
+#include "meta/save.h"
+#include "meta/settings.h"
+#include "platform/app.h"
+#include "platform/gl.h"
+#include "platform/input.h"
+#include "meta/cabinet.h"
+#include "meta/notes.h"
+#include "meta/progress.h"
+#include "meta/runsave.h"
+#include "screens/screens.h"
+#include "sound/sound.h"
+#include "space/particles.h"
+#include "core/jobs.h"
+#include "draw/atlas.h"
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
+
+static bool fingers = false; // --phone: the mouse is a finger
+static void handle(const SDL_Event& e);
+static void asFinger(const SDL_Event& e) {
+  SDL_Event f{}; int w = 1, h = 1; SDL_GetWindowSize(app::window, &w, &h); f.type = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN ? SDL_EVENT_FINGER_DOWN : e.type == SDL_EVENT_MOUSE_BUTTON_UP ? SDL_EVENT_FINGER_UP : SDL_EVENT_FINGER_MOTION; f.tfinger.fingerID = 1; f.tfinger.x = (e.type == SDL_EVENT_MOUSE_MOTION ? e.motion.x : e.button.x) / float(w); f.tfinger.y = (e.type == SDL_EVENT_MOUSE_MOTION ? e.motion.y : e.button.y) / float(h); handle(f);
+}
+static void handle(const SDL_Event& e) {
+  if (speedtest::on) return;
+  if (fingers && (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_UP || e.type == SDL_EVENT_MOUSE_MOTION)) return asFinger(e);
+  if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && (e.key.scancode == SDL_SCANCODE_F11 || (e.key.scancode == SDL_SCANCODE_RETURN && (e.key.mod & SDL_KMOD_ALT)))) { bool on = !app::isFullscreen(); app::setFullscreen(on); settings.fullscreen = on; settings_file::save(); return; }
+  if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode == SDL_SCANCODE_F3) { pace::graph = !pace::graph; return; }
+  if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST) screens::pause();
+  bool reading = announce::reading() && game.playing(); if (screens::event(e)) return; input::event(e);
+  if (reading && !screens::open() && input::takeAny() && announce::dismiss()) { bool pause = input::take(Act::Pause); input::clear(); if (pause) screens::pause(); } // any key puts a card away, and does nothing else
+}
+// For trying the game out:   --start rush 4   goes straight to the 4th wave of a mode,   --watch   lets the autopilot play,   --lives 1   for looking at the last page,   --phone 430 932   a window of that size where the mouse is a finger,   --no-box   without the box at the start,   --speedtest   see game/speedtest.h
+int main(int count, char** words) {
+  app::Options tall; string mode; int wave = 1; bool watch = false, box = true; int lives = 0, test = 0; for (int i = 1; i < count; i++) { string w = words[i]; if (w == "--watch") watch = true; else if (w == "--no-box") box = false; else if (w == "--lives" && i + 1 < count) lives = atoi(words[++i]); else if (w == "--phone" && i + 2 < count) { tall.w = atoi(words[i + 1]); tall.h = atoi(words[i + 2]); fingers = true; i += 2; } else if (w == "--speedtest") test = i + 1 < count && atoi(words[i + 1]) > 0 ? atoi(words[++i]) : 900; else if (w == "--start" && i + 2 < count) { mode = words[i + 1]; wave = std::max(1, atoi(words[i + 2])); i += 2; } }
+  files::init(); logStart(); watchForCrashes(); jobs::start(); settings_file::load(); fonts::load(); cats::load(); art::load("looks/trails.art", "trail"); buildPalette("off", nullptr);
+  app::Options window = tall; window.fullscreen = settings.fullscreen && !fingers; window.vsync = settings.vsync && !test; if (!app::start(window)) { SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Schrödinger's Bullet Hell", "The graphics card or its driver is too old: the game needs OpenGL 3.3.", nullptr); return 1; }
+  gl::ClearColor(0.047f, 0.039f, 0.094f, 1); gl::Clear(GL_COLOR_BUFFER_BIT); app::present(); // the window isn't white while the rest is loading
+  SDL_InitSubSystem(SDL_INIT_GAMEPAD); atlas::start(); GpuCanvas canvas; canvas.start(); Post post; post.start(); theme::load(); input::load(); hud::load(); game.init(); cabinet::load(); papers::load(); save::load(); medals::settle(); cabinet::apply(); notes::start(); records::start(); runsave::start(); sound::start(); screen.set(app::w, app::h, app::scale); cam.fit(); screens::start(); game.newRun(Mode::Attract); if (box && mode.empty() && !test) screens::boot::start(); screens::home();
+  if (!mode.empty()) screens::play({mode == "lab" ? Mode::Lab : mode == "tutorial" ? Mode::Tutorial : Mode::Arcade, wave, {.difficulty = "graduate", .variant = variantOf(mode)}}); if (lives) game.lives = lives;
+  if (test) { watch = true; speedtest::start(test); }
+  input::touch = fingers; bool cursor = true; double shown = 0;
+  while (!screens::quit) {
+    if (!app::pump(handle)) break; double dt = app::tick(); if (test && !speedtest::tick()) { speedtest::finish(); break; } pace::begin(dt); fx::amount = pace::effects(); if (test) dt = 1 / 60.0; if (app::minimised) { SDL_Delay(50); continue; }
+    screen.set(app::w, app::h, app::scale); cam.fit(); input::poll(); if (input::take(Act::Pause) && !screens::open()) screens::pause(); if (input::take(Act::Mute)) screens::mute(); if (input::padGone) { input::padGone = false; screens::pause(); }
+    screens::boot::tick(dt); if (screens::boot::covers()) { gl::into(nullptr, app::w, app::h); canvas.begin(app::w, app::h); screens::boot::draw(canvas); canvas.flush(); app::present(); continue; }
+    bool demo = game.mode == Mode::Attract; if (watch && announce::reading() && announce::now->t > 2) announce::dismiss();
+    Steering hands = demo || watch ? attract::pilot(dt) : input::steering(); game.frame(dt, hands, demo); pace::done(pace::World);
+    bool wanted = screens::open() || page::overControl() || screens::photo::on; if (wanted != cursor) { cursor = wanted; if (cursor) SDL_ShowCursor(); else SDL_HideCursor(); } if (cursor) screens::cursors::tick();
+    screens::tick(dt); save::tick(dt); notes::tick(dt); pace::done(pace::Menus); game.render(canvas, post, nullptr); if (screens::layout::editing && demo) hud::setup(canvas); screens::photo::capture(canvas); screens::draw(canvas);
+    if (settings.fps) { shown += ((dt > 0 ? 1 / dt : 0) - shown) * 0.05; canvas.m = Mat(); canvas.scale(screen.rs); hud::text(canvas, str("%.0f", shown), screen.w - 8, screen.h - 8, hud::label(11), hud::tint::green, Align::Right); }
+    if (pace::graph) { canvas.m = Mat(); canvas.scale(screen.rs); pace::draw(canvas, screen.w, screen.h); }
+    canvas.flush(); pace::done(pace::Over); pace::drawn(canvas.count.calls, canvas.count.vertices); canvas.count = {}; app::present();
+  }
+  screens::leave(); sound::stop(); jobs::stop(); app::stop(); SDL_Quit(); return 0;
+}

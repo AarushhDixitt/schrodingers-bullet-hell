@@ -1,0 +1,10 @@
+#!/bin/bash
+# Builds the game on Linux.   ./build.sh           for this PC, into build/
+#                             ./build.sh windows   the Windows .exe, into build-windows/ (needs mingw-w64)
+#                             ./build.sh test-storm   one of the tests
+# SDL_LINUX and SDL_WINDOWS can point to folders with SDL already built; otherwise it is downloaded.
+cd "$(dirname "$0")" || exit 1
+kind=linux; [ "$1" = windows ] && { kind=windows; shift; }
+if [ $kind = windows ]; then dir=build-windows; flags="-DCMAKE_TOOLCHAIN_FILE=tools/cmake/windows.cmake ${SDL_WINDOWS:+-DSDL_DIR=$SDL_WINDOWS}"; else dir=build; flags="${SDL_LINUX:+-DSDL_DIR=$SDL_LINUX}"; fi
+[ -f $dir/build.ninja ] || cmake -S . -B $dir -G Ninja -DCMAKE_BUILD_TYPE=Release $flags || exit 1
+cmake --build $dir ${1:+--target "$1"}

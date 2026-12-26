@@ -2,11 +2,18 @@
 
 A twin-stick bullet hell where you play a cat in quantum superposition. Split into many copies, fold back into one, and survive being measured: every bullet that touches you is a measurement, and whether you live follows the Born rule.
 
-**Play it:** https://aarushhdixitt.github.io/schrodingers-bullet-hell/ (it can be installed as an app from there), or open `index.html` (or any `vN/index.html`) in a browser. Each version is one file; there is nothing to install.
+There are two editions of the same game, with the same rules and numbers. Save codes work in both.
+
+| Edition | Where it runs | How to play |
+|---|---|---|
+| **Cloud Edition**, written in JavaScript | any browser, also on phones | https://aarushhdixitt.github.io/schrodingers-bullet-hell/ (it can be installed as an app from there), or open `index.html` (or any `vN/index.html`) in a browser. Each version is one file; there is nothing to install. |
+| **Tachyon Edition**, written in C++ | Windows 10 and 11 | the installer or the zip on the [Releases page](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest), or one command in the terminal. More in [`SBH_TachyonEdition/`](SBH_TachyonEdition/README.md) |
 
 > **I did not make this.** The game was written by Claude (Anthropic's AI) in conversation with me. I designed, suggested ideas and played it; Claude wrote the code, the art, the music, the physics notes and the text. I'm sharing it so people can play it.
 
-## Versions
+## Versions of Cloud Edition
+
+Tachyon Edition has [its own list](SBH_TachyonEdition/VERSIONS.md).
 
 | Folder | What changed |
 |---|---|
@@ -15,11 +22,13 @@ A twin-stick bullet hell where you play a cat in quantum superposition. Split in
 | `v3/` | Six difficulties, elites, space weather, sized black holes, more laws of physics, interpretations of quantum mechanics, medals, touch controls. |
 | `v4/` | A tenth experiment on nonlocality ending in a Bell-test boss, realistic black hole masses and mergers, entangled enemies, sprinting, a Research Programme mode with branching maps, Lab Notes (a notebook of everything you observe, with the real physics behind it), and a lineage of named cats. |
 | `v5/` | A clearer HUD in fights, a camera that keeps the boss in view, Undergrad as the starting difficulty, the Research programme open after your first boss. A daily experiment (one seeded run a day, the same for everyone; `v5/?daily` opens it), an installable offline app, link previews and phone sharing. Also less reading, more playing: one announcer in the middle of the screen at a time, short wave cards, a control strip and power-up tray, a tutorial you play instead of read, hints only when a move would help, a pause panel that explains what is happening, a death report (which bullet, which cat, what odds), veteran cards and family trees, tagged footnotes, photo-mode image saving, and safer save import with undo. December 2026 added a short boot animation (a box opens, two cats become one), vibration and a click for every control, a drag-and-pinch Apparatus layout for moving the touch buttons and HUD, settings laid out as a lab notebook, a new title theme with a calmer sound mix, and wave cards that hold the run still while you read them. The last updates to v5 brought a one-page title screen with a live Figure 1, runs you can continue, black holes that pull by mass, 26 new cats, new trails and palettes, recorded sounds and real meows, and orchestral music for every chapter and boss. |
-| `v6/` | The latest. It starts from the finished v5, and everything new goes here: a fifth interpretation (Superdeterminism), discoveries with a price, and veteran cats that are each good at one thing. The version picker, its Daily button and the installable app open it, and apps installed as v5 offer to update (`v6/?daily` opens the daily). |
+| `v6/` | The latest, now called Cloud Edition. It starts from the finished v5, and everything new goes here: a fifth interpretation (Superdeterminism), discoveries with a price, and veteran cats that are each good at one thing. The version picker, its Daily button and the installable app open it, and apps installed as v5 offer to update (`v6/?daily` opens the daily). |
 
 `v1/` is the game file only; its source wasn't kept separately. `v2/`–`v6/` each have `index.html` (the game) and `source/` (how it's built).
 
-## Building from source (v2–v6)
+## Building from source
+
+Tachyon Edition: see [its README](SBH_TachyonEdition/README.md#building-it-yourself). The rest of this part is about `v2/` to `v6/`.
 
 The source is plain JavaScript split into modules (`source/src/js/`) and one HTML/CSS template (`source/src/template.html`). `build.mjs` joins them into a single self-contained HTML file in `source/dist/`.
 
