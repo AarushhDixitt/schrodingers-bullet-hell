@@ -58,12 +58,19 @@ const Player = {
   ci(b) { return phaseIndex(this.phase(b)); },
   // ----- Superdeterminism: the rolls for the next hits are drawn early, so they can be shown -----
   // Only a hit uses a held roll up. If you hold another interpretation by then, it is an ordinary roll of the dice.
-  foresee() { if (Mods.school !== 'sd' || Game.mode === 'tutorial') return; if (!this.fate.length) Game.toastOnce('hint-fate', 'Your next hit is decided. The panel shows it.'); while (this.fate.length < Mods.fateN) this.fate.push(Seeded.r('meas')); },
+  foresee() { if (Mods.school !== 'sd' || Game.mode === 'tutorial') return; if (!this.fate.length) Game.toastOnce('hint-fate', 'Your next hit is decided. Be one of the lit numbers to survive it.'); while (this.fate.length < Mods.fateN) this.fate.push(Seeded.r('meas')); },
   needs(u) { for (const f of FATES) if ((u -= f[0]) < 0) return f; return FATES[FATES.length - 1]; },
   // are you the right number of cats for this roll? Then you live, however many of them are hit
   fits(u) { const [, lo, hi] = this.needs(u); return this.n >= lo && this.n <= hi; },
   safe() { return this.fate.length > 0 && this.fits(this.fate[0]); },
-  fateText(u) { const [, lo, hi] = this.needs(u); return (hi === Infinity ? lo + '+' : lo === hi ? 'exactly ' + lo : lo + ' to ' + hi) + ' cats'; },
+  fateText(u) { const [, lo, hi] = this.needs(u); return (hi === Infinity ? lo + ' or more' : lo === hi ? 'exactly ' + lo : lo + ' to ' + hi) + ' cats'; },
+  fateShort(u) { const [, lo, hi] = this.needs(u); return hi === Infinity ? lo + '+' : lo === hi ? '' + lo : lo + '–' + hi; },
+  // the next move towards the right number, as ['split' or 'fold', how many times], or null when you are it already
+  fateMove() {
+    const [, lo, hi] = this.needs(this.fate[0]), n = this.n; if (n >= lo && n <= hi) return null;
+    if (n < lo) for (let k = 1; this.nq + k <= this.maxQ(); k++) if (n * 2 ** k >= lo) { if (n * 2 ** k <= hi) return ['split', k]; break; }
+    return [this.nq === 0 || Mods.foldMin > 1 && this.nq <= 2 && hi >= 4 ? 'split' : 'fold', 1]; // with Tetraquark a fold keeps up to four cats, so one more split comes first
+  },
   // cats inside a circle / on a beam (for every kind of hazard); cats still flying out after a split don't count
   near(x, y, r) { return this.dead ? [] : this.branches.filter(b => b.grace <= 0 && wdx(b.px - x) ** 2 + wdy(b.py - y) ** 2 < r * r); },
   onLine(x, y, a, L, hw) {
@@ -101,7 +108,7 @@ const Player = {
     if (this.fridge <= 0) this.coh = Math.max(0, this.coh - CFG.coh.splitCost * Mods.splitCost);
     this.splitCd = 0.22 * Mods.splitCd;
     const st = Game.stats; st.splits++; Game.waveSplits++; st.maxBranches = Math.max(st.maxBranches, this.n);
-    if (Game.mode === 'arcade') Game.toastOnce('hint-meas', 'A hit removes one cat. With N cats, 1 in N it was you.');
+    if (Game.mode === 'arcade' && Mods.school !== 'sd') Game.toastOnce('hint-meas', 'A hit removes one cat. With N cats, 1 in N it was you.');
     Grid.impulse(this.x, this.y, 260, 180);
     Audio2.sfx('split', Math.min(5, this.nq));
     const sh = SHAPES[this.n];

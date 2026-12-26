@@ -450,20 +450,44 @@ function drawBlasts(ctx) {
     Tele.ring(ctx, x, y, b.r, PAL[PI_.red], 0.55 + 0.35 * k, [8, 7], 2);
   }
 }
-// what the next hit does while you hold Superdeterminism: no odds, because it is already decided
-function drawFate(c, x, y, alpha) {
-  const ok = Player.safe();
-  c.globalAlpha = alpha; c.textBaseline = 'middle';
-  txt(c, ok ? 'SAFE' : 'NEEDS ' + Player.fateText(Player.fate[0]).toUpperCase(), x, y, fontHud(13, 700), ok ? RISK.ok : RISK.bad, 'center', 1.2);
-  c.textBaseline = 'alphabetic'; c.globalAlpha = 1;
+// Superdeterminism: what the next hit needs, by your cats all the time. In large letters the next move, or SAFE; under it the numbers of cats,
+// where the ones that survive are lit and a pointer shows how many you are now
+const FATE_STEPS = ['1', '2', '4', '8', '16+'], FATE_X = [-61, -38, -15, 8, 31], FATE_W = [20, 20, 20, 20, 30];
+let fateSeen = -1, fateT0 = 0;
+const fateOn = () => Mods.school === 'sd' && Player.fate.length > 0 && !Player.dead;
+let plate = null; // where the banner or the wave's card was drawn last, as [left, top, right, bottom]: the numbers keep clear of it
+const fateSize = () => hudSize() * clamp(Math.min(R.cssW / 1.6, R.cssH) / 620, 1, 1.6); // grows with the HUD-size setting and on a big screen
+function fateAt() { // the middle of the row of numbers: above the cats, or below them near the top of the screen or under a message
+  const k = fateSize(), [cx, y] = worldToCss(ix(Player.x), iy(Player.y)), x = holdIn(cx, 62 * k, R.cssW), lift = Player.branches.reduce((m, b) => Math.max(m, Math.hypot(b.ox, b.oy)), 0) * cam.zoom / R.rs + 20, up = y - lift - 18 * k, down = y + lift + 6 + 36 * k;
+  const p = Game.card || Announce.cur && Announce.cur.kind === 'banner' ? plate : null, hit = v => p && x + 66 * k > p[0] && x - 66 * k < p[2] && v + 22 * k > p[1] && v - 40 * k < p[3];
+  return up > 96 && !hit(up) ? { x, y: up, k, up: true } : { x, y: hit(down) ? p[3] + 44 * k : down, k };
+}
+function drawFate(c, near) {
+  const P = Player, [, lo, hi] = P.needs(P.fate[0]), m = P.fateMove(), F = fateAt();
+  if (fateSeen !== P.fate[0]) { fateSeen = P.fate[0]; fateT0 = Game.rt; }
+  const pop = 1 + 0.45 * (1 - easeOutCubic(clamp((Game.rt - fateT0) / 0.35, 0, 1))); // a new one jumps out
+  const seen = Game.card && Game.card.exp ? 1 - cardAlpha(Game.card) : 1; // a new experiment's sheet covers the whole arena
+  c.save(); c.translate(F.x, F.y); c.scale(F.k * pop, F.k * pop); c.globalAlpha = seen * (m ? 1 : Math.max(0.9, near)); c.textBaseline = 'middle';
+  FATE_STEPS.forEach((s, i) => {
+    const ok = 1 << i >= lo && 1 << i <= hi; rrect(c, FATE_X[i], -9, FATE_W[i], 18, 4);
+    c.fillStyle = ok ? RISK.ok : 'rgba(10,8,22,.72)'; c.fill(); if (!ok) { c.strokeStyle = 'rgba(154,147,196,.55)'; c.lineWidth = 1; c.stroke(); }
+    c.font = fontHud(12, 700); c.textAlign = 'center'; c.fillStyle = ok ? '#0a0816' : 'rgba(190,184,222,.75)'; c.fillText(s, FATE_X[i] + FATE_W[i] / 2 - 0.5, 0.5);
+  });
+  const k = Math.min(4, Math.log2(P.n)), i = Math.floor(k), mid = j => FATE_X[j] + FATE_W[j] / 2, px = i < 4 ? lerp(mid(i), mid(i + 1), k - i) : mid(4); // three cats: between 2 and 4
+  c.beginPath(); c.moveTo(px, 10); c.lineTo(px - 6, 18); c.lineTo(px + 6, 18); c.closePath(); c.fillStyle = '#fff'; c.strokeStyle = '#0a0816'; c.lineWidth = 2.5; c.stroke(); c.fill();
+  if (m) {
+    const s = m[0] === 'fold' ? 'FOLD' : 'SPLIT ' + (['', 'ONCE', 'TWICE'][m[1]] || m[1] + ' TIMES');
+    c.font = fontHud(14.5, 700); setLS(c, 1.2); const w = c.measureText(s).width + 16; rrect(c, -w / 2, -35, w, 21, 5); c.fillStyle = RISK.bad; c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(s, 0.6, -24); setLS(c, 0);
+  } else txt(c, 'SAFE', 0, -21, fontHud(14.5, 700), RISK.ok, 'center', 1.2);
+  c.textBaseline = 'alphabetic'; c.restore(); c.globalAlpha = 1;
 }
 
 // the odds by your cats when a bullet is close: what a hit right now would cost
 function drawDanger(c) {
-  const P = Player, sd = Mods.school === 'sd' && P.fate.length > 0; if (P.dead || P.meas) return;
-  const near = sd && P.invuln > 0 && P.invuln < 5 && !P.safe() ? 1 : clamp(P.danger * 1.6, 0, 1); if (near < 0.08) return; // just hit: what the next one needs, while nothing can touch you
+  const P = Player, near = clamp(P.danger * 1.6, 0, 1); if (P.dead || P.meas) return;
+  if (fateOn()) return drawFate(c, near);
+  if (near < 0.08) return;
   const [x, y] = worldToCss(ix(P.x), iy(P.y)), n = P.n, lift = (SPREAD[P.nq] || 0) * cam.zoom / R.rs + 34;
-  if (sd) return drawFate(c, holdIn(x, 60, R.cssW), holdIn(y - lift, 8, R.cssH, y), near);
   const p = n === 1 ? 1 : 1 / n, col = p >= 0.5 ? RISK.bad : p >= 0.2 ? RISK.low : RISK.ok;
   c.globalAlpha = near;
   c.textBaseline = 'middle'; txt(c, n === 1 ? 'HIT = DEAD' : 'P(dead) ' + fmtFrac(p), holdIn(x, 56, R.cssW), holdIn(y - lift, 8, R.cssH, y), fontHud(n === 1 ? 12 : 13, 700), col, 'center', 1.2); c.textBaseline = 'alphabetic';
@@ -504,10 +528,12 @@ function drawPsiPanel(c, L, B, narrow, short) {
   txt(c, '|ψ⟩', x, hy + 22, fontSerif(22), COLS.chalk);
   txt(c, P.dead ? '|dead⟩' : n === 1 ? '1 cat' : n + ' cats', x + 42, hy + 13, fontHud(12.5, 700), COLS.chalk);
   if (pw >= 200) txt(c, P.dead ? 'collapsed' : n === 1 ? 'classical' : P.nq + ' qubit' + (P.nq > 1 ? 's' : ''), x + 42, hy + 29, fontHud(10, 600), COLS.dim);
-  const sd = Mods.school === 'sd' && P.fate.length > 0 && !P.dead, safe = sd && P.safe(), brief = u => P.fateText(u).replace(/ cats|exactly /g, '').replace(' to ', '–');
-  const odds = sd ? (safe ? 'SAFE' : brief(P.fate[0])) : P.dead || P.n === 1 ? '1' : fmtFrac(1 / P.n), oc = sd ? (safe ? RISK.ok : RISK.bad) : P.dead || P.n === 1 ? RISK.bad : P.n <= 2 ? RISK.low : RISK.ok;
-  txt(c, odds, x + pw, hy + 15, fontHud(short ? 16 : 19, 700), oc, 'right');
-  txt(c, sd ? (safe ? 'next hit' : 'cats needed') : pw >= 200 ? 'P(dead | hit)' : 'P(dead|hit)', x + pw, hy + 31, fontSerif(11.5), COLS.dim, 'right');
+  const sd = fateOn(), safe = sd && P.safe();
+  const odds = sd ? (safe ? 'SAFE' : P.fateShort(P.fate[0])) : P.dead || P.n === 1 ? '1' : fmtFrac(1 / P.n), oc = sd ? (safe ? RISK.ok : RISK.bad) : P.dead || P.n === 1 ? RISK.bad : P.n <= 2 ? RISK.low : RISK.ok;
+  if (sd) { // dark on bright, so it stands out from the odds of the other interpretations
+    c.font = fontHud(16, 700); const w = c.measureText(odds).width + 14; rrect(c, x + pw - w, hy - 3, w, 21, 5); c.fillStyle = oc; c.fill(); c.fillStyle = safe ? '#0a0816' : '#fff'; c.textAlign = 'right'; c.fillText(odds, x + pw - 7, hy + 13.5);
+  } else txt(c, odds, x + pw, hy + 15, fontHud(short ? 16 : 19, 700), oc, 'right');
+  txt(c, sd ? P.fateText(P.fate[0]) : pw >= 200 ? 'P(dead | hit)' : 'P(dead|hit)', x + pw, hy + 31, fontSerif(11.5), COLS.dim, 'right');
   // amplitudes: one bar per basis state (a solid strip once there are too many to draw one by one)
   const ay = hy + headH + gHist, slots = P.dead ? 1 : 1 << P.nq, gap = slots > 16 ? 1 : 3, bw = (pw - gap * (slots - 1)) / slots;
   const byBits = new Map(); let maxA = 0; for (const br of P.branches) { byBits.set(br.bits, br); maxA = Math.max(maxA, Math.hypot(br.re, br.im)); }
@@ -534,10 +560,7 @@ function drawPsiPanel(c, L, B, narrow, short) {
   let py = y - 12; // power-ups (and insurance left)
   const side = Input.touchMode, line = (s, col) => { txt(c, s, side ? x + pw : x, py, fontHud(10.5, 600), col, side ? 'right' : 'left'); py -= 16; }; // on a touch screen the focus button is above the left end
   if (Mods.immortal > 0 && Game.mode === 'arcade') line('∞ quantum immortality × ' + Mods.immortal + (Mods.school === 'sd' ? ' · no use now' : ''), Mods.school === 'sd' ? COLS.dim : COLS.gold);
-  if (sd) { // one hit in words, several as short as they go; on a phone without the start of the line
-    const many = P.fate.length > 1, need = many ? P.fate.map(brief).join(', ') + ' cats' : 'needs ' + P.fateText(P.fate[0]), full = 'λ next hit' + (many ? 's' : '') + ' · ' + need;
-    c.font = fontHud(10.5, 600); line(c.measureText(full).width > pw ? 'λ ' + need : full, safe ? RISK.ok : RISK.bad);
-  }
+  if (sd && P.fate.length > 1) line('then ' + P.fate.slice(1).map(u => P.fateShort(u)).join(', then '), COLS.chalk); // Initial conditions: the hits after the next one
   if (Mods.school === 'qb' && Game.mode === 'arcade') line('ℚ rerolls this wave · ' + P.rerolls, '#8cd4ff');
   if (P.shield) line('⊡ Zeno shield ready', COLS.cyan);
   if (P.foldCd > 0 && P.nq > 0) line('Ĥ† recharging', COLS.dim);
@@ -605,6 +628,7 @@ function drawBanner(c, bn, Wc, Hc) {
   setLS(c, narrow ? 2 : 3); c.font = tf; const tw = c.measureText(bn.title).width; setLS(c, 0);
   c.font = sf; const sw = lines.reduce((m, l) => Math.max(m, c.measureText(l).width), 0);
   const w = Math.min(Wc - 24, Math.max(tw, sw) + (narrow ? 32 : 48)), h = (narrow ? 44 : 54) + lines.length * lh, y = Hc * (Hc < 520 ? 0.4 : 0.34), x = Wc / 2 - w / 2, top = narrow ? 28 : 34;
+  plate = [x, y - top, x + w, y - top + h].map(v => v * HUD_S);
   const col = bn.prio >= 5 ? 'rgba(255,59,85,' : bn.prio >= 4 ? 'rgba(255,63,180,' : rgba(COL.hud, '').slice(0, -1);
   c.globalAlpha = a * 0.9; c.fillStyle = 'rgba(10,8,22,.86)'; c.fillRect(x, y - top, w, h);
   c.globalAlpha = a; c.fillStyle = col + '.9)'; c.fillRect(x, y - top, w, 2);
@@ -626,6 +650,7 @@ function drawCard(c, cd, Wc, Hc) {
     c.font = lf; const ll = cd.line ? wrapText(c, cd.line, Math.min(620, room)).slice(0, 4) : [];
     const w = Math.min(Wc - 24, Math.max(...nl.map(l => { c.font = fontName(size); return c.measureText(l).width; }), ...ll.map(l => { c.font = lf; return c.measureText(l).width; }), gw, 260) + 56);
     const h = 40 + (gl.length - 1) * 16 + nl.length * size * 1.05 + ll.length * 24 + 17;
+    plate = [Wc / 2 - w / 2, y0 - 30, Wc / 2 + w / 2, y0 - 30 + h].map(v => v * HUD_S);
     c.globalAlpha = a * 0.88; c.fillStyle = 'rgba(10,8,22,.86)'; c.fillRect(Wc / 2 - w / 2, y0 - 30, w, h);
     c.globalAlpha = a; c.fillStyle = cd.boss ? '#ff3fb4' : COLS.gold; c.fillRect(Wc / 2 - w / 2, y0 - 30, w, 2);
     gl.forEach((l, i) => txt(c, l, Wc / 2, y0 - 6 + i * 16, gf, cd.boss ? '#ff3fb4' : COLS.gold, 'center', 3));

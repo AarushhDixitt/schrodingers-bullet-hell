@@ -42,6 +42,7 @@ const Hints = {
   // the move this situation calls for, the first few times
   offer(act, why) {
     if (this.tip || this.tipCd > 0 || !this.on() || Game.card) return;
+    if (fateOn() && (act === 'split' || act === 'fold' && why !== 'coh')) return; // what the next hit needs decides that
     const key = act + ':' + why;
     if ((this.shown[key] || 0) >= 2 || this.usedN(act) >= (act === 'focus' ? 4 : 6)) return;
     this.shown[key] = (this.shown[key] || 0) + 1;
@@ -69,6 +70,8 @@ const Hints = {
     if (!Input.touchMode) return;
     const r = this.ready();
     for (const a in ACT_TOUCH_ID) { const b = $(ACT_TOUCH_ID[a]); if (b && b.classList.contains('t-off') === r[a]) b.classList.toggle('t-off', !r[a]); }
+    const need = fateOn() && Player.fateMove(); // Superdeterminism: a gold ring on the move the next hit asks for
+    for (const a of ['split', 'fold']) { const b = $(ACT_TOUCH_ID[a]), on = !!need && need[0] === a; if (b && b.classList.contains('t-need') !== on) b.classList.toggle('t-need', on); }
     for (const [id, on] of [['t-focus', Input.focusOn], ['t-dash', Input.sprintOn]]) { const b = $(id); if (b && b.classList.contains('t-on') !== on) b.classList.toggle('t-on', on); }
   },
   ready() {
@@ -83,16 +86,17 @@ const Hints = {
   // near the cat: the label, or the pulsing tip
   draw(c) {
     if (Player.dead || Game.mode === 'attract' || Game.countT > 0) return;
-    const [cx, y] = worldToCss(ix(Player.x), iy(Player.y));
+    const S = HUD_S, [cx, py] = worldToCss(ix(Player.x), iy(Player.y)).map(v => v / S), F = fateOn() && Settings.odds !== false && fateAt(); // everything here is drawn at the HUD's own size
+    const y = F && F.up ? (F.y - 40 * F.k) / S + 46 : py; // above what a decided hit needs
     const L = this.label;
     if (L) {
       const a = L.t < 0.12 ? L.t / 0.12 : L.t > L.dur - 0.3 ? Math.max(0, (L.dur - L.t) / 0.3) : 1;
-      c.globalAlpha = a; c.font = fontHud(11.5, 700); const w = c.measureText(L.text).width + 16, x = holdIn(cx, w / 2, R.cssW);
+      c.globalAlpha = a; c.font = fontHud(11.5, 700); const w = c.measureText(L.text).width + 16, x = holdIn(cx, w / 2, R.cssW / S);
       c.fillStyle = 'rgba(10,8,22,.85)'; c.fillRect(x - w / 2, y - 66, w, 20); c.fillStyle = L.col; c.fillRect(x - w / 2, y - 66, 2, 20);
       txt(c, L.text, x, y - 52, fontHud(11.5, 700), L.col, 'center'); c.globalAlpha = 1;
     } else if (this.tip) {
       const T = this.tip, a = Math.min(1, T.t / 0.2, (T.dur - T.t) / 0.3), pulse = 1 + 0.08 * Math.sin(Game.rt * 9);
-      c.globalAlpha = a; c.save(); c.translate(cx, y + 62); c.scale(pulse, pulse);
+      c.globalAlpha = a; c.save(); c.translate(cx, F && !F.up ? (F.y + 18 * F.k) / S + 26 : py + 62); c.scale(pulse, pulse);
       const w = drawCap(c, actCap(T.act), 0, 0, 24, COLS.gold, 'right');
       txt(c, ' ' + ACT_VERB[T.act], 6, 5, fontHud(13, 700), COLS.gold, 'left'); c.restore(); c.globalAlpha = 1;
       if (Input.touchMode) { const b = $(ACT_TOUCH_ID[T.act]); if (b) b.classList.add('t-pulse'); }
@@ -104,7 +108,7 @@ const Hints = {
     if (Game.mode === 'attract' && !TouchLayout.editing) return null;
     let top = B; const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }, grow = (x0, y0, x1, y1) => { box.x0 = Math.min(box.x0, x0); box.y0 = Math.min(box.y0, y0); box.x1 = Math.max(box.x1, x1); box.y1 = Math.max(box.y1, y1); };
     if (!Input.touchMode && Settings.strip !== false) {
-      const r = this.ready(), acts = ['split', 'fold', 'focus', 'dash'], h = 22, gap = 14;
+      const r = this.ready(), need = fateOn() && Player.fateMove(), acts = ['split', 'fold', 'focus', 'dash'], h = 22, gap = 14;
       c.font = fontHud(10.5, 700);
       const widths = acts.map(a => { c.font = fontHud(11, 700); const kw = Math.max(h, c.measureText(actCap(a)).width + h * 0.7); c.font = fontHud(10.5, 700); return kw + 6 + c.measureText(ACT_VERB[a].toUpperCase()).width; });
       const total = widths.reduce((s, w) => s + w, 0) + gap * (acts.length - 1);
@@ -113,7 +117,7 @@ const Hints = {
       grow(x, B - h, x + total, B);
       acts.forEach((a, i) => {
         const on = a === 'focus' ? true : r[a], bad = this.flash[a] > 0, act = a === 'focus' ? Player.focusing : a === 'dash' ? Player.sprinting : false;
-        const col = bad ? COLS.red : act ? COLS.cyan : on ? COLS.chalk : 'rgba(154,147,196,.45)';
+        const col = bad ? COLS.red : act ? COLS.cyan : on && need && need[0] === a ? COLS.gold : on ? COLS.chalk : 'rgba(154,147,196,.45)';
         c.globalAlpha = on || bad ? 1 : 0.7;
         const kw = drawCap(c, actCap(a), x, y, h, col, 'left');
         txt(c, ACT_VERB[a].toUpperCase(), x + kw + 6, y + 4, fontHud(10.5, 700), col, 'left', 1.2);
