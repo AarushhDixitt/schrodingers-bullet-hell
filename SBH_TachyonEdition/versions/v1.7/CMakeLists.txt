@@ -7,6 +7,9 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "the oldest macOS the game runs on")
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") # Visual Studio: nothing extra has to be installed
 project(SchrodingersBulletHell VERSION 1.7.0 LANGUAGES C CXX)
+if(APPLE)
+  enable_language(OBJCXX) # C++ that can also talk to macOS (src/sound/speech.mm)
+endif()
 set(EDITION Tachyon)  # the edition's name: change it here, and the program, the installer and the zip all follow
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -86,7 +89,6 @@ endif()
 add_executable(SchrodingersBulletHell WIN32 MACOSX_BUNDLE src/main.cpp)
 target_link_libraries(SchrodingersBulletHell PRIVATE game)
 if(APPLE) # an app is a folder: the program, its description (mac/Info.plist.in), the icon and the data folder. tools/mac/build.sh packs it
-  enable_language(OBJCXX)
   target_sources(game PRIVATE src/sound/speech.mm)
   set_property(SOURCE src/sound/speech.mm PROPERTY COMPILE_OPTIONS -fobjc-arc)
   target_link_libraries(game PUBLIC "-framework AVFoundation" "-framework Foundation")

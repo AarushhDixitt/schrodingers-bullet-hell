@@ -5,6 +5,7 @@ The newest one is on top. The same list is in the game: title page, Revision his
 ## 1.7 (not released yet)
 
 **New**
+- An app for Mac, `SBH_TachyonEdition.dmg`: macOS 11 or newer, on Apple's own chips and on Intel. It isn't registered with Apple, so the first time it has to be allowed in System Settings, Privacy & Security. The announcer uses the Mac's own voices.
 - The launcher has a button, "Check for updates", at the bottom left. It looks on GitHub for new versions whenever you want, and says when it last looked. F5 does the same.
 
 ## 1.6, "Look inside" (27 December 2026)

@@ -1,6 +1,6 @@
 # Schrödinger's Bullet Hell: Tachyon Edition
 
-The game as a Windows program, an Android app and a page for iPhone, iPad and Mac, written in C++. Same rules, looks, music and saves as version 6 of
+The game as a Windows program, a Mac app, an Android app and a page for iPhones and iPads, written in C++. Same rules, looks, music and saves as version 6 of
 the web game (the Cloud Edition). Built on Carbon Lattice.
 
 Why Tachyon? In physics c is the speed of light, so C++ is a little more than that. A tachyon is a particle that is faster than
@@ -14,7 +14,8 @@ light.
 |---|---|
 | Windows 10 or 11 | [the launcher](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition-Launcher.exe) |
 | Android 8 or newer | [the app](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition.apk) |
-| iPhone, iPad, Mac, anything else | [play in the browser](https://aarushhdixitt.github.io/schrodingers-bullet-hell/SBH_TachyonEdition/play/) |
+| Mac with macOS 11 or newer | [the app](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition.dmg) |
+| iPhone, iPad, anything else | [play in the browser](https://aarushhdixitt.github.io/schrodingers-bullet-hell/SBH_TachyonEdition/play/) |
 
 All downloads, also the older versions, are on the [Releases page](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest).
 
@@ -32,10 +33,22 @@ irm https://raw.githubusercontent.com/AarushhDixitt/schrodingers-bullet-hell/mai
 `SBH_TachyonEdition.apk`, on the same page. Open it on the phone and allow your browser to install apps when Android asks. It needs Android 8 or newer.
 A new version is installed over the old one, and your progress stays. To bring progress over from the PC or the web game, use the save code in the settings.
 
-### On an iPhone, iPad or Mac
+### On a Mac
+
+`SBH_TachyonEdition.dmg`, on the same page. It runs on Apple's own chips and on Intel, with macOS 11 or newer.
+
+1. Open it and drag the game onto the Applications folder beside it.
+2. Open the game from Applications. The first time, macOS says that it can't check it, because the game isn't registered with Apple. Choose "Done".
+3. Open System Settings, Privacy & Security, scroll down, and click "Open Anyway" beside the game's name. The button is there for about an hour.
+
+You do this once for each version. A new version replaces the old one in Applications, and your progress stays: it is in
+`~/Library/Application Support/SchrodingersBulletHell`. The Mac app has no launcher, so look here for new versions. Sprint is on Option.
+If you would rather not install anything, the browser version below works on a Mac too.
+
+### On an iPhone or iPad
 
 Open [aarushhdixitt.github.io/schrodingers-bullet-hell/SBH_TachyonEdition/play/](https://aarushhdixitt.github.io/schrodingers-bullet-hell/SBH_TachyonEdition/play/) in Safari and tap "Tap to start". It is the same C++ game, turned into
-something a browser can run (WebAssembly). To play it like an app: Share, "Add to Home Screen" (on a Mac: File, "Add to Dock"). After the first
+something a browser can run (WebAssembly). To play it like an app: Share, "Add to Home Screen". After the first
 time it also starts without a connection. It works in Chrome, Edge and Firefox too.
 
 It keeps its own progress in the browser. The app on the Home Screen has its own as well, so use a save code to bring yours along: Settings, Save.
@@ -67,7 +80,7 @@ Every version has its whole source in a folder of its own, so that you can compa
 
 | Folder | Version |
 |---|---|
-| [`versions/v1.7/`](versions/v1.7/README.md) | being worked on, not released yet: a button in the launcher that looks for new versions |
+| [`versions/v1.7/`](versions/v1.7/README.md) | being worked on, not released yet: a Mac app, and a button in the launcher that looks for new versions |
 | [`versions/v1.6/`](versions/v1.6/README.md) | the newest: in the browser too, a new title page, working links |
 | [`versions/v1.5/`](versions/v1.5/README.md) | the Android app, and a clearer panel for Superdeterminism |
 | [`versions/v1.4/`](versions/v1.4/README.md) | a darker box for the older versions in the launcher |
