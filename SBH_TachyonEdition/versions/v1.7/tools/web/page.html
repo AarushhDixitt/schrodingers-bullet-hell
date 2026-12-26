@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Schrödinger's Bullet Hell: Tachyon Edition</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="description" content="A bullet hell where you are a cat in quantum superposition. This is the edition written in C++, running in your browser.">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tachyon">
+<meta name="theme-color" content="#0c0a18">
+<style>
+  html { touch-action: pan-x pan-y; } /* fingers never zoom the page: an iPhone could not get out again, because the game takes every touch */
+  html, body { margin: 0; height: 100%; background: #0c0a18; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  #canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+  /* the edges a notch and the home bar need: the game reads them from here (src/platform/phone.cpp) */
+  #notch { position: fixed; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  @media (orientation: landscape) and (max-height: 500px) and (display-mode: standalone), (orientation: landscape) and (max-height: 500px) and (display-mode: fullscreen) { #notch { padding-top: 0; } } /* from the Home Screen, an iPhone on its side still names the upright notch */
+  #front { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; background: #0c0a18; color: #e9e6f5; font: 17px/1.5 Georgia, "Times New Roman", serif; text-align: center; }
+  #front h1 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.2; }
+  #front p { margin: 0; color: #a9a3c4; max-width: 22em; }
+  #go { min-width: 200px; min-height: 52px; padding: 0 28px; border: 1.5px solid #4cf2ff; border-radius: 26px; background: none; color: #4cf2ff; font: inherit; font-weight: 700; cursor: pointer; }
+  #go:disabled { border-color: #4a4468; color: #a9a3c4; cursor: default; }
+  #slip { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); background: rgba(5, 4, 12, .78); font: 17px/1.5 Georgia, "Times New Roman", serif; color: #e9e6f5; }
+  #slip.open { display: flex; }
+  #slip form { box-sizing: border-box; width: 100%; max-width: 460px; max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 20px; background: #15112a; border: 1.5px solid #4a4468; border-radius: 6px; }
+  #slip h2, #slip p { margin: 0; } #slip h2 { font-size: 22px; line-height: 1.2; } #slip p { color: #a9a3c4; }
+  #slip img { display: block; max-width: 100%; max-height: 55vh; margin: 0 auto; border-radius: 4px; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+  #slip textarea { box-sizing: border-box; width: 100%; height: 110px; padding: 10px; resize: none; background: #0c0a18; color: #e9e6f5; border: 1.5px solid #4a4468; border-radius: 4px; font: 16px/1.4 ui-monospace, Menlo, monospace; word-break: break-all; -webkit-user-select: text; user-select: text; }
+  #slip a { color: #4cf2ff; word-break: break-all; }
+  #slip div { display: flex; gap: 10px; justify-content: flex-end; }
+  #slip button { min-height: 46px; padding: 0 20px; border: 1.5px solid #4a4468; border-radius: 23px; background: none; color: #e9e6f5; font: inherit; cursor: pointer; }
+  #slip button.main { border-color: #4cf2ff; color: #4cf2ff; font-weight: 700; }
+  #slip :focus-visible, #go:focus-visible { outline: 3px solid #ffcf4c; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="notch"></div>
+<div id="front">
+  <h1>Schrödinger's Bullet Hell</h1>
+  <p id="say">Tachyon Edition, the one written in C++, in your browser.</p>
+  <button id="go" disabled>Loading</button>
+</div>
+<div id="slip" role="dialog" aria-modal="true" aria-labelledby="slip-title"></div>
+<script>
+// A slip of paper over the game, for what only the browser can do (src/platform/phone.cpp).
+//   title, say: words.  picture: an address.  text: a box with it, to copy, or an empty one to paste into.  link: an address.
+//   button, press: what the main button says and does; it closes the slip if press gives back true.  closed: afterwards
+function slip({title, say, picture, text, link, button, press, closed}) {
+  const back = document.getElementById("slip"), form = document.createElement("form"), add = (tag, words) => { const e = document.createElement(tag); if (words) e.textContent = words; form.append(e); return e; };
+  const close = () => { back.className = ""; back.replaceChildren(); Module.canvas.focus(); if (closed) closed(); };
+  add("h2", title).id = "slip-title"; if (say) add("p", say); if (picture) { const i = add("img"); i.src = picture; i.alt = title; }
+  if (link) { const a = add("a", link); a.href = link; a.target = "_blank"; a.rel = "noopener"; }
+  let box = null; if (text !== undefined) { box = add("textarea"); box.value = text; box.readOnly = !!text; box.spellcheck = false; box.autocapitalize = "off"; box.setAttribute("aria-label", title); }
+  const row = add("div"), no = document.createElement("button"); no.type = "button"; no.textContent = button && !text && !picture ? "Cancel" : "Close"; no.onclick = close; row.append(no);
+  if (button) { const yes = document.createElement("button"); yes.className = "main"; yes.textContent = button; row.append(yes); } form.onsubmit = async e => { e.preventDefault(); if (press && await press(box) === true) close(); };
+  back.replaceChildren(form); back.className = "open"; setTimeout(() => { if (box) { box.focus(); if (text) box.select(); } else no.focus(); }, 60); // after the press that opened it is over
+}
+for (const e of ["keydown", "keyup", "keypress"]) document.getElementById("slip").addEventListener(e, k => { k.stopPropagation(); if (e === "keydown" && k.key === "Escape") k.currentTarget.querySelector("button").click(); }); // the game doesn't get these
+
+// The page around the game: it loads game.js, keeps the progress in the browser's own storage and starts the game with a tap,
+// because a browser allows sound only after one.
+const go = document.getElementById("go"), front = document.getElementById("front");
+const sorry = text => { front.style.display = ""; document.getElementById("say").textContent = text; go.style.display = "none"; };
+const stamp = "?@STAMP@"; // names this build, so that a browser never mixes files of two versions (tools/web/build.sh fills it in)
+var Module = {
+  stamp, locateFile: name => name + stamp,
+  canvas: document.getElementById("canvas"),
+  arguments: window.gameWords || [], // the words of the command line (see src/main.cpp)
+  preRun: [() => {
+    FS.mkdirTree("/libsdl"); // where SDL lets the game write (files::init)
+    try { FS.mount(IDBFS, {autoPersist: true}, "/libsdl"); } catch (e) { return; }
+    addRunDependency("progress"); FS.syncfs(true, error => { if (error) console.warn("no storage, progress is lost when the page closes:", error); removeRunDependency("progress"); });
+  }],
+  onRuntimeInitialized: () => { go.disabled = false; go.textContent = "Tap to start"; },
+  onAbort: why => sorry("The game stopped: " + why),
+};
+go.onclick = () => {
+  go.disabled = true; go.textContent = "Starting";
+  if (!document.createElement("canvas").getContext("webgl2")) return sorry("This browser is too old: the game needs WebGL 2.");
+  requestAnimationFrame(() => setTimeout(() => { front.style.display = "none"; Module.canvas.focus(); Module.callMain(Module.arguments); }, 0)); // first the word on the button, then the work
+};
+// a phone call or another app stops the sound, and only a touch may start it again
+const wake = () => { const a = Module.sound && Module.sound.ears; if (a && a.state !== "running") a.resume().catch(() => {}); };
+for (const e of ["pointerup", "touchend", "keydown"]) addEventListener(e, wake, true);
+document.addEventListener("visibilitychange", () => { const a = Module.sound && Module.sound.ears; if (a && document.hidden) a.suspend().catch(() => {}); else wake(); }); // no music from a page nobody sees
+for (const e of ["gesturestart", "dblclick", "contextmenu"]) document.addEventListener(e, e => { if (!e.target.closest("#slip")) e.preventDefault(); });
+</script>
+<script>
+{ const s = document.createElement("script"); s.src = "game.js" + stamp; s.onerror = () => sorry("The game could not be loaded. Is there a connection?"); document.body.append(s); }
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("offline.js").catch(() => {}); // keeps a copy, so that it also starts without a connection
+</script>
+</body>
+</html>

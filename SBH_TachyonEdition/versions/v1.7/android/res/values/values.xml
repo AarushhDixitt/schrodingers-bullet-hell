@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bullet Hell</string>
+    <color name="night">#0c0a18</color>
+    <style name="Game" parent="android:Theme.NoTitleBar.Fullscreen">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:navigationBarColor">@color/night</item>
+    </style>
+</resources>

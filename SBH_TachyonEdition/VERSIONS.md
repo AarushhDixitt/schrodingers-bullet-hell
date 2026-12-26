@@ -2,6 +2,11 @@
 
 The newest one is on top. The same list is in the game: title page, Revision history.
 
+## 1.7 (not released yet)
+
+**New**
+- The launcher has a button, "Check for updates", at the bottom left. It looks on GitHub for new versions whenever you want, and says when it last looked. F5 does the same.
+
 ## 1.6, "Look inside" (27 December 2026)
 
 **New**

@@ -1,0 +1,15 @@
+Schrödinger's Bullet Hell: Tachyon Edition
+
+1. Drag "Schrödinger's Bullet Hell" onto the Applications folder beside it.
+2. Open it from Applications. The first time, your Mac says that it can't check the app, because this free game isn't
+   registered with Apple. Choose "Done", not "Move to Trash".
+3. Open System Settings, then Privacy & Security, and scroll down. Beside the game's name, click "Open Anyway".
+   The button is there for about an hour after step 2.
+
+You only have to do this once for each version. It needs macOS 11 or newer, and runs on Apple's own chips and on Intel.
+
+Move WASD - Aim with the mouse - Split Space - Fold Q - Focus Shift - Sprint Option - Pause Esc
+Full screen: the green button of the window
+
+Your progress is kept in your Library, in Application Support/SchrodingersBulletHell, so a newer version finds it again.
+To bring your progress from the web version: Settings, Save, Export there, then Import here.
