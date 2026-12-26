@@ -76,7 +76,7 @@ void start() {
   click("b-daily", [] { daily(daily::today()); }); click("b-daily-today", [] { daily(daily::today()); }); click("b-daily-back", [] { need("scr-daily").hide(); });
   click("b-daily-go", [] { auto go = [] { need("scr-daily").hide(); play({Mode::Arcade, 1, {.difficulty = "graduate", .variant = Variant::Endless, .daily = day}}); }; if (runsave::any()) sure("b-daily-go", go, "This ends your saved run (" + runsave::where() + ", " + runsave::what() + ").", "daily-r"); else go(); });
   for (const char* pre : {"s-", "p-"}) for (auto [id, set] : {std::pair<const char*, bool*>{"sound", &settings.sound}, {"music", &settings.music}, {"voice", &settings.voice}, {"aim", &settings.autoAim}}) click(string(pre) + id, [set, id = string(id)] { *set = !*set; settings_file::save(); chips(); if (id == "sound") toast(settings.sound ? "Sound on" : "Sound off"); });
-  click("s-full", [] { settings.fullscreen = !app::isFullscreen(); app::setFullscreen(settings.fullscreen); settings_file::save(); }); if (phone::is) need("s-full").hide(); click("b-min", app::minimise); click("b-close", [] { quit = true; }); // main.cpp saves everything on the way out
+  click("s-full", [] { settings.fullscreen = !app::isFullscreen(); app::setFullscreen(settings.fullscreen); settings_file::save(); }); if (phone::is) need("s-full").hide(); if (phone::web) { need("b-min").hide(); need("b-close").hide(); } /* a page is closed like any other page */ click("b-min", app::minimise); click("b-close", [] { quit = true; }); // main.cpp saves everything on the way out
 }
 }
 namespace screens { void mute() { settings.sound = !settings.sound; settings_file::save(); title::chips(); toast(settings.sound ? "Sound on" : "Sound off"); } }

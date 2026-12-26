@@ -37,7 +37,7 @@ void play(const Part& p, double in = 0.005, bool menu = false) {
 }
 bool playTake(const string& name, double room, double in = 0.005) { // a recording, never the same one twice in a row, and always a little higher or lower
   auto it = takes.find(name); if (it == takes.end()) return false; auto& T = it->second; vector<const Recording*> can; for (auto& r : T.all) if (r->state == 2 && (r.get() != T.last || T.all.size() == 1)) can.push_back(r.get()); if (can.empty()) return false; const Recording* r = T.last = looks().pick(can);
-  const bool demo = game.mode == Mode::Attract; Voice v; v.source = Voice::Record; v.rec = r; v.rate = rnd(0.95, 1.05); v.loud = Curve(1); v.to(demo ? Bus::Demo : Bus::Effects).to(demo ? Bus::DemoRoom : Bus::Room, room); mixer::send(v, in); return true;
+  const bool demo = game.mode == Mode::Attract; Voice v; v.source = Voice::Record; v.rec = r->number ? reinterpret_cast<const Recording*>(intptr_t(r->number)) : r; v.rate = rnd(0.95, 1.05); v.loud = Curve(1); v.to(demo ? Bus::Demo : Bus::Effects).to(demo ? Bus::DemoRoom : Bus::Room, room); mixer::send(v, in); return true;
 }
 
 // the effects that depend on something

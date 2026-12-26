@@ -4,6 +4,9 @@
 #include "platform/gl.h"
 #include "platform/phone.h"
 #include <SDL3/SDL.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten/html5.h>
+#endif
 
 namespace app {
 SDL_Window* window = nullptr; int w = 1280, h = 720; double scale = 1, refresh = 60; bool focused = true, minimised = false; Edges edges;
@@ -13,17 +16,21 @@ void measure() {
   SDL_GetWindowSizeInPixels(window, &w, &h); w = std::max(w, 1); h = std::max(h, 1);
   scale = SDL_GetWindowDisplayScale(window); if (double z = phone::zoom(); z > 0) scale = z; if (!(scale > 0.2)) scale = 1;
   const SDL_DisplayMode* m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window)); refresh = m && m->refresh_rate > 20 ? m->refresh_rate : 60;
-  if (SDL_Rect r; phone::is && SDL_GetWindowSafeArea(window, &r)) { int ww = 1, wh = 1; SDL_GetWindowSize(window, &ww, &wh); double k = SDL_GetWindowPixelDensity(window) / scale; edges = {most(0, r.x) * k, most(0, r.y) * k, most(0, ww - r.x - r.w) * k, most(0, wh - r.y - r.h) * k}; }
+  if (double e[4]{}; phone::notch(e)) edges = {e[0], e[1], e[2], e[3]};
+  else if (SDL_Rect r; phone::is && SDL_GetWindowSafeArea(window, &r)) { int ww = 1, wh = 1; SDL_GetWindowSize(window, &ww, &wh); double k = SDL_GetWindowPixelDensity(window) / scale; edges = {most(0, r.x) * k, most(0, r.y) * k, most(0, ww - r.x - r.w) * k, most(0, wh - r.y - r.h) * k}; }
 }
 bool start(const Options& o) {
   SDL_SetHint(SDL_HINT_TIMER_RESOLUTION, "1"); SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0"); SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
   if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) { logLine("no video: %s", SDL_GetError()); return false; }
-  gl::es = o.es || phone::is; SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1"); // the back button is a key like any other (screens::backKey)
+  gl::es = o.es || phone::is || phone::web; SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1"); // the back button is a key like any other (screens::backKey)
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3); SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, gl::es ? 0 : 3); SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, gl::es ? SDL_GL_CONTEXT_PROFILE_ES : SDL_GL_CONTEXT_PROFILE_CORE);
   SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1); SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0); SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
   int ww = o.w, wh = o.h;
   if (!ww) { SDL_Rect r{0, 0, 1280, 720}; SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &r); ww = r.w * 4 / 5; wh = r.h * 4 / 5; }
-  window = SDL_CreateWindow((o.title.empty() ? "Schrödinger's Bullet Hell · " + VERSION_NAME : o.title).c_str(), ww, wh, SDL_WINDOW_OPENGL | (o.bare ? SDL_WINDOW_BORDERLESS : SDL_WINDOW_RESIZABLE) | SDL_WINDOW_HIGH_PIXEL_DENSITY | (o.hidden ? SDL_WINDOW_HIDDEN : 0) | (o.fullscreen || phone::is ? SDL_WINDOW_FULLSCREEN : 0));
+#ifdef __EMSCRIPTEN__
+  double cw = ww, ch = wh; emscripten_get_element_css_size("#canvas", &cw, &ch); ww = int(cw); wh = int(ch); // the page has decided already
+#endif
+  window = SDL_CreateWindow((o.title.empty() ? "Schrödinger's Bullet Hell · " + VERSION_NAME : o.title).c_str(), ww, wh, SDL_WINDOW_OPENGL | (o.bare ? SDL_WINDOW_BORDERLESS : SDL_WINDOW_RESIZABLE) | SDL_WINDOW_HIGH_PIXEL_DENSITY | (o.hidden ? SDL_WINDOW_HIDDEN : 0) | ((o.fullscreen || phone::is) && !phone::web ? SDL_WINDOW_FULLSCREEN : 0));
   if (!window) { logLine("no window: %s", SDL_GetError()); return false; }
   SDL_SetWindowMinimumSize(window, 320, 320);
   context = SDL_GL_CreateContext(window); if (!context) { logLine("no OpenGL 3.3: %s", SDL_GetError()); return false; }
@@ -50,6 +57,7 @@ bool pump(const std::function<void(const SDL_Event&)>& each) {
 }
 // Never let the graphics card fall more than one picture behind: every waiting picture is a delay between hand and screen.
 void present() {
+  if (phone::web) { SDL_GL_SwapWindow(window); return; } // a browser decides itself when to show a picture, and never waits
   if (fence) { gl::ClientWaitSync(fence, GL_SYNC_FLUSH_COMMANDS_BIT, 100000000); gl::DeleteSync(fence); }
   fence = gl::FenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
   SDL_GL_SwapWindow(window);

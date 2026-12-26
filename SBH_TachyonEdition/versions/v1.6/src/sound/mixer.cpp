@@ -148,6 +148,7 @@ void render(float* out, int frames) {
   u64 t0 = SDL_GetTicksNS(); int total = frames; while (frames > 0) { if (!left) { block(spare); left = BLOCK; } int n = std::min(frames, left); std::memcpy(out, spare + (BLOCK - left) * 2, size_t(n) * 2 * sizeof(float)); out += n * 2; left -= n; frames -= n; }
   float used = float(double(SDL_GetTicksNS() - t0) * 1e-9 * RATE / total); busy = busy * 0.99f + used * 0.01f;
 }
+void follow() {}
 double seconds() { return clockNow; }
 double load() { return busy; }
 void send(const Voice& v, double in) { Order o; o.what = Order::Play; o.v = v; o.a = in; post(std::move(o)); }

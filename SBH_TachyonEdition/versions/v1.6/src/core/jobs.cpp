@@ -2,20 +2,22 @@
 #if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
 #define SBH_NO_THREADS 1
 #endif
+#include <deque>
 #ifndef SBH_NO_THREADS
 #include <condition_variable>
-#include <deque>
 #include <mutex>
 #include <thread>
 #endif
 
 namespace jobs {
 #ifdef SBH_NO_THREADS
-void start() {}
-void stop() {}
-void run(std::function<void()> job) { job(); }
-int waiting() { return 0; }
-void finish() {}
+static std::deque<std::function<void()>> line; static bool started = false;
+void start() { started = true; }
+void stop() { line.clear(); started = false; }
+void run(std::function<void()> job) { if (started) line.push_back(std::move(job)); else job(); }
+bool one() { if (line.empty()) return false; auto job = std::move(line.front()); line.pop_front(); job(); return true; }
+int waiting() { return int(line.size()); }
+void finish() { while (one()) {} }
 #else
 static std::mutex lock;
 static std::condition_variable wake, idle;
@@ -49,6 +51,7 @@ void run(std::function<void()> job) {
   { std::lock_guard held(lock); line.push_back(std::move(job)); open++; }
   wake.notify_one();
 }
+bool one() { std::unique_lock held(lock); return doOne(held); }
 int waiting() { std::lock_guard held(lock); return open; }
 void finish() { std::unique_lock held(lock); while (doOne(held)) {} idle.wait(held, [] { return open == 0; }); }
 #endif

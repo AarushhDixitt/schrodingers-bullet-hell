@@ -27,7 +27,7 @@ extern double now;
 
 // between the parts of the engine
 void restyle(); void layout(Node& n, double w, double h); Mat animated(Node& n, double& opacity); double glided(Node& n, const char* what, double now); void paintAll(GpuCanvas& c); void clearHits();
-struct Hit { Node* n; Mat m; double x0, y0, x1, y1; bool bar = false; }; extern vector<Hit> hits;                                       // everything that was painted, in order, for finding out what is under the mouse
+struct Hit { Node* n; Mat m; double x0, y0, x1, y1; bool bar = false; double w = 0, h = 0; }; extern vector<Hit> hits;                                       // everything that was painted, in order, for finding out what is under the mouse. w, h: only for a piece of text, which is smaller than its node
 Svg* svgOf(Node& n); void svgPaint(Canvas& c, Node& n, double w, double h); void svgStretch(Canvas& c, const string& url, double w, double h, Ink ink); Vec svgSize(Node& n);
 double widthOf(const Style& s, std::string_view t); string shaped(const Style& s, std::string_view t);
 }

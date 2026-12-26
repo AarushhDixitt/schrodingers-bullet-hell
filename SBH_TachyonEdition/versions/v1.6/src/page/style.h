@@ -36,7 +36,7 @@ struct Play { string name; double time = 0, delay = 0; bool forever = false, for
 
 struct Style {
   // handed down from parent to child
-  Rgb color; double alpha = 1; string family; double size = 14; int weight = 400; bool italic = false; double spacing = 0, wordSpace = 0, zoom = 1; double lineK = 0, linePx = -1; Align align = Align::Left; bool caps = false, lower = false, smallCaps = false; Wrap wrap = Wrap::Normal; bool anywhere = false; bool visible = true; bool touchable = true; bool evenDigits = false; bool sideways = false; vector<Shade> letterShade; bool bullets = true; string cursor;
+  Rgb color; double alpha = 1; string family; double size = 14; int weight = 400; bool italic = false; double spacing = 0, wordSpace = 0, zoom = 1; double lineK = 0, linePx = -1; Align align = Align::Left; bool evenly = false; bool caps = false, lower = false, smallCaps = false; Wrap wrap = Wrap::Normal; bool anywhere = false; bool visible = true; bool touchable = true; bool evenDigits = false; bool sideways = false; vector<Shade> letterShade; bool bullets = true; string cursor;
   std::shared_ptr<const std::unordered_map<string, string>> vars; double strokeW = -1; string stroke, fillInk, strokeDash, strokeCap, strokeJoin, anchor;
   // its own
   Show show = Show::Inline; Pos pos = Pos::Normal; Len w, h, minW, minH, maxW, maxH; Sides margin, pad; Edge edge[4]; double round[4] = {}; double roundY[4] = {}; bool roundPart[4] = {}; Len inset[4]; int z = 0; bool zSet = false;

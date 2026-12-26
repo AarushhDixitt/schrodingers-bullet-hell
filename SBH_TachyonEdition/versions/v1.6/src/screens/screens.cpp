@@ -1,3 +1,4 @@
+#include "platform/phone.h"
 #include "screens/screens.h"
 #include "core/files.h"
 #include "draw/gpu.h"
@@ -48,9 +49,10 @@ static bool shown(const Node& n) { for (const Node* k = &n; k; k = k->parent) if
 // size still pushes something out, the unit gets a little smaller
 static void fitPaper(Node& p) {
   static const char *const WIDE = ".pp-tog,.pp-gear,.pp-exit,.pp-ed,.pp-back,.pp-dates,h1>span,.ket,.toc-i,.toc-i .tx,.pp-mode,.pp-link,#cited,.pp-go .ct,.pp-new>span,.rp-tabs button,.rp-nav b,.rp-nav span", *const TALL = ".abstract,.pp-meta,.pp-play,.toc,.pp-foot,.rp-refs,.rp-hist";
+  auto spills = [](Node& e) { for (Node* k : e.flow) if (!k->isText() && k->style && !k->style->out() && k->around == &e && (k->y + k->h > e.h + 2 || k->y < -2)) return true; return e.insideH > e.h + 2; }; // something in it stands out above or below
   auto over = [&] {
     page::layoutNow(); Vec c = page::corner(p); double right = c.x + p.w - p.padR + 1, bottom = c.y + p.h + 1; if (p.insideH > p.h + 1) return true;
-    for (Node* e : p.all(WIDE)) if (shown(*e)) { if (e->show != page::Show::InlineBlock && e->show != page::Show::Inline && e->insideW > e->w + 1) return true; if (page::corner(*e).x + e->w > right) return true; } for (Node* e : p.all(TALL)) if (shown(*e) && (e->insideH > e->h + 2 || page::corner(*e).y + e->h > bottom)) return true; return false;
+    for (Node* e : p.all(WIDE)) if (shown(*e)) { if (e->show != page::Show::InlineBlock && e->show != page::Show::Inline && e->insideW > e->w + 1) return true; if (page::corner(*e).x + e->w > right) return true; } for (Node* e : p.all(TALL)) if (shown(*e) && (spills(*e) || page::corner(*e).y + e->h > bottom)) return true; return false;
   };
   auto set = [&](const char* name, double k) { p.look(name, k > 0 ? str("%.3f", k) : ""); }; for (const char* v : {"--tk", "--ft", "--fl"}) set(v, 0); double top = (page::view.coarse ? 1.1 : 1) * settings.textSize, base = least(1, top); // bigger text first takes the room that is there: the labels on one line, then the text that wraps
   set("--ft", base); set("--fl", base); for (double k = 0.98; k > 0.7 && over(); k -= 0.02) set("--tk", k); for (const char* v : {"--fl", "--ft"}) for (double k = top; k > base + 1e-6; k -= 0.02) { set(v, k); if (!over()) break; set(v, base); }
@@ -126,7 +128,7 @@ void handwrite(const vector<Node*>& where, bool underline) { // a small tilt, he
   } page::touch();
 }
 string plural(int n, const string& one, const string& many) { return std::to_string(n) + " " + (n == 1 ? one : many.empty() ? one + "s" : many); }
-void clip(const string& text, const string& said) { toast(SDL_SetClipboardText(text.c_str()) ? said : "The clipboard is not available."); }
+void clip(const string& text, const string& said) { if (phone::web) phone::copy(text, [said] { toast(said); }); else toast(SDL_SetClipboardText(text.c_str()) ? said : "The clipboard is not available."); }
 string color(Rgb c) { return str("#%02x%02x%02x", int(clamp(c.r, 0, 255)), int(clamp(c.g, 0, 255)), int(clamp(c.b, 0, 255))); }
 string color(int hue) { return color(PAL[hue]); }
 

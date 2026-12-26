@@ -6,7 +6,7 @@
 #include "core/rng.h"
 #include <atomic>
 
-struct Tape { vector<i16> v; int rate = 48000; std::atomic<bool> ready{false}; }; // left, right, left, right
+struct Tape { vector<i16> v; int rate = 48000; std::atomic<bool> ready{false}; string file; }; // left, right, left, right
 
 struct Song {
   std::shared_ptr<Tape> tape; double tapeAt = 0;         // one of the player's own files instead of a score

@@ -5,7 +5,7 @@
 #include "sound/dsp.h"
 #include <atomic>
 
-struct Recording { string file; double note = 0, start = 0, length = 0, loop0 = 0, loop1 = 0, cents = 0, skip = 0; string kind; int rate = RATE; vector<i16> v; std::atomic<int> state{0}; }; // state: 0 not read, 1 being read, 2 ready, 3 broken
+struct Recording { string file; double note = 0, start = 0, length = 0, loop0 = 0, loop1 = 0, cents = 0, skip = 0; string kind; int rate = RATE; vector<i16> v; std::atomic<int> state{0}; int number = 0; }; // state: 0 not read, 1 being read, 2 ready, 3 broken. number: its name in the browser version (src/web/orders.h)
 
 enum class Bus : u8 { Effects, Demo, Room, DemoRoom, Echo, DemoEcho, Kit, Band, Hall, BandEcho }; // the last four belong to a song. Demo: the fight behind the title page, which is kept quiet
 struct Sway { enum What : u8 { None, Pitch, Tone, Loud } what = None; float hz = 5; Curve depth; }; // a slow wave that moves something: vibrato, a filter that opens and closes
@@ -34,6 +34,7 @@ void release(int tag, double tau);                       // fades out every voic
 void duck(double seconds);                               // the music goes dull for a moment
 void play(std::shared_ptr<Song> s, double comeIn);       // hands over to another song (null: silence)
 void render(float* out, int frames);                     // left, right, left, right. Called by the sound thread, or by a test
+void follow();                                           // the mood may have changed: only the browser version has to be told
 double seconds();                                        // the sound's own clock
 double load();                                           // how much of its time the sound thread needs, 0 to 1
 

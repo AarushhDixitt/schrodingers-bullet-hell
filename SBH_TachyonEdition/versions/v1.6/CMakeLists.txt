@@ -1,5 +1,5 @@
 # How the game is built. All of the game except main.cpp goes into one library, so that the tests can use it too.
-#   Android: ./build.sh android
+#   Android: ./build.sh android      Browser: ./build.sh web
 #   Windows (Visual Studio 2022): build.bat      Linux: ./build.sh      Windows .exe from Linux: ./build.sh windows
 # The zip and the installer: build.bat release, or ./build.sh windows release
 cmake_minimum_required(VERSION 3.22)
@@ -18,7 +18,9 @@ endif()
 if(SDL_DIR)
   add_library(sdl STATIC IMPORTED)
   set_target_properties(sdl PROPERTIES IMPORTED_LOCATION "${SDL_DIR}/lib/libSDL3.a" INTERFACE_INCLUDE_DIRECTORIES "${SDL_DIR}/include")
-  if(WIN32)
+  if(EMSCRIPTEN)
+    # nothing else: the browser is the system
+  elseif(WIN32)
     set_property(TARGET sdl PROPERTY INTERFACE_LINK_LIBRARIES user32 gdi32 ole32 winmm imm32 ole32 oleaut32 version uuid advapi32 setupapi shell32)
   else()
     set_property(TARGET sdl PROPERTY INTERFACE_LINK_LIBRARIES m pthread dl)
@@ -34,7 +36,14 @@ else()
 endif()
 
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
-list(REMOVE_ITEM SOURCES ${CMAKE_SOURCE_DIR}/src/main.cpp)
+list(REMOVE_ITEM SOURCES ${CMAKE_SOURCE_DIR}/src/main.cpp ${CMAKE_SOURCE_DIR}/src/web/far.cpp ${CMAKE_SOURCE_DIR}/src/web/near.cpp)
+if(EMSCRIPTEN) # there the sound is a program of its own (src/web/orders.h)
+  set(SOUND_SOURCES)
+  foreach(f mixer orchestra player reverb score)
+    list(REMOVE_ITEM SOURCES ${CMAKE_SOURCE_DIR}/src/sound/${f}.cpp)
+    list(APPEND SOUND_SOURCES src/sound/${f}.cpp)
+  endforeach()
+endif()
 add_library(game STATIC ${SOURCES})
 target_include_directories(game PUBLIC src)
 target_include_directories(game SYSTEM PRIVATE libs)
@@ -53,6 +62,22 @@ if(ANDROID) # a phone has no programs, only a library that the Java half loads (
   add_library(main SHARED src/main.cpp)
   target_link_libraries(main PRIVATE game log)
   target_link_options(main PRIVATE -Wl,-u,JNI_OnLoad -Wl,-z,max-page-size=16384 -Wl,--gc-sections) # JNI_OnLoad: where Java finds SDL; without a mention it would be left out
+  return()
+endif()
+
+if(EMSCRIPTEN) # a browser gets game.js and game.wasm, sound.js and sound.wasm, each with its part of the data folder inside; the page around them is tools/web/page.html
+  target_compile_options(game PUBLIC -msimd128) # four numbers at once; Safari can do it since 16.4
+  target_link_options(game PUBLIC -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=1gb)
+  add_executable(web src/main.cpp src/web/far.cpp)
+  set_target_properties(web PROPERTIES OUTPUT_NAME game)
+  target_link_libraries(web PRIVATE game idbfs.js)
+  target_link_options(web PRIVATE -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sGL_ENABLE_GET_PROC_ADDRESS=1 -sINITIAL_MEMORY=128mb -sSTACK_SIZE=4mb -sENVIRONMENT=web -sINVOKE_RUN=0 -sEXPORTED_FUNCTIONS=_main,_malloc,_free
+    -sEXPORTED_RUNTIME_METHODS=callMain,FS,IDBFS,addRunDependency,removeRunDependency "SHELL:--embed-file ${CMAKE_SOURCE_DIR}/data@/data" "SHELL:--exclude-file *.mp3" "SHELL:--exclude-file *scores*")
+  add_executable(sound src/web/near.cpp ${SOUND_SOURCES})
+  target_link_libraries(sound PRIVATE game)
+  target_include_directories(sound SYSTEM PRIVATE libs)
+  target_link_options(sound PRIVATE --no-entry -sENVIRONMENT=worker -sINITIAL_MEMORY=64mb -sFORCE_FILESYSTEM=1 -sEXPORTED_FUNCTIONS=_malloc,_free "SHELL:--embed-file ${CMAKE_SOURCE_DIR}/data/sound@/data/sound" --pre-js ${CMAKE_SOURCE_DIR}/tools/web/stamp.js --post-js ${CMAKE_SOURCE_DIR}/tools/web/worker.js -sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$stringToNewUTF8)
+  set_target_properties(sound PROPERTIES LINK_DEPENDS "${CMAKE_SOURCE_DIR}/tools/web/worker.js;${CMAKE_SOURCE_DIR}/tools/web/stamp.js")
   return()
 endif()
 

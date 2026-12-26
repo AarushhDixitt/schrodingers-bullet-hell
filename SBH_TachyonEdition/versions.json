@@ -1,11 +1,20 @@
 {
  "setup": {
-  "v": "1.5",
-  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.5/SBH_TachyonEdition-Launcher.exe",
-  "size": 15592322,
-  "sha256": "49fc65247f1d3d02b72be30e8856a13e2ac6c950e8ee0c60c73231b64fcd4d59"
+  "v": "1.6",
+  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.6/SBH_TachyonEdition-Launcher.exe",
+  "size": 15597445,
+  "sha256": "3f002b50a049cbfadd98c45edcd7b3f205b2cc81a065d3922ffd248766ae047d"
  },
  "versions": [
+  {
+   "v": "1.6",
+   "name": "Look inside",
+   "text": "The title page is laid out like a real paper: the contents down the left, the abstract in the middle and Figure 1 on the right, a little dimmer, with a coloured button to open the box. The game also runs in a browser, on iPhones, iPads and Macs too, with its own progress. On a phone held sideways the pause page has one column when there is nothing to list. The launcher has a link to the game’s source code on GitHub, at the bottom right. Fixed: links in the References and the Credits did nothing when clicked.",
+   "date": "2026-12-27",
+   "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.6/SBH_TachyonEdition.zip",
+   "size": 8689055,
+   "sha256": "435d15e448c1a9ac08d0127cabb17a619d8d501de2307b8cb89690f8d27e63e2"
+  },
   {
    "v": "1.5",
    "name": "In your pocket",

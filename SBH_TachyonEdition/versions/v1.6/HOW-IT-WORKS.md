@@ -28,7 +28,8 @@ space/     bullets, black holes, mass, the grid, particles
 look/      colours, cats, drawings that are painted once and reused
 sound/     sound engine, music player, orchestra
 draw/      drawing engine: shapes and letters to triangles to the graphics card
-platform/  window, clock, keyboard, controller, touch (through SDL); phone and buzz: what only a phone can do
+platform/  window, clock, keyboard, controller, touch (through SDL); phone and buzz: what only a phone or a browser can do
+web/       only in the browser: the sound is a program of its own there, and the game sends it orders
 core/      maths, colours, dice, files, JSON, events
 ```
 

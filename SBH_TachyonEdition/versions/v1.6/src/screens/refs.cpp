@@ -1,5 +1,6 @@
 // The last page of the paper: references by topic, the revision history, and the credits.
 #include "core/version.h"
+#include "platform/phone.h"
 #include "screens/screens.h"
 #include <SDL3/SDL_misc.h>
 
@@ -21,7 +22,7 @@ static void build() {
   const Json& sounds = W["soundCredits"]; constexpr size_t EACH = 7; for (size_t i = 0; i < sounds.size(); i += EACH) { row("Recorded by these people. Each one was trimmed, cleaned and matched in loudness for the game."); for (size_t k = i; k < sounds.size() && k < i + EACH; k++) { auto& q = sounds[k]; string edit = q[3].text(); row(link(q[0].text(), q[2].text()) + " by " + safe(q[1].text()) + ", " + link(q[4].text(), q[5].text()) + (edit.empty() ? "" : ", " + safe(edit))); } turn("Sounds, from Freesound"); }
   const Json past = files::json("text/history.json"); Node& hist = need("rp-hist"); for (size_t i = 0; i < past.size(); i++) { auto& v = past[i]; hist.add(el("div", i ? "v" : "v on", str("<button aria-expanded=\"%s\"><b>[", i ? "false" : "true") + safe(v[0].text()) + "]</b><span>" + safe(v[1].text()) + "</span></button><p>" + safe(v[2].text()) + "</p>")); }
   need("rh-now").say("[v" + VERSION + "]"); for (Node* b : hist.all("button")) b->on([b] { for (auto& v : need("rp-hist").kids) if (!v->isText()) { bool on = v.get() == b->parent; v->cls("on", on); if (Node* q = v->find("button")) q->set("aria-expanded", on ? "true" : "false"); } fit(); });
-  for (Node* a : need("scr-refs").all("a")) a->on([url = a->get("data-url")] { SDL_OpenURL(url.c_str()); });
+  for (Node* a : need("scr-refs").all("a")) a->on([url = a->get("data-url")] { phone::visit(url); });
 }
 static void show(const string& k) { tab = k; need("scr-refs").find(".rp")->set("data-tab", k); for (const char* t : {"refs", "hist", "cred"}) need(string("rt-") + t).set("aria-selected", t == k ? "true" : "false"); page::touch(); fit(); }
 void open(const string& from) { static bool built = false; if (!built) { built = true; build(); } screens::show("scr-refs", from); go(papers, 0); go(people, 0); show("refs"); page::focus(&need("b-refs-back")); }

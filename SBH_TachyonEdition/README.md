@@ -1,7 +1,7 @@
 # Schrödinger's Bullet Hell: Tachyon Edition
 
-The game as a Windows program and an Android app, written in C++. Same rules, looks, music and saves as version 6 of the web game (the Cloud
-Edition), without a browser in between. Built on Carbon Lattice.
+The game as a Windows program, an Android app and a page for iPhone, iPad and Mac, written in C++. Same rules, looks, music and saves as version 6 of
+the web game (the Cloud Edition). Built on Carbon Lattice.
 
 Why Tachyon? In physics c is the speed of light, so C++ is a little more than that. A tachyon is a particle that is faster than
 light.
@@ -10,7 +10,13 @@ light.
 
 ## Playing
 
-All downloads are on the [Releases page](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest).
+| Your device | What to get |
+|---|---|
+| Windows 10 or 11 | [the launcher](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition-Launcher.exe) |
+| Android 8 or newer | [the app](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition.apk) |
+| iPhone, iPad, Mac, anything else | [play in the browser](https://aarushhdixitt.github.io/schrodingers-bullet-hell/SBH_TachyonEdition/play/) |
+
+All downloads, also the older versions, are on the [Releases page](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest).
 
 - **Launcher:** `SBH_TachyonEdition-Launcher.exe`. The first time, it installs itself and the game: choose a folder, get a shortcut on the desktop and in
   the Start menu. From then on the shortcut opens the launcher, and PLAY starts the game. Installing needs no internet. If you choose a protected folder such as Program Files, Windows asks for your permission. To remove the game: Windows Settings, Apps.
@@ -25,6 +31,15 @@ irm https://raw.githubusercontent.com/AarushhDixitt/schrodingers-bullet-hell/mai
 
 `SBH_TachyonEdition.apk`, on the same page. Open it on the phone and allow your browser to install apps when Android asks. It needs Android 8 or newer.
 A new version is installed over the old one, and your progress stays. To bring progress over from the PC or the web game, use the save code in the settings.
+
+### On an iPhone, iPad or Mac
+
+Open [aarushhdixitt.github.io/schrodingers-bullet-hell/SBH_TachyonEdition/play/](https://aarushhdixitt.github.io/schrodingers-bullet-hell/SBH_TachyonEdition/play/) in Safari and tap "Tap to start". It is the same C++ game, turned into
+something a browser can run (WebAssembly). To play it like an app: Share, "Add to Home Screen" (on a Mac: File, "Add to Dock"). After the first
+time it also starts without a connection. It works in Chrome, Edge and Firefox too.
+
+It keeps its own progress in the browser. The app on the Home Screen has its own as well, so use a save code to bring yours along: Settings, Save.
+Browsers can't make an iPhone vibrate, so there the game doesn't buzz.
 
 ### The launcher
 
@@ -52,8 +67,8 @@ Every version has its whole source in a folder of its own, so that you can compa
 
 | Folder | Version |
 |---|---|
-| [`versions/v1.6/`](versions/v1.6/README.md) | being worked on, not released yet: a link to the source code in the launcher |
-| [`versions/v1.5/`](versions/v1.5/README.md) | the newest: the Android app, and a clearer panel for Superdeterminism |
+| [`versions/v1.6/`](versions/v1.6/README.md) | the newest: in the browser too, a new title page, working links |
+| [`versions/v1.5/`](versions/v1.5/README.md) | the Android app, and a clearer panel for Superdeterminism |
 | [`versions/v1.4/`](versions/v1.4/README.md) | a darker box for the older versions in the launcher |
 | [`versions/v1.3/`](versions/v1.3/README.md) | the launcher |
 | [`versions/v1.2/`](versions/v1.2/README.md) | nothing cut off, eleven kinds of tape in the lab notes |
@@ -63,9 +78,9 @@ Every version has its whole source in a folder of its own, so that you can compa
 | `versions/v0.8/` | a test version: the first with every page. 0.8 and 0.9 were still called Native Edition |
 
 [VERSIONS.md](VERSIONS.md) says what changed in each. To study the code, begin with the tour,
-[HOW-IT-WORKS.md](versions/v1.5/HOW-IT-WORKS.md). To build the game, see [the README of v1.5](versions/v1.5/README.md).
+[HOW-IT-WORKS.md](versions/v1.6/HOW-IT-WORKS.md). To build the game, see [the README of v1.6](versions/v1.6/README.md).
 
-`install.ps1` is what the terminal command runs, `versions.json` is the list the launcher reads (made by `versions/v1.5/tools/versions.py`), and `docs/` has the pictures on this page.
+`install.ps1` is what the terminal command runs, `versions.json` is the list the launcher reads (made by `versions/v1.6/tools/versions.py`), `play/` is the browser version (made by `./build.sh web`), and `docs/` has the pictures on this page.
 
 ## Made with
 
@@ -74,5 +89,5 @@ Every version has its whole source in a folder of its own, so that you can compa
 music player, is Carbon Lattice, the engine written for this game.
 
 Fonts: STIX Two, Playfair Display, Chakra Petch, Martian Mono, Caveat, Reenie Beanie, all under the SIL Open Font License
-(`versions/v1.5/data/fonts/licence-*.txt`). Instruments: VSCO 2 Community Edition (CC0) and Fluid R3 by Frank Wen (MIT,
-`versions/v1.5/data/sound/orchestra/`). All recordings and their makers are in the game: References, Credits.
+(`versions/v1.6/data/fonts/licence-*.txt`). Instruments: VSCO 2 Community Edition (CC0) and Fluid R3 by Frank Wen (MIT,
+`versions/v1.6/data/sound/orchestra/`). All recordings and their makers are in the game: References, Credits.

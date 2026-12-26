@@ -34,7 +34,8 @@ static string valueOf(const string& k) { if (k == "shake") return !settings.shak
 static void setTo(const string& k, const Json& v) { if (k == "shake") { settings.shake = v.text() != "off"; settings.shakeAmt = v.text() == "low" ? 0.5 : 1; } else settings_file::set(k, v); apply(k); }
 
 static void one(const Json& it) {
-  if (phone::is ? it[1].text() == "fullscreen" || it[1].text() == "vsync" : it[1].text() == "uiHaptics") return; // a phone has no windows, and a PC doesn't buzz
+  if (phone::web && it[1].text() == "uiHaptics" && !phone::buzzes()) return;
+  if (phone::is ? it[1].text() == "fullscreen" || it[1].text() == "vsync" : it[1].text() == "uiHaptics" || (phone::web && it[1].text() == "vsync")) return; // a phone has no windows, and a PC doesn't buzz. A browser always waits for the screen
   const string kind = it[0].text(), k = it[1].text(), name = it[2].text(), help = it[3].text(); const Json& o = it[4];
   if (kind == "btn") { row(name, help, small(o["text"].text(), [k] { if (k == "btnSpeed") clip(pace::report(), "Copied. Paste it anywhere."); else layout::open("scr-settings"); }, "btn"), nullptr, {}, false); return; }
   if (kind == "tog") {
@@ -88,10 +89,12 @@ static void controller() {
 
 // ----- saves -----
 static void data() {
-  Node& box = need("set-body"); box.add(el("p", "", "Progress is saved on this device automatically. To carry it to another device, or from the web version to this one, copy an export code and paste it into Import there.")); Made area = el("textarea", "code"); area->hide().set("aria-label", "Save code"); Node* code = area.get(); Made row = el("div", "btnrow");
+  Node& box = need("set-body"); box.add(el("p", "", "Progress is saved on this device automatically. To carry it to another device, or from Cloud Edition to this one, copy an export code and paste it into Import there.")); Made area = el("textarea", "code"); area->hide().set("aria-label", "Save code"); Node* code = area.get(); Made row = el("div", "btnrow");
   auto button = [&](const string& t, std::function<void(Node&)> go) { Made b = el("button", "btn", t); Node* n = b.get(); b->on([=] { go(*n); }); row->add(std::move(b)); };
-  button("Export save", [code](Node&) { code->hide(false); code->typed = save::code(); code->caret = 0; page::touch(); clip(code->typed, "Save code copied."); });
-  button("Import save", [code](Node& b) { if (code->hidden() || !b.has("ready")) { code->hide(false); code->typed.clear(); code->set("placeholder", "Paste a save code here, then press Import save again."); b.cls("ready"); if (phone::is) { if (char* t = SDL_GetClipboardText()) { if (startsWith(trim(t), "QCAT")) code->typed = trim(t); SDL_free(t); } toast(code->typed.empty() ? "Copy a save code first, then press Import save." : "This is the code you copied. Press Import save again to use it."); if (code->typed.empty()) b.cls("ready", false); page::touch(); return; } page::focus(code); return; } string why = save::why(code->typed); if (!why.empty()) { toast(why); return; } save::take(code->typed); cabinet::apply(); toast("Save loaded. Your old save is kept: Undo import brings it back."); title::refresh(); draw(); });
+  button("Export save", [code](Node&) { if (phone::web) { clip(save::code(), "Save code copied."); return; } code->hide(false); code->typed = save::code(); code->caret = 0; page::touch(); clip(code->typed, "Save code copied."); });
+  button("Import save", [code](Node& b) {
+    auto use = [](const string& given) { string why = save::why(given); if (!why.empty()) { toast(why); return; } save::take(given); cabinet::apply(); toast("Save loaded. Your old save is kept: Undo import brings it back."); title::refresh(); draw(); };
+    if (phone::web) { phone::askCode(use); return; } if (code->hidden() || !b.has("ready")) { code->hide(false); code->typed.clear(); code->set("placeholder", "Paste a save code here, then press Import save again."); b.cls("ready"); if (phone::is) { if (char* t = SDL_GetClipboardText()) { if (startsWith(trim(t), "QCAT")) code->typed = trim(t); SDL_free(t); } toast(code->typed.empty() ? "Copy a save code first, then press Import save." : "This is the code you copied. Press Import save again to use it."); if (code->typed.empty()) b.cls("ready", false); page::touch(); return; } page::focus(code); return; } use(code->typed); });
   if (save::canUndo()) button("Undo import", [](Node&) { save::undo(); cabinet::apply(); toast("Your previous save is back."); title::refresh(); draw(); });
   button("Erase all progress", [](Node& b) { twice(b, "Click again to erase everything", [] { save::reset(); cabinet::apply(); toast("All progress erased."); title::refresh(); draw(); }); });
   box.add(std::move(row)); box.add(std::move(area));

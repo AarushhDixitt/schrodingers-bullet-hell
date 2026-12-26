@@ -15,6 +15,9 @@ installer in `build-windows/release/` (needs `mingw-w64`). For the Linux program
 [`tools/android/build.sh`](tools/android/build.sh) says which ones and what each step does. Android only accepts an update that is signed with the same key
 as the version before, so an app you build yourself can't be installed over a downloaded one.
 
+**For a browser:** `./build.sh web` on Linux makes `build-web/release/`, a folder for any web server. It needs Emscripten, and
+[`tools/web/build.sh`](tools/web/build.sh) says how to get it. The copy that people play is in [`../../play/`](../../play/).
+
 Many things can be changed without building: the numbers, texts and looks in `data/` are read when the game starts.
 
 ## What is where
@@ -25,6 +28,7 @@ Many things can be changed without building: the numbers, texts and looks in `da
 | `data/` | numbers of enemies, bosses and laws, all texts, drawings, fonts, music, sounds |
 | `launcher/` | the small window that opens first: it starts the game and fetches new and old versions |
 | `android/` | what only the Android app has: its description for the phone, the icon, and a little Java |
+| `src/web/`, `tools/web/` | what only the browser version has: its sound, which runs beside the game, and the page around it |
 | `installer/` | the installer and the icon |
 | `tests/` | small programs that try out parts of the game |
 | `tools/` | scripts that carry data over from `v6/` and compare the two versions |

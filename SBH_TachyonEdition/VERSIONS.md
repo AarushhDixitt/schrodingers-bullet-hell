@@ -2,10 +2,20 @@
 
 The newest one is on top. The same list is in the game: title page, Revision history.
 
-## 1.6 (not released yet)
+## 1.6, "Look inside" (27 December 2026)
 
 **New**
+- The game runs in a browser: [aarushhdixitt.github.io/schrodingers-bullet-hell/SBH_TachyonEdition/play/](https://aarushhdixitt.github.io/schrodingers-bullet-hell/SBH_TachyonEdition/play/). That is the way to play Tachyon Edition on an iPhone, iPad or Mac. It can go on the Home Screen, starts without a connection after the first time, and keeps its own progress.
 - The launcher has a link to the source code on GitHub, at the bottom right.
+
+**Changed**
+- The title page on a computer is laid out like a real paper: the contents down the left, the abstract in the middle, Figure 1 on the right and a little dimmer. The button to open the box is coloured. Phones keep their layout and get the new button. Same as in Cloud Edition.
+- On a phone held sideways, the pause page has one column when there is nothing to list. Same as in Cloud Edition.
+- The launcher looks for a version's download in a way that GitHub's file server always answers.
+
+**Fixed**
+- Links in the References and the Credits did nothing when clicked.
+- On a phone held sideways, the lines under the abstract could slide behind the button.
 
 ## 1.5, "In your pocket" (26 December 2026)
 

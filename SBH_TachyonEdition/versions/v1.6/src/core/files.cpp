@@ -6,8 +6,8 @@ namespace files {
 static string dataDir, saveDir;
 
 void init() {
-#ifdef __ANDROID__
-  dataDir = "data/"; // inside the app itself; SDL finds it there
+#if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
+  dataDir = "data/"; // inside the app itself, or inside game.wasm; SDL finds it there
 #else
   if (const char* base = SDL_GetBasePath()) dataDir = string(base) + "data/";
   // while developing, the program sits in a build folder and the data beside the source

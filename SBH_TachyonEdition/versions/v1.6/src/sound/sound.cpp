@@ -44,7 +44,7 @@ void update(double) {
   if (game.state == State::Playing) level = director.phase == Director::Intro || director.phase == Director::Clear || game.mode == Mode::Tutorial ? 1 : game.enemies.list().size() > 18 || player.splits >= 3 ? 3 : 2;
   mood.live = live; mood.level = level; mood.bossPhase = ph; mood.cats = player.splits; mood.paused = held;
   mood.musicMix = live ? 0.5f : held ? 0.8f : 1; mood.effectsMix = live ? 1.15f : 1; // in a run the game's sounds come forward and the music steps back
-  mood.vol = float(settings.vol); mood.music = float(settings.sound && settings.music ? 0.9 * settings.musicVol : 0); mood.effects = float(settings.sound ? settings.sfxVol : 0);
+  mood.vol = float(settings.vol); mood.music = float(settings.sound && settings.music ? 0.9 * settings.musicVol : 0); mood.effects = float(settings.sound ? settings.sfxVol : 0); mixer::follow();
   static bool rest = false; static double wait = 0; if (!rest && !playing.empty() && working && (wait += game.real) > 3) { rest = true; vector<int> all; for (int i = 0; i < orchestra::count(); i++) all.push_back(i); orchestra::fetch(all); } // the rest of the orchestra gets ready early, so that no later song has to wait
 }
 void say(const string& text, int importance) {
