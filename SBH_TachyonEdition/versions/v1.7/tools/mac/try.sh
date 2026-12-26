@@ -1,11 +1,11 @@
 #!/bin/bash
 # Installs the app from a .dmg the way a player does, starts it a few times and takes pictures:   try.sh <the .dmg> <folder for the pictures>
 # It fails if the game closes by itself or its log speaks of an error.
-set -e; DMG=$1; OUT=$2; mkdir -p "$OUT"; bad=0
+set -e; export LC_ALL=en_US.UTF-8; DMG=$1; OUT=$2; mkdir -p "$OUT"; bad=0
 SAVES="$HOME/Library/Application Support/SchrodingersBulletHell"
-disk=$(hdiutil attach -nobrowse -readonly "$DMG" | grep -o '/Volumes/.*' | tail -1); echo "on the disk:"; ls -la "$disk"
-rm -rf /Applications/Schr*Bullet\ Hell.app; ditto "$disk/"Schr*.app "/Applications/$(basename "$disk"/Schr*.app)"; hdiutil detach -quiet "$disk" || true
-app=$(echo /Applications/Schr*Bullet\ Hell.app); codesign --verify --strict --verbose=2 "$app"; sw_vers; uname -m
+disk=$(mktemp -d)/disk; hdiutil attach -quiet -nobrowse -readonly -mountpoint "$disk" "$DMG"; echo "on the disk:"; ls -la "$disk"
+name=$(cd "$disk"; echo *.app); app="/Applications/$name"; rm -rf "$app"; ditto "$disk/$name" "$app"; hdiutil detach -quiet "$disk" || true
+codesign --verify --strict --verbose=2 "$app"; sw_vers; uname -m
 
 try() { # a name for the picture, how long to wait, the game's own options
   local name=$1 wait=$2; shift 2; echo; echo "----- $name: $*"

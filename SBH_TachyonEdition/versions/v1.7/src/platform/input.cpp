@@ -34,7 +34,7 @@ Stick* stickOf(u64 finger) { return moveStick.on && moveStick.finger == finger ?
 
 struct Key { SDL_Scancode s; const char *code, *name; };
 const Key SPECIAL[] = {
-  {SDL_SCANCODE_SPACE, "Space", "Space"}, {SDL_SCANCODE_LSHIFT, "ShiftLeft", "Left Shift"}, {SDL_SCANCODE_RSHIFT, "ShiftRight", "Right Shift"}, {SDL_SCANCODE_LALT, "AltLeft", "Left Alt"}, {SDL_SCANCODE_RALT, "AltRight", "Right Alt"},
+  {SDL_SCANCODE_SPACE, "Space", "Space"}, {SDL_SCANCODE_LSHIFT, "ShiftLeft", "Left Shift"}, {SDL_SCANCODE_RSHIFT, "ShiftRight", "Right Shift"}, {SDL_SCANCODE_LALT, "AltLeft", phone::mac ? "Left Option" : "Left Alt"}, {SDL_SCANCODE_RALT, "AltRight", phone::mac ? "Right Option" : "Right Alt"},
   {SDL_SCANCODE_LCTRL, "ControlLeft", "Left Ctrl"}, {SDL_SCANCODE_RCTRL, "ControlRight", "Right Ctrl"}, {SDL_SCANCODE_ESCAPE, "Escape", "Esc"}, {SDL_SCANCODE_RETURN, "Enter", "Enter"}, {SDL_SCANCODE_TAB, "Tab", "Tab"},
   {SDL_SCANCODE_BACKSPACE, "Backspace", "Backspace"}, {SDL_SCANCODE_CAPSLOCK, "CapsLock", "Caps Lock"}, {SDL_SCANCODE_UP, "ArrowUp", "Up arrow"}, {SDL_SCANCODE_DOWN, "ArrowDown", "Down arrow"}, {SDL_SCANCODE_LEFT, "ArrowLeft", "Left arrow"}, {SDL_SCANCODE_RIGHT, "ArrowRight", "Right arrow"},
   {SDL_SCANCODE_MINUS, "Minus", "-"}, {SDL_SCANCODE_EQUALS, "Equal", "="}, {SDL_SCANCODE_COMMA, "Comma", ","}, {SDL_SCANCODE_PERIOD, "Period", "."}, {SDL_SCANCODE_SLASH, "Slash", "/"}, {SDL_SCANCODE_SEMICOLON, "Semicolon", ";"},
@@ -61,7 +61,7 @@ const char* idOf(Act a) { return INFO[int(a)].id; }
 const char* nameOf(Act a) { return INFO[int(a)].name; }
 string cap(Act a) {
   if (pad && !buttons[int(a)].empty()) return buttonName(buttons[int(a)][0]);
-  if (keys[int(a)].empty()) return ""; const string& c = keys[int(a)][0]; if (startsWith(c, "Shift")) return "Shift"; if (startsWith(c, "Alt")) return "Alt"; if (startsWith(c, "Control")) return "Ctrl"; return replaceAll(keyName(c), " arrow", "");
+  if (keys[int(a)].empty()) return ""; const string& c = keys[int(a)][0]; if (startsWith(c, "Shift")) return "Shift"; if (startsWith(c, "Alt")) return phone::mac ? "Option" : "Alt"; if (startsWith(c, "Control")) return "Ctrl"; return replaceAll(keyName(c), " arrow", "");
 }
 static void store() { settings.keys = Json::object(); settings.pad = Json::object(); for (int a = 0; a < N; a++) { Json k = Json::list(), b = Json::list(); for (auto& s : keys[a]) k.add(s); for (int i : buttons[a]) b.add(i); settings.keys[INFO[a].id] = k; if (!INFO[a].buttons.empty()) settings.pad[INFO[a].id] = b; } }
 void load() {

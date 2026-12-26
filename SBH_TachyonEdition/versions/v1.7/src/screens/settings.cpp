@@ -36,7 +36,7 @@ static void setTo(const string& k, const Json& v) { if (k == "shake") { settings
 static void one(const Json& it) {
   if (phone::web && it[1].text() == "uiHaptics" && !phone::buzzes()) return;
   if (phone::is ? it[1].text() == "fullscreen" || it[1].text() == "vsync" : it[1].text() == "uiHaptics" || (phone::web && it[1].text() == "vsync")) return; // a phone has no windows, and a PC doesn't buzz. A browser always waits for the screen
-  const string kind = it[0].text(), k = it[1].text(), name = it[2].text(), help = it[3].text(); const Json& o = it[4];
+  const string kind = it[0].text(), k = it[1].text(), name = it[2].text(), help = phone::mac && k == "fullscreen" ? "The green button of the window does the same." : it[3].text(); const Json& o = it[4];
   if (kind == "btn") { row(name, help, small(o["text"].text(), [k] { if (k == "btnSpeed") clip(pace::report(), "Copied. Paste it anywhere."); else layout::open("scr-settings"); }, "btn"), nullptr, {}, false); return; }
   if (kind == "tog") {
     Now now = nowLine({{"1", o["says"][0].text()}, {"0", o["says"][1].text()}}); Say say = sayer(now); Made b = el("button", "tog"); b->set("role", "switch").set("aria-label", name); Node* n = b.get(); auto sync = [=] { bool on = settings_file::get(k) != 0; n->set("aria-checked", on ? "true" : "false"); say(on ? "1" : "0"); }; sync(); b->on([=] { setTo(k, Json(settings_file::get(k) == 0)); sync(); });

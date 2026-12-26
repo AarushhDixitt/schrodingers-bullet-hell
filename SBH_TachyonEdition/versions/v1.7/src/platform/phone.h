@@ -11,6 +11,11 @@ inline bool is = false; inline constexpr bool web = true;    // the same page op
 #else
 inline constexpr bool is = false, web = false;
 #endif
+#ifdef __APPLE__
+inline constexpr bool mac = true;                         // its keyboard has Option where others have Alt, and F11 belongs to the system
+#else
+inline constexpr bool mac = false;
+#endif
 bool buzzes();                                            // can it? iPhones never let a page do that
 void look();                                              // is this a phone or a tablet? Only a browser has to ask
 bool notch(double edges[4]);                              // the edges a browser wants to keep free: left, top, right, bottom, in points
