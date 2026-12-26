@@ -103,7 +103,7 @@ const Lineage = {
   render(box) {
     const R = Object.values(this.reg()), alive = R.filter(c => c.alive).sort((a, b) => b.meas - a.meas), dead = R.filter(c => !c.alive).sort((a, b) => (b.died ? b.died.at : 0) - (a.died ? a.died.at : 0));
     box.append(el('p', 'nbintro', 'Named cats that survive three measurements in a run join the lineage. Veterans come back in later runs, up to three at a time, and wear a small gold halo. Each is good at one thing, and helps you with it until it is collapsed (not in the daily experiment). When a veteran is finally collapsed, its name passes to a successor: Mittens II, Mittens III…'));
-    const spread = el('div', 'spread'), lp = el('article', 'npage lp lineage'), rp = el('article', 'npage rp lineage');
+    const lp = el('article', 'npage lp lineage'), rp = el('article', 'npage rp lineage');
     lp.append(el('h5', '', 'Living veterans · ' + alive.length));
     if (!alive.length) lp.append(el('p', 'pending', 'None yet. Keep your cats alive through a few measurements.'));
     const cards = el('div', 'vcards'); for (const c of alive) cards.append(this.card(c)); if (alive.length) lp.append(cards);
@@ -117,6 +117,6 @@ const Lineage = {
     rp.append(el('h5', '', 'Family trees'));
     if (!dyn.length) rp.append(el('p', 'pending', 'A tree grows when a veteran dies and a successor takes its name.'));
     for (const l of dyn) rp.append(this.tree(l));
-    spread.append(lp, rp); box.append(spread, el('div', 'pnav'));
+    box.append(openAt([lp, rp]), el('div', 'pnav'));
   },
 };

@@ -55,6 +55,21 @@ function handwrite(els, underline) {
     if (underline) e.classList.add('inkh');
   }
 }
+// how a figure is taped to its page: how far it is tilted, then each strip as [x %, y %, length in px, angle, kind of tape]; x and y are its middle on the picture
+const TAPES = [
+  [1.6, [50, -1, 42, -4]],                                                    // one on top
+  [-1.4, [8, 8, 28, -45, 'clear'], [92, 8, 28, 45, 'clear']],                 // both upper corners
+  [2.4, [34, 0, 26, -9]],                                                     // a short one, off to the left
+  [-1, [0, 46, 34, 88], [100, 54, 30, 93]],                                   // both sides
+  [-2.6, [60, -1, 48, 5, 'stripes']],                                         // striped, off to the right
+  [0.8, [46, -1, 40, -13], [55, 0, 38, 9]],                                   // two pieces crossed
+  [-1.2, [50, 0, 86, -1.5, 'clear']],                                         // all the way across
+  [2, [8, 8, 28, -46], [92, 92, 28, -43]],                                    // two opposite corners
+  [1.4, [50, 5, 25, 86, 'clear']],                                            // upright, over the edge
+  [-1.8, [0, 38, 30, 86, 'stripes'], [92, 8, 26, 46, 'stripes']],             // one side and one corner
+  [0.6, [7, 7, 20, -45], [93, 7, 20, 45], [7, 93, 20, 45], [93, 93, 20, -45]], // all four corners
+];
+const openAt = (pages, ...tabs) => { const s = el('div', 'spread'), l = el('div', 'leaves'); l.append(...pages); s.append(l, ...tabs); return s; }; // the book, open at these pages
 const LabNotes = {
   vol: 'obs', sec: 'matter', last: {}, cur: {}, raf: 0, lastT: 0,
   open(from, sec, id) {
@@ -94,18 +109,26 @@ const LabNotes = {
   },
   // no scroll bars on a big screen: write smaller (tighter ruling, smaller hand) until both pages fit, the same on both
   fit() {
-    const pages = [...$('nb-pane').querySelectorAll('.spread > .npage')], tabs = $('nb-pane').querySelector('.stabs');
+    const pages = [...$('nb-pane').querySelectorAll('.leaves > .npage')], tabs = $('nb-pane').querySelector('.stabs');
     const set = k => { for (const p of pages) { p.style.setProperty('--k', k); p.style.setProperty('--lh', Math.round(28 * k) + 'px'); } };
     set(1); if (tabs) tabs.classList.remove('tight', 'tighter', 'icons');
+    this.fitTitle();
+    for (let k = 0.98; pages.some(p => p.scrollWidth > p.clientWidth + 1) && k >= 0.8; k -= 0.02) set(+k.toFixed(2)); // a table as wide as the page or wider
     if (innerWidth <= 900 || !pages.length) return;
     const low = innerHeight < 520 || textScale() > 1 ? 0.88 : 0.58; // a page that would get too small to read scrolls instead
     const over = () => pages.some(p => p.scrollHeight > p.clientHeight + 1);
     for (let k = 0.98; over() && k >= low; k -= 0.02) set(+k.toFixed(2));
-    if (tabs && tabs.scrollHeight > tabs.clientHeight + 1) { tabs.classList.add('tight'); if (tabs.scrollHeight > tabs.clientHeight + 1) tabs.classList.add('tighter'); if (tabs.scrollHeight > tabs.clientHeight + 1) tabs.classList.add('icons'); }
+    if (tabs && tabs.scrollHeight > tabs.clientHeight + 1) { tabs.classList.add('tight'); if (tabs.scrollHeight > tabs.clientHeight + 1) tabs.classList.add('tighter'); if (tabs.scrollHeight > tabs.clientHeight + 1) tabs.classList.add('icons'); this.fitTitle(); }
+  },
+  // one long word in the title is written smaller, or it would run into the figure
+  fitTitle() {
+    const t = $('nb-pane').querySelector('.phead .ptitle'); if (!t) return; t.style.fontSize = '';
+    const size = parseFloat(getComputedStyle(t).fontSize), room = t.parentElement.clientWidth, long = Math.max(...[...t.querySelectorAll('.w')].map(w => w.offsetWidth)) - 0.6 * size; // without the padding of .w
+    if (long > room) t.style.fontSize = Math.floor(size * room / long) + 'px';
   },
   // an open spread: the left page, the right page, and a tab for every entry sticking out of the right edge
   subjects(pane, s) {
-    const ids = s.ids(), spread = el('div', 'spread'), tabs = el('div', 'stabs'), tc = 'var(' + s.col + ')';
+    const ids = s.ids(), tabs = el('div', 'stabs'), tc = 'var(' + s.col + ')';
     let id = this.cur[s.id]; if (!ids.includes(id)) id = ids.find(i => this.state(i)) || ids[0]; this.cur[s.id] = id;
     tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', s.name);
     for (const k of ids) {
@@ -115,7 +138,7 @@ const LabNotes = {
       tabs.append(b);
     }
     const i = ids.indexOf(id);
-    spread.append(...this.page(id, i, ids.length, s), tabs); pane.append(el('p', 'nbintro', s.hint), spread);
+    pane.append(el('p', 'nbintro', s.hint), openAt(this.page(id, i, ids.length, s), tabs));
     const cur = tabs.querySelector('[aria-current="true"]'); if (cur) setTimeout(() => cur.scrollIntoView({ block: 'nearest', inline: 'nearest' }), 0);
     const nav = el('div', 'pnav'), go = d => { this.cur[s.id] = ids[i + d]; this.render(); };
     const prev = el('button', '', '‹ previous'), next = el('button', '', 'next ›');
@@ -139,7 +162,10 @@ const LabNotes = {
     if (D.kind === 'law') left.append(el('p', 'eqn', LAWS[D.key].eq));
     if (D.kind === 'boss') left.append(el('p', 'eqn', BOSS_DEFS[D.key].sub));
     left.append(el('p', 'seen', 'first seen ' + relDate(r.s) + (r.at ? ' · ' + r.at : '')));
-    const fig = el('figure'); fig.append(this.icon(id, 92), el('figcaption', '', 'fig. ' + (i + 1)));
+    const fig = el('figure'), shot = el('div', 'shot'), [tilt, ...strips] = TAPES[(i + 3 * NB_SECTIONS.indexOf(sec)) % TAPES.length]; // a page always has the same tape, the next page another
+    fig.style.setProperty('--tilt', tilt + 'deg'); shot.append(this.icon(id, 92));
+    for (const [x, y, len, a, kind] of strips) { const t = el('i', 'tape' + (kind ? ' ' + kind : '')); t.style.cssText = `left:${x}%;top:${y}%;--len:${len}px;--a:${a}deg`; shot.append(t); }
+    fig.append(shot, el('figcaption', '', 'fig. ' + (i + 1)));
     head.append(left, fig); art.append(head);
     art.append(el('h5', '', 'First sighting'), el('p', 'hand', D.first));
     // observations: seen ones in handwriting, the rest as blanks (some only exist on harder difficulties)
@@ -185,12 +211,12 @@ const LabNotes = {
   spreadOf(pane, s, blocks, note) {
     if (Calib.on && Calib.L) pane.append(el('p', 'master-note', Calib.L.note));
     if (s.hint) pane.append(el('p', 'nbintro', s.hint));
-    const spread = el('div', 'spread'), lp = el('article', 'npage lp'), rp = el('article', 'npage rp');
+    const lp = el('article', 'npage lp'), rp = el('article', 'npage rp');
     const total = blocks.reduce((a, b) => a + b[2], 0); let left = 0;
     for (const [title, node, w] of blocks) { const pg = left < total / 2 ? lp : rp; if (pg === lp) left += w; if (title) pg.append(el('h5', '', title)); pg.append(node); }
     if (note) rp.append(el('p', 'rec-note', note));
-    if (!rp.childNodes.length) { lp.className = 'npage one'; spread.append(lp); } else spread.append(lp, rp);
-    pane.append(spread);
+    if (!rp.childNodes.length) lp.className = 'npage one';
+    pane.append(openAt(rp.childNodes.length ? [lp, rp] : [lp]));
   },
   // a ruled-page table. cols: [{h, n (numeric, right-aligned, handwritten)}]; rows: arrays of cells (strings, or [text, cls])
   ntable(cols, rows, o = {}) {
@@ -260,7 +286,7 @@ const LabNotes = {
       g.append(c);
     }
     pane.append(el('p', 'nbintro', Save.achCount() + ' of ' + ACH.length + ' published.'));
-    const page = el('article', 'npage one'); page.append(g); const sp = el('div', 'spread'); sp.append(page); pane.append(sp, el('div', 'pnav'));
+    const page = el('article', 'npage one'); page.append(g); pane.append(openAt([page]), el('div', 'pnav'));
   },
   // animate the sketches while the notes are open
   loop(t) {

@@ -100,6 +100,31 @@ r = await ev(async () => {
   return { steps: steps.map(x => x.join(':')).join(' '), done: QCAT.Save.d.tut, k: QCAT.Tutorial ? QCAT.Tutorial.k : -9, mode: QCAT.Game.mode };
 });
 check('tutorial completes', r.done, r);
+
+// the lab notes, every page, on a phone held both ways and after turning it: pages apart, title and tape clear of each other, room around every word for the end of its last letter
+await ev(() => { QCAT.UI.toTitle(); QCAT.Notes.fillAll(); });
+const notes = () => ev(() => {
+  const R = e => e.getBoundingClientRect(), all = q => [...document.querySelectorAll('#scr-notebook ' + q)], bad = [], looks = new Set(), narrow = innerWidth <= 900; let pages = 0;
+  for (const sec of ['matter', 'elites', 'bosses', 'laws', 'weather', 'holes', 'results', 'tallies', 'life', 'lineage', 'runs', 'pubs']) {
+    QCAT.LabNotes.open('scr-title', sec);
+    for (let i = 0; i < Math.max(1, all('.stab').length); i++) {
+      if (all('.stab').length) all('.stab')[i].click(); pages++;
+      const P = all('.leaves > .npage'), t = all('.ptitle')[0], shot = all('.shot')[0], say = m => bad.push(sec + ' ' + (i + 1) + ' ' + m);
+      if (!P.length) { say('is empty'); continue; }
+      if (narrow && P[1] && R(P[1]).top < R(P[0]).bottom - 1.5) say('pages overlap');
+      if (narrow) for (const p of P) if (R(p.lastElementChild).bottom > R(p).bottom) say('text below the page');
+      if (P.some(p => p.scrollWidth > p.clientWidth + 1)) say('wider than the page');
+      if (all('.w').some(w => parseFloat(getComputedStyle(w).paddingRight) < 0.29 * parseFloat(getComputedStyle(w).fontSize))) say('a last letter can be cut');
+      if (!shot) continue;
+      const pad = 0.3 * parseFloat(getComputedStyle(t).fontSize), T = all('.tape'), page = R(P[0]);
+      if (Math.max(...[...t.children].map(w => R(w).right - pad)) > R(shot).left) say('title on the figure');
+      if (!T.length || T.some(e => R(e).right > page.right || R(e).top < page.top)) say('tape off the page');
+      looks.add(T.map(e => e.style.cssText + e.className).join());
+    }
+  }
+  return { size: innerWidth + 'x' + innerHeight, pages, looks: looks.size, bad: bad.slice(0, 8) };
+});
+for (const [width, height] of [[428, 926], [926, 428], [428, 926]]) { await page.setViewportSize({ width, height }); await page.waitForTimeout(700); r = await notes(); check('lab notes ' + r.size, r.pages > 80 && r.looks === 11 && !r.bad.length, r); }
 console.log(fails.length ? 'FAILED: ' + fails.join(', ') : 'ALL PASSED');
 console.log('ERRORS:', errors.length ? '\n' + errors.slice(0, 15).join('\n') : 'none');
 await browser.close();

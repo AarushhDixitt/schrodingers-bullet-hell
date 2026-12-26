@@ -401,11 +401,12 @@ const Audio2 = {
   },
   // the sounds made on the spot (drum kit, the stand-in track) go through this one, so that they can fade with their piece
   newLoose(t, sec) {
-    const g = this.loose = this.ctx.createGain(); g.connect(this.musicBus); this.rise(g.gain, t, sec);
+    const g = this.loose = this.ctx.createGain(); g.connect(this.musicBus); this.rise(g, t, sec);
   },
-  rise(p, t, sec) { p.value = 0; p.setValueAtTime(0, t); p.linearRampToValueAtTime(1, t + sec); Object.assign(p, { from: t, sec }); },
-  sink(p, t, tau) {
-    const now = this.ctx.currentTime, v = clamp((now - p.from) / p.sec, 0, 1); p.cancelScheduledValues(now); p.setValueAtTime(v, now); // worked out, because not every browser says how far a ramp has got
+  // when a fade began is noted on the node itself: Safari forgets what is written on its .gain, and then the next song stopped with an error
+  rise(g, t, sec) { const p = g.gain; p.value = 0; p.setValueAtTime(0, t); p.linearRampToValueAtTime(1, t + sec); g.from = t; g.sec = sec; },
+  sink(g, t, tau) {
+    const p = g.gain, now = this.ctx.currentTime, v = clamp((now - g.from) / g.sec, 0, 1); p.cancelScheduledValues(now); p.setValueAtTime(v, now); // worked out, because not every browser says how far a ramp has got
     p.setTargetAtTime(0, Math.max(now, t), tau);
   },
   makeLead() { // a two-bar motif in the track's scale, re-used with variation
@@ -554,14 +555,14 @@ const Audio2 = {
     try {
       const rec = await this.idb('readonly', st => st.get(id)); if (!rec || this.trackId !== 'file:' + id) return;
       const a = new Audio(URL.createObjectURL(rec.blob)); a.loop = true;
-      if (this.ready) { const g = a.fade = this.ctx.createGain(); this.ctx.createMediaElementSource(a).connect(g); g.connect(this.musicBus); this.rise(g.gain, this.ctx.currentTime + 0.05, 0.8); }
+      if (this.ready) { const g = a.fade = this.ctx.createGain(); this.ctx.createMediaElementSource(a).connect(g); g.connect(this.musicBus); this.rise(g, this.ctx.currentTime + 0.05, 0.8); }
       this.fileEl = a; await a.play();
     } catch (e) { this.fileEl = null; this.trackId = null; if (Settings.musicPick === 'file:' + id) Settings.musicPick = 'auto'; if (Settings.titleSong === 'file:' + id) Settings.titleSong = 'menu'; this.music(this.mode, this.wave, true); }
   },
   stopFile() {
     const a = this.fileEl; if (!a) return; this.fileEl = null;
     const end = () => { a.pause(); URL.revokeObjectURL(a.src); };
-    if (a.fade && a.fade.context === this.ctx) { this.sink(a.fade.gain, this.ctx.currentTime + 0.1, 0.5); setTimeout(end, 2600); } else end();
+    if (a.fade && a.fade.context === this.ctx) { this.sink(a.fade, this.ctx.currentTime + 0.1, 0.5); setTimeout(end, 2600); } else end();
   },
 
   // ----- the announcer: says less, picks the best voice on the device -----

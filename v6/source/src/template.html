@@ -1031,7 +1031,8 @@ body.lefty #t-focus{left:auto;right:var(--gutter-r)}
 .pno{font-family:var(--serif);font-style:italic;font-size:12.5px;color:var(--faint);text-align:center;margin:22px 0 4px!important;max-width:none!important}
 /* an open spread: left page, the spine, right page, and the entry tabs */
 .spread{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:stretch}
-.spread .npage{border-radius:0;min-height:100%}
+.leaves{display:contents} /* the pages: side by side here, one under the other on a narrow screen */
+.spread .npage{border-radius:0}
 .spread .npage.lp{border-right:none;box-shadow:inset -22px 0 28px -20px rgba(0,0,0,.85)}
 .spread .npage.rp{border-left:1px solid rgba(255,63,180,.28);box-shadow:inset 22px 0 28px -20px rgba(0,0,0,.85)}
 .spread .npage.one{grid-column:1 / span 2}
@@ -1104,21 +1105,23 @@ body.lefty #t-focus{left:auto;right:var(--gutter-r)}
 .lineage .hand.dead{color:#c9c2ea;text-shadow:none}
 .lineage .hand.dead::before{content:'† ';color:var(--faint)}
 @media (max-width:900px){
-  .spread{grid-template-columns:minmax(0,1fr) auto}
-  .spread .npage.lp,.spread .npage.rp,.spread .npage.one{grid-column:1}
+  /* no grid here: Safari keeps a grid row's old height when the writing changes size, and the pages ran over each other after turning the phone */
+  .spread{display:flex}
+  .leaves{display:block;flex:1;min-width:0}
   .spread .npage.rp{border-left:1px solid var(--rule);border-top:1px dashed rgba(255,63,180,.3);padding-left:58px;background:linear-gradient(90deg,transparent 43px,rgba(255,63,180,.45) 43px,rgba(255,63,180,.45) 44px,transparent 44px),repeating-linear-gradient(180deg,transparent 0 calc(var(--lh,28px) - 1px),rgba(76,242,255,.09) calc(var(--lh,28px) - 1px) var(--lh,28px)),rgba(9,7,20,.72)}
-  .stabs{grid-column:2;grid-row:1 / span 2}
+  .stabs{flex:none}
 }
 @media (max-width:640px){
   .book-pages{padding:10px 10px 0}
-  .spread{grid-template-columns:minmax(0,1fr)}
-  .stabs{grid-column:1;grid-row:1;flex-direction:row;overflow-x:auto;position:static;max-height:none;padding:0;margin-bottom:-1px}
+  .spread{flex-direction:column}
+  .leaves{flex:none}
+  .stabs{order:-1;align-self:stretch;flex-direction:row;overflow-x:auto;position:static;max-height:none;padding:0;margin-bottom:-1px}
   .stab{border:1px solid var(--rule);border-bottom:none;border-top:2px solid color-mix(in srgb,var(--tc) 45%,transparent);border-radius:9px 9px 0 0;padding:4px 6px}
   .stab[aria-current="true"]{margin-left:0;padding-left:6px;border-top-color:var(--tc);border-right:1px solid var(--rule)}
   .stab .nm,.stab .st{display:none}
   .npage,.spread .npage.rp{padding:10px 12px 12px 46px;background-position:-12px 0,0 0,0 0}
   .obs li::before{left:-45px;width:26px}
-  .npage figure canvas,.npage figure .gl{width:70px;height:70px}
+  .npage figure canvas,.npage figure .gl{width:70px;height:70px}.npage .shot{--s:.8}
 }
 
 svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
@@ -1453,7 +1456,8 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
 
 /* ——— written by hand: pen lines, rings and marker in the lab notes and the field guide. The lines are masks, so they take the palette's ink ——— */
 :root{--ink-line:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M2.0 5.9Q2.0 5.9 15.9 6.0Q29.9 6.0 43.8 5.0Q57.7 3.9 71.6 4.6Q85.6 5.3 99.5 5.4Q113.4 5.4 127.4 5.2Q141.3 5.0 155.2 4.6Q169.1 4.2 183.1 4.5L197.0 4.9' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");--ink-double:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2.0 2.4Q2.0 2.4 18.3 3.5Q34.7 4.7 51.0 4.6Q67.3 4.5 83.7 4.1Q100.0 3.6 116.3 3.3Q132.7 2.9 149.0 3.8Q165.3 4.6 181.7 4.2L198.0 3.7' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M30.0 9.6Q30.0 9.6 44.6 9.6Q59.2 9.5 73.8 9.1Q88.4 8.7 103.0 8.6Q117.6 8.5 132.2 8.7Q146.8 8.9 161.4 8.7L176.0 8.5' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");--ink-strike:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 12' preserveAspectRatio='none'%3E%3Cpath d='M1.0 4.2Q1.0 4.2 10.8 4.6Q20.6 5.0 30.4 6.3Q40.2 7.6 50.0 5.6Q59.8 3.6 69.6 3.6Q79.4 3.6 89.2 5.1L99.0 6.7' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");--ink-ring:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' preserveAspectRatio='none'%3E%3Cpath d='M7.4 5.6Q7.4 5.6 9.0 4.9Q10.6 4.2 12.4 3.8Q14.1 3.3 15.9 3.7Q17.7 4.2 19.2 5.0Q20.8 5.8 22.2 6.9Q23.6 7.9 24.8 9.4Q26.0 10.8 26.2 12.6Q26.3 14.4 25.9 16.2Q25.5 18.0 24.3 19.4Q23.0 20.7 21.8 22.0Q20.5 23.4 18.7 23.9Q16.9 24.5 15.1 24.6Q13.2 24.7 11.4 24.3Q9.6 23.9 8.0 23.1Q6.4 22.2 4.7 21.2Q3.0 20.1 2.3 18.4Q1.6 16.6 1.5 14.7Q1.3 12.9 1.8 11.1Q2.3 9.2 3.8 7.9Q5.2 6.6 6.6 5.5Q8.0 4.3 9.8 3.4Q11.6 2.6 13.6 2.4L15.6 2.3' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");--rough:255px 14px 225px 16px/14px 225px 16px 255px} /* --rough: a box drawn without a ruler */
-.w{display:inline-block;transform:translateY(var(--wy,0)) rotate(var(--wr,0));opacity:var(--wo,1);transform-origin:50% 80%} /* one written word: see handwrite() */
+/* one written word: see handwrite(). Its last letter leans out of its own width, and Safari cuts a see-through box off there, so the box is made bigger without moving anything */
+.w{display:inline-block;padding:.12em .3em;margin:-.12em -.3em;transform:translateY(var(--wy,0)) rotate(var(--wr,0));opacity:var(--wo,1);transform-origin:50% 80%}
 .inkh{position:relative;width:fit-content;max-width:100%}
 .inkh::after{content:'';position:absolute;left:-2px;right:-6px;bottom:-1px;height:7px;background:var(--ink,var(--psi-2));opacity:.75;pointer-events:none;-webkit-mask:var(--ink-line) 0 0/100% 100% no-repeat;mask:var(--ink-line) 0 0/100% 100% no-repeat}
 .npage .pkind{font-family:var(--hand);font-size:calc(18px * var(--k,1));letter-spacing:0;text-transform:none;color:var(--dim);line-height:20px}
@@ -1463,16 +1467,21 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
 .npage h5{font-family:var(--hand);font-weight:600;font-size:calc(21px * var(--k,1));letter-spacing:0;text-transform:none;color:var(--psi-1)}
 .npage h5.inkh::after{--ink:var(--psi-1);opacity:.5;bottom:1px;height:6px}
 .npage h5.inkh:has(.cstamp)::after{right:auto;width:calc(86px * var(--k,1))}
-.npage figure{position:relative;transform:rotate(1.6deg)}
 .npage figure canvas,.npage figure .gl{border:1.5px solid rgba(154,147,196,.6);border-radius:var(--rough)}
-.npage figure::before{content:'';position:absolute;z-index:1;left:50%;top:-8px;width:42px;height:15px;margin-left:-21px;transform:rotate(-4deg);background:color-mix(in srgb,var(--psi-1) 30%,transparent);clip-path:polygon(0 0,4% 25%,0 50%,4% 75%,0 100%,100% 100%,96% 75%,100% 50%,96% 25%,100% 0);pointer-events:none} /* tape */
+.npage .phead>div:first-child{flex:1;min-width:0}
+.npage figure{transform:rotate(var(--tilt,1.6deg))}
+.npage .shot{position:relative;width:fit-content;margin:auto}
+/* what holds a figure to the page: TAPES in 16e_labnotes.js says which strips and where. Masking tape, clear tape and striped paper tape */
+.tape{position:absolute;z-index:1;width:calc(var(--len) * var(--s,1));height:calc(15px * var(--s,1));transform:translate(-50%,-50%) rotate(var(--a));pointer-events:none;clip-path:polygon(0 0,4% 25%,0 50%,4% 75%,0 100%,100% 100%,96% 75%,100% 50%,96% 25%,100% 0);background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4px),color-mix(in srgb,var(--psi-1) 32%,transparent)}
+.tape.clear{clip-path:polygon(0 0,2px 12%,0 25%,2px 37%,0 50%,2px 62%,0 75%,2px 87%,0 100%,100% 100%,calc(100% - 2px) 87%,100% 75%,calc(100% - 2px) 62%,100% 50%,calc(100% - 2px) 37%,100% 25%,calc(100% - 2px) 12%,100% 0);background:linear-gradient(rgba(236,231,255,.3) 0 1px,transparent 1px calc(100% - 1px),rgba(236,231,255,.22) 0),linear-gradient(100deg,rgba(214,228,255,.24),rgba(214,228,255,.12) 40%,rgba(236,240,255,.3) 58%,rgba(214,228,255,.14))}
+.tape.stripes{background:repeating-linear-gradient(-55deg,color-mix(in srgb,var(--psi-2) 58%,transparent) 0 3px,color-mix(in srgb,var(--psi-2) 24%,transparent) 3px 7px)}
 .npage figcaption{font-family:var(--hand);font-style:normal;font-size:16px;line-height:1.2;color:var(--dim)}
 .npage .concl{font-family:var(--hand);font-size:calc(21px * var(--k,1));text-shadow:0 0 9px rgba(236,231,255,.16)}
 .npage .obs li.blank{font-family:var(--hand);font-style:normal;font-size:calc(19px * var(--k,1))}
 .npage .obs li.blank::after{height:6px;border:0;align-self:end;margin-bottom:6px;background:var(--faint);opacity:.6;-webkit-mask:var(--ink-line) 0 0/100% 100% no-repeat;mask:var(--ink-line) 0 0/100% 100% no-repeat}
 .npage .struck{text-decoration:none;opacity:1}
 .npage .struck .w{position:relative;opacity:.62}
-.npage .struck .w::after{content:'';position:absolute;left:-4px;right:-4px;top:42%;height:10px;background:#ff3b55;-webkit-mask:var(--ink-strike) 0 0/100% 100% no-repeat;mask:var(--ink-strike) 0 0/100% 100% no-repeat}
+.npage .struck .w::after{content:'';position:absolute;left:calc(.3em - 4px);right:calc(.3em - 4px);top:42%;height:10px;background:#ff3b55;-webkit-mask:var(--ink-strike) 0 0/100% 100% no-repeat;mask:var(--ink-strike) 0 0/100% 100% no-repeat}
 .npage .unknown .q{font-family:var(--hand);font-size:110px;line-height:.9;transform:rotate(-5deg)}
 .npage .unknown .nbintro{font-family:var(--hand);font-size:19px}
 .npage .foot{border-top:0;position:relative}
@@ -1498,6 +1507,25 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
 .manual .legend dt,.manual .ctable th{font-family:var(--hand);font-weight:600;font-size:20px;line-height:1.15;letter-spacing:0;text-transform:none}
 .manual .ctable th{color:var(--dim)}
 .manual .pno{font-family:var(--hand);font-style:normal;font-size:18px}
+/* an upright phone is too narrow for the two widest tables, so each row is written as a few lines instead of running off the page */
+@media (max-width:640px){
+  .keymap thead,.logbook thead{display:none}
+  .keymap,.keymap tbody,.keymap tr,.keymap td,.logbook,.logbook tbody{display:block}
+  .keymap tr{padding:9px 0;border-bottom:1px solid rgba(58,49,102,.5)}
+  .keymap td{position:relative;border:0;padding:2px 0 2px 88px}
+  .keymap td:first-child{padding-left:0;white-space:normal;font-family:var(--hand);font-weight:600;font-size:20px;line-height:1.25}
+  .keymap td+td::before{position:absolute;left:0;color:var(--dim);content:'Keys'}
+  .keymap td:nth-child(3)::before{content:'Touch'}
+  .keymap td:nth-child(4)::before{content:'Gamepad'}
+  .logbook tr{display:flex;flex-wrap:wrap;box-shadow:inset 0 -1px rgba(255,63,180,.35)}
+  .npage .logbook td{flex:0 0 33%;box-sizing:border-box;padding:0;border:0;line-height:var(--lh,28px);text-align:left}
+  .npage .logbook td.n:not(.wrap){padding:0}
+  .npage .logbook td:nth-child(4){order:-1;text-align:right}
+  .npage .logbook td:nth-child(-n+2){order:-2}
+  .npage .logbook td:nth-child(5)::before{content:'wave ';color:var(--dim)}
+  .npage .logbook td:nth-child(6){text-align:right}
+  .npage .logbook td.wrap{flex-basis:100%;width:auto}
+}
 </style>
 
 <div id="edge" aria-hidden="true"></div>
@@ -1936,7 +1964,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
 
     <div class="tp manual" id="tp-controls" role="tabpanel" aria-labelledby="tab-controls" hidden>
       <div class="tscroll">
-        <table class="ctable">
+        <table class="ctable keymap">
           <thead><tr><th>Action</th><th>Keyboard &amp; mouse</th><th>Touch</th><th>Gamepad</th></tr></thead>
           <tbody>
             <tr><td>Move</td><td>WASD or arrow keys</td><td>Drag anywhere on the left half</td><td>Left stick</td></tr>

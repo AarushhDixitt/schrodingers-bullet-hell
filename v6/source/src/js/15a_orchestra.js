@@ -162,7 +162,7 @@ Object.assign(Audio2, {
   // the piece that was playing fades from t on, together with its drum kit
   dropBand(t, tau = 0.5) {
     const B = this.band, L = this.loose; this.band = null; const out = [B && B.out, B && B.wet, L].filter(g => g && g.context === this.ctx);
-    for (const g of out) this.sink(g.gain, t, tau);
+    for (const g of out) this.sink(g, t, tau);
     if (out.length) setTimeout(() => { for (const g of out) g.disconnect(); }, 8000);
   },
   voice(name, m, t, dur, v, o = {}) {
@@ -211,7 +211,7 @@ Object.assign(Audio2, {
   },
   startScore(t = this.ctx.currentTime) {
     const S = this.score, late = this.step > 0; // late: the stand-in track was already playing, so this comes in over it
-    this.small = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); if (late) { this.dropBand(t + 0.2, 0.5); this.newLoose(t, 0.05); } this.band = this.makeBand(); for (const g of [this.band.out, this.band.wet]) this.rise(g.gain, t, late ? 0.6 : this.comeIn || 1); this.place = { i: 0, k: 0, pass: 0, lv: 1, low: 0, lift: 0, ph: 1 }; this.place.lv = this.scoreLevel(); this.bpm = S.bpm; this.div = S.div || 4;
+    this.small = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); if (late) { this.dropBand(t + 0.2, 0.5); this.newLoose(t, 0.05); } this.band = this.makeBand(); for (const g of [this.band.out, this.band.wet]) this.rise(g, t, late ? 0.6 : this.comeIn || 1); this.place = { i: 0, k: 0, pass: 0, lv: 1, low: 0, lift: 0, ph: 1 }; this.place.lv = this.scoreLevel(); this.bpm = S.bpm; this.div = S.div || 4;
     if (this.ctx.resume && !this.early) { this.early = true; setTimeout(() => this.tuneUp({ insts: Object.keys(ORCH) }), 3000); } // the rest of the orchestra gets ready early, so no later piece has to wait
   },
   playScore(t) {
