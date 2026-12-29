@@ -65,7 +65,7 @@ BOSS_DEFS.oscillator = {
       const t = Math.atan2(r, -v / w) / w + Math.max(0, EB.delay[i]); if (t > EB.life[i] - 0.1) continue;
       const key = EB.cx[i] + ',' + EB.cy[i], h = all.get(key); if (h) { h.n++; h.t = Math.min(h.t, t); } else all.set(key, { x: EB.cx[i], y: EB.cy[i], n: 1, t });
     }
-    return [...all.values()].filter(h => h.n > 2 && h.t <= HO_SOON);
+    return [...all.values()].filter(h => h.n > 5 && h.t <= HO_SOON); // not the strings of a wave, where every bullet has a point of its own
   },
   hit: (b, x, y) => (BK.circle(b, x, y, 50) ? 1 : 0),
   window: b => Math.abs(Math.cos(b.ph)) > 0.88 && 'TURNING POINT',
