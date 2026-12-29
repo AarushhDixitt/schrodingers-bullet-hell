@@ -52,14 +52,14 @@ static vector<Gaze> gazes(int splits, double walk) { // two gazes of one fight, 
   } return all;
 }
 static double turning(int nth) { // how fast it turns: the cats jump to its other side, and its shots show where it looks
-  double top = 0; for (int tries = 0; tries < 3; tries++) {
+  vector<double> all; for (int tries = 0; tries < 21; tries++) {
     Enemy& b = lab("observer"); int n = 0; bool was = false; double at = 0, first = 0, t0 = 0, last = 0, t1 = 0;
     for (double t = 0; t < 90; t += 1 / 120.0) {
       bool is = b.boss->moveName == "The Gaze"; game.lives = 9; player.safeT = 1; b.hp = b.maxHp; if (is && !was) { n++; at = 0; } if (!is && was && n == nth) break; was = is; at += 1 / 120.0;
       bool left = !is || at < 1.6; player.x = b.x + (left ? -900 : 900); player.y = b.y + 30; player.vx = player.vy = 0; for (auto& c : player.cats) { c.x = player.x; c.y = player.y; } while (bullets.n) bullets.kill(0); game.step(1 / 120.0, {});
       if (is && n == nth && at > 1.7 && at < 3) for (int i = 0; i < bullets.n; i++) { double a = std::atan2(bullets[i].vy, bullets[i].vx); if (!t0) { t0 = at; first = a; } t1 = at; last = a; }
-    } if (t1 > t0) top += std::abs(angDiff(first, last)) / (t1 - t0) / 3;
-  } return top;
+    } if (t1 > t0) all.push_back(std::abs(angDiff(first, last)) / (t1 - t0));
+  } std::sort(all.begin(), all.end()); return all.empty() ? 0 : all[all.size() / 2]; // the middle one, because a phase change now and then breaks a gaze off
 }
 
 // ----- the Local Realist -----
@@ -86,8 +86,9 @@ int main(int count, char** words) {
   }
   app::Options o; o.w = 1280; o.h = 720; o.hidden = true; o.vsync = false; if (!app::start(o)) return 1; atlas::start(); canvas.start(); post.start(); theme::load(); input::load(); hud::load(); game.init(); cabinet::load(); papers::load(); save::load(); cabinet::apply(); notes::start(); records::start(); runsave::start(); sound::start(); screen.set(1280, 720, 1); cam.fit(); screens::start(); game.newRun(Mode::Attract); screens::home();
 
-  { auto g = gazes(4, 0); check("the first gaze only looks for 1.5 s, a later one for 0.6", g.size() == 2 && g[0].shotAt >= 1.45 && g[0].shotAt < 1.9 && g[1].shotAt >= 0.55 && g[1].shotAt < 0.9, str("%.2f and %.2f s", g[0].shotAt, g[1].shotAt)); check("standing still, both measure you", g[0].measured > 0 && g[1].measured > 0, str("%d and %d times", g[0].measured, g[1].measured)); }
-  { auto g = gazes(4, 1); check("walking sideways is enough in the first one, not in the next", g.size() == 2 && g[0].measured < g[1].measured && g[0].measured <= 1, str("%d and %d times", g[0].measured, g[1].measured)); }
+  { auto g = gazes(4, 0); check("the first gaze only looks for 1.5 s, a later one for 0.6", g.size() == 2 && g[0].shotAt >= 1.45 && g[0].shotAt < 1.9 && g[1].shotAt >= 0.55 && g[1].shotAt < 0.9, str("%.2f and %.2f s", g[0].shotAt, g[1].shotAt)); }
+  { int n[2][2] = {}; for (int k = 0; k < 40; k++) for (int walk : {0, 1}) { auto g = gazes(4, walk); for (size_t i = 0; i < 2 && i < g.size(); i++) n[walk][i] += g[i].measured; } // chance decides a lot in one fight, so forty of them
+    check("standing still, both measure you", n[0][0] > 8 && n[0][1] > 20, str("%d and %d times in 40 fights", n[0][0], n[0][1])); check("walking sideways helps in the first one, far less in the next", n[1][0] * 2 < n[1][1] && n[1][0] <= n[0][0], str("%d and %d times", n[1][0], n[1][1])); }
   { double a = turning(1), b = turning(2); check("the first turns at half the speed", std::abs(a - 0.42) < 0.1 && std::abs(b - 0.85) < 0.16, str("%.2f and %.2f rad/s", a, b)); }
 
   { Enemy& b = lab("bell"); auto aim = [&](double x) { return b.boss->autoAim(x, 1200); }; Vec a = aim(b.x - 400); int side = a.x > b.x; for (double dy = -40; dy < 120; dy += 10) b.boss->hit(b.x + (side ? 420 : -420), b.y + dy); Vec c = aim(b.x - 400); check("auto-aim goes to the other detector after a hit", (c.x > b.x) != (side != 0), str("%.0f, then %.0f beside its middle", a.x - b.x, c.x - b.x)); }

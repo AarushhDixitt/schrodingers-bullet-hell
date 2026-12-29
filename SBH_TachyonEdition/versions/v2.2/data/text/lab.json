@@ -1,0 +1,7 @@
+{
+  "about": "What a lab code can hold, by number. Both editions read this file, so only ever add at the end of a list: a code from today has to work tomorrow. How a code is made: src/meta/labcode.cpp.",
+  "laws": ["tunnel", "blackhole", "entangle", "planck", "zeno", "perpetual", "godel", "zombie", "gravity", "duality", "vacuum", "coulomb", "pauli", "superpos", "propertime", "hubble", "exclusion", "newton3", "uncertainty", "wormhole", "casimir", "doppler", "symmetry", "slowlight", "manyworlds"],
+  "bosses": ["observer", "laplace", "die", "maxwell", "slit", "threebody", "oscillator", "cyclotron", "apparatus", "bell"],
+  "cheats": ["untouchable", "fridge", "pierce", "kick", "echo", "slow"],
+  "things": ["electron", "proton", "muon", "tachyon", "@triad", "physicist", "positron", "turret", "magnetar", "neutrinos", "neutron", "alpha", "atom", "higgs", "darkmatter", "@twins", "@shade", "@mirror", "@bell", "professor", "lead", "neutronstar", "quasar", "cooper", "postdoc", "decoherer", "titan", "assistant", "hole:primordial", "hole:stellar", "hole:intermediate", "hole:supermassive", "holes:equal", "holes:unequal", "holes:heavy", "sky:meteors", "sky:eclipse", "sky:hole", "sky:gflip", "sky:flare", "sky:supernova", "sky:rays", "powers"]
+}

@@ -21,7 +21,7 @@ struct Java {
 };
 }
 void look() {} bool notch(double*) { return false; } bool buzzes() { return true; }
-void copy(const string& text, std::function<void()> done) { if (SDL_SetClipboardText(text.c_str())) done(); } void askCode(std::function<void(const string&)>) {} void visit(const string& url) { SDL_OpenURL(url.c_str()); }
+void copy(const string& text, std::function<void()> done) { if (SDL_SetClipboardText(text.c_str())) done(); } void askCode(const string&, const string&, std::function<void(const string&)>) {} void visit(const string& url) { SDL_OpenURL(url.c_str()); }
 double zoom() { Java j; jmethodID m = j.find("zoom", "()F"); if (!m) return 0; float z = j.env->CallFloatMethod(j.game, m); return j.failed("zoom") ? 0 : z; }
 void buzz(const vector<int>& ms) { Java j; jmethodID m = j.find("buzz", "([J)V"); if (!m) return; vector<jlong> t{0}; for (int v : ms) t.push_back(v); jlongArray a = j.env->NewLongArray(jsize(t.size())); j.env->SetLongArrayRegion(a, 0, jsize(t.size()), t.data()); j.env->CallVoidMethod(j.game, m, a); j.failed("buzz"); }
 bool keepPicture(const string& file, const string& name) { Java j; jmethodID m = j.find("keepPicture", "(Ljava/lang/String;Ljava/lang/String;)Z"); if (!m) return false; bool ok = j.env->CallBooleanMethod(j.game, m, j.text(file), j.text(name)); return !j.failed("keepPicture") && ok; }
@@ -53,7 +53,7 @@ EM_JS(void, js_copy, (const char* text), {
   const t = UTF8ToString(text), ask = () => slip({title: "Copy this", text: t, button: "Copy", press: async box => { try { await navigator.clipboard.writeText(t); } catch (e) { box.select(); document.execCommand("copy"); } _copied(); return true; }});
   if (!navigator.clipboard) ask(); else navigator.clipboard.writeText(t).then(() => _copied(), ask);
 });
-EM_JS(void, js_ask, (), { slip({title: "Import a save", say: "Paste your save code here. Your old save is kept.", text: "", button: "Use this code", press: box => { const t = stringToNewUTF8(box.value.trim()); _code_given(t); _free(t); return true; }}); });
+EM_JS(void, js_ask, (const char* title, const char* say), { slip({title: UTF8ToString(title), say: UTF8ToString(say), text: "", button: "Use this code", press: box => { const t = stringToNewUTF8(box.value.trim()); _code_given(t); _free(t); return true; }}); });
 EM_JS(void, js_visit, (const char* url), { const to = UTF8ToString(url), page = window.open(to, "_blank"); if (page) page.opener = null; else slip({title: "Open this page", link: to}); });
 EM_JS(int, js_buzzes, (), { return navigator.vibrate ? 1 : 0; });
 EM_JS(void, js_speak, (const char* text, const char* voice, double volume), {
@@ -71,7 +71,7 @@ namespace phone {
 void look() { is = js_touch(); }
 bool buzzes() { return js_buzzes(); }
 void copy(const string& text, std::function<void()> done) { copied_ = std::move(done); js_copy(text.c_str()); }
-void askCode(std::function<void(const string&)> done) { given = std::move(done); js_ask(); }
+void askCode(const string& title, const string& say, std::function<void(const string&)> done) { given = std::move(done); js_ask(title.c_str(), say.c_str()); }
 void visit(const string& url) { js_visit(url.c_str()); }
 bool notch(double* edges) { js_notch(edges); return true; }
 double zoom() { return 0; }
@@ -83,5 +83,5 @@ vector<string> voices() { char* t = js_voices(); vector<string> v; for (auto& s 
 }
 #else
 #include <SDL3/SDL.h>
-namespace phone { void look() {} bool notch(double*) { return false; } bool buzzes() { return false; } void copy(const string& text, std::function<void()> done) { if (SDL_SetClipboardText(text.c_str())) done(); } void askCode(std::function<void(const string&)>) {} void visit(const string& url) { SDL_OpenURL(url.c_str()); } void buzz(const vector<int>&) {} bool keepPicture(const string&, const string&) { return false; } string nameOf(const string&) { return ""; } void speak(const string&, const string&, double) {} vector<string> voices() { return {}; } double zoom() { return 0; } }
+namespace phone { void look() {} bool notch(double*) { return false; } bool buzzes() { return false; } void copy(const string& text, std::function<void()> done) { if (SDL_SetClipboardText(text.c_str())) done(); } void askCode(const string&, const string&, std::function<void(const string&)>) {} void visit(const string& url) { SDL_OpenURL(url.c_str()); } void buzz(const vector<int>&) {} bool keepPicture(const string&, const string&) { return false; } string nameOf(const string&) { return ""; } void speak(const string&, const string&, double) {} vector<string> voices() { return {}; } double zoom() { return 0; } }
 #endif

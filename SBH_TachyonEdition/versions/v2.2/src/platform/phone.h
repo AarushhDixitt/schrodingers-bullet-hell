@@ -25,7 +25,7 @@ string nameOf(const string& address);                     // a file that was pic
 void speak(const string& text, const string& voice, double volume);
 vector<string> voices();
 void copy(const string& text, std::function<void()> done); // to the clipboard. A browser may ask for one more tap
-void askCode(std::function<void(const string&)> done);    // a box to paste a save code into, made by the browser because of its keyboard
+void askCode(const string& title, const string& say, std::function<void(const string&)> done); // a box to paste a code into, made by the browser because of its keyboard
 void visit(const string& url);                            // opens a link
 double zoom();                                            // pixels to a point, as Android has it now (0: not known)
 }

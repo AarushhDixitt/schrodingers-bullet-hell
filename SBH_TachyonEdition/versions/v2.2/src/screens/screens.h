@@ -72,7 +72,7 @@ inline constexpr double LEAST = 0.6, MOST = 1.8, FAINTEST = 0.15; // how small, 
 namespace layout { extern bool editing; void start(); void open(const string& from); void close(); bool event(const SDL_Event& e); void tick(); void turned(); }
 namespace photo { extern bool on; void start(); void open(); void close(); bool event(const SDL_Event& e); void tick(double dt); void capture(GpuCanvas& c); }
 namespace bench { void start(); void show(bool on); bool shown(); void refresh(); void tick(double dt); void remark(Node& pane); }
-namespace laboratory { void start(); void open(bool on); void place(); } // the panel beside the arena
+namespace laboratory { void start(); void open(bool on); void place(); string code(); bool load(const string& code); } // the panel beside the arena
 namespace glass { void start(); void tick(); bool event(const SDL_Event& e); void show(bool on); void place(); double sizeOf(const string& id); double alphaOf(const string& id); Vec centre(const string& id); string at(double x, double y); }
 namespace setup { void start(); void open(const string& variant, const string& from = "scr-title"); }
 namespace pausing { void start(); void refresh(); }
