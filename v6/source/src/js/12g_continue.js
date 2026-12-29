@@ -15,8 +15,8 @@ const RunSave = {
     this.sn = {
       v: this.V, at: Date.now(), n, def: def || null, variant: G.variant, diff: G.diffId, daily: G.daily,
       score: G.score, mult: G.mult, lives: G.lives, nextLife: isFinite(G.nextLife) ? G.nextLife : null, dropPity: G.dropPity, expCh: G.expCh, exp: G.exp, stats: this.pack(G.stats),
-      mods: { perks: Mods.perks, school: Mods.school, immortal: Mods.immortal, funded: Mods.funded, grants: Mods.grants }, lastBoss: Director.lastBoss, cats: this.cats(), back: [...Lineage.returned], toasts: [...G.toasts], seeds: Seeded.counts(),
-      cat: { name: P.name, coh: P.coh, nq: alive ? P.nq : 0, boost: P.boost, boostQ: P.boostQ, pierce: P.pierce, fridge: P.fridge, echo: P.echo, shield: P.shield, fate: P.fate,
+      mods: { perks: Mods.perks, school: Mods.school, spec: Mods.spec, immortal: Mods.immortal, funded: Mods.funded, grants: Mods.grants }, lastBoss: Director.lastBoss, cats: this.cats(), back: [...Lineage.returned], toasts: [...G.toasts], seeds: Seeded.counts(),
+      cat: { name: P.name, coh: P.coh, nq: alive ? P.nq : 0, boost: P.boost, boostQ: P.boostQ, pierce: P.pierce, fridge: P.fridge, echo: P.echo, shield: P.shield, fate: P.fate, rerolls: P.rerolls, evid: P.evid,
         all: alive ? P.branches.map(b => [b.bits, b.re, b.im, b.name]) : [], drones: P.ghosts.filter(g => g.drone) },
       prog: G.variant === 'programme' ? Programme.pack() : null,
     };
@@ -48,13 +48,13 @@ const RunSave = {
     const P = Player, c = s.cat;
     Object.assign(Game, { score: s.score, mult: s.mult, lives: s.lives, nextLife: s.nextLife === null ? Infinity : s.nextLife, dropPity: s.dropPity, expCh: s.expCh, exp: s.exp, stats: this.unpack(s.stats), toasts: new Set(s.toasts) });
     const perks = {}; for (const [k, n] of Object.entries(s.mods.perks || {})) if (PERK[k]) perks[k] = n;
-    Object.assign(Mods, { perks, school: SCHOOLS[s.mods.school] ? s.mods.school : null, immortal: s.mods.immortal || 0, funded: s.mods.funded ?? Mods.funded, grants: s.mods.grants || Mods.grants }); Mods.compute();
+    Object.assign(Mods, { perks, school: SCHOOLS[s.mods.school] ? s.mods.school : null, spec: SPECS[s.mods.spec] ? s.mods.spec : null, immortal: s.mods.immortal || 0, funded: s.mods.funded ?? Mods.funded, grants: s.mods.grants || Mods.grants }); Mods.compute();
     Seeded.replay(s.seeds); Director.lastBoss = s.lastBoss;
     Lineage.run = new Map(s.cats); Lineage.returned = new Set(s.back);
     P.name = c.name;
     for (const k of ['coh', 'boost', 'boostQ', 'pierce', 'fridge', 'echo', 'shield']) P[k] = c[k];
     P.nq = c.nq; P.branches = c.all.length ? c.all.map(([bits, re, im, name]) => P.mkBranch(bits, re, im, name)) : [P.mkBranch(0, 1, 0, P.name)];
-    P.ghosts = c.drones || []; P.fate = Array.isArray(c.fate) ? c.fate : [];
+    P.ghosts = (c.drones || []).map(g => ({ ...g, at: -9 })); P.rerolls = c.rerolls ?? (Mods.school === 'qb' ? 1 : 0); P.evid = c.evid || 0; P.fate = Array.isArray(c.fate) ? c.fate : [];
     if (s.prog) { Game.wave = s.n; Programme.unpack(s.prog); Programme.showMap(); } else Director.start(s.n, s.def);
   },
   // a new run is replacing it: the old one goes on the record as it was left, like any run that is quit

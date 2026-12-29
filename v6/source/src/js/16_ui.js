@@ -332,6 +332,7 @@ const UI = {
     const P = Player;
     for (const T of TRAY) if (P[T.k] > 0 && P[T.k] < 1e6) row('pow', T.glyph, ({ boost: 'Ĥ⁺ booster', pierce: 'T gate', fridge: 'Dilution fridge', echo: 'Spin echo' })[T.k], T.name() + ' · ' + Math.ceil(P[T.k]) + 's left');
     if (Mods.school && SCHOOLS[Mods.school]) { const S = SCHOOLS[Mods.school]; row('sch', S.icon, S.name, S.sig); }
+    if (Mods.spec) { const S = SPECS[Mods.spec]; row('sch', S.icon, S.name, S.good + ' ' + S.bad); }
     const vets = P.branches.filter(b => b.trait).slice(0, VETS_MAX + 1);
     if (vets.length) row('sch', '✶', vets.length === 1 ? 'A veteran is with you' : vets.length + ' veterans are with you', vets.map(b => b.name + ' (' + TRAIT[b.trait].name + ': ' + TRAIT[b.trait].desc + ')').join(', '));
     if (box.childElementCount) { const h = document.createElement('h3'); h.textContent = "What's happening"; box.prepend(h); }
@@ -541,6 +542,7 @@ const UI = {
   },
   showChoice(title, sub, done, paper) { Screens.choice(title, sub, done, paper); },
   showSchool(done, paper) { Screens.school(done, paper); },
+  showSpec(done) { Screens.spec(done); },
   // ----- laboratory -----
   buildLab() {
     const mk = (parent, label, onClick, pressed) => {
@@ -552,7 +554,7 @@ const UI = {
     this.labAnom = {};
     for (const id of LAW_IDS) this.labAnom[id] = mk('lab-anoms', LAWS[id].name, () => { Anom.toggle(id); this.syncLab(); }, false);
     const sp = (type, n = 1) => () => { for (let k = 0; k < n; k++) { const p = Game.farPoint(300, 100); if (type === '@triad') Game.queueSpawn('@triad', p.x, p.y); else Game.queueSpawn(type, p.x + rand(-40, 40), p.y + rand(-40, 40), k * 0.05); } };
-    mk('lab-spawn', 'Electrons ×8', sp('electron', 8)); mk('lab-spawn', 'Protons ×3', sp('proton', 3)); mk('lab-spawn', 'Muons ×4', sp('muon', 4));
+    mk('lab-spawn', 'Electrons ×8', sp('electron', 8)); mk('lab-spawn', 'Protons ×3', sp('proton', 3)); mk('lab-spawn', 'Muons ×4', sp('muon', 4)); mk('lab-spawn', 'Logical qubits ×2', sp('logical', 2));
     mk('lab-spawn', 'Tachyons ×2', sp('tachyon', 2)); mk('lab-spawn', 'Quark triad', sp('@triad')); mk('lab-spawn', 'Physicists ×2', sp('physicist', 2));
     mk('lab-spawn', 'Positrons ×5', sp('positron', 5)); mk('lab-spawn', 'Spin turret', sp('turret')); mk('lab-spawn', 'Magnetar', sp('magnetar'));
     mk('lab-spawn', 'Neutrinos ×4', () => GROUPS.neutrinos.spawn()); mk('lab-spawn', 'Neutrons ×2', sp('neutron', 2)); mk('lab-spawn', 'Alpha ×2', sp('alpha', 2));

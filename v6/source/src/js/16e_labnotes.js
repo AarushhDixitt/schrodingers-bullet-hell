@@ -10,7 +10,7 @@ const FOOT_KIND = {
 const footTag = id => FOOT_TAG[FOOT_KIND[id] || 'simple'];
 const LAW_GLYPH = { tunnel: '⇥', blackhole: '●', entangle: '⋈', planck: 'ℏ', zeno: '◉', godel: '↻', zombie: '☐', gravity: '↓', duality: '∿', vacuum: '∅', pauli: 'X', propertime: 'γ', superpos: '½', uncertainty: 'Δ', manyworlds: 'Ψ', perpetual: '∞', coulomb: '±', hubble: 'H₀', slowlight: 'c', newton3: '⇄', symmetry: '⊙', casimir: '‖', exclusion: '⊗', wormhole: '⊚', doppler: 'ν' };
 const EVENT_GLYPH = { meteors: '☄', eclipse: '◐', hole: '●', gflip: '⤓', flare: '☀', supernova: '✶', rays: '⟋' };
-const MATTER_IDS = ['electron', 'proton', 'muon', 'tachyon', 'quark', 'physicist', 'positron', 'turret', 'magnetar', 'neutrino', 'neutron', 'alpha', 'atom', 'higgs', 'darkmatter', 'virtual', 'twin', 'mirror', 'shade', 'anchor', 'bellpair', 'assistant', 'friend'];
+const MATTER_IDS = ['electron', 'proton', 'muon', 'tachyon', 'quark', 'physicist', 'positron', 'turret', 'magnetar', 'logical', 'neutrino', 'neutron', 'alpha', 'atom', 'higgs', 'darkmatter', 'virtual', 'twin', 'mirror', 'shade', 'anchor', 'bellpair', 'assistant', 'friend'];
 // the order laws are met in the campaign, then any the campaign never suspends alone
 const LAW_ORDER = (() => { const out = []; for (const c of CAMPAIGN) for (const a of c.anom || []) if (!out.includes(a)) out.push(a); for (const a of LAW_IDS) if (!out.includes(a)) out.push(a); return out; })();
 // two volumes: what you have observed, and what you have done

@@ -86,6 +86,13 @@ const NOTE_SRC = {
     concl: 'A neutron: neutral, a little heavier than a proton, and unstable on its own.',
     foot: 'James Chadwick discovered the neutron in 1932. A free neutron lives about 15 minutes before it decays; inside a stable nucleus it can last forever. Two kinds of experiment disagree about that lifetime by about 9 seconds, the unsolved ‘neutron lifetime puzzle’. Neutron stars are made almost entirely of them, packed to the density of an atomic nucleus.',
   },
+  'enemy:logical': {
+    first: 'Three dots in a closed shell. My shot went in, and nothing happened.', need: 8,
+    obs: { fixed: ['A single cat’s shots do nothing. It repairs them.'], two: ['With two cats or more the shell opens and every shot counts. A fold works too.'], kill: ['It could not keep up.', 'kill'] },
+    hyp: 'It undoes one mistake at a time.',
+    concl: 'A logical qubit: one piece of quantum information spread over several particles, so that any single error can be found and undone. Two at once are too many.',
+    foot: 'In 1995 Peter Shor showed that quantum information can be protected by spreading one qubit over nine. The simplest codes can repair any single error but fail when two happen at the same time, as in the game. Real quantum computers use bigger codes: in 2024 a team at Google showed one that gets better, not worse, as it grows. A code does not care who caused the errors, or how many cats they had.',
+  },
   'enemy:alpha': {
     first: 'A tight cluster of four. A ghost of it appeared somewhere else.', need: 15,
     obs: { ghost: ['A dashed ghost shows where it is going.', 'seen'], tunnel: ['It vanished and popped out where the ghost was, firing a ring of bullets.'], kill: ['A few hits, best between jumps.', 'kill'] },

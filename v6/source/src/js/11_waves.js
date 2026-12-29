@@ -8,6 +8,7 @@ const GROUPS = {
   tachyons: { cost: 4, min: 3, w: 1.2, type: 'tachyon', n: [2, 3], at: ['cloud', 90], gap: 0.15 },
   physicists: { cost: 4, min: 5, w: 1, type: 'physicist', n: () => Game.level >= 12 ? 3 : 2, at: ['row', 50, 20], gap: 0.2 },
   positrons: { cost: 3, min: 6, w: 1.2, type: 'positron', n: [4, 6], at: ['cloud', 60], gap: 0.06 },
+  logical: { cost: 5, min: 7, w: 0.6, type: 'logical', n: [1, 2], at: ['row', 90, 30], gap: 0.3 },
   triad: { cost: 4, min: 7, w: 1.1, type: '@triad' },
   neutrinos: { cost: 3, min: 9, w: 1, type: 'neutrino', n: [3, 5], at: ['stream'], gap: 0.3 },
   turret: { cost: 6, min: 9, w: L => Math.min(1.3, 0.4 + L * 0.05), type: 'turret' },
@@ -70,7 +71,7 @@ function waveDef(n, variant = Game.variant) {
   }
   const c = CAMPAIGN[n - 1] || CAMPAIGN[CAMPAIGN.length - 1];
   const anom = c.anom || [];
-  return { n, anom, boss: c.boss || null, name: c.boss ? BOSS_DEFS[c.boss].name : (c.name || anom.map(a => LAWS[a].name).join(' + ')), cycle: 0, chapter: chapterOf(n), level: n };
+  return { n, anom, last: c.last, boss: c.boss || null, name: c.boss ? BOSS_DEFS[c.boss].name : (c.name || anom.map(a => LAWS[a].name).join(' + ')), cycle: 0, chapter: chapterOf(n), level: n };
 }
 
 const Director = {
@@ -88,7 +89,6 @@ const Director = {
     const er = Seeded.fresh('elites:' + n);
     // campaign: one in the second wave of every chapter from II, sometimes more; Endless and the daily run: one from wave 3, two from 15, three from 30
     d.elites = d.boss || !hardEnough() ? 0 : V === 'programme' ? (d.elites || 0) : V === 'campaign' ? (n >= 6 && n % 4 === 2 ? 1 : n >= 7 && chance(0.25, er) ? 1 : 0) + (n >= 22 && chance(0.3, er) ? 1 : 0) : n >= 3 ? 1 + (n >= 15 ? 1 : 0) + (n >= 30 ? 1 : 0) : 0;
-    Player.rerolls = Mods.rerolls;
     Anom.set(d.anom);
     // the room changes colour with each chapter (every wave in Endless)
     if (V === 'endless') Theme.endless(n); else Theme.chapter((d.chapter || 1) - 1);
@@ -131,6 +131,9 @@ const Director = {
         if (this.groups <= 2) this.spawnT *= 0.6;
       }
       if (this.def.elites > 0 && this.groups >= 2 && alive < cap) { this.def.elites--; this.spawnElite(); }
+      if (d.last && this.budget <= 0 && alive <= 3) { // the first wave ends with something one cat can't hurt, so nobody gets past it without a split
+        GROUPS[d.last].spawn(); delete d.last; this.how = 'One cat can’t hurt a logical qubit. Split.'; Game.banner('LOGICAL QUBIT', 'It repairs whatever one cat does. Split: two are too many for it.', 3); return;
+      }
       if (this.budget <= 0 && alive + boxes === 0 && this.t > 3) this.clear();
     } else if (this.phase === 'boss') {
       if (Game.boss && Game.boss.dead && this.t > 0) { this.phase = 'bossDead'; this.t = 0; Splits.wave(this.def.n, Game.stats.time - this.t0); }

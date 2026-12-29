@@ -23,8 +23,17 @@ const SCHOOLS = {
   cph: { name: 'Copenhagen', icon: 'Ⓒ', motto: 'Shut up and calculate.', sig: 'Every time you survive a hit, a shockwave bursts out from where it happened and hurts every enemy nearby.', cost: 'No downside. It is the textbook answer.' },
   mw: { name: 'Many-Worlds', icon: 'Ψ', motto: 'Every outcome happens. You only see one.', sig: 'Cats you lose become ghost drones that orbit you and keep firing for the rest of the run (up to six at once).', cost: 'One fewer qubit: 8 cats at most, 16 with Ĥ⁺.' },
   pw: { name: 'Pilot-Wave', icon: '〰', motto: 'The particle surfs a real wave.', sig: 'You can see where every nearby bullet is going: a dotted line shows its path.', cost: 'Splitting is slower and costs more coherence.' },
-  qb: { name: 'QBism', icon: 'ℚ', motto: 'The wavefunction is just your belief.', sig: 'Once per wave, a hit that would kill you is rolled again. You simply change your mind about what happened.', cost: 'You score 25% less.' },
+  qb: { name: 'QBism', icon: 'ℚ', motto: 'The wavefunction is just your belief.', sig: 'A hit that would kill you is rolled again. You start with one reroll and can hold two. Near misses and perfect folds are evidence, and enough evidence earns another.', cost: 'You score 25% less.' },
   sd: { name: 'Superdeterminism', icon: 'λ', motto: 'You were always going to pick this one.', sig: 'Your next hit is already decided, and you can see it: how many cats you must be to survive it. Often that is only a few.', cost: 'Nothing can change what is decided, not even insurance or quantum immortality.' },
+};
+// Specialisations: chosen once, at the start of a Research programme. One bonus, one downside.
+const SPECS = {
+  theory: { name: 'Theorist', icon: 'ψ', motto: 'It works on paper.', good: 'You always have one more discovery to choose from.', bad: 'Your shots do 12% less damage.', apply(M) { M.choices++; M.dmg *= 0.88; } },
+  exp: { name: 'Experimentalist', icon: 'μ', motto: 'It works. Nobody knows why.', good: 'Your shots do 25% more damage.', bad: 'Coherence drains 20% faster.', apply(M) { M.dmg *= 1.25; M.drain *= 1.2; } },
+  cosmo: { name: 'Cosmologist', icon: 'Λ', motto: 'Give or take a factor of ten.', good: 'Coherence drains 30% slower.', bad: 'Your cats move 10% slower.', apply(M) { M.drain *= 0.7; M.speed *= 0.9; } },
+  nuclear: { name: 'Nuclear physicist', icon: 'α', motto: 'Fold, then duck.', good: 'Your fold blast reaches 15% further and hits 60% harder.', bad: 'Your cats fire 12% slower.', apply(M) { M.foldR *= 1.15; M.foldDmg *= 1.6; M.fire *= 0.88; } },
+  grants: { name: 'Grant writer', icon: '§', motto: 'Further research is needed.', good: 'Fights pay 50% more funding.', bad: 'Bosses have 20% more health.', apply(M) { M.fund *= 1.5; M.bossHp *= 1.2; } },
+  emeritus: { name: 'Professor emeritus', icon: '∞', motto: 'I have seen worse.', good: 'Two extra lives.', bad: 'You always have one discovery fewer to choose from.', start() { Game.lives += 2; }, apply(M) { M.choices--; } },
 };
 // Discoveries: picked after each boss, kept for the rest of the run. school = only offered to that interpretation, not = never offered to it.
 // price = a strong one that also hurts, and says how. At most one of those in a choice, and never one you did not choose yourself.
@@ -62,15 +71,15 @@ const PERKS = [
   ['hidden', 'Hidden variables', '⁇', 1, 'Near misses count from twice as far away, and each one gives three times the coherence.', M => { M.grazeR *= 2; M.graze *= 3; }, { school: 'pw' }],
   ['nonlocal', 'Nonlocal potential', '∿', 1, 'Enemy bullets close to your cats move 30% slower.', M => { M.nonlocal = true; }, { school: 'pw' }],
   ['dutch', 'Dutch book', '⚖', 1, 'Each hit you survive adds 0.5 to your score multiplier.', M => { M.dutch = true; }, { school: 'qb' }],
-  ['prior', 'Prior update', '⟳', 1, 'Two rerolls per wave instead of one.', M => { M.rerolls = 2; }, { school: 'qb' }],
-  ['personal', 'Personalist', '☉', 1, 'After each boss you choose from four discoveries instead of three.', M => { M.choices = 4; }, { school: 'qb' }],
+  ['prior', 'Prior update', '⟳', 1, 'Evidence counts half as much again, and you can hold three rerolls instead of two.', M => { M.rerolls = 3; M.evid = 1.5; }, { school: 'qb' }],
+  ['personal', 'Personalist', '☉', 1, 'You always have one more discovery to choose from.', M => { M.choices++; }, { school: 'qb' }],
   ['initial', 'Initial conditions', '⋯', 1, 'You see your next three hits instead of one, in the order they will come.', M => { M.fateN = 3; }, { school: 'sd' }],
   ['conspire', 'Conspiracy', '∴', 1, 'While you are the right number of cats for the next hit, your shots do 20% more damage.', M => { M.conspire = true; }, { school: 'sd' }],
   ['doomed', 'Nothing to lose', '☠', 1, 'While you are the wrong number of cats for the next hit, your shots do 50% more damage.', M => { M.doomed = true; }, { school: 'sd' }],
   ['tetra', 'Tetraquark', 'q⁴', 1, 'Your shots do double damage.', M => { M.dmg *= 2; M.foldMin = 4; }, { w: 0.7, not: 'sd', price: 'You can never fold below 4 cats, and a fold gives no coherence back.' }],
   ['roomtemp', 'Room-temperature lab', '℃', 1, 'Splitting costs no coherence at all.', M => { M.splitCost = 0; M.noCool = true; }, { w: 0.7, clash: 'emission', price: 'Coolant never drops.' }],
   ['deloc', 'Delocalised', 'Δx', 1, 'Every cat fires 60% faster.', M => { M.fire *= 1.6; M.hitR *= 1.4; }, { w: 0.7, price: 'Your cats are 40% easier to hit.' }],
-  ['purity', 'Projective purity', '⟂', 1, 'Perfect folds blast three times as hard.', M => { M.purity = true; }, { w: 0.7, price: 'Ordinary folds make no blast at all.' }],
+  ['purity', 'Projective purity', '⟂', 1, 'Perfect folds hit twice as hard again.', M => { M.purity = true; }, { w: 0.7, price: 'Ordinary folds make no blast at all.' }],
   ['decay', 'Vacuum decay', '◌', 1, 'Everything you kill explodes a moment later and hurts the enemies around it.', M => { M.decay = true; }, { w: 0.7, price: 'The explosions can hit your cats too. A ring shows where.' }],
   ['publish', 'Publish or perish', '¶', 1, 'Choose two more discoveries, right now.', () => { Game.lives = Math.max(1, Game.lives - 2); }, { w: 0.7, once: true, more: 2, ok: () => Game.lives >= 4, price: 'Two lives.' }],
 ].map(([id, name, icon, max, desc, apply, o = {}]) => ({ id, name, icon, max, desc, apply, ...o }));
@@ -129,12 +138,12 @@ const ACH = [
 const ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
 
 // ---------- run modifiers: grants + discoveries + interpretation, folded into one set of numbers ----------
-const MOD_BASE = { speed: 1, fire: 1, dmg: 1, drain: 1, splitCost: 1, splitCd: 1, foldR: 1, foldDmg: 1, foldCd: 1, perfectW: 1, grace: 1, magnet: 1, drops: 1, powerDur: 1, graze: 1, grazeR: 1, score: 1, eliteDrops: 1, spread: 0, homing: 0, pierce: 0, chain: 0, anti: 0, emission: 0, teleport: 0, ghostMax: 6, rerolls: 0, choices: 3, ricochet: false, autoFold: false, subspace: false, zeno: false, perCat: false, dense: false, echoFold: false, kickback: false, cascade: false, observe: false, complement: false, harvest: false, merge: false, lead: false, nonlocal: false, dutch: false, fateN: 1, conspire: false, doomed: false, foldMin: 1, noCool: false, hitR: 1, purity: false, decay: false };
+const MOD_BASE = { speed: 1, fire: 1, dmg: 1, drain: 1, splitCost: 1, splitCd: 1, foldR: 1, foldDmg: 1, foldCd: 1, perfectW: 1, grace: 1, magnet: 1, drops: 1, powerDur: 1, graze: 1, grazeR: 1, score: 1, eliteDrops: 1, spread: 0, homing: 0, pierce: 0, chain: 0, anti: 0, emission: 0, teleport: 0, ghostMax: 6, rerolls: 0, evid: 1, fund: 1, bossHp: 1, choices: 3, ricochet: false, autoFold: false, subspace: false, zeno: false, perCat: false, dense: false, echoFold: false, kickback: false, cascade: false, observe: false, complement: false, harvest: false, merge: false, lead: false, nonlocal: false, dutch: false, fateN: 1, conspire: false, doomed: false, foldMin: 1, noCool: false, hitR: 1, purity: false, decay: false };
 const Mods = {
-  perks: {}, immortal: 0, school: null, on: false, // off in the lab and the attract screen
+  perks: {}, immortal: 0, school: null, spec: null, on: false, // off in the lab and the attract screen
   funded: false, // do grants count in this run? Settled when it starts: the switch only changes the next one
   grants: {}, // and at which levels, so buying or refunding doesn't reach into a saved run either
-  newRun(on) { this.perks = {}; this.school = null; this.on = on; this.funded = on && Save.upgOn(); this.grants = this.funded ? { ...Save.d.upg } : {}; this.immortal = this.grants.luck || 0; this.compute(); },
+  newRun(on) { this.perks = {}; this.school = this.spec = null; this.on = on; this.funded = on && Save.upgOn(); this.grants = this.funded ? { ...Save.d.upg } : {}; this.immortal = this.grants.luck || 0; this.compute(); },
   compute() {
     Object.assign(this, MOD_BASE); Calib.tune(this);
     if (Game.mode === 'attract') this.speed *= 0.9; // Figure 1 on the title: a little slower, so you can follow the fight
@@ -145,12 +154,14 @@ const Mods = {
       this.foldR *= 1 + 0.1 * l('fold'); this.foldDmg *= 1 + 0.1 * l('fold'); this.foldCd *= 1 - 0.12 * l('foldcd'); this.perfectW *= 1 + 0.25 * l('perfect');
       this.grace *= 1 + 0.5 * l('grace'); this.magnet *= 1 + 0.25 * l('magnet'); this.drops *= 1 + 0.2 * l('drops'); this.powerDur *= 1 + 0.15 * l('drops'); this.eliteDrops += l('elite');
     }
+    if (this.spec) SPECS[this.spec].apply(this);
     if (this.school === 'pw') { this.splitCd *= 2.2; this.splitCost *= 1.25; }
-    if (this.school === 'qb') { this.score *= 0.75; this.rerolls = 1; }
+    if (this.school === 'qb') { this.score *= 0.75; this.rerolls = 2; }
     for (const p of PERKS) if (!p.once) for (let k = this.perks[p.id] || 0; k > 0; k--) p.apply(this);
   },
   take(id) { const p = PERK[id]; if (!p) return; this.perks[id] = (this.perks[id] || 0) + 1; if (Game.stats) Game.stats.perks = (Game.stats.perks || 0) + 1; if (p.once) p.apply(this); this.compute(); Player.foresee(); if (PERKS.filter(q => q.price && this.perks[q.id]).length >= 3) Ach.unlock('price3'); },
-  choose(school) { this.school = school; this.compute(); Player.foresee(); },
+  choose(school) { if (school !== this.school) { Player.rerolls = school === 'qb' ? 1 : 0; Player.evid = 0; } this.school = school; this.compute(); Player.foresee(); },
+  specialise(id) { this.spec = id; this.compute(); if (SPECS[id].start) SPECS[id].start(); },
   can(p, alone) {
     if ((this.perks[p.id] || 0) >= p.max || p.school && p.school !== this.school || p.not && p.not === this.school) return false;
     if (p.price && alone || p.ok && !p.ok()) return false;

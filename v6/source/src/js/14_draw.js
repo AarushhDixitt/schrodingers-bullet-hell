@@ -536,7 +536,7 @@ function drawPsiPanel(c, L, B, narrow, short) {
   const side = Input.touchMode, line = (s, col) => { txt(c, s, side ? x + pw : x, py, fontHud(10.5, 600), col, side ? 'right' : 'left'); py -= 16; }; // on a touch screen the focus button is above the left end
   if (Mods.immortal > 0 && Game.mode === 'arcade') line('∞ quantum immortality × ' + Mods.immortal + (Mods.school === 'sd' ? ' · no use now' : ''), Mods.school === 'sd' ? COLS.dim : COLS.gold);
   if (sd && P.fate.length > 1) line('then ' + P.fate.slice(1).map(u => P.fateShort(u)).join(', then '), COLS.chalk); // Initial conditions: the hits after the next one
-  if (Mods.school === 'qb' && Game.mode === 'arcade') line('ℚ rerolls this wave · ' + P.rerolls, '#8cd4ff');
+  if (Mods.school === 'qb' && Game.mode === 'arcade') line('ℚ rerolls ' + P.rerolls + ' of ' + Mods.rerolls + (P.rerolls < Mods.rerolls ? ' · evidence ' + Math.floor(P.evid) + '%' : ''), '#8cd4ff');
   if (P.shield) line('⊡ Zeno shield ready', COLS.cyan);
   if (P.foldCd > 0 && P.nq > 0) line('Ĥ† recharging', COLS.dim);
   // the power-ups themselves are in the tray (bottom middle), with their timers

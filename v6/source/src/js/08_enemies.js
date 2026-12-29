@@ -121,6 +121,26 @@ const ET = {
       for (let k = 0; k < 3; k++) { const a = e.t * 2.2 + k * TAU / 3; dot(ctx, x + Math.cos(a) * 7, y + Math.sin(a) * 7, 3.6, PAL_CSS[k === 2 ? PI_.violet : PI_.orange]); }
     },
   },
+  // a quantum error-correcting code: it repairs one error at a time, so the shots of a single cat do nothing. Two cats (or drones), or a fold, get through
+  logical: {
+    r: 18, hp: 9, score: 260, col: 'ice', mass: 2.2, info: ['Logical qubit', 'An error-correcting code. It repairs whatever one cat does to it, so split: two cats at once are more than it can fix.'],
+    open: () => Player.n + Player.ghosts.length > 1 || Game.inFold,
+    init(e) { e.fix = 0; e.gap = 0; }, move: { chase: 62, acc: 1.2 }, fire: { first: [1.6, 2.6], every: [2.6, 3.4], speed: 215, b: { col: 'ice', r: 7 } },
+    tick(e, dt) { e.fix = Math.max(0, e.fix - dt); e.gap += ((this.open() ? 1 : 0) - e.gap) * damp(9, dt); },
+    armour(e, dmg, x, y) {
+      if (this.open()) { Notes.obs('enemy:logical', 'two'); return dmg; }
+      if (e.fix <= 0 && !e.sp) FX.text(e.x, e.y - 30, 'corrected', PI_.chalk, { size: 13, font: 'serif', life: 0.8 });
+      if (e.fix < 0.5) e.fix = 0.9; Notes.obs('enemy:logical', 'fixed'); FX.sparks(x, y, 2, 120, PI_.chalk, 0, TAU, 0.2); return 0;
+    },
+    draw(e, ctx, x, y) { // three qubits checking each other, in a shell that is closed to one cat and opens for two
+      const c = PAL_CSS[e.col], g = e.gap || 0, a0 = e.t * 0.7, P3 = [0, 1, 2].map(k => [x + Math.cos(a0 + k * TAU / 3) * 8.5, y + Math.sin(a0 + k * TAU / 3) * 8.5]), al = ctx.globalAlpha;
+      ctx.strokeStyle = c; ctx.lineWidth = 1.6; ctx.globalAlpha = al * 0.7; ctx.beginPath(); P3.forEach((p, k) => (k ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.closePath(); ctx.stroke(); ctx.globalAlpha = al;
+      for (const [px, py] of P3) dot(ctx, px, py, 4.2, g > 0.5 ? '#fff' : c);
+      ctx.strokeStyle = e.fix > 0.5 ? '#fff' : c; ctx.lineWidth = 3.4 - 1.6 * g; ctx.globalAlpha = al * (1 - 0.35 * g);
+      for (let k = 0; k < 3; k++) { const m = -a0 * 0.6 + k * TAU / 3, h = PI / 3 - 0.55 * g; ctx.beginPath(); ctx.arc(x, y, 18 + 3 * g, m - h, m + h); ctx.stroke(); }
+      ctx.globalAlpha = al;
+    },
+  },
   muon: {
     r: 12, hp: 3, score: 120, col: 'orange', mass: 0.9, info: ['Muon', 'A fast chaser that decays after a few seconds into a ring of eight bullets. The arc around it is its countdown.'],
     init(e) { e.life = e.life0 = rand(5.5, 7.5); }, move: { chase: 255, acc: 1.6 },

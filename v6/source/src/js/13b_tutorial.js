@@ -62,7 +62,7 @@ const TUT = [
       if (missed() > s.surv) { s.surv = missed(); s.bad = 'Too late. Fold a bit sooner.'; }
       if (Player.n < 2) s.wall = Math.max(s.wall, 1.2); else if ((s.wall -= dt) <= 0) { s.wall = 5; for (let k = 0; k < 30; k++) Bullets.fire(Player.x - 750 + k * 52, Player.y - 430, 0, sp, { col: PI_.red, r: 8, life: 9 }); }
     },
-    done: s => s.n >= 2, after: 'Right through it.', more: 'Fold at the very last moment and it is a perfect fold: a bigger blast.' },
+    done: s => s.n >= 2, after: 'Right through it.', more: 'Fold at the very last moment and it is a perfect fold. The later you dare, the harder it hits.' },
   { t: 'Focus', act: 'focus', hold: true, say: s => s.focus < 1 ? 'Move slowly.' : 'Slip through the gap.', why: s => s.bad || (s.focus < 1 ? 'Your cats pull together, and a dot shows the only part of you that can be hit.' : 'Only the dot has to fit, not the whole cat.'),
     setup(s) { s.wall = 1; s.n = 0; s.w = null; s.bad = ''; },
     tick(s, dt) {

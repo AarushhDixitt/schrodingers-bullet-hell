@@ -84,7 +84,7 @@ const Game = {
     this.stats.startWave = startWave;
     this.labGod = false; if (!Calib.on) this.debugSpeed = 1; // the Laboratory's cheats stay in the Laboratory
     Mods.newRun(arcade);
-    Player.branches = []; Player.name = ''; Player.fate = []; Lineage.newRun(); Player.name = Flavour.name(true); Player.ghosts = []; Feed.clear(); Hints.reset(); Notes.pend = { sight: 0, obs: 0, hyp: 0, concl: 0 };
+    Player.branches = []; Player.name = ''; Player.fate = []; Player.rerolls = Player.evid = 0; Lineage.newRun(); Player.name = Flavour.name(true); Player.ghosts = []; Feed.clear(); Hints.reset(); Notes.pend = { sight: 0, obs: 0, hyp: 0, concl: 0 };
     Player.reset(W / 2, H / 2 + 120);
     cam.x = Player.x; cam.y = Player.y;
     Director.def = null; Director.phase = 'idle'; Director.lastBoss = null;
@@ -97,7 +97,7 @@ const Game = {
       const head = () => {
         for (let k = 0; k < skipped; k++) { const o = Mods.offer(1); if (o.length) Mods.take(o[0]); }
         if (skipped) this.later(300, () => UI.note('Head start', `You begin with ${skipped} discover${skipped === 1 ? 'y' : 'ies'} from earlier papers. The pause menu lists them.`));
-        if (Mods.funded && Save.d.upg.start && !Bot.on) UI.showChoice('Prior publication', 'Your grant lets you start with one discovery. Choose it.', () => {});
+        if (Mods.funded && Save.d.upg.start && !Bot.on && this.variant !== 'programme') UI.showChoice('Prior publication', 'Your grant lets you start with one discovery. Choose it.', () => {});
       };
       if (skipped && !Bot.on) UI.showSchool(head); else if (!opts.saved) { if (skipped) Mods.choose(pick(Object.keys(SCHOOLS))); head(); }
     }
@@ -464,7 +464,7 @@ const Game = {
       Player.hit(Player.near(b.x, b.y, b.r + this.hitR() * 0.5), 'vacuum decay');
     }
   },
-  foldBlast(x, y, N, k0 = 1, dmgK = 1) {
+  foldBlast(x, y, N, k0 = 1, dmgK = 1, hits = 1) {
     const R2 = (130 + 70 * Math.log2(Math.max(2, N))) * Mods.foldR * Math.sqrt(k0), dmg = (4 + 2.6 * N) * Mods.foldDmg * k0 * dmgK;
     this.inFold = true; this.foldKills = 0;
     FX.ring(x, y, 10, R2, 0.55, PI_.cyan, 7); FX.ring(x, y, 10, R2 * 0.75, 0.45, PI_.magenta, 4); FX.ring(x, y, 10, R2 * 1.1, 0.7, PI_.gold, 2);
@@ -486,7 +486,7 @@ const Game = {
       e.hp -= dmg * k; e.flash = 0.1;
       if (e.hp <= 0) this.killEnemy(e, 'fold');
     }
-    FX.text(x, y - 40, 'Ĥ' + (N > 2 ? '^⊗' + Math.log2(N).toFixed(0) : '') + '  fold ×' + N, PI_.cyan, { size: 16, font: 'serif', life: 0.9 });
+    FX.text(x, y - 40, 'Ĥ' + (N > 2 ? '^⊗' + Math.log2(N).toFixed(0) : '') + '  fold ×' + N + (hits > 1 ? '   hits ×' + hits.toFixed(1) : ''), hits > 2.4 ? PI_.gold : PI_.cyan, { size: hits > 1 ? 18 : 16, font: 'serif', life: 0.9 });
     this.inFold = false;
     if (this.foldKills >= 8) Ach.unlock('chain8'); if (this.foldKills >= 16) Ach.unlock('chain16');
     if (N >= 16) Ach.unlock('fold16'); if (N >= 64) Ach.unlock('fold64');
@@ -552,7 +552,7 @@ const Game = {
         else if (d2 < (r + gr) ** 2 && !(B.flag[i] & 1)) {
           B.flag[i] |= 1; this.stats.grazes++;
           this.addScore(8 * Mods.graze, b.px, b.py, null, true);
-          P.coh = Math.min(CFG.coh.max, P.coh + 0.6 * Mods.graze);
+          P.coh = Math.min(CFG.coh.max, P.coh + 0.6 * Mods.graze); P.learn(CFG.evid.graze);
           FX.sparks(b.px + dx * 0.5, b.py + dy * 0.5, 2, 160, PI_.white, Math.atan2(-dy, -dx), 1.2, 0.2); Audio2.sfx('graze');
         }
       }
