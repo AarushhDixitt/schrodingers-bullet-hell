@@ -49,6 +49,7 @@ jobs:
           "SBH_TachyonEdition/versions/$VERSION/tools/mac/try.sh" disk/SBH_TachyonEdition.dmg pictures
       - name: The launcher
         if: always()
+        timeout-minutes: 7 # less than the job has, so that its log is kept
         run: |
           "SBH_TachyonEdition/versions/$VERSION/tools/mac/try-launcher.sh" disk pictures/launcher
       - uses: actions/upload-artifact@v7
