@@ -1,8 +1,8 @@
 {
  "setup": [
   "2.0",
-  "tachyon-v2.0/SBH_TachyonEdition-Launcher.exe",
-  "SBH_TachyonEdition-v2.0-Launcher.exe"
+  "tachyon-v2.0/SBH_TachyonEdition-Installer.exe",
+  "SBH_TachyonEdition-v2.0-Installer.exe"
  ],
  "launcher": [
   "2.0",

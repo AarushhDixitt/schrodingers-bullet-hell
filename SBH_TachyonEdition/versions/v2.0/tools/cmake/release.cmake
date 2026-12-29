@@ -1,7 +1,7 @@
 # Makes what the players download, in <build folder>/release/:
 #   SBH_TachyonEdition-v1.0.zip         the game in a folder, to unpack anywhere
 #   SBH_TachyonEdition-v1.0-Launcher.zip   the launcher, laid out as its files will be on the PC (launcher/shelf.h)
-#   SBH_TachyonEdition-v1.0-Launcher.exe   what players download: the installer. It fetches the newest of the two zips above. It is installer/setup.cpp with
+#   SBH_TachyonEdition-v1.0-Installer.exe  what players download: the installer. It fetches the newest of the two zips above. It is installer/setup.cpp with
 #                                          its fonts glued to its end as a .zip
 # Started by "build.bat release" or "./build.sh windows release".
 set(name SBH_${EDITION}Edition)
@@ -41,9 +41,9 @@ if(CMAKE_HOST_WIN32)
 else()
   execute_process(COMMAND cat setup.exe pack.zip WORKING_DIRECTORY ${stage} OUTPUT_FILE all.exe COMMAND_ERROR_IS_FATAL ANY)
 endif()
-file(COPY_FILE ${stage}/all.exe ${out}/${file}-Launcher.exe)
+file(COPY_FILE ${stage}/all.exe ${out}/${file}-Installer.exe)
 file(REMOVE_RECURSE ${stage})
-foreach(f ${file}.zip ${file}-Launcher.zip ${file}-Launcher.exe)
+foreach(f ${file}.zip ${file}-Launcher.zip ${file}-Installer.exe)
   file(SIZE ${out}/${f} size)
   file(SHA256 ${out}/${f} sum)
   message("${out}/${f}  ${size} bytes  SHA-256 ${sum}")

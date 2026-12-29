@@ -12,14 +12,14 @@ light.
 
 | Your device | What to get |
 |---|---|
-| Windows 10 or 11 | [the launcher](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition-Launcher.exe) |
+| Windows 10 or 11 | [the installer](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition-Installer.exe) |
 | Android 8 or newer | [the app](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition.apk) |
 | Mac with macOS 11 or newer | [the app](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition.dmg) |
 | iPhone, iPad, anything else | [play in the browser](https://aarushhdixitt.github.io/schrodingers-bullet-hell/SBH_TachyonEdition/play/) |
 
 All downloads, also the older versions, are on the [Releases page](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest).
 
-- **Launcher:** `SBH_TachyonEdition-Launcher.exe`. a small installer. It downloads the launcher and the newest version of the game (about 14 MB) into the folder you choose, with a shortcut on the desktop and in
+- **Installer:** `SBH_TachyonEdition-Installer.exe`, 2 MB. It downloads the launcher and the newest version of the game (about 14 MB) into the folder you choose, with a shortcut on the desktop and in
   the Start menu. After that you don't need it any more: the shortcut opens the launcher, PLAY starts the game, and the launcher gets every new version. If you choose a protected folder such as Program Files, Windows asks for your permission. To remove the game: Windows Settings, Apps.
 - **Zip:** `SBH_TachyonEdition.zip`, the game without the launcher, also for a PC without internet. Unpack it anywhere and start `SchrodingersBulletHell.exe`.
 - **From the terminal:** paste this into PowerShell. It downloads the newest version and installs it straight away, with the usual folder and shortcuts.
