@@ -50,6 +50,7 @@ static void dots() { // when a ring has closed, are the bullets there?
     if (!folder.empty() && shots < 4 && t > 5 + shots * 7 && before.back().size() >= 1) { live(); picture("dots-" + std::to_string(shots++)); }
   }
   auto& a = all["all"]; check("bullets are at their dot when the ring closes", a[1] > 20 && a[0] / a[1] < 25, str("%.0f units away, %.0f times", a[0] / a[1], a[1])); check("and the dot was there long before", a[2] > 0.9 * a[1], str("%.0f of %.0f", a[2], a[1])); check("never many dots at once", top <= 7, std::to_string(top));
+  bullets.n = 0; for (int again = 0; again < 3; again++) for (double x = 50; x < W - 40; x += 66) volley::fire(x, 700, 0, 90, {.life = 6.5, .cx = float(x), .cy = 700, .spring = 7}); auto stay = b.boss->expects(9); check("a cat that stands still gets no line of dots from the Travelling Wave", stay.empty(), std::to_string(stay.size())); bullets.n = 0;
 }
 static void lights() {
   Enemy& b = lab("maxwell"); bool was = false; int shots = 0; double t = 0; for (; t < 60; t += 1 / 120.0) {

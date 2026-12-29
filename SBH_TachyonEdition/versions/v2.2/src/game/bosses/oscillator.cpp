@@ -28,13 +28,14 @@ class Oscillator : public Fighter {
   }
 
   // Where bullets are about to come back together, and in how many seconds. Worked out from the bullets themselves: on a spring
-  // the distance follows r cos(wt) + v/w sin(wt), so it is zero again at wt = atan2(r, -v/w)
+  // the distance follows r cos(wt) + v/w sin(wt), so it is zero again at wt = atan2(r, -v/w). Only real shells count (10 to 24 bullets):
+  // the Travelling Wave fires three times from the same points at a cat that stands still, and that is no meeting
   struct Home { float x, y; int n; double in; };
   static vector<Home> homes() {
     vector<Home> all; for (int i = 0; i < bullets.n; i++) {
       const Bullet& m = bullets[i]; if (!m.spring) continue; double dx = m.x - m.cx, dy = m.y - m.cy, r = len(dx, dy), w = std::sqrt(m.spring), v = r > 0.5 ? (dx * m.vx + dy * m.vy) / r : len(m.vx, m.vy), in = std::atan2(r, -v / w) / w; if (in > m.life - 0.1) continue; in += most(0, m.delay);
       auto h = std::find_if(all.begin(), all.end(), [&](const Home& q) { return q.x == m.cx && q.y == m.cy; }); if (h == all.end()) all.push_back({m.cx, m.cy, 1, in}); else { h->n++; h->in = least(h->in, in); }
-    } std::erase_if(all, [](const Home& h) { return h.n < 3 || h.in > SOON; }); return all;
+    } std::erase_if(all, [](const Home& h) { return h.n < 6 || h.in > SOON; }); return all;
   }
   static void drawHomes(Canvas& c) { // a dot, and a ring that closes on it in the last moment
     for (auto& h : homes()) { double k = 1 - h.in / SOON, a = least(1, k * 3); pen::spot(c, h.x, h.y, 8, ink(0x12091a, 0.75 * a)); pen::spot(c, h.x, h.y, 5, ink(WHITE, a)); warn::ring(c, h.x, h.y, 12 + 42 * (1 - k), PAL[Hue::pink], (0.4 + 0.6 * k) * a, {}, 2.4); }
