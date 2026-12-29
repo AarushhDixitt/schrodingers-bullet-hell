@@ -9,11 +9,11 @@
 // Four small corners around the cat a fold will land on, while a fold is ready. They slide from cat to cat, so the eye can follow
 void Player::drawLanding(GpuCanvas& c, double size) {
   if (!splits || folding > 0 || foldCd > 0 || meas || game.mode == Mode::Attract) { mark.on = false; return; }
-  const Cat* on; Vec to = landing(&on); double r = on ? most(9, size * on->scale * 0.62) : 9; if (!mark.on) mark = {true, to.x, to.y, r};
+  const Cat* on; Vec to = landing(&on); double r = on ? most(7, size * on->scale * 0.5) : 7; if (!mark.on) mark = {true, to.x, to.y, r};
   double k = damp(26, game.real); mark.x += (to.x - mark.x) * k; mark.y += (to.y - mark.y) * k; mark.r += (r - mark.r) * k;
-  double px = cam.nearX(x + mark.x), py = cam.nearY(y + mark.y), a = mark.r, l = most(3.5, a * 0.42); c.cap = Cap::Round; c.join = Join::Round;
+  double px = cam.nearX(x + mark.x), py = cam.nearY(y + mark.y), a = mark.r, l = most(3, a * 0.4); c.cap = Cap::Round; c.join = Join::Round;
   for (int top : {0, 1}) {
-    c.strokeStyle = top ? PAL[Hue::fx] : hex(0x0c0a18); c.lineWidth = top ? 2 : 4; c.alpha = !top ? 0.55 : on ? 0.95 : 0.55; c.beginPath();
+    c.strokeStyle = top ? PAL[Hue::fx] : hex(0x0c0a18); c.lineWidth = top ? 1.6 : 3.4; c.alpha = !top ? 0.55 : on ? 0.95 : 0.55; c.beginPath();
     for (int sx : {-1, 1}) for (int sy : {-1, 1}) { c.moveTo(px + sx * (a - l), py + sy * a); c.lineTo(px + sx * a, py + sy * a); c.lineTo(px + sx * a, py + sy * (a - l)); } c.stroke();
   }
   c.alpha = 1; c.cap = Cap::Butt; c.join = Join::Miter;
@@ -44,10 +44,11 @@ void Player::draw(GpuCanvas& c) {
     if (!many && lineage::isVet(b->name)) { c.strokeStyle = PAL[Hue::mark]; c.lineWidth = 1.6; c.beginPath(); c.ellipse(px, py - s * 0.62, s * 0.24, s * 0.07); c.stroke(); } // a small halo for a veteran
   }
   c.alpha = 1; drawLanding(c, base);
-  // the dot that can be hit, larger while you focus
-  bool big = settings.bigDots || focusK > 0.5; double r = game.hitR() * (big ? 1 : 0.6);
-  if (big) { c.strokeStyle = BLACK; c.lineWidth = 2.5; for (auto& b : cats) c.ring(cam.nearX(b.x), cam.nearY(b.y), r + 1); }
-  c.fillStyle = big ? PAL[Hue::dot] : WHITE; for (auto& b : cats) if (b.grace <= 0) c.dot(cam.nearX(b.x), cam.nearY(b.y), r);
+  // the dot that can be hit, at its real size: only while you focus (always there, it looks like a third eye), or always if a setting says so
+  if (double r = game.hitR(), k = settings.bigDots ? 1 : clamp(focusK * 1.5 - 0.1, 0, 1); k > 0) {
+    c.alpha = k; c.strokeStyle = BLACK; c.lineWidth = 2.5; for (auto& b : cats) c.ring(cam.nearX(b.x), cam.nearY(b.y), r + 1);
+    c.fillStyle = PAL[Hue::dot]; for (auto& b : cats) if (b.grace <= 0) c.dot(cam.nearX(b.x), cam.nearY(b.y), r); c.alpha = 1;
+  }
   if (focusK > 0.05) { c.alpha = 0.5 * focusK; warn::ring(c, cam.nearX(x), cam.nearY(y), cfg.spread[splits] * cfg.player.focusSpread + 22, PAL[Hue::focus], 0.5, {3, 5}, 1.2); c.alpha = 1; }
   if (shield) { halo(c, Hue::fx, cam.nearX(x), cam.nearY(y), 46, 0.35); warn::ring(c, cam.nearX(x), cam.nearY(y), 30, PAL[Hue::fx], 0.7, {}, 2); }
 }

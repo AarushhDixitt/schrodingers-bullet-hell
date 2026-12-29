@@ -344,6 +344,20 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   #cited{font-size:calc(14.5 * var(--u))}
   .pp-side{font-size:calc(15 * var(--u))}
 }
+/* the same page in a nearly square window (from 3:2 down): the height to spare (--sp) goes into the text, the contents and the buttons instead of into holes between them */
+@media (orientation:landscape) and (min-width:1000px) and (min-height:521px) and (max-aspect-ratio:3/2) and (pointer:fine){
+  .preprint:not(.rp){--sp:clamp(0px,calc(100vh - 960 * var(--u)),calc(480 * var(--u)));grid-template-columns:calc(232 * var(--u)) minmax(0,1.04fr) minmax(0,1fr);row-gap:calc(16 * var(--u) + .025 * var(--sp))}
+  .preprint:not(.rp) h1{font-size:calc(56 * var(--u) + min(.04 * var(--sp),9 * var(--u)))}
+  .ket{font-size:calc(22 * var(--u) + .012 * var(--sp))}.authors{font-size:calc(17 * var(--u) + .01 * var(--sp))}
+  .abstract{font-size:calc(23.6 * var(--u) + .021 * var(--sp))}
+  .abstract strong,.toc::before{font-size:calc(20.5 * var(--u) + .012 * var(--sp))}
+  .pp-meta{font-size:calc(17 * var(--u) + .013 * var(--sp))}
+  .preprint:not(.rp) .btn-primary{height:calc(70 * var(--u) + .09 * var(--sp));font-size:calc(19.5 * var(--u) + .012 * var(--sp))}
+  .preprint .pp-mode{height:calc(60 * var(--u) + .03 * var(--sp))}
+  .preprint .toc-i{max-height:none;font-size:calc(19.5 * var(--u) + .014 * var(--sp))}
+  .toc-i small{font-size:calc(16 * var(--u) + .01 * var(--sp))}
+  .preprint .toc-i svg.ico{width:calc(34 * var(--u) + .035 * var(--sp));height:calc(34 * var(--u) + .035 * var(--sp))}
+}
 /* the references page: the same bar, three lists. Upright and sideways they are tabs; on a desktop the references stay on the left and the tabs change the right side */
 .preprint.rp{grid-template:"bar" auto "tabs" auto "body" minmax(0,1fr) "foot" auto / minmax(0,1fr);row-gap:0}
 .preprint .pp-back{margin-left:auto;display:flex;align-items:center;gap:calc(7 * var(--u));height:calc(32 * var(--u));padding:0 calc(13 * var(--u));border:1px solid rgba(76,242,255,.55);border-radius:99px;color:var(--psi-0);font-size:calc(14 * var(--u))}
