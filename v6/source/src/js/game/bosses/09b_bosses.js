@@ -1,21 +1,6 @@
 // ---------- bosses II: thermodynamics, interference, gravitation ----------
 
 // ===== Maxwell's Demon: a membrane splits the arena; the demon works the door and heats your side =====
-function demonFace(ctx, x, y, s, lookA, dizzy, t) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  ctx.fillStyle = '#1a0d14'; ctx.strokeStyle = '#ffb08a'; ctx.lineWidth = 2;
-  for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(d * 16, -32); ctx.quadraticCurveTo(d * 30, -52, d * 38, -62); ctx.quadraticCurveTo(d * 28, -44, d * 30, -26); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  const g = ctx.createLinearGradient(-40, 0, 40, 0); g.addColorStop(0, '#ff4a3d'); g.addColorStop(0.48, '#7a1f3a'); g.addColorStop(0.52, '#1f3a7a'); g.addColorStop(1, '#4ab0ff');
-  dot(ctx, 0, 0, 40, g); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2.5; ctx.stroke(); // half hot, half cold
-  for (const d of [-1, 1]) {
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(d * 14, -8, 9, 11, 0, 0, TAU); ctx.fill();
-    if (dizzy) { ctx.lineWidth = 2; ctx.strokeStyle = '#12091a'; ctx.beginPath(); for (let k = 0; k < 18; k++) { const a = k * 0.7 + t * 9 * d, r = k * 0.42; ctx.lineTo(d * 14 + Math.cos(a) * r, -8 + Math.sin(a) * r); } ctx.stroke(); }
-    else dot(ctx, d * 14 + Math.cos(lookA) * 4, -8 + Math.sin(lookA) * 5, 4.2, '#12091a');
-  }
-  ctx.strokeStyle = '#12091a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 8, 18, 0.25, PI - 0.25); ctx.stroke();
-  ctx.fillStyle = '#fff'; for (let k = -2; k <= 2; k++) { const yy = 20 - Math.abs(k) * 1.6; ctx.beginPath(); ctx.moveTo(k * 6 - 2.5, yy); ctx.lineTo(k * 6 + 2.5, yy); ctx.lineTo(k * 6, yy + 5); ctx.closePath(); ctx.fill(); }
-  ctx.restore();
-}
 const MEMORY = 64, LIGHTS = 16; // bits, and the lights around it that show them
 BOSS_DEFS.maxwell = {
   name: 'Maxwell’s Demon', sub: 'Sorts fast molecules from slow ones, and never pays for the information.', hp: 2700, r: 46, col: 'red', score: 80000,
@@ -61,7 +46,7 @@ BOSS_DEFS.maxwell = {
   lights(b, ctx) {
     const weak = b.erase > 0, full = weak ? b.erase / 4 * LIGHTS : b.bits * LIGHTS / MEMORY, nearly = !weak && full >= LIGHTS * 0.75;
     for (let k = 0; k < LIGHTS; k++) {
-      const a = (220 - 260 * k / (LIGHTS - 1)) * PI / 180, x = b.x + Math.cos(a) * 78, y = b.y + Math.sin(a) * 78, on = clamp(full - k, 0, 1), col = weak ? PI_.cyan : b.lit[k] ?? PI_.red;
+      const a = (150 + 240 * k / (LIGHTS - 1)) * PI / 180, x = b.x + Math.cos(a) * 96, y = b.y + Math.sin(a) * 96, on = clamp(full - k, 0, 1), col = weak ? PI_.cyan : b.lit[k] ?? PI_.red;
       dot(ctx, x, y, 5.5, '#12091a'); ctx.strokeStyle = 'rgba(236,231,255,.35)'; ctx.lineWidth = 1.2; ctx.stroke();
       if (on > 0) { halo(ctx, col, x, y, 15, on * (nearly ? 0.55 + 0.35 * Math.sin(b.t * 9) : 0.5)); dot(ctx, x, y, 1.5 + 2.7 * on, PAL_CSS[col]); }
     }
@@ -80,7 +65,7 @@ BOSS_DEFS.maxwell = {
       if (b.erase <= 0) { b.bits = 0; b.tape = ''; Game.bossLine(b, 'Memory clear. Back to work.'); }
       return false;
     }
-    b.y += (clamp(Player.y + (b.phase >= 2 ? Math.sin(b.t * 0.9) * 170 : 0), 160, H - 160) - b.y) * damp(b.phase >= 3 ? 1.5 : 1, dt); // ride the wall, following the cat
+    b.y += (clamp(Player.y + (b.phase >= 2 ? Math.sin(b.t * 0.9) * 170 : 0), 160, H - 215) - b.y) * damp(b.phase >= 3 ? 1.5 : 1, dt); // ride the wall, following the cat
     if ((b.doorT -= dt) <= 0) { b.doorWant = !b.doorWant; b.doorT = b.doorWant ? 2.6 : rand(3.4, 4.8); if (b.doorWant) Audio2.sfx('door'); }
     b.open += ((b.doorWant || b.atk === 'shutter' && Math.sin(b.at * 8) > 0 ? 1 : 0) - b.open) * damp(9, dt);
     const ox = b.wx; b.wx += (b.wxT - b.wx) * damp(1.6, dt); b.x = b.wx;
@@ -124,7 +109,7 @@ BOSS_DEFS.maxwell = {
     if ((P.x - Wl.x) * sd < m) { P.x = Wl.x + sd * m; P.vx = sd > 0 ? Math.max(0, P.vx) : Math.min(0, P.vx); }
     b.pside = sd;
   },
-  hit: (b, x, y) => (BK.circle(b, x, y, 46) ? 1 : 0),
+  hit: (b, x, y) => (BK.circle(b, x, y, 46) || Math.abs(x - b.x) < 30 && y > b.y && y < b.y + 165 ? 1 : 0), // head, body and legs
   window: b => b.erase > 0 && 'ERASING',
   touch: (b, x, y, hr) => BK.circle(b, x, y, 38 + hr),
   hud(b, c, x, y) {
@@ -154,11 +139,11 @@ BOSS_DEFS.maxwell = {
     ctx.strokeStyle = '#8f88b8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.wx, b.y); ctx.lineTo(b.wx + 30 * (Player.x >= b.wx ? 1 : -1), (b.y + b.dy) / 2); ctx.lineTo(b.wx, b.dy + (b.dy > b.y ? -half : half)); ctx.stroke(); // lever
     ctx.font = fontHud(12, 600); ctx.textAlign = 'center'; // memory tape
     ctx.fillStyle = b.erase > 0 ? (Math.sin(b.t * 30) > 0 ? '#4cf2ff' : 'rgba(76,242,255,.3)') : 'rgba(236,231,255,.7)';
-    ctx.fillText(b.erase > 0 ? 'kT ln 2 · kT ln 2 · kT ln 2' : b.tape.slice(-22).padStart(22, '·'), b.x, b.y - 74);
-    halo(ctx, b.erase > 0 ? PI_.ice : PI_.red, b.x, b.y, 110, 0.35); this.lights(b, ctx);
-    demonFace(ctx, b.x + (b.erase > 0 ? Math.sin(b.t * 40) * 2 : 0), b.y, 1, b.lookA || 0, b.erase > 0, b.t);
+    ctx.fillText(b.erase > 0 ? 'kT ln 2 · kT ln 2 · kT ln 2' : b.tape.slice(-22).padStart(22, '·'), b.x, b.y - 118);
+    halo(ctx, b.erase > 0 ? PI_.ice : PI_.red, b.x, b.y, 110, 0.2); this.lights(b, ctx);
+    drawDemon(ctx, b.x, b.y, 1, Player.x >= b.wx ? 1 : -1, b.y, b.erase > 0 ? 'dizzy' : b.atk === 'effuse' || b.atk === 'shutter' ? 'fire' : '', b.lookA || 0, b.t);
   },
-  iconDraw(b, ctx, t) { demonFace(ctx, 0, 6, 1.15, t * 1.3, Math.sin(t * 0.5) > 0.85, t); ctx.font = fontHud(11, 600); ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(236,231,255,.7)'; ctx.fillText('0110100111', 0, -64); },
+  iconDraw(b, ctx, t) { ctx.fillStyle = '#4a4266'; ctx.fillRect(-5, -120, 10, 240); drawDemon(ctx, 0, -32, 0.74, 1, t * 24, Math.sin(t * 0.5) > 0.85 ? 'dizzy' : Math.sin(t * 0.5) < -0.6 ? 'fire' : '', 0.3 + Math.sin(t) * 0.3, t); },
   cleanup() { Game.wall = null; },
   onDeath(b) {
     Game.wall = null;

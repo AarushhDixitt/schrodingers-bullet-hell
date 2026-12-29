@@ -37,6 +37,10 @@ r = await ev(() => { const Q = QCAT, D = Q.BOSS_DEFS.oscillator, b = T.boss('osc
 check('Oscillator: when the ring closes the bullets are at the dot', r.n > 5 && r.half < 25 && r.most < 12, r);
 if (out) { for (let k = 0; k < 40; k++) if (await ev(() => { QCAT.debug.ff(0.3); return QCAT.BOSS_DEFS.oscillator.homes().some(h => h.t < 0.7); })) break; await shot('oscillator'); }
 
+r = await ev(() => { const Q = QCAT, D = Q.BOSS_DEFS.maxwell, b = T.boss('maxwell'), far = b.x + 60; return [D.hit(b, b.x, b.y), D.hit(b, b.x + 20, b.y + 90), D.hit(b, b.x, b.y + 150), D.hit(b, far, b.y + 90), D.hit(b, b.x, b.y - 70)].join(); });
+check('Maxwell: shots hit the head, the body and the legs, not the air beside them', r === '1,1,1,0,0', r);
+r = await ev(() => { const b = T.boss('threebody'), w = QCAT.Mass.wells([]); return [w.length, b.bodies.every(o => w.some(q => q[0] === o.x && q[1] === o.y)), w.some(q => q[0] === b.x && q[1] === b.y)].join(); });
+check('Three-Body: a dent under each sun, none in the middle', r === '3,true,false' || r === '4,true,false', r);
 if (out) { await ev(() => { T.boss('threebody'); QCAT.debug.ff(4, false); }); await shot('threebody'); }
 
 // ----- lost cats as drones -----

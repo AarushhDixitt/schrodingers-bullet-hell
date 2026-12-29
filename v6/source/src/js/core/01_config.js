@@ -21,7 +21,7 @@ const CFG = {
   // hold to sprint: a small burst, then faster running that drains coherence per second (more with more cats).
   // tap instead for a bigger burst. Moving faster couples you to the environment.
   dash: { dur: 0.08, mul: 2.4, tapDur: 0.11, tapMul: 3.3, tapWin: 0.17, cost: 6, perQ: 0.35, cd: 0.3, soloCd: 0.9, sprintMul: 1.6, drain: 11, soloDrain: 7 },
-  evid: { need: 100, graze: 2, perfect: 10 }, // QBism: evidence for a reroll, and what a near miss and a perfect fold are worth
+  evid: { need: 100, graze: 5, perfect: 10 }, // QBism: evidence for a reroll, and what a near miss and a perfect fold are worth
   fold: {
     dur: 0.2, cd: 0.95, invulnAfter: 0.16, // the fold is a dodge: intangible while it happens and just after
     perfectLook: 0.16, perfectPad: 20, // a bullet this close (or arriving this soon) makes it a perfect fold

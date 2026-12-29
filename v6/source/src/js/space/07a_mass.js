@@ -64,7 +64,7 @@ const Mass = {
     if (Settings.gridWarp === false || !this.shows('holes')) return out;
     for (const h of Holes.list) { const k = h.arrive > 0 ? 0 : h.born * (1 - h.fade), rs = h.L.rh * Holes.RS; if (k > 0.01) out.push([h.x, h.y, rs, rs, 26 * rs, k, h.wobX, h.wobY]); }
     const dent = (x, y, m, k) => { const r = this.girth(m); out.push([x, y, this.schwarz(m), r, 10 * r, k, 0, 0]); };
-    for (const e of Game.enemies) if (!e.dead && this.bends(e)) dent(e.x, e.y, e.mass, Math.min(1, e.t * 1.5));
+    for (const e of Game.enemies) if (!e.dead && this.bends(e)) for (const o of e.bodies || [e]) dent(o.x, o.y, e.bodies ? e.mass * 0.6 : e.mass, Math.min(1, e.t * 1.5)); // three suns, three dents
     if (!Player.dead && Player.n >= this.BENDS && this.shows('all')) dent(Player.x, Player.y, Player.n, 1);
     return out;
   },
