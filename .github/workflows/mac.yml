@@ -1,16 +1,68 @@
-# Only on this side branch, and only once: puts the Mac files that run 52592070115 built for Release tachyon-v2.1 into that Release.
-name: Mac files for 2.1
+# Tachyon Edition for Mac. Only a Mac can build a Mac app, so GitHub's Macs do it. The app, the pictures and the log of each
+# try are at the bottom of the run's page, under "Artifacts".
+name: Mac app
 on:
+  workflow_dispatch: # a button on the Actions page
+    inputs:
+      version: { description: "Which folder in SBH_TachyonEdition/versions", default: v2.1 }
   push:
     branches: ["claude/project-thread-hn31lo"]
-permissions: { contents: write, actions: read }
+  release: # a new version is published: its .dmg files are added to it, about fifteen minutes later
+    types: [published]
+permissions:
+  contents: read
+concurrency: { group: "mac-${{ github.ref }}", cancel-in-progress: true } # a new try ends the one before
+env:
+  VERSION: ${{ inputs.version || 'v2.1' }} # for a release it is taken from its tag instead
+  TAG: ${{ github.event.release.tag_name }}
+
 jobs:
-  hand-over:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+  build:
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'tachyon-v')
+    runs-on: macos-26
+    timeout-minutes: 40
     steps:
-      - run: |
-          gh run download 52592070115 -n SBH_TachyonEdition-mac -D disk; ls -l disk
-          for f in disk/*.dmg; do [ "$(sha256sum "$f" | cut -c1-64) $(stat -c %s "$f")" = "$(cat "$f.sha256")" ] || exit 1; done
-          gh release upload tachyon-v2.1 disk/*
+      - uses: actions/checkout@v7
+      - run: if [ -n "$TAG" ]; then echo "VERSION=${TAG#tachyon-}" >> "$GITHUB_ENV"; fi
+      - uses: actions/cache@v5 # nothing changed in the game since the last time: take the app from then
+        id: before
+        with: { path: "SBH_TachyonEdition/versions/*/build-mac/release", key: "mac-${{ env.VERSION }}-${{ hashFiles('SBH_TachyonEdition/versions/*/CMakeLists.txt', 'SBH_TachyonEdition/versions/*/mac/**', 'SBH_TachyonEdition/versions/*/tools/mac/build.sh', 'SBH_TachyonEdition/versions/*/src/**', 'SBH_TachyonEdition/versions/*/data/**', 'SBH_TachyonEdition/versions/*/launcher/**', 'SBH_TachyonEdition/versions/*/installer/archive.*') }}" }
+      - name: Build
+        if: steps.before.outputs.cache-hit != 'true'
+        run: |
+          cd "SBH_TachyonEdition/versions/$VERSION" && ./build.sh mac
+      - uses: actions/upload-artifact@v7
+        with: { name: SBH_TachyonEdition-mac, path: "SBH_TachyonEdition/versions/${{ env.VERSION }}/build-mac/release/*", if-no-files-found: error }
+
+  start: # does it start, on both kinds of Mac?
+    needs: build
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15-intel] } }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: if [ -n "$TAG" ]; then echo "VERSION=${TAG#tachyon-}" >> "$GITHUB_ENV"; fi
+      - uses: actions/download-artifact@v8
+        with: { name: SBH_TachyonEdition-mac, path: disk }
+      - name: Start it and take pictures
+        run: |
+          "SBH_TachyonEdition/versions/$VERSION/tools/mac/try.sh" disk/SBH_TachyonEdition.dmg pictures
+      - name: The launcher
+        if: always()
+        timeout-minutes: 7 # less than the job has, so that its log is kept
+        run: |
+          "SBH_TachyonEdition/versions/$VERSION/tools/mac/try-launcher.sh" disk pictures/launcher
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "pictures-${{ matrix.mac }}", path: pictures }
+
+  hand-over: # only when a version is published
+    needs: start
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions: { contents: write } # to add files to the release
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: SBH_TachyonEdition-mac, path: disk }
+      - run: gh release upload "$TAG" disk/* --repo "$GITHUB_REPOSITORY"
+        env: { GH_TOKEN: "${{ github.token }}" }
