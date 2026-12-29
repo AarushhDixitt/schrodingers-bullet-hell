@@ -41,6 +41,9 @@ bool alone() { // macOS brings an open app to the front by itself. This is for a
 }
 #ifndef __APPLE__ // the real ones are in mac.mm
 bool shiftHeld() { return false; } void dress(SDL_Window*) {} void dock(bool) {} bool called() { return false; }
+string place() { string s = SDL_GetBasePath() ? SDL_GetBasePath() : ""; size_t e = s.rfind("/Contents/"); return e == string::npos ? "" : s.substr(0, e); }
+#else
+string place();
 #endif
 void tellVersion(const string&) {} // nobody asks: there is no list of installed programs with their numbers
 // A program can't be swapped while it runs, so a small script does it: it waits until this one has closed. If macOS doesn't let it,
@@ -61,8 +64,8 @@ if [ $good ]; then rm -rf "$old" "$dmg"; open "$app"; else
   open "$dmg"; osascript -e 'display dialog "macOS didn’t let the launcher change itself. Please drag the new one onto Applications, then open it." buttons {"OK"} default button 1 with title "Schrödinger’s Bullet Hell"'
 fi
 )";
-  string base = SDL_GetBasePath() ? SDL_GetBasePath() : ""; size_t e = base.rfind("/Contents/"); if (e == string::npos) return false; string script = files::saveFolder() + "launcher/update.sh"; if (!files::write(script, SCRIPT)) return false;
-  return !std::system(("set -m 2> /dev/null; /bin/bash " + shellWord(script) + str(" %d ", int(getpid())) + shellWord(dmg) + " " + shellWord(base.substr(0, e)) + " > " + shellWord(files::saveFolder() + "launcher/update.txt") + " 2>&1 &").c_str());
+  string app = place(), script = files::saveFolder() + "launcher/update.sh"; if (app.empty() || !files::write(script, SCRIPT)) return false;
+  return !std::system(("set -m 2> /dev/null; /bin/bash " + shellWord(script) + str(" %d ", int(getpid())) + shellWord(dmg) + " " + shellWord(app) + " > " + shellWord(files::saveFolder() + "launcher/update.txt") + " 2>&1 &").c_str());
 }
 }
 #else

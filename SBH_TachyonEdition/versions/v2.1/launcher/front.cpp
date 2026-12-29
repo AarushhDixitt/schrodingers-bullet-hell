@@ -41,7 +41,8 @@ void play(const string& v, const vector<string>& more = {}) {
   if (MAC) { words = {"open", "-W", "-n", app.c_str()}; if (!more.empty()) words.push_back("--args"); } // a Mac's own program for opening apps. It brings the game to the front, and it waits (-W) until the game is closed
   for (auto& m : more) words.push_back(m.c_str()); words.push_back(nullptr);
   SDL_PropertiesID p = SDL_CreateProperties(); SDL_SetPointerProperty(p, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, words.data()); SDL_SetStringProperty(p, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, in.c_str());
-  game = SDL_CreateProcessWithProperties(p); SDL_DestroyProperties(p); if (!game) { logLine("could not start %s: %s", exe.c_str(), SDL_GetError()); wrong = string(SYSTEM) + " couldn’t start it. Settings, Repair may help."; } else { gameV = v; wantsAway = options.close; } stale = true;
+  for (int i = 0; !(game = SDL_CreateProcessWithProperties(p)) && MAC && i < 10; i++) SDL_Delay(30); SDL_DestroyProperties(p); // on a Mac it can fail if a download beside it closes a file at the same moment
+  if (!game) { logLine("could not start %s: %s", exe.c_str(), SDL_GetError()); wrong = string(SYSTEM) + " couldn’t start it. Settings, Repair may help."; } else { gameV = v; wantsAway = options.close; } stale = true;
 }
 
 // ----- getting -----
