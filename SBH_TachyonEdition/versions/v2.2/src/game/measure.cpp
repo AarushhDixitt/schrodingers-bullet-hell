@@ -161,7 +161,7 @@ void Player::measureAll(const string& reason) { // decoherence: exactly one cat 
 void Player::vanish(const Cat& c, bool red, const string& cause) { // a cat stops being real. Those that were hit are mourned by name; Many-Worlds keeps them as drones
   int h = red ? int(Hue::red) : hue(c); bool many = n() > 32;
   if (!many || red) { fx::burst(c.x, c.y, red ? 26 : 12, red ? 260 : 150, red ? Hues{Hue::red, Hue::white, h} : Hues(h), {.life = 0.6, .size = 4}); fx::ring(c.x, c.y, 6, red ? 60 : 34, 0.45, h, 2); }
-  Ghost g; g.ox = world::dx(c.x - x); g.oy = world::dy(c.y - y); g.hue = hue(c); g.name = c.name; if (run::is("mw") && game.mode == Mode::Arcade && drones() < mods.ghostMax) { g.life = g.whole = 1e9; g.drone = true; g.a = rnd() * TAU; }
+  Ghost g; g.ox = world::dx(c.x - x); g.oy = world::dy(c.y - y); g.hue = hue(c); g.name = c.name; g.id = c.bits; g.vet = lineage::isVet(c.name); g.nameT = 2.5; if (run::is("mw") && game.mode == Mode::Arcade && drones() < mods.ghostMax) { g.life = g.whole = 1e9; g.drone = true; g.a = rnd() * TAU; }
   if (g.drone || laws::on(LawId::manyworlds)) ghosts.push_back(g);
   if (!red) return;
   auto& st = game.stats; st.catsLost++; if (st.lost.size() < 300) st.lost.push_back({c.name, cause, game.wave}); if (st.catsLost >= 50) feat("names");

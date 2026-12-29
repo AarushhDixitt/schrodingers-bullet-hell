@@ -15,7 +15,7 @@ struct Cat {
   int id = 0; string name, trait;                        // a veteran of earlier runs brings a trait
   double weight() const { return re * re + im * im; }
 };
-struct Ghost { double ox = 0, oy = 0, life = 5, whole = 5, fireT = 0, a = 0; int hue = 0; bool drone = false, stays = false; string name; }; // a cat from another branch that still shoots
+struct Ghost { double ox = 0, oy = 0, life = 5, whole = 5, fireT = 0, a = 0; int hue = 0; bool drone = false, stays = false; string name; int id = 0; bool vet = false; double nameT = 0; }; // a cat from another branch that still shoots. It looks like the one you lost; nameT: how long its name still shows
 
 struct Measurement {                                     // what the screen shows while the dice decide
   enum What : u8 { Hit, Region, Full } what = Hit; double t = 0, length = 1, p = 0, needle = -1; bool out = false, blocking = false;

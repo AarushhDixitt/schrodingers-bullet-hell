@@ -3,7 +3,7 @@
 #include "game/bosses/kit.h"
 
 namespace {
-constexpr double SPRING = sq(TAU / 5.6), MIDDLE = H / 2;          // a bullet on this spring is back after 2.8 seconds
+constexpr double SPRING = sq(TAU / 5.6), MIDDLE = H / 2, SOON = 1.4; // a bullet on this spring is back after 2.8 seconds. SOON: how long before that a dot shows where
 
 void drawSpring(Canvas& c, double x0, double y0, double x1, double y1, int coils, double wide) {
   double dx = x1 - x0, dy = y1 - y0, l = len(dx, dy); if (!l) l = 1; double nx = -dy / l, ny = dx / l; int n = coils * 2; c.beginPath(); c.moveTo(x0, y0);
@@ -27,6 +27,19 @@ class Oscillator : public Fighter {
     if (phase >= 2 && s * last < 0) aim(300, {.hue = Hue::white, .r = 6.5, .shape = Long}, 5, 0.5); last = s; return true; // driven at resonance: it fires each time it whips through the middle
   }
 
+  // Where bullets are about to come back together, and in how many seconds. Worked out from the bullets themselves: on a spring
+  // the distance follows r cos(wt) + v/w sin(wt), so it is zero again at wt = atan2(r, -v/w)
+  struct Home { float x, y; int n; double in; };
+  static vector<Home> homes() {
+    vector<Home> all; for (int i = 0; i < bullets.n; i++) {
+      const Bullet& m = bullets[i]; if (!m.spring) continue; double dx = m.x - m.cx, dy = m.y - m.cy, r = len(dx, dy), w = std::sqrt(m.spring), v = r > 0.5 ? (dx * m.vx + dy * m.vy) / r : len(m.vx, m.vy), in = std::atan2(r, -v / w) / w; if (in > m.life - 0.1) continue; in += most(0, m.delay);
+      auto h = std::find_if(all.begin(), all.end(), [&](const Home& q) { return q.x == m.cx && q.y == m.cy; }); if (h == all.end()) all.push_back({m.cx, m.cy, 1, in}); else { h->n++; h->in = least(h->in, in); }
+    } std::erase_if(all, [](const Home& h) { return h.n < 3 || h.in > SOON; }); return all;
+  }
+  static void drawHomes(Canvas& c) { // a dot, and a ring that closes on it in the last moment
+    for (auto& h : homes()) { double k = 1 - h.in / SOON, a = least(1, k * 3); pen::spot(c, h.x, h.y, 8, ink(0x12091a, 0.75 * a)); pen::spot(c, h.x, h.y, 5, ink(WHITE, a)); warn::ring(c, h.x, h.y, 12 + 42 * (1 - k), PAL[Hue::pink], (0.4 + 0.6 * k) * a, {}, 2.4); }
+  }
+
  public:
   Oscillator(Enemy& e) : Fighter(e, "oscillator") {
     b.y = MIDDLE; glows = false;
@@ -47,6 +60,7 @@ class Oscillator : public Fighter {
       for (int n = 0; n <= 4; n++) { bool free = n == 4; double v = (150 * std::sqrt(1 - sq(1 - (n + 1) / 6.0)) + 40) * (free ? 1.6 : 1); Fire f{.hue = free ? Hue::white : n % 2 ? Hue::violet : Hue::pink, .r = 6, .life = 7}; shell(12 + n * 2, v, n * 0.5, free ? f : hung(f)); } sfx("bossShot");
     };
   }
+  vector<Vec> expects(double in) override { vector<Vec> v; for (auto& h : homes()) if (h.in <= in) v.push_back({h.x, h.y}); return v; }
   bool turning() const { return std::abs(std::cos(ph)) > 0.88; } // at either end of its swing it almost stops
   const char* window() override { return turning() ? "TURNING POINT" : nullptr; }
   void onDeath() override { for (int k = 0; k < 6; k++) fx::ring(b.x, b.y, 10, 120 + k * 70, 0.8 + k * 0.1, k % 2 ? Hue::pink : Hue::violet, 4); lastWords("Ground state reached. Permanently.", Hue::pink, -120); }
@@ -60,7 +74,7 @@ class Oscillator : public Fighter {
     double cs = std::cos(axis), sn = std::sin(axis) * 0.7, L = swing + 260, s = std::cos(ph); Vec ends[] = {{W / 2 - cs * L, MIDDLE - sn * L}, {W / 2 + cs * L, MIDDLE + sn * L}};
     c.strokeStyle = ink(0xece7ff, 0.7); c.lineWidth = 2.5; for (Vec p : ends) drawSpring(c, p.x, p.y, b.x, b.y, 14, 12); for (Vec p : ends) { pen::spot(c, p.x, p.y, 12, hex(0x2a2140)); pen::circle(c, p.x, p.y, 12, PAL[Hue::pink], 2.5); }
     for (int d : {-1, 1}) warn::ring(c, W / 2 + cs * d * swing, MIDDLE + sn * d * swing, 62, WHITE, turning() && s * d > 0 ? 0.9 : 0.25, {5, 7}); // the turning points
-    drawMove(c); drawOrb(c, b.x, b.y, level, b.t, 1, b.flash > 0); if (turning()) halo(c, Hue::white, b.x, b.y, 90, 0.5);
+    drawHomes(c); drawMove(c); drawOrb(c, b.x, b.y, level, b.t, 1, b.flash > 0); if (turning()) halo(c, Hue::white, b.x, b.y, 90, 0.5);
   }
   void icon(Canvas& c, double t) override { double x = std::cos(t * 1.4) * 40; c.strokeStyle = ink(0xece7ff, 0.7); c.lineWidth = 2; drawSpring(c, -118, 0, x, 0, 8, 7); drawSpring(c, x, 0, 118, 0, 8, 7); drawOrb(c, x, 0, 2, t, 0.62); }
 };

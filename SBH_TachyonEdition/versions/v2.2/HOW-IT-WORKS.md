@@ -158,6 +158,7 @@ that only look nice, like sparks. If a spark used the first kind, the daily run 
 | `test-numbers` with `tools/compare/numbers.mjs` | are the waves, enemies and prices the same as in v6? |
 | `test-codes tools/compare/codes.json`, and with `node tools/compare/codes.mjs` | does this edition write and read the same save codes as the web version? How a code is made: `meta/codes.cpp` |
 | `test-clearer`, with a folder for pictures | the Observer’s first gaze, notes that wait, auto-aim on the Local Realist, the corners around the cat a fold lands on |
+| `test-signs`, with a folder for pictures | do the signs keep their word: the suns where the dashes led, the bullets at their dot when the ring closes? |
 | `test-rules` | small experiments, each of them once a mistake: what killed you, wormholes, two laws at once ... |
 | `test-gravity` | do the equations of gravity give what they should? And does one cat get away from every hole? |
 | `test-balance 3 1 40` | an autopilot plays all waves three times and writes down how it went |

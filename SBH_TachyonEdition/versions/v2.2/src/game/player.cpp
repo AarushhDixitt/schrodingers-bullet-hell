@@ -174,7 +174,7 @@ double Player::mood() const { double k = mods.complement && n() == 1 ? 2 : 1; if
 void Player::shoot(double dt) {
   double rate = cfg.player.fireRate * mods.fire * (kick > 0 ? 2 : 1) * least(1, std::sqrt(32.0 / n())); // above 32 cats each one fires a little slower
   for (Cat& c : cats) if ((c.fireT -= dt) <= 0) { c.fireT = most(0, c.fireT + 1 / (rate * (c.trait == "owl" ? 1.4 : 1))); shootFrom(c.x, c.y, hue(c), false, c.trait == "sharp" ? 1.5 : 1); }
-  for (size_t i = ghosts.size(); i-- > 0;) { Ghost& g = ghosts[i]; if (!g.drone && !g.stays && (g.life -= dt) <= 0) { ghosts.erase(ghosts.begin() + long(i)); continue; } if ((g.fireT -= dt) <= 0) { g.fireT += (g.drone ? 2 : 1) / rate; shootFrom(x + g.ox, y + g.oy, g.hue, true); } }
+  for (size_t i = ghosts.size(); i-- > 0;) { Ghost& g = ghosts[i]; g.nameT -= dt; if (!g.drone && !g.stays && (g.life -= dt) <= 0) { ghosts.erase(ghosts.begin() + long(i)); continue; } if ((g.fireT -= dt) <= 0) { g.fireT += (g.drone ? 2 : 1) / rate; shootFrom(x + g.ox, y + g.oy, g.hue, true); } }
 }
 void Player::shootFrom(double fx, double fy, int h, bool ghost, double own) {
   double a = aim; Vec t;

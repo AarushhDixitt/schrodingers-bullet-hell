@@ -25,6 +25,7 @@ class Boss : public Field {
   virtual double armour() { return 1; }
   virtual Vec aimPoint(double, double) { return {me->x, me->y}; }                             // its part that is nearest
   virtual Vec autoAim(double x, double y) { return aimPoint(x, y); }                          // where auto-aim shoots: a boss may have an order of its own
+  virtual vector<Vec> expects(double /*seconds*/) { return {}; }                                // what its signs promise: where its parts are after that long, or where bullets meet until then. For the tests
   virtual bool camTop(double&) { return false; }                 // bosses at the top keep themselves in the picture
   virtual void constrain() {}                                    // keeps the cat out of (or in) somewhere
   virtual bool threat(double) { return false; }                  // is something about to hit a cat right now? (for perfect folds)

@@ -1,6 +1,7 @@
 // The cat, part three: what it looks like.
 #include "game/game.h"
 #include "look/cats.h"
+#include "look/pen.h"
 #include "meta/lineage.h"
 #include "meta/settings.h"
 #include "space/mass.h"
@@ -30,11 +31,17 @@ void Player::draw(GpuCanvas& c) {
     c.alpha = 1; c.blend = Blend::Over;
   }
   double s0 = cfg.player.drawSize;
-  for (auto& g : ghosts) { c.alpha = (g.drone ? 0.4 : 0.28) * least(1, g.life / 1.2); cats::draw(c, g.hue, cats::Blink, cam.nearX(x + g.ox), cam.nearY(y + g.oy), s0 * 0.9); }
   // each cat blinks and breathes in its own time; a big crowd stands still, to save work
   if (game.state != State::Paused) liveT += game.real;
   double T = many || cats::calm || (n() > 32 && cats::live(cats::skin)) ? -1 : liveT; Vec look{std::cos(aim), std::sin(aim)};
   double base = s0 * cfg.catScale[splits], flick = safeT > 0 && !meas && folding <= 0 ? (std::sin(game.now * 40) > 0 ? 0.45 : 1) : 1, noise = splits ? clamp(1 - coh / 35, 0, 1) : 0; int face = happyT > 0 ? cats::Happy : T < 0 && blinkT < 0 ? cats::Blink : cats::Open;
+  for (auto& g : ghosts) { // the cats you lost, as they were: their colour, their eyes, a veteran's halo. A thin bubble tells them from the ones that can still be hit
+    double k = least(1, g.life / 1.2), s = base * 0.92, px = cam.nearX(x + g.ox), py = cam.nearY(y + g.oy);
+    c.alpha = 0.3 * k; pen::circle(c, px, py, s * 0.66, PAL[g.hue], 1.2); c.alpha = (g.drone ? 0.55 : 0.4) * k; cats::draw(c, g.hue, cats::Open, px, py, s, cats::calm ? -1 : liveT, g.id, &look);
+    if (g.vet) { c.strokeStyle = PAL[Hue::mark]; c.lineWidth = 1.4; c.beginPath(); c.ellipse(px, py - s * 0.62, s * 0.24, s * 0.07); c.stroke(); }
+    if (g.nameT > 0 && !g.name.empty() && !many) { c.alpha = 0.8 * k * least(1, g.nameT); pen::word(c, g.name, px, py + s * 0.66 + 13, Font{Type::Text, 13}, PAL[g.hue]); }
+  }
+  c.alpha = 1;
   static vector<const Cat*> row; row.clear(); for (auto& k : cats) row.push_back(&k); if (!many) std::stable_sort(row.begin(), row.end(), [](const Cat* a, const Cat* b) { return a->depth < b->depth; }); // far ones first
   for (const Cat* b : row) {
     double s = base * b->scale * (1 + b->flash * 0.6), px = cam.nearX(b->x), py = cam.nearY(b->y); if (noise > 0) { px += (rnd() - 0.5) * 6 * noise; py += (rnd() - 0.5) * 6 * noise; } // coherence runs out: they shiver

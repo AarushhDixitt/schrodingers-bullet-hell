@@ -4,7 +4,7 @@
 #include "core/text.h"
 
 namespace {
-constexpr int MEMORY = 64; constexpr double DOOR = 220;           // bits; how high the door is
+constexpr int MEMORY = 64, LIGHTS = 16; constexpr double DOOR = 220; // bits, and the lights around it that show them; how high the door is
 
 void demonFace(Canvas& c, double x, double y, double k, double look, bool dizzy, double t) {
   c.save(); c.translate(x, y); c.scale(k); c.fillStyle = hex(0x1a0d14); c.strokeStyle = hex(0xffb08a); c.lineWidth = 2;
@@ -22,12 +22,13 @@ void demonFace(Canvas& c, double x, double y, double k, double look, bool dizzy,
 
 class Maxwell : public Fighter {
   double wallX = W / 2, wallTo = W / 2, doorY = 640, open = 0, doorT = 3.2, erase = 0, look = 0, partition = 0; bool doorWant = false; // erase: seconds left of erasing
-  int bits = 0, catSide = 0; string tape; double heat[2] = {300, 300}, heatT = 0; // how warm the two halves are
+  int bits = 0, catSide = 0; string tape; std::array<int, LIGHTS> lit{}; double heat[2] = {300, 300}, heatT = 0; // how warm the two halves are
   struct Mark { double x, y, t, length; }; vector<Mark> marks;
 
   static int side() { return player.x >= world::wall.x ? 1 : -1; }
   double anyY() const { return clamp(b.y + rnd(-220, 220), 30, H - 30); }
-  void write(char bit) { bits++; tape += bit; if (tape.size() > 40) tape.erase(0, 1); }
+  void write(char bit) { if (bits % (MEMORY / LIGHTS) == 0 && bits < MEMORY) lit[size_t(bits * LIGHTS / MEMORY)] = bit == '1' ? Hue::red : Hue::ice; bits++; tape += bit; if (tape.size() > 40) tape.erase(0, 1); }
+  void more(int n) { string was = tape; while (n-- > 0) write('1'); tape = was; } // heat it only counts
   void molecule(int to, bool hot, double y, double k = 1) {
     double v = (hot ? rnd(235, 295) : rnd(100, 135)) * k * (phase >= 3 ? 1.12 : 1);
     shot(wallX + to * 16, y, (to > 0 ? 0 : PI) + rnd(-1.05, 1.05), v, {.hue = hot ? Hue::red : Hue::ice, .r = hot ? 6.0 : 7.0, .life = hot ? 7.5 : 9, .bounces = 4, .molecule = true}); write(hot ? '1' : '0');
@@ -67,13 +68,13 @@ class Maxwell : public Fighter {
     b.y = 420; glows = false; setWall();
     move("effuse").fire = [this](double) { int s = side(); molecule(s, true, anyY()); if (rnd() < 0.3) molecule(-s, false, anyY()); };
     move("blackbody").fire = [this](double) {
-      for (int k = 0; k < 22; k++) { double a = k / 22.0 * TAU + b.t, v = rnd(120, 270); shot(b.x + std::cos(a) * 44, b.y + std::sin(a) * 44, a, v, {.hue = v > 240 ? Hue::white : v > 200 ? Hue::orange : Hue::red, .r = 6.5, .life = 7, .bounces = 1}); } bits += 4; sfx("bossShot");
+      for (int k = 0; k < 22; k++) { double a = k / 22.0 * TAU + b.t, v = rnd(120, 270); shot(b.x + std::cos(a) * 44, b.y + std::sin(a) * 44, a, v, {.hue = v > 240 ? Hue::white : v > 200 ? Hue::orange : Hue::red, .r = 6.5, .life = 7, .bounces = 1}); } more(4); sfx("bossShot");
     };
     auto& p = move("piston");
     p.tick = [this](double, double) { wallTo = at < 3.8 ? W / 2 + side() * (phase >= 3 ? 400 : 330) : W / 2; };
     p.fire = [this](double) { molecule(side(), true, anyY(), 0.85); }; p.end = [this] { wallTo = W / 2; };
-    move("shutter").fire = [this](double) { if (open <= 0.6) { reload = 0; return; } int s = side(); shot(wallX + s * 14, rnd(world::wall.d0 + 10, world::wall.d1 - 10), (s > 0 ? 0 : PI) + rnd(-0.7, 0.7), rnd(250, 310), {.hue = Hue::red, .r = 6, .life = 7, .bounces = 3, .molecule = true}); bits++; };
-    move("convect").fire = [this](double) { double x = wallX + side() * 380, y = H / 2 + std::sin(at * 1.3) * 300; for (int k = 0; k < 4; k++) { double a = at * 3 + k * PI / 2; shot(x + std::cos(a) * 60, y + std::sin(a) * 60, a + PI / 2, 210, {.hue = Hue::orange, .r = 6, .life = 6.5, .turn = 1.3, .bounces = 3, .molecule = true}); } bits += 2; };
+    move("shutter").fire = [this](double) { if (open <= 0.6) { reload = 0; return; } int s = side(); shot(wallX + s * 14, rnd(world::wall.d0 + 10, world::wall.d1 - 10), (s > 0 ? 0 : PI) + rnd(-0.7, 0.7), rnd(250, 310), {.hue = Hue::red, .r = 6, .life = 7, .bounces = 3, .molecule = true}); more(1); };
+    move("convect").fire = [this](double) { double x = wallX + side() * 380, y = H / 2 + std::sin(at * 1.3) * 300; for (int k = 0; k < 4; k++) { double a = at * 3 + k * PI / 2; shot(x + std::cos(a) * 60, y + std::sin(a) * 60, a + PI / 2, 210, {.hue = Hue::orange, .r = 6, .life = 6.5, .turn = 1.3, .bounces = 3, .molecule = true}); } more(2); };
 
     auto& s = move("szilard"); // a partition of slow shots across your half, then heat is poured into the part you are in
     s.start = [this] { double x0 = side() > 0 ? wallX + 30 : 30, x1 = side() > 0 ? W - 30 : wallX - 30; partition = clamp(player.y + (player.y > H / 2 ? -150 : 150), 260, H - 260); for (double x = x0; x <= x1; x += 34) volley::fire(x, partition, 0, 0, {.hue = Hue::white, .r = 6, .life = 4.6, .delay = 0.5 * tele()}); sfx("door"); };
@@ -106,6 +107,14 @@ class Maxwell : public Fighter {
   void drawUnder(Canvas& c) override { // both halves glow in the colour of their temperature
     pen::glowing(c, [&] { for (int k : {0, 1}) { Rgb t = warmth(k); c.fillStyle = c.linear(wallX, 0, k ? W : 0, 0, {{0, ink(t, 0.13)}, {1, ink(t, 0.02)}}); if (k) c.fillRect(wallX, 0, W - wallX, H); else c.fillRect(0, 0, wallX, H); } });
   }
+  void lights(Canvas& c) const { // its memory, four bits to a light, from its left ear around to the right one. Forgetting puts them out again, the last one first
+    bool weak = erase > 0; double full = weak ? erase / 4 * LIGHTS : double(bits) * LIGHTS / MEMORY; bool nearly = !weak && full >= LIGHTS * 0.75;
+    for (int k = 0; k < LIGHTS; k++) {
+      double a = (220 - 260.0 * k / (LIGHTS - 1)) * PI / 180, x = b.x + std::cos(a) * 78, y = b.y + std::sin(a) * 78, on = clamp(full - k, 0, 1); int hue = weak ? int(Hue::cyan) : lit[size_t(k)];
+      pen::spot(c, x, y, 5.5, hex(0x12091a)); pen::circle(c, x, y, 5.5, ink(0xece7ff, 0.35), 1.2); if (on <= 0) continue;
+      halo(c, hue, x, y, 15, on * (nearly ? 0.55 + 0.35 * std::sin(b.t * 9) : 0.5)); pen::spot(c, x, y, 1.5 + 2.7 * on, PAL[hue]);
+    }
+  }
   Rgb warmth(int k) const { return mix(PAL[Hue::ice], PAL[Hue::red], clamp((heat[k] - 60) / 500, 0, 1)); }
   void draw(Canvas& c) override {
     double half = DOOR / 2, gap = clamp(open, 0, 1), panel = half * (1 - gap), top = doorY - half, low = doorY + half;
@@ -119,7 +128,7 @@ class Maxwell : public Fighter {
     c.strokeStyle = hex(0x8f88b8); c.lineWidth = 3; c.beginPath(); c.moveTo(wallX, b.y); c.lineTo(wallX + (player.x >= wallX ? 30 : -30), (b.y + doorY) / 2); c.lineTo(wallX, doorY > b.y ? top : low); c.stroke(); // its lever
     string memory; if (erase > 0) memory = "kT ln 2 · kT ln 2 · kT ln 2"; else { memory = tape.size() > 22 ? tape.substr(tape.size() - 22) : tape; for (size_t n = memory.size(); n < 22; n++) memory = "·" + memory; }
     pen::word(c, memory, b.x, b.y - 74, Font{Type::HudBold, 12}, erase > 0 ? ink(PAL[Hue::cyan], std::sin(b.t * 30) > 0 ? 1 : 0.3) : ink(0xece7ff, 0.7));
-    halo(c, erase > 0 ? Hue::ice : Hue::red, b.x, b.y, 110, 0.35); demonFace(c, b.x + (erase > 0 ? std::sin(b.t * 40) * 2 : 0), b.y, 1, look, erase > 0, b.t); drawMove(c);
+    halo(c, erase > 0 ? Hue::ice : Hue::red, b.x, b.y, 110, 0.35); lights(c); demonFace(c, b.x + (erase > 0 ? std::sin(b.t * 40) * 2 : 0), b.y, 1, look, erase > 0, b.t); drawMove(c);
   }
   void icon(Canvas& c, double t) override { demonFace(c, 0, 6, 1.15, t * 1.3, std::sin(t * 0.5) > 0.85, t); pen::word(c, "0110100111", 0, -64, Font{Type::HudBold, 11}, ink(0xece7ff, 0.7)); }
 };
