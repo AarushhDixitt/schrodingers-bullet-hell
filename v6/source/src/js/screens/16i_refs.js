@@ -29,7 +29,6 @@ const REFS = [
     ['J. Chadwick', 'Possible existence of a neutron', 'Nature', 129, '312 (1932)', DOI + '10.1038/129312a0', 'neutrons'],
     ['C. D. Anderson', 'The positive electron', 'Phys. Rev.', 43, '491 (1933)', DOI + '10.1103/PhysRev.43.491', 'positrons'],
     ['B. Rossi and D. B. Hall', 'Variation of the rate of decay of mesotrons with momentum', 'Phys. Rev.', 59, '223 (1941)', DOI + '10.1103/PhysRev.59.223', 'muons'],
-    ['P. W. Shor', 'Scheme for reducing decoherence in quantum computer memory', 'Phys. Rev. A', 52, 'R2493 (1995)', DOI + '10.1103/PhysRevA.52.R2493', 'logical qubits'],
     ['M. Gell-Mann', 'A schematic model of baryons and mesons', 'Phys. Lett.', 8, '214 (1964)', DOI + '10.1016/S0031-9163(64)92001-3', 'quarks'],
     ['P. W. Higgs', 'Broken symmetries and the masses of gauge bosons', 'Phys. Rev. Lett.', 13, '508 (1964)', DOI + '10.1103/PhysRevLett.13.508', 'Higgs bosons'],
     ['Y. Fukuda *et al.* (Super-Kamiokande Collaboration)', 'Evidence for oscillation of atmospheric neutrinos', 'Phys. Rev. Lett.', 81, '1562 (1998)', DOI + '10.1103/PhysRevLett.81.1562', 'neutrinos'],
