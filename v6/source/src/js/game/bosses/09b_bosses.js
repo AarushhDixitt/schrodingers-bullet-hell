@@ -302,7 +302,7 @@ function fig8At(u) { // the Chenciner–Montgomery figure-eight choreography, in
   return [F.xs[i] + (F.xs[j] - F.xs[i]) * fr, F.ys[i] + (F.ys[j] - F.ys[i]) * fr];
 }
 const TB_COLS = () => [PI_.gold, PI_.coral, PI_.ice];
-const TB_Y = H / 2 - 50, TB_AHEAD = 54; // the dashes show 54 steps of 1/60 s
+const TB_Y = H / 2 - 50;
 function drawStar(ctx, x, y, ci, t, s = 1) {
   halo(ctx, ci, x, y, 95 * s, 0.55);
   ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgba(PAL[ci], 0.5); ctx.lineWidth = 2 * s; ctx.beginPath();
@@ -358,7 +358,7 @@ BOSS_DEFS.threebody = {
     },
   },
   move(b, dt) {
-    const sp = BK.sp(b), B3 = b.bodies;
+    const sp = BK.sp(b), GM = this.GM * (b.phase >= 3 ? 1.2 : 1), B3 = b.bodies;
     const target = b.atk === 'eight' ? 'eight' : b.atk === 'syzygy' ? 'line' : 'free';
     if (target !== b.mode) { // leaving a choreography: carry its velocity into free flight
       if (b.mode !== 'free') for (const o of B3) { o.vx = (o.x - (o.px || o.x)) / Math.max(dt, 1e-3); o.vy = (o.y - (o.py || o.y)) / Math.max(dt, 1e-3); const v = Math.hypot(o.vx, o.vy); if (v > 320) { o.vx *= 320 / v; o.vy *= 320 / v; } }
@@ -366,52 +366,27 @@ BOSS_DEFS.threebody = {
     }
     b.blend = Math.min(1, b.blend + dt / 1.2);
     for (const o of B3) { o.px = o.x; o.py = o.y; }
-    this.fly(b, B3, dt, sp, b, () => { b.slingT = 0; });
-    b.x = (B3[0].x + B3[1].x + B3[2].x) / 3; b.y = (B3[0].y + B3[1].y + B3[2].y) / 3;
-    const was = b.tidal; b.tidal = null; // two suns closer than 260: tidal stress
-    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) if (Math.hypot(B3[i].x - B3[j].x, B3[i].y - B3[j].y) < 260) b.tidal = [i, j];
-    if (b.tidal && !was) Audio2.sfx('window');
-    for (const o of B3) { if (Mass.shows('dense')) Grid.attract(o.x, o.y, 6000, 300, dt); if ((o.trT -= dt) <= 0) { o.trT = 0.05; o.trail.push(o.x, o.y); if (o.trail.length > 80) o.trail.splice(0, 2); } }
-  },
-  // one step of the three suns, in whichever way they move now. m: { sling, slingT, blend, u, lineA }, the boss itself or a copy that looks ahead
-  fly(b, B3, dt, sp, m, wall) {
     if (b.mode === 'free') {
-      const GM = this.GM * (b.phase >= 3 ? 1.2 : 1);
       B3.forEach((o, i) => {
-        if (i === m.sling && m.slingT > 0) return;
+        if (i === b.sling && b.slingT > 0) return;
         const a = [-0.35 * (o.x - W / 2), -0.35 * (o.y - (TB_Y + 50))];
         for (const q of B3) if (q !== o) { const dx = q.x - o.x, dy = q.y - o.y, r2 = dx * dx + dy * dy + 3600, g = GM / (r2 * Math.sqrt(r2)); a[0] += dx * g; a[1] += dy * g; }
         o.vx += a[0] * dt; o.vy += a[1] * dt;
         const v = Math.hypot(o.vx, o.vy), vmax = 520 * sp; if (v > vmax) { o.vx *= vmax / v; o.vy *= vmax / v; }
       });
-      B3.forEach((o, i) => { o.x += o.vx * dt; o.y += o.vy * dt; if (contain(o, 90, true)) { o.vx *= 0.9; o.vy *= 0.9; if (i === m.sling) wall(); } });
+      B3.forEach((o, i) => { o.x += o.vx * dt; o.y += o.vy * dt; if (contain(o, 90, true)) { o.vx *= 0.9; o.vy *= 0.9; if (i === b.sling) b.slingT = 0; } });
     } else if (b.mode === 'eight') {
-      m.u += dt / (7.2 / sp);
-      B3.forEach((o, k) => { const [fx, fy] = fig8At(m.u + k / 3), f = m.blend < 1 ? damp(4, dt) : 1; o.x += (W / 2 + fx * 430 - o.x) * f; o.y += (TB_Y + fy * 430 - o.y) * f; });
+      b.u += dt / (7.2 / sp);
+      B3.forEach((o, k) => { const [fx, fy] = fig8At(b.u + k / 3), f = b.blend < 1 ? damp(4, dt) : 1; o.x += (W / 2 + fx * 430 - o.x) * f; o.y += (TB_Y + fy * 430 - o.y) * f; });
     } else {
-      m.lineA = (m.lineA ?? Math.random() * PI) + dt * 0.33 * sp;
-      B3.forEach((o, k) => { const off = (k - 1) * 380; o.x += (W / 2 + Math.cos(m.lineA) * off - o.x) * damp(3, dt); o.y += (TB_Y + Math.sin(m.lineA) * off - o.y) * damp(3, dt); });
+      b.lineA = (b.lineA ?? Math.random() * PI) + dt * 0.33 * sp;
+      B3.forEach((o, k) => { const off = (k - 1) * 380; o.x += (W / 2 + Math.cos(b.lineA) * off - o.x) * damp(3, dt); o.y += (TB_Y + Math.sin(b.lineA) * off - o.y) * damp(3, dt); });
     }
-  },
-  // where the suns will be in the next 0.9 s: the same steps, taken ahead of time. One that takes aim has none, its warning line says more
-  ahead(b) {
-    const h = 1 / 60, sp = BK.sp(b), S = b.bodies.map(o => ({ x: o.x, y: o.y, vx: o.vx, vy: o.vy })), m = { sling: b.sling, slingT: b.slingT, blend: b.blend, u: b.u, lineA: b.lineA }, way = [[], [], []], T = S[b.sling];
-    let over = false;
-    for (let n = 0; n < TB_AHEAD; n++) {
-      if (T && m.slingT < 0) { const q = Math.exp(-12.6 * h); T.vx *= q; T.vy *= q; }
-      m.blend = Math.min(1, m.blend + h / 1.2);
-      if (T && m.slingT > 0 && !over) { T.x += T.vx * h; T.y += T.vy * h; over = (m.slingT -= h) <= 0 || T.x < 90 || T.x > W - 90 || T.y < 90 || T.y > H - 90; if (over) m.slingT = h; } // thrown: straight on, until the wall
-      this.fly(b, S, h, sp, m, () => {});
-      S.forEach((o, i) => { if (!(i === b.sling && (b.slingT < 0 || over))) way[i].push([o.x, o.y]); });
-    }
-    return way;
-  },
-  drawAhead(b, ctx) {
-    ctx.lineWidth = 3.5; ctx.lineCap = 'round';
-    this.ahead(b).forEach((p, i) => { for (let k = 5; k < p.length; k += 6) for (let j = k - 2; j <= k; j++) { // dashes: the faster it goes, the longer they are
-      const [x0, y0] = p[j - 1], [x1, y1] = p[j]; if (Math.hypot(x1 - x0, y1 - y0) > 200) continue;
-      ctx.strokeStyle = rgba(PAL[b.bodies[i].ci], 0.95 * (1 - j / TB_AHEAD)); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-    } });
+    b.x = (B3[0].x + B3[1].x + B3[2].x) / 3; b.y = (B3[0].y + B3[1].y + B3[2].y) / 3;
+    const was = b.tidal; b.tidal = null; // two suns closer than 260: tidal stress
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) if (Math.hypot(B3[i].x - B3[j].x, B3[i].y - B3[j].y) < 260) b.tidal = [i, j];
+    if (b.tidal && !was) Audio2.sfx('window');
+    for (const o of B3) { if (Mass.shows('dense')) Grid.attract(o.x, o.y, 6000, 300, dt); if ((o.trT -= dt) <= 0) { o.trT = 0.05; o.trail.push(o.x, o.y); if (o.trail.length > 80) o.trail.splice(0, 2); } }
   },
   // the suns bend every bullet, yours more gently
   field: { acc(b, x, y, k, o) { if (k < K_PB) return; const G = k === K_PB ? 1.4e6 : b.phase >= 2 ? 3.6e6 : 3e6; for (const s of b.bodies) { const r2 = (s.x - x) ** 2 + (s.y - y) ** 2 + 4900; if (r2 < 490000) { const a = G / (r2 * Math.sqrt(r2)); o[0] += (s.x - x) * a; o[1] += (s.y - y) * a; } } } },
@@ -422,7 +397,6 @@ BOSS_DEFS.threebody = {
   draw(b, ctx) {
     ctx.lineWidth = 3; ctx.lineCap = 'round';
     for (const o of b.bodies) { const tr = o.trail; for (let k = 2; k < tr.length; k += 2) { ctx.strokeStyle = rgba(PAL[o.ci], 0.4 * k / tr.length); ctx.beginPath(); ctx.moveTo(tr[k - 2], tr[k - 1]); ctx.lineTo(tr[k], tr[k + 1]); ctx.stroke(); } }
-    if (Game.boss === b) this.drawAhead(b, ctx);
     BK.drawAtk(b, ctx, this);
     if (b.tidal) { const [p, q] = b.tidal.map(i => b.bodies[i]); Tele.line(ctx, p.x, p.y, q.x, q.y, COL.white, 0.8, 3, [4, 6]); }
     for (const o of b.bodies) drawStar(ctx, o.x, o.y, o.ci, b.t);

@@ -37,12 +37,7 @@ r = await ev(() => { const Q = QCAT, D = Q.BOSS_DEFS.oscillator, b = T.boss('osc
 check('Oscillator: when the ring closes the bullets are at the dot', r.n > 5 && r.half < 25 && r.most < 12, r);
 if (out) { for (let k = 0; k < 40; k++) if (await ev(() => { QCAT.debug.ff(0.3); return QCAT.BOSS_DEFS.oscillator.homes().some(h => h.t < 0.7); })) break; await shot('oscillator'); }
 
-// ----- the Three-Body dashes -----
-r = await ev(() => { const Q = QCAT, D = Q.BOSS_DEFS.threebody, b = T.boss('threebody'), off = {}; // where the dashes led, and where the suns were half a second later
-  for (let k = 0; k < 90; k++) { Q.debug.ff(0.25, false); const way = D.ahead(b).map(p => p[26]), mode = b.mode + (b.atk === 'sling' ? '+sling' : ''), at = b.atk; Q.debug.ff(27 / 60, false); if (b.atk !== at) continue; const L = off[mode] || (off[mode] = []); way.forEach((p, i) => { if (p) L.push(Math.hypot(b.bodies[i].x - p[0], b.bodies[i].y - p[1])); }); }
-  const o = {}; for (const [k, L] of Object.entries(off)) { L.sort((a, b) => a - b); o[k] = [L.length, +L[L.length >> 1].toFixed(1), +L[Math.floor(L.length * 0.9)].toFixed(1)]; } return o; });
-check('Three-Body: the suns go where the dashes lead', Object.keys(r).length >= 2 && Object.values(r).every(x => x[1] < 6), r);
-if (out) await shot('threebody');
+if (out) { await ev(() => { T.boss('threebody'); QCAT.debug.ff(4, false); }); await shot('threebody'); }
 
 // ----- lost cats as drones -----
 r = await ev(() => { const Q = QCAT, P = Q.Player; T.go('mw'); T.cats(8); const b = P.branches[3], name = b.name; P.measureHit([b], 'bullet'); const g = P.ghosts[0]; const saved = JSON.parse(JSON.stringify(P.ghosts.filter(g => g.drone)))[0]; Q.debug.ff(0.5); return { drone: g.drone, name: g.name === name, id: g.id === b.bits, saved: saved.id === b.bits && 'vet' in saved }; });
