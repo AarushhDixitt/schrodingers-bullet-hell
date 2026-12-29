@@ -31,7 +31,7 @@ template <class T> void drawTrail(Canvas& c, const T& trail, Rgb col, double a) 
 void leave(vector<Vec>& trail, double x, double y, size_t n) { trail.push_back({x, y}); if (trail.size() > n) trail.erase(trail.begin()); }
 
 class ThreeBody : public Fighter {
-  struct Body { double x, y, vx, vy; }; struct Sun : Body { int hue; double fire, px, py, trailT = 0; vector<Vec> trail; }; Sun suns[3]; // px, py: where it was a step ago
+  struct Sun { double x, y, vx, vy; int hue; double fire, px, py, trailT = 0; vector<Vec> trail; }; Sun suns[3]; // px, py: where it was a step ago
   enum { Free, Figure, Line } mode = Free; double blend = 0, turn = 0, lineA = rnd(PI); int close1 = -1, close2 = -1;
   int slung = -1; double slingA = 0, slingT = 0, slingFire = 0;                   // the one that is thrown. slingT below 0: it takes aim
   struct { bool on = false; double x = 0, y = 0, vx = 0, vy = 0, trailT = 0; vector<Vec> trail; } comet;
@@ -47,45 +47,25 @@ class ThreeBody : public Fighter {
       if (mode != Free) for (auto& s : suns) { s.vx = (s.x - s.px) / most(dt, 1e-3); s.vy = (s.y - s.py) / most(dt, 1e-3); cap(s.vx, s.vy, 320); } mode = want; blend = 0;
     }
     blend = least(1, blend + dt / 1.2); for (auto& s : suns) { s.px = s.x; s.py = s.y; }
-    if (mode == Free) fly(bodies(suns), dt, G, k, slung >= 0 && slingT > 0 ? slung : -1, outT < 0 ? -1 : out);
+    if (mode == Free) fly(dt, G, k);
     else if (mode == Figure) { turn += dt * k / 7.2; double f = blend < 1 ? damp(4, dt) : 1; for (int i = 0; i < 3; i++) { Vec p = eight().at(turn + i / 3.0); suns[i].x += (W / 2 + p.x * 430 - suns[i].x) * f; suns[i].y += (MIDDLE + p.y * 430 - suns[i].y) * f; } }
     else { lineA += dt * 0.33 * k; double f = damp(3, dt); for (int i = 0; i < 3; i++) { double off = (i - 1) * 380; suns[i].x += (W / 2 + std::cos(lineA) * off - suns[i].x) * f; suns[i].y += (MIDDLE + std::sin(lineA) * off - suns[i].y) * f; } }
     b.x = (suns[0].x + suns[1].x + suns[2].x) / 3; b.y = (suns[0].y + suns[1].y + suns[2].y) / 3;
     bool was = close1 >= 0; close1 = close2 = -1; for (int i = 0; i < 3; i++) for (int j = i + 1; j < 3; j++) if (len(suns[i].x - suns[j].x, suns[i].y - suns[j].y) < 260) { close1 = i; close2 = j; } if (close1 >= 0 && !was) sfx("window"); // two suns close together tear at each other
     for (auto& s : suns) { if (mass::shows(mass::Dense)) grid::attract(s.x, s.y, 6000, 300, dt); if ((s.trailT -= dt) <= 0) { s.trailT = 0.05; leave(s.trail, s.x, s.y, 40); } } return true;
   }
-  using Three = std::array<Body*, 3>; template <class T> static Three bodies(T* s) { return {&s[0], &s[1], &s[2]}; }
-  // one step of free flight. thrown: moved by its attack instead; loose: may go as fast as it likes
-  static void fly(const Three& all, double dt, double G, double k, int thrown, int loose) {
+  void fly(double dt, double G, double k) {
     for (int i = 0; i < 3; i++) {
-      Body& s = *all[size_t(i)]; if (i == thrown) continue; double ax = -0.35 * (s.x - W / 2), ay = -0.35 * (s.y - (MIDDLE + 50)); // a gentle pull to the middle, or they would leave
-      for (Body* o : all) if (o != &s) { double dx = o->x - s.x, dy = o->y - s.y, r2 = dx * dx + dy * dy + 3600, g = G / (r2 * std::sqrt(r2)); ax += dx * g; ay += dy * g; } s.vx += ax * dt; s.vy += ay * dt; if (i != loose) cap(s.vx, s.vy, 520 * k);
+      Sun& s = suns[i]; if (i == slung && slingT > 0) continue; double ax = -0.35 * (s.x - W / 2), ay = -0.35 * (s.y - (MIDDLE + 50)); // a gentle pull to the middle, or they would leave
+      for (auto& o : suns) if (&o != &s) { double dx = o.x - s.x, dy = o.y - s.y, r2 = dx * dx + dy * dy + 3600, g = G / (r2 * std::sqrt(r2)); ax += dx * g; ay += dy * g; } s.vx += ax * dt; s.vy += ay * dt; if (i != out || outT < 0) cap(s.vx, s.vy, 520 * k);
     }
-    for (int i = 0; i < 3; i++) { Body& s = *all[size_t(i)]; if (i == thrown) continue; s.x += s.vx * dt; s.y += s.vy * dt; if (world::contain(s, 90, true)) { s.vx *= 0.9; s.vy *= 0.9; } }
-  }
-  // Where they will be in the next moment: the same steps, taken ahead of time. A sun that takes aim is left out, its warning shows more
-  static constexpr int STEPS = 54;                                                // of 1/60 s
-  std::array<vector<Vec>, 3> ahead() {
-    std::array<vector<Vec>, 3> way; Body s[3] = {suns[0], suns[1], suns[2]}; const double h = 1 / 60.0, k = speed(), G = GM * (phase >= 3 ? 1.2 : 1); double tu = turn, la = lineA, bl = blend, st = slingT, ot = outT; bool over = false;
-    for (int n = 0; n < STEPS; n++) {
-      if (slung >= 0 && st < 0) { double q = std::exp(-12.6 * h); s[slung].vx *= q; s[slung].vy *= q; } if (out >= 0 && ot < 0) { double q = std::exp(-12.6 * h); s[out].vx *= q; s[out].vy *= q; }
-      if (mode == Free) fly(bodies(s), h, G, k, slung >= 0 && st > 0 ? slung : -1, ot < 0 ? -1 : out);
-      else if (mode == Figure) { tu += h * k / 7.2; bl += h / 1.2; double f = bl < 1 ? damp(4, h) : 1; for (int i = 0; i < 3; i++) { Vec p = eight().at(tu + i / 3.0); s[i].x += (W / 2 + p.x * 430 - s[i].x) * f; s[i].y += (MIDDLE + p.y * 430 - s[i].y) * f; } }
-      else { la += h * 0.33 * k; double f = damp(3, h); for (int i = 0; i < 3; i++) { double off = (i - 1) * 380; s[i].x += (W / 2 + std::cos(la) * off - s[i].x) * f; s[i].y += (MIDDLE + std::sin(la) * off - s[i].y) * f; } }
-      if (slung >= 0 && st > 0 && !over) { s[slung].x += s[slung].vx * h; s[slung].y += s[slung].vy * h; over = (st -= h) <= 0 || s[slung].x < 90 || s[slung].x > W - 90 || s[slung].y < 90 || s[slung].y > H - 90; } // it stops at the wall
-      for (int i = 0; i < 3; i++) if (!(i == slung && (st < 0 || over)) && !(i == out && ot < 0)) way[size_t(i)].push_back({s[i].x, s[i].y});
-    } return way;
-  }
-  void drawAhead(Canvas& c) {
-    auto way = ahead(); c.lineWidth = 3.5; for (size_t i = 0; i < 3; i++) for (size_t k = 5; k < way[i].size(); k += 6) for (size_t j = k - 2; j <= k; j++) { // dashes: the faster it goes, the longer they are
-      Vec p = way[i][j - 1], q = way[i][j]; if (len(q.x - p.x, q.y - p.y) > 200) continue; c.strokeStyle = ink(PAL[suns[i].hue], 0.95 * (1 - double(j) / STEPS)); c.seg(p.x, p.y, q.x, q.y);
-    }
+    for (int i = 0; i < 3; i++) { Sun& s = suns[i]; if (i == slung && slingT > 0) continue; s.x += s.vx * dt; s.y += s.vy * dt; if (world::contain(s, 90, true)) { s.vx *= 0.9; s.vy *= 0.9; } }
   }
 
  public:
   ThreeBody(Enemy& e) : Fighter(e, "threebody") {
     parts = Acc; glows = false; b.y = MIDDLE; const int hues[] = {Hue::gold, Hue::coral, Hue::ice};
-    for (int k = 0; k < 3; k++) { double a = k * TAU / 3 - PI / 2, x = W / 2 + std::cos(a) * 300, y = MIDDLE + std::sin(a) * 300; suns[k] = {{x, y, -std::sin(a) * 220, std::cos(a) * 220}, hues[k], k * 0.5, x, y, 0, {}}; }
+    for (int k = 0; k < 3; k++) { double a = k * TAU / 3 - PI / 2, x = W / 2 + std::cos(a) * 300, y = MIDDLE + std::sin(a) * 300; suns[k] = {x, y, -std::sin(a) * 220, std::cos(a) * 220, hues[k], k * 0.5, x, y, 0, {}}; }
     move("orbit").tick = [this](double dt, double k) { for (auto& s : suns) if ((s.fire -= dt) <= 0) { s.fire = 1.25 / k; volley::ring(s.x, s.y, phase >= 3 ? 17 : 14, 160, {.hue = s.hue, .r = 6.5, .life = 8}, rnd(TAU)); sfx("bossShot"); } };
 
     auto& f = move("eight"); f.start = [this] { beat = -1; };
@@ -138,13 +118,12 @@ class ThreeBody : public Fighter {
   bool anySun(double x, double y, double r) const { for (auto& s : suns) if (sq(x - s.x) + sq(y - s.y) < r * r) return true; return false; }
   double hit(double x, double y) override { return anySun(x, y, 44) ? 1 : 0; }
   bool touches(double x, double y, double r) override { return anySun(x, y, 36 + r); }
-  vector<Vec> expects(double in) override { vector<Vec> v; if (in <= 0) { for (auto& s : suns) v.push_back({s.x, s.y}); return v; } for (auto& w : ahead()) { size_t k = size_t(in * 60) - 1; v.push_back(k < w.size() ? w[k] : Vec{-1, -1}); } return v; }
   const char* window() override { return close1 >= 0 ? "TIDAL STRESS" : nullptr; }
   Vec aimPoint(double x, double y) override { const Sun* best = suns; for (auto& s : suns) if (sq(s.x - x) + sq(s.y - y) < sq(best->x - x) + sq(best->y - y)) best = &s; return {best->x, best->y}; }
   void onDeath() override { for (auto& s : suns) { fx::burst(s.x, s.y, 50, 520, {s.hue, Hue::white}, {.life = 1, .size = 5}); fx::ring(s.x, s.y, 20, 360, 0.9, s.hue, 6); } lastWords("No closed-form solution exists.", Hue::gold); }
 
   void draw(Canvas& c) override {
-    c.lineWidth = 3; c.cap = Cap::Round; for (auto& s : suns) drawTrail(c, s.trail, PAL[s.hue], 0.4); c.cap = Cap::Butt; drawAhead(c); drawMove(c);
+    c.lineWidth = 3; c.cap = Cap::Round; for (auto& s : suns) drawTrail(c, s.trail, PAL[s.hue], 0.4); c.cap = Cap::Butt; drawMove(c);
     if (close1 >= 0) warn::line(c, suns[close1].x, suns[close1].y, suns[close2].x, suns[close2].y, WHITE, 0.8, 3, {4, 6}); for (auto& s : suns) drawSun(c, s.x, s.y, s.hue, b.t);
   }
   void icon(Canvas& c, double t) override { for (int k = 0; k < 3; k++) { Vec p = eight().at(t / 7 + k / 3.0); drawSun(c, p.x * 92, p.y * 92, suns[k].hue, t, 0.42); } }

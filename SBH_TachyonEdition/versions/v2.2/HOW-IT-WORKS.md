@@ -158,7 +158,7 @@ that only look nice, like sparks. If a spark used the first kind, the daily run 
 | `test-numbers` with `tools/compare/numbers.mjs` | are the waves, enemies and prices the same as in v6? |
 | `test-codes tools/compare/codes.json`, and with `node tools/compare/codes.mjs` | does this edition write and read the same save codes as the web version? How a code is made: `meta/codes.cpp` |
 | `test-clearer`, with a folder for pictures | the Observer’s first gaze, notes that wait, auto-aim on the Local Realist, the corners around the cat a fold lands on |
-| `test-signs`, with a folder for pictures | do the signs keep their word: the suns where the dashes led, the bullets at their dot when the ring closes? |
+| `test-signs`, with a folder for pictures | do the signs keep their word: are the bullets at their dot when the ring closes? |
 | `test-paper`, with a folder for pictures | does every kind of run get whole sentences in its paper and its obituary, and does the page fit? |
 | `test-labcode` | does every Laboratory setup come back out of its code, and is a wrong letter noticed? |
 | `test-newrules` | the logical qubit, timed folds, earned rerolls and specialisations: do they do what their texts say, and are they saved with a run? |

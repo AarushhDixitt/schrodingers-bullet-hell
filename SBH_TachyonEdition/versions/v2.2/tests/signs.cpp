@@ -1,5 +1,5 @@
-// The signs that say what comes next: Maxwell's memory as lights, dots where the Oscillator's bullets come back, dashes ahead
-// of the three suns, and drones in Many-Worlds that look like the cats you lost.
+// The signs that say what comes next: Maxwell's memory as lights, dots where the Oscillator's bullets come back,
+// and drones in Many-Worlds that look like the cats you lost.
 //   test-signs [folder for pictures]
 #include "core/files.h"
 #include "core/jobs.h"
@@ -41,19 +41,6 @@ static void picture(const string& name) {
 static void step(Enemy& b, const Steering& s = {}) { game.lives = 9; player.safeT = 1; b.hp = b.maxHp; if (announce::reading()) announce::dismiss(); game.step(1 / 120.0, s); }
 
 static void live(double more = 0) { static bool first = true; for (double t = first ? -4.5 : -0.5 - more; t < 0; t += 1 / 60.0) { player.safeT = 1; if (announce::reading()) announce::dismiss(); game.frame(1 / 60.0, {}, true); game.render(canvas, post, nullptr); } first = false; } // the picture needs a moment of real time to look as it does while you play
-static void suns() { // are they where the dashes said, 0.45 and 0.9 s later?
-  std::map<string, std::array<double, 4>> all; struct Said { double t; string move; vector<Vec> where[2]; }; vector<Said> said; int shots = 0;
-  for (int level = 1; level <= 3; level++) {
-    Enemy& b = lab("threebody"); b.boss->phase = level; said.clear(); double next = 0;
-    for (double t = 0; t < 70; t += 1 / 120.0) {
-      b.boss->phase = level; step(b); string m = b.boss->moveName; auto is = b.boss->expects(0);
-      std::erase_if(said, [&](Said& s) { if (s.move != m) return true; for (int k : {0, 1}) if (std::abs(t - s.t - 0.45 * (k + 1)) < 1 / 240.0) for (size_t i = 0; i < 3; i++) if (s.where[k][i].x >= 0) { auto& a = all[m]; double d = len(is[i].x - s.where[k][i].x, is[i].y - s.where[k][i].y); a[size_t(k)] += d; a[size_t(k) + 2]++; } return t - s.t > 1; });
-      if (t >= next) { next = t + 0.3; said.push_back({t, m, {b.boss->expects(0.45), b.boss->expects(0.9)}}); }
-      if (level == 1 && !folder.empty() && shots < 3 && t > 3.0 + shots * 9) { player.x = W / 2; player.y = H - 160; live(); picture("suns-" + std::to_string(shots++)); }
-    }
-  }
-  for (auto& [m, a] : all) { double e0 = a[0] / most(1, a[2]), e1 = a[1] / most(1, a[3]); check(("suns, " + m).c_str(), e0 < 25 && e1 < 60, str("%.0f units off after 0.45 s, %.0f after 0.9 s, %.0f times", e0, e1, a[2])); }
-}
 static void dots() { // when a ring has closed, are the bullets there?
   Enemy& b = lab("oscillator"); std::map<string, std::array<double, 3>> all; int shots = 0; size_t top = 0; vector<vector<Vec>> before;
   for (double t = 0; t < 80; t += 1 / 120.0) {
@@ -80,6 +67,6 @@ int main(int count, char** words) {
   if (count > 1) folder = words[1];
   files::init(); files::readOnly = true; logStart(); jobs::start(); settings_file::load(); fonts::load(); cats::load(); art::load("looks/trails.art", "trail"); buildPalette("off", nullptr);
   app::Options o; o.w = 1280; o.h = 720; o.hidden = true; o.vsync = false; if (!app::start(o)) return 1; atlas::start(); canvas.start(); post.start(); theme::load(); input::load(); hud::load(); game.init(); cabinet::load(); papers::load(); save::load(); cabinet::apply(); notes::start(); records::start(); runsave::start(); sound::start(); screen.set(1280, 720, 1); cam.fit(); screens::start(); game.newRun(Mode::Attract); screens::home();
-  suns(); dots(); lights(); drones();
+  dots(); lights(); drones();
   std::printf("%s\n", wrong ? str("%d WRONG", wrong).c_str() : "all as it should be"); sound::stop(); jobs::stop(); app::stop(); return wrong ? 1 : 0;
 }
