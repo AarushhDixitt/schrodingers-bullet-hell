@@ -104,7 +104,7 @@ void frontPage() {
   else if (game) { big("Playing", "Version " + gameV + " is open", GATE, false); goes = nullptr; sayUnder(readySetup.empty() ? "" : "The update starts when you close the game."); }
   else if (!next.empty()) { big(b ? "Update" : "Install", next + (b ? " is out · " : ", the latest · ") + size(bytes), DOWN, true); goes = update; if (b) sayUnder("You have " + b->v + ".", "Play " + b->v, [v = b->v] { play(v); }); else if (MAC) sayUnder("It goes into " + (shelf::home() == files::saveFolder() ? "your Library folder" : brief(shelf::home())) + ".", "Change", [] { SDL_ShowOpenFolderDialog(picked, nullptr, app::window, nullptr, false); }); else sayUnder(""); }
   else if (b) { big("Play", b->v + (online && n == b ? ", the latest" : ""), GATE, true); goes = [v = b->v] { play(v); }; sayUnder(""); }
-  else { big(asked ? "Try again" : "One moment", asked ? "The game has to be downloaded, and there is no internet" : "Looking for the game on GitHub", DOWN, asked); goes = [] { asked = false; askNow(); }; sayUnder(""); }
+  else { big(asked ? "Try again" : "One moment", asked ? "There is no internet to download the game" : "Looking for the game on GitHub", DOWN, asked); goes = [] { asked = false; askNow(); }; sayUnder(""); }
   if (!wrong.empty() && !work.on) sayUnder(wrong, b && !next.empty() ? "Play " + b->v : "", b ? std::function<void()>([v = b->v] { play(v); }) : nullptr, true);
 
   // the player's own lines, from the save

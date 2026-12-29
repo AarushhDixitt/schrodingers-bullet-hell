@@ -23,7 +23,7 @@ old = {"v": "2.0", "name": "Curved space", "text": "The old one", "date": "2026-
 new = {"v": v, "name": "The new one", "text": "The new one", "date": "2026-12-30", "mac": {"file": web + "/SBH_TachyonEdition.dmg"}}
 json.dump({"versions": [old]}, open("web/old.json", "w")); json.dump({"versions": [new, old]}, open("web/new.json", "w")); json.dump({"mac": {"v": "9.9", "file": web + "/newer.dmg"}, "versions": [new, old]}, open("web/newer.json", "w"))
 X
-python3 -m http.server 8123 --bind 127.0.0.1 --directory web > web.txt 2>&1 & server=$!; trap 'kill $server' EXIT; sleep 1
+python3 -m http.server 8123 --bind 127.0.0.1 --directory web > web.txt 2>&1 & server=$!; trap 'kill $server' EXIT; until_ok 90 'curl -s -m 2 $WEB/old.json > /dev/null' # the first time, macOS lets it wait for a while
 whole() { local d="$SAVES/versions/$1"; check "$1 is there and whole" '[ -x "$d/$NAME.app/Contents/MacOS/SchrodingersBulletHell" ] && (cd "$d" && shasum -a 256 -c files.txt > /dev/null)'; check "macOS trusts its signature, and it has no mark of a download" 'codesign --verify --strict "$d/$NAME.app" && ! xattr -r "$d/$NAME.app" | grep quarantine'; }
 
 date +%T; echo "----- opened"; begin old.json || true; sleep 8; picture 2-opened
@@ -36,7 +36,7 @@ leave $ID SchrodingersBulletHell; until_ok 8 "! pgrep -x Launcher > /dev/null"; 
 
 date +%T; echo "----- a newer launcher"; rm -rf new; mkdir new; ditto "$APP" "new/$NAME.app"; xattr -cr "new/$NAME.app"; plutil -replace CFBundleShortVersionString -string 9.9 "new/$NAME.app/Contents/Info.plist"; codesign --force --sign - "new/$NAME.app"
 hdiutil create -quiet -ov -fs HFS+ -format UDZO -volname "$NAME" -srcfolder new web/newer.dmg; echo "$(shasum -a 256 web/newer.dmg | cut -c1-64) $(stat -f %z web/newer.dmg)" > web/newer.dmg.sha256
-options '{"automatic": true}'; begin newer.json; until_ok 30 '[ -s "$SAVES/launcher/update.txt" ]'; sleep 6; picture 5-new-launcher; ls -la /Applications | grep -i schr || true; cat "$SAVES/launcher/update.txt"
+options '{"automatic": true}'; begin newer.json; until_ok 30 '[ -s "$SAVES/launcher/update.txt" ]'; sleep 16; picture 5-new-launcher; ls -la /Applications | grep -i schr || true; cat "$SAVES/launcher/update.txt"
 check "the launcher changed itself" '[ "$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")" = 9.9 ]'; check "and is open again" 'pgrep -x Launcher'; check "nothing is left over" '[ -z "$(ls -A /Applications | grep "new launcher")" ]'; leave $ID.launcher Launcher
 
 date +%T; echo "----- what a player sees the first time"; rm -rf "$APP"; ditto "new/$NAME.app" "$APP"; xattr -w com.apple.quarantine "0081;$(printf %x "$(date +%s)");Safari;" "$APP"; limit 20 spctl --assess --verbose "$APP" || true; begin old.json; picture 6-first-time
