@@ -2,6 +2,20 @@
 
 The newest one is on top. The same list is in the game: title page, Revision history.
 
+## 2.1, "Newton's apple" (30 December 2026)
+
+**New**
+- A launcher for the Mac, the same one as on Windows: `SBH_TachyonEdition-Launcher.dmg`. Dragging it into Applications is the installing. It downloads the game, shows how far it is, gets new versions, keeps older ones (from 1.7 on, the first one for the Mac), repairs damaged files and copies your progress.
+- Only the launcher has to be allowed with "Open Anyway", and only once. What it downloads opens without that.
+- Before the first download you can choose the folder for the game. Otherwise it goes into your Library.
+- While the game is open, the launcher leaves the Dock.
+
+**Changed**
+- `SBH_TachyonEdition.dmg` is still there: the game alone, without the launcher.
+- With "Get new versions by itself" on, the launcher fetches the same new launcher only once.
+
+The game itself is the same as 2.0.
+
 ## 2.0, "Curved space" (29 December 2026)
 
 **New**

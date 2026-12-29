@@ -14,7 +14,7 @@ light.
 |---|---|
 | Windows 10 or 11 | [the installer](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition-Installer.exe) |
 | Android 8 or newer | [the app](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition.apk) |
-| Mac with macOS 11 or newer | [the app](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition.dmg) |
+| Mac with macOS 11 or newer | [the launcher](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest/download/SBH_TachyonEdition-Launcher.dmg) |
 | iPhone, iPad, anything else | [play in the browser](https://aarushhdixitt.github.io/schrodingers-bullet-hell/SBH_TachyonEdition/play/) |
 
 All downloads, also the older versions, are on the [Releases page](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest).
@@ -35,14 +35,18 @@ A new version is installed over the old one, and your progress stays. To bring p
 
 ### On a Mac
 
-`SBH_TachyonEdition.dmg`, on the same page. It runs on Apple's own chips and on Intel, with macOS 11 or newer.
+`SBH_TachyonEdition-Launcher.dmg`, on the same page. It runs on Apple's own chips and on Intel, with macOS 11 or newer.
 
-1. Open it and drag the game onto the Applications folder beside it.
-2. Open the game from Applications. The first time, macOS says that it can't check it, because the game isn't registered with Apple. Choose "Done".
+1. Open it and drag the launcher onto the Applications folder beside it.
+2. Open it from Applications. The first time, macOS says that it can't check it, because the game isn't registered with Apple. Choose "Done".
 3. Open System Settings, Privacy & Security, scroll down, and click "Open Anyway" beside the game's name. The button is there for about an hour.
+4. Press INSTALL. The launcher downloads the game (about 12 MB), and PLAY starts it.
 
-You do this once for each version. A new version replaces the old one in Applications, and your progress stays: it is in
-`~/Library/Application Support/SchrodingersBulletHell`. The Mac app has no launcher, so look here for new versions. Sprint is on Option.
+"Open Anyway" is only for the launcher, and only once. From then on the launcher gets every new version, of the game and of itself. The game goes into
+`~/Library/Application Support/SchrodingersBulletHell`, beside your progress, unless you press "Change" before the first download. Sprint is on Option.
+If you had the game from before, the launcher takes its place in Applications, and your progress stays.
+
+`SBH_TachyonEdition.dmg` is the game alone, for a Mac without internet.
 If you would rather not install anything, the browser version below works on a Mac too.
 
 ### On an iPhone or iPad
@@ -80,7 +84,8 @@ Every version has its whole source in a folder of its own, so that you can compa
 
 | Folder | Version |
 |---|---|
-| [`versions/v2.0/`](versions/v2.0/README.md) | the newest: black holes from Einstein's equations, more cheats in the Laboratory, a much smaller installer |
+| [`versions/v2.1/`](versions/v2.1/README.md) | the newest: the launcher for Mac |
+| [`versions/v2.0/`](versions/v2.0/README.md) | black holes from Einstein's equations, more cheats in the Laboratory, a much smaller installer |
 | [`versions/v1.7/`](versions/v1.7/README.md) | a Mac app, and a button in the launcher that looks for new versions |
 | [`versions/v1.6/`](versions/v1.6/README.md) | in the browser too, a new title page, working links |
 | [`versions/v1.5/`](versions/v1.5/README.md) | the Android app, and a clearer panel for Superdeterminism |
@@ -93,9 +98,9 @@ Every version has its whole source in a folder of its own, so that you can compa
 | `versions/v0.8/` | a test version: the first with every page. 0.8 and 0.9 were still called Native Edition |
 
 [VERSIONS.md](VERSIONS.md) says what changed in each. To study the code, begin with the tour,
-[HOW-IT-WORKS.md](versions/v2.0/HOW-IT-WORKS.md). To build the game, see [the README of v2.0](versions/v2.0/README.md).
+[HOW-IT-WORKS.md](versions/v2.1/HOW-IT-WORKS.md). To build the game, see [the README of v2.1](versions/v2.1/README.md).
 
-`install.ps1` is what the terminal command runs, `versions.json` is the list the launcher reads (made by `versions/v2.0/tools/versions.py`), `play/` is the browser version (made by `./build.sh web`), and `docs/` has the pictures on this page.
+`install.ps1` is what the terminal command runs, `versions.json` is the list the launcher reads (made by `versions/v2.1/tools/versions.py`), `play/` is the browser version (made by `./build.sh web`), and `docs/` has the pictures on this page.
 
 ## Made with
 
@@ -104,5 +109,5 @@ Every version has its whole source in a folder of its own, so that you can compa
 music player, is Carbon Lattice, the engine written for this game.
 
 Fonts: STIX Two, Playfair Display, Chakra Petch, Martian Mono, Caveat, Reenie Beanie, all under the SIL Open Font License
-(`versions/v2.0/data/fonts/licence-*.txt`). Instruments: VSCO 2 Community Edition (CC0) and Fluid R3 by Frank Wen (MIT,
-`versions/v2.0/data/sound/orchestra/`). All recordings and their makers are in the game: References, Credits.
+(`versions/v2.1/data/fonts/licence-*.txt`). Instruments: VSCO 2 Community Edition (CC0) and Fluid R3 by Frank Wen (MIT,
+`versions/v2.1/data/sound/orchestra/`). All recordings and their makers are in the game: References, Credits.

@@ -28,7 +28,7 @@ Tachyon Edition has [its own list](SBH_TachyonEdition/VERSIONS.md).
 
 ## Building from source
 
-Tachyon Edition: see [its README](SBH_TachyonEdition/versions/v2.0/README.md#building-it-yourself). The rest of this part is about `v2/` to `v6/`.
+Tachyon Edition: see [its README](SBH_TachyonEdition/versions/v2.1/README.md#building-it-yourself). The rest of this part is about `v2/` to `v6/`.
 
 The source is plain JavaScript split into modules (`source/src/js/`) and one HTML/CSS template (`source/src/template.html`). `build.mjs` joins them into a single self-contained HTML file in `source/dist/`.
 
