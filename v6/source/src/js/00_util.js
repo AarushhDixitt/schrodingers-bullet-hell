@@ -295,7 +295,7 @@ function store(key, val) {
     STORE.ok = true;
   } catch (e) {
     // storage may be blocked (a private window, blocked site data) or full: say so, once
-    if (val !== undefined && STORE.ok !== false) { STORE.ok = false; setTimeout(() => { if (typeof UI !== 'undefined' && UI.note) UI.note('Progress is not being saved', 'This browser is blocking storage (a private window, or site data turned off). Your run still works; use Settings › Export save to keep it.', 10000); }, 600); }
+    if (val !== undefined && STORE.ok !== false) { STORE.ok = false; setTimeout(() => { if (typeof UI !== 'undefined' && UI.note) UI.note('Progress is not being saved', 'This browser is blocking storage (a private window, or site data turned off). Your run still works; use Settings › Export save to keep it.', 10000, { now: true }); }, 600); }
   }
   return null;
 }

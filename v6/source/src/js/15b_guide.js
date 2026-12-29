@@ -25,7 +25,7 @@ const TIPS = [
   'Each boss you beat publishes a paper: choose one discovery that lasts for the rest of the run.',
   'Every run earns citations, even a short one. Spend them in the grant office on permanent upgrades.',
   'Hold focus (Shift) to thread a gap: you slow down, your cats pull in tight and their hitboxes light up.',
-  'A fold is a dodge. Steer away from the danger and fold: you land on the cat furthest that way, and nothing can hit you mid-fold.',
+  'A fold is a dodge. Steer away from the danger and fold: you land on the cat furthest that way (the one in the four corners), and nothing can hit you mid-fold.',
   'Bosses are armoured. Learn each one’s weak window (the boss bar says WEAK) and save your damage for it.',
   'The interpretation you choose after the first boss decides which discoveries you are offered. Pick for your play style.',
   'You can start from any chapter you have reached on that difficulty or a harder one. You get an interpretation and a free discovery for each boss you skip.',

@@ -46,6 +46,18 @@ const Game = {
     Announce.clear(); Bullets.clear(); FX.clear(); Grid.reset(); Anom.clear(); Holes.clear(); Events.clear(); World.wrap = false;
     cam.rot = 0; Anom.unwind = false; cam.free = false;
   },
+  // a moment to read something: not in a run, or between two fights (and before a boss) with a second or two to go
+  calm() {
+    if (this.state === 'paused') return false;
+    if (this.state !== 'playing' || this.mode !== 'arcade') return true;
+    const D = Director; if (Player.dead || this.dyingT > 0 || this.countT > 0) return false;
+    return D.phase === 'intro' ? D.t < 0.7 : D.phase === 'bossIntro' ? D.t < 1.4 : D.phase !== 'fight' && D.phase !== 'boss';
+  },
+  // how many ms of it are left, so that a note is gone soon after the next fight starts
+  calmLeft() {
+    const D = Director; if (this.state !== 'playing' || this.mode !== 'arcade') return Infinity;
+    return 1000 * Math.max(1.5, D.phase === 'clear' ? 5 - D.t : D.phase === 'intro' ? 2.4 - D.t : D.phase === 'bossIntro' ? 3.4 - D.t : 9);
+  },
   // a timer that only fires if the same run is still going
   // after some seconds of play: waits while the game is paused, and a new run forgets it
   cue(sec, fn) { this.cues.push({ t: 0, dur: sec, fn }); },
@@ -54,7 +66,7 @@ const Game = {
     if (this.runActive) { if (mode === 'attract' && RunSave.suspend()) this.runActive = false; else this.endRun('quit'); }
     if (mode === 'arcade' && !opts.saved) RunSave.abandon();
     RunSave.mine = !!opts.saved; this.countT = 0; Input.focusOn = Input.sprintOn = false;
-    this.runId = (this.runId || 0) + 1; UI.toastQ.length = 0;
+    this.runId = (this.runId || 0) + 1; UI.toastQ = UI.toastQ.filter(x => x.pub || x.now); // a publication still gets its note, a tip from the last run doesn't
     this.resetWorld();
     const arcade = mode === 'arcade';
     this.mode = mode; this.state = 'playing';
@@ -83,7 +95,7 @@ const Game = {
       const skipped = this.variant === 'campaign' && !opts.saved ? chapterOf(startWave) - 1 : 0; // starting partway: a school and a discovery for every boss skipped
       const head = () => {
         for (let k = 0; k < skipped; k++) { const o = Mods.offer(1); if (o.length) Mods.take(o[0]); }
-        if (skipped) this.later(4200, () => UI.note('Head start', `You begin with ${skipped} discover${skipped === 1 ? 'y' : 'ies'} from earlier papers. The pause menu lists them.`));
+        if (skipped) this.later(300, () => UI.note('Head start', `You begin with ${skipped} discover${skipped === 1 ? 'y' : 'ies'} from earlier papers. The pause menu lists them.`));
         if (Mods.funded && Save.d.upg.start && !Bot.on) UI.showChoice('Prior publication', 'Your grant lets you start with one discovery. Choose it.', () => {});
       };
       if (skipped && !Bot.on) UI.showSchool(head); else if (!opts.saved) { if (skipped) Mods.choose(pick(Object.keys(SCHOOLS))); head(); }
@@ -348,6 +360,8 @@ const Game = {
   bossWindow(b) { return b.bossDef.window ? b.bossDef.window(b) : false; },
   // a boss's hittable point nearest to (x, y), or the enemy itself
   aimOf(e, x, y) { return e.boss && e.bossDef.aimPoint ? e.bossDef.aimPoint(e, x, y) : e; },
+  // where auto-aim shoots at it: a boss may have an order of its own
+  autoAimOf(e, x, y) { return e.boss && e.bossDef.autoAim ? e.bossDef.autoAim(e, x, y) : this.aimOf(e, x, y); },
   // nearest hittable point of any enemy within r (bosses count as bossBias² closer); the enemy is left in nearE
   nearestEnemy(x, y, r, bossBias = 0) {
     let best = null, bd = r * r;
@@ -774,7 +788,7 @@ const Game = {
     const keep = 0.25 + 0.6 * (Settings.aimAssist ?? 0.6); // how much closer a rival must be to steal the lock
     const t = cur && cd < 1e12 && (bd > cd * (1 - keep) || cd < 160 * 160) ? cur : best;
     this.aimLock = t; if (!t) return null;
-    const p = this.aimOf(t, x, y); if (t.boss || p !== t) return p;
+    const p = this.autoAimOf(t, x, y); if (t.boss || p !== t) return p;
     const v = CFG.player.bulletSpeed, dist = Math.hypot(wdx(t.x - x), wdy(t.y - y)), tt = dist / v; // lead: where it will be when the shot arrives
     return { x: t.x + (t.vx || 0) * tt, y: t.y + (t.vy || 0) * tt };
   },

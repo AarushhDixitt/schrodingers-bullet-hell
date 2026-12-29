@@ -115,7 +115,7 @@ async function boot() {
 window.QCAT = {
   CAT_SKINS, TRAILS, PALETTES, CURSORS, catSprite, drawCat, applyLook, ACH_BY, COL, COLS, PAL, PI_, ROLES,
   RunSave, HUDBOX, saveSettings,
-  Boot, NOTES, Haptics, Game, Player, Caption, Bullets, Anom, Director, Bot, FX, Grid, R, cam, Audio2, UI, Settings, ANOMS: LAWS, LAWS, BOSS_DEFS, EB, PB, Fields, Gravity, Mass, ET, Input, Save, Mods, Theme, Screens, PERKS, UPGRADES, ACH, Medals, GROUPS, Holes, Events, ELITE_IDS, EVENT_IDS, Calib, Splits, SCHOOLS, Tutorial, Guide, Feed, TouchLayout, NOTES, Notes, ATK_NAMES, HOLE_CLASS, holeProps, LabNotes, Programme, Lineage, Photo, Announce, Hints, Flavour, CAMPAIGN, Daily, Seeded,
+  Boot, NOTES, Haptics, Game, Player, Caption, Bullets, Anom, Director, Bot, FX, Grid, R, cam, Audio2, UI, Settings, ANOMS: LAWS, LAWS, BOSS_DEFS, EB, PB, Fields, Gravity, Mass, ET, Input, Save, Mods, Theme, Screens, PERKS, UPGRADES, ACH, Ach, Medals, GROUPS, Holes, Events, ELITE_IDS, EVENT_IDS, Calib, Splits, SCHOOLS, Tutorial, Guide, Feed, TouchLayout, NOTES, Notes, ATK_NAMES, HOLE_CLASS, holeProps, LabNotes, Programme, Lineage, Photo, Announce, Hints, Flavour, CAMPAIGN, Daily, Seeded,
   debug: {
     start(n = 1, mode = 'arcade', opts) { UI.start(n, mode, opts); },
     bot(on = true) { Bot.on = on; },

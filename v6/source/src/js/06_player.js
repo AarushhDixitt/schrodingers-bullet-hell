@@ -169,17 +169,32 @@ const Player = {
       if (Math.random() < 0.5) { const b = pick(this.branches); FX.spawn(b.px, b.py, -this.vx * 0.3, -this.vy * 0.3, 0.25, 6, this.ci(b)); }
     }
   },
+  // where a fold would land right now, from the middle of the cats: on the one furthest in the direction you steer (cat), or in the middle
+  landing() {
+    const [mx, my] = this.steer, m = Math.hypot(mx, my), to = { x: 0, y: 0, cat: null };
+    if (m <= 0.3) return to;
+    let best = -1e9; for (const b of this.branches) { const d = b.ox * mx + b.oy * my; if (d > best) { best = d; to.x = b.ox; to.y = b.oy; to.cat = b; } }
+    if (Mods.teleport) { to.x += mx / m * Mods.teleport; to.y += my / m * Mods.teleport; }
+    return to;
+  },
+  // four thin corners around it in that cat's own colour, while a fold is ready. They slide from cat to cat, so the eye can follow.
+  // Faint as long as a fold is only a possibility; clearer when it is time for one: something is about to hit or coherence is low
+  drawLanding(ctx, size) {
+    if (this.nq === 0 || this.folding > 0 || this.foldCd > 0 || this.meas || Game.mode === 'attract') { this.mark = null; return; }
+    const to = this.landing(), r = to.cat ? Math.max(7, size * to.cat.sc * 0.5) : 6, M = this.mark || (this.mark = { x: to.x, y: to.y, r, a: 0 }), dt = Game.realDt || 0, k = damp(26, dt);
+    const need = this.coh < 30 || this.threatened();
+    M.x += (to.x - M.x) * k; M.y += (to.y - M.y) * k; M.r += (r - M.r) * k; M.a += ((need ? 0.8 : 0.34) * (to.cat ? 1 : 0.6) - M.a) * damp(need ? 16 : 5, dt);
+    const x = ix(this.x + M.x), y = iy(this.y + M.y), a = M.r, l = Math.max(2.5, a * 0.3);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = PAL_CSS[to.cat ? this.ci(to.cat) : PI_.fx]; ctx.lineWidth = 1.2; ctx.globalAlpha = M.a; ctx.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(x + sx * (a - l), y + sy * a); ctx.lineTo(x + sx * a, y + sy * a); ctx.lineTo(x + sx * a, y + sy * (a - l)); }
+    ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+  },
   // Fold: collapse onto the cat furthest in the direction you steer (or the middle), intangible while it happens.
   // Folding just before something would have hit you is a perfect fold.
   fold() {
     this.why = this.nq === 0 ? 'one' : this.foldCd > 0 ? 'cool' : '';
     if (this.dead || this.nq === 0 || this.folding > 0 || this.foldCd > 0) return false;
-    const [mx, my] = this.steer, m = Math.hypot(mx, my);
-    let to = { x: 0, y: 0 };
-    if (m > 0.3) {
-      let best = -1e9; for (const b of this.branches) { const d = b.ox * mx + b.oy * my; if (d > best) { best = d; to = { x: b.ox, y: b.oy }; } }
-      if (Mods.teleport) { to.x += mx / m * Mods.teleport; to.y += my / m * Mods.teleport; }
-    }
+    const { x, y } = this.landing(), to = { x, y };
     Object.assign(this, { folding: CFG.fold.dur, foldN: this.n, foldTo: to, perfect: this.threatened(), foldFrom: [this.x, this.y] });
     Audio2.sfx('foldStart');
     return true;
@@ -487,7 +502,7 @@ const Player = {
   fireFrom(x, y, ci, ghost, own = 1) {
     let a = this.aimA;
     if (this.aimPoint) { const dx = wdx(this.aimX - x), dy = wdy(this.aimY - y); if (dx * dx + dy * dy > 3600) a = Math.atan2(dy, dx); }
-    if (Mods.perCat && !ghost) { const t = Game.nearestEnemy(x, y, 700); if (t) a = Math.atan2(wdy(t.y - y), wdx(t.x - x)); }
+    if (Mods.perCat && !ghost) { let t = Game.nearestEnemy(x, y, 700); if (t && Game.nearE.boss) t = Game.autoAimOf(Game.nearE, x, y); if (t) a = Math.atan2(wdy(t.y - y), wdx(t.x - x)); }
     a += (Math.random() - 0.5) * 0.045;
     const sp = CFG.player.bulletSpeed * (0.97 + Math.random() * 0.06), dmg = CFG.player.bulletDmg * Mods.dmg * own * this.mood();
     for (let k = -Mods.spread; k <= Mods.spread; k++) { const aa = a + k * 0.11, c = Math.cos(aa), s = Math.sin(aa); Bullets.firePlayer(x + c * 12, y + s * 12, c * sp, s * sp, dmg * (k ? 0.6 : 1), ci, ghost); }
@@ -527,11 +542,13 @@ const Player = {
       }
     }
     ctx.globalAlpha = 1;
-    // hitbox dots (brighter and ringed while focusing)
-    const big = Settings.bigDots || this.focusK > 0.5, hr = Game.hitR() * (big ? 1 : 0.6);
-    if (big) { ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5; for (const b of bs) { ctx.beginPath(); ctx.arc(ix(b.px), iy(b.py), hr + 1, 0, TAU); ctx.stroke(); } }
-    ctx.fillStyle = big ? PAL_CSS[PI_.dot] : '#fff';
-    for (const b of bs) { if (b.grace > 0) continue; ctx.beginPath(); ctx.arc(ix(b.px), iy(b.py), hr, 0, TAU); ctx.fill(); }
+    this.drawLanding(ctx, base);
+    // hitbox dots, at their real size: only while focusing (always there, they look like a third eye), or always if a setting says so
+    const dots = Settings.bigDots ? 1 : clamp(this.focusK * 1.5 - 0.1, 0, 1), hr = Game.hitR(); ctx.globalAlpha = dots;
+    if (dots > 0) { ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5; for (const b of bs) { ctx.beginPath(); ctx.arc(ix(b.px), iy(b.py), hr + 1, 0, TAU); ctx.stroke(); } }
+    ctx.fillStyle = PAL_CSS[PI_.dot];
+    if (dots > 0) for (const b of bs) { if (b.grace > 0) continue; ctx.beginPath(); ctx.arc(ix(b.px), iy(b.py), hr, 0, TAU); ctx.fill(); }
+    ctx.globalAlpha = 1;
     if (this.focusK > 0.05) { ctx.globalAlpha = 0.5 * this.focusK; Tele.ring(ctx, ix(this.x), iy(this.y), SPREAD[this.nq] * CFG.player.focusSpread + 22, COL.focus, 0.5, [3, 5], 1.2); ctx.globalAlpha = 1; }
     if (this.shield) { halo(ctx, PI_.fx, ix(this.x), iy(this.y), 46, 0.35); Tele.ring(ctx, ix(this.x), iy(this.y), 30, COL.fx, 0.7, [], 2); }
   },

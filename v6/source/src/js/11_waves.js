@@ -110,7 +110,7 @@ const Director = {
     if (d.boss) Audio2.say(BOSS_DEFS[d.boss].name.replace('’', '') + '.', 1); else Audio2.say(`Wave ${n}. ${d.name.replace('ℏ = 1', 'h bar equals one').replace(/–/g, ' ')}.`, 0);
     if (d.boss) this.lastBoss = d.boss;
     Game.onWaveStart(d);
-    if (d.boss && Game.mode === 'arcade') Game.later(5200, () => Game.toastOnce('hint-expect', 'Bosses aim at the average of your cats. Spread out.'));
+    if (d.boss && Game.mode === 'arcade') Game.later(300, () => Game.toastOnce('hint-expect', 'Bosses aim at the average of your cats. Spread out.'));
   },
   update(dt) {
     const d = this.def; if (!d) return;

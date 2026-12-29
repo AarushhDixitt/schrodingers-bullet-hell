@@ -12,7 +12,7 @@ await page.goto('file://' + path.join(root, 'harness.html')); await page.waitFor
 const run = o => page.evaluate(o => {
   const { Game: G, Player: P, Input: I } = QCAT, D = QCAT.BOSS_DEFS.observer;
   I.down.clear(); QCAT.debug.start(0, 'lab'); G.removeBoss(); const b = G.spawnBoss('observer', 0); QCAT.Director.phase = 'boss';
-  b.phase = o.phase || 1; b.atk = null; b.queue = [o.atk || 'gaze', 'rings', 'rings'];
+  b.phase = o.phase || 1; b.atk = null; b.queue = [o.atk || 'gaze', 'rings', 'rings']; b.gazes = o.first ? 0 : 1; // the first gaze of a fight is slower
   const step = () => { G.lives = 9; P.coh = Math.max(P.coh, 50); P.invuln = 9; QCAT.EB.n = 0; G.frame(1 / 60); b.x = 1100; b.y = 160; };
   const move0 = D.move; D.move = function (b, dt) { b.x = 1100; b.y = 160; const r = move0.call(this, b, dt); b.x = 1100; b.y = 160; return r; };
   P.x = 1100; P.y = 160 + o.dist; P.coh = 100; for (let k = 0; k < (o.splits || 1); k++) { P.splitCd = 0; P.coh = 100; P.split(); } b.gazeA = Math.PI / 2;
@@ -43,5 +43,11 @@ r = await run({ dist: 600, atk: 'doubletake', sprint: true, keys: ['KeyD'], secs
 const many = { dist: 330, splits: 5, secs: 1.2, keys: ['KeyD'] };
 r = await run(many); check('16 cats walking out of it get measured', r.hits > 0, r);
 r = await run({ ...many, sprint: true }); check('16 cats sprinting out of it do not', r.hits === 0 && r.lostAt !== null, r);
+r = await run({ ...many, first: true }); check('the first gaze: walking out of it is enough', r.hits === 0, r);
+r = await run({ first: true, dist: 600, sprint: true, keys: ['KeyD'], secs: 1 }); check('the first gaze: a sideways sprint loses it too', r.lostAt !== null, r);
+r = await page.evaluate(() => { const { Game: G, Player: P } = QCAT, D = QCAT.BOSS_DEFS.observer, out = []; // measured or shot at how soon, and how fast it turns
+  for (const first of [true, false]) { QCAT.debug.start(0, 'lab'); G.removeBoss(); const b = G.spawnBoss('observer', 0); QCAT.Director.phase = 'boss'; b.gazes = first ? 0 : 1; b.atk = null; b.queue = ['gaze', 'rings', 'rings']; let shot = null, turn = 0; b.gazeA = -Math.PI / 2; P.x = 1100; P.y = 700;
+    for (let i = 0; i < 180; i++) { QCAT.EB.n = 0; P.invuln = 9; const a = b.gazeA; G.frame(1 / 60); if (i > 5) turn = Math.max(turn, Math.abs(b.gazeA - a) * 60); if (shot === null && QCAT.EB.n) shot = +(i / 60).toFixed(2); } out.push([shot, +turn.toFixed(2), b.gazes]); } return out; });
+check('the first gaze turns at half the speed and only looks for 1.5 s', r[0][0] >= 1.4 && r[1][0] < 0.6 && Math.abs(r[0][1] - 0.42) < 0.03 && Math.abs(r[1][1] - 0.85) < 0.05 && r[0][2] === 1, r);
 console.log(bad ? bad + ' FAILED' : 'ALL PASSED'); console.log('ERRORS:', errs.length ? errs.join('\n') : 'none');
 await browser.close(); process.exit(bad || errs.length ? 1 : 0);
