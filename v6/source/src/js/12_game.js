@@ -643,6 +643,7 @@ const Game = {
   onPlayerDeath(cause, x, y) {
     const st = this.stats; st.deaths++; st.steady = 0; st.lastCause = cause || 'bullet';
     const M = Player.meas && Player.meas.kind === 'hit' && Player.meas.out ? Player.meas : null, who = (M && M.b && M.b.name) || Player.name || 'The cat'; // the cat that was hit
+    st.deadName = who; // the final report and the copied result name the same cat
     Feed.add(who + ' died', 'red', CAUSE_SHORT[cause] || cause || 'bullet'); st.causes[cause] = (st.causes[cause] || 0) + 1;
     if (this.mode !== 'lab' && this.mode !== 'attract') { this.lives--; RunSave.died(); }
     // say plainly what happened: which cat, what got it, what the odds were, and what is left

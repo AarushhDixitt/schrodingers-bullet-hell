@@ -422,7 +422,7 @@ const UI = {
   causeText(c = Game.stats.lastCause || 'bullet') { return causeLine(c); },
   // a few short paragraphs, built from what actually happened
   obituary() {
-    const st = Game.stats, d = Director.def, name = Player.name;
+    const st = Game.stats, d = Director.def, name = st.deadName || Player.name;
     const tl = '0x' + Math.floor(Math.abs(st.log10p * 1e5 + Game.score) % 0xffffff).toString(16).toUpperCase().padStart(6, '0');
     const waveName = d ? (d.boss ? BOSS_DEFS[d.boss].name : d.name) : 'the laboratory', P = [];
     P.push(`${name} (timeline ${tl}) died in wave ${Game.wave}, ${waveName}, after ${fmtTime(st.time)} in the box. They were ${this.causeText()}.`);
@@ -444,7 +444,7 @@ const UI = {
     btn.disabled = true; note.textContent = 'Thinking…';
     const st = Game.stats, d = Director.def;
     const facts = {
-      catName: Player.name, wave: Game.wave, waveName: d ? (d.boss ? BOSS_DEFS[d.boss].name : d.name) : 'the laboratory', difficulty: DIFFS[Game.diffId].name, score: Game.score, timeInBox: fmtTime(st.time),
+      catName: st.deadName || Player.name, wave: Game.wave, waveName: d ? (d.boss ? BOSS_DEFS[d.boss].name : d.name) : 'the laboratory', difficulty: DIFFS[Game.diffId].name, score: Game.score, timeInBox: fmtTime(st.time),
       kills: st.kills, bossesDefeated: st.bosses.map(k => BOSS_DEFS[k].name), measurementsSurvived: st.survived, oddsOfThisTimeline: fmtOddsLog(st.log10p), mostCatsAtOnce: st.maxBranches,
       causeOfDeath: this.causeText(), interpretation: Mods.school ? SCHOOLS[Mods.school].name : 'none', discoveries: Mods.list().map(o => o.p.name),
       branchesLost: st.catsLost, someLostBranches: st.lost.slice(-8).map(c => ({ name: c.name, wave: c.wave, takenBy: this.causeText(c.cause) })),
@@ -476,7 +476,7 @@ const UI = {
     const st = Game.stats, D = DIFFS[Game.diffId].name;
     const text = Game.daily ? Daily.shareText() : win
       ? `Schrödinger’s Bullet Hell: ${Player.name} opened the box on ${D}. ${fmtInt(Game.score)} points in ${fmtTime(st.time)}, every boss down, ${st.survived} measurements survived, and the odds of my timeline were ${fmtOddsLog(st.log10p)}. The cat is alive.`
-      : `Schrödinger’s Bullet Hell (${D}${Game.variant !== 'campaign' ? ', ' + (Game.variant === 'endless' ? 'Endless' : 'Boss rush') : ''}): ${Player.name} reached wave ${Game.wave} with ${fmtInt(Game.score)} points. Survived ${st.survived} measurement${st.survived === 1 ? '' : 's'}, ${st.maxBranches > 1 ? 'was ' + st.maxBranches + ' cats at once' : 'never split'}, and the odds of my timeline were ${fmtOddsLog(st.log10p)}. The cat is dead (in this timeline).`;
+      : `Schrödinger’s Bullet Hell (${D}${Game.variant !== 'campaign' ? ', ' + (Game.variant === 'endless' ? 'Endless' : 'Boss rush') : ''}): ${st.deadName || Player.name} reached wave ${Game.wave} with ${fmtInt(Game.score)} points. Survived ${st.survived} measurement${st.survived === 1 ? '' : 's'}, ${st.maxBranches > 1 ? 'was ' + st.maxBranches + ' cats at once' : 'never split'}, and the odds of my timeline were ${fmtOddsLog(st.log10p)}. The cat is dead (in this timeline).`;
     const done = () => this.toast('Result copied');
     const copy = () => { try { navigator.clipboard.writeText(text).then(done, () => this.copyFallback(text)); } catch (e) { this.copyFallback(text); } };
     // on a phone, the share menu (WhatsApp, Instagram…) is where a result wants to go

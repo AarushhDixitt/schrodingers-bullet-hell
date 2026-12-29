@@ -92,11 +92,11 @@ const up = { width: 428, height: 926 }, side = { width: 926, height: 428 };
     Mods.school = 'cph'; R.fund = 900; R.shop(); o.before = ['Dilution fridge', 'Ĥ⁺ voucher', 'Quantum insurance'].map(see); card('Dilution fridge').click(); card('Ĥ⁺ voucher').click(); o.paid = 900 - R.fund; card('Dilution fridge').click(); o.after = [see('Dilution fridge'), see('Ĥ⁺ voucher')]; o.paid2 = 900 - R.fund;
     Mods.school = 'sd'; R.shop(); o.sd = see('Quantum insurance'); Mods.school = null; R.closeRoom();
     debug.start(1, 'arcade', { variant: 'campaign', diff: 'graduate' }); let same = 0; const T = [];
-    for (let k = 0; k < 6; k++) { debug.start(1, 'lab', {}); P.splitCd = 0; P.split(); P.splitCd = 0; P.split(); for (const b of P.branches) b.grace = 0; P.invuln = 0; const hit = P.branches.slice(1); P.fate = [0]; P.measureHit(hit, 'bullet'); const who = hit[0].name; T.push([P.dead, QCAT.Feed.L.some(i => JSON.stringify(i).includes(who + ' died'))]); }
+    for (let k = 0; k < 6; k++) { debug.start(1, 'lab', {}); P.splitCd = 0; P.split(); P.splitCd = 0; P.split(); for (const b of P.branches) b.grace = 0; P.invuln = 0; const hit = P.branches.slice(1); P.fate = [0]; P.measureHit(hit, 'bullet'); const who = hit[0].name; T.push([P.dead, QCAT.Feed.L.some(i => JSON.stringify(i).includes(who + ' died')), QCAT.UI.obituary().startsWith(who + ' (timeline')]); }
     o.T = T; return o;
   });
   check('nothing is sold twice', r.before.every(b => !b[0]) && r.paid === 100 && r.paid2 === 100 && r.after.every(a => a[0] && a[1] === 'Booked'), r); check('no insurance with Superdeterminism', r.sd[0], r.sd);
-  check('the feed names the cat that was hit', r.T.every(t => t[0] && t[1]), r.T); check('no errors', !p.errs.length, p.errs); await p.context().close();
+  check('the feed and the final report name the cat that was hit', r.T.every(t => t[0] && t[1] && t[2]), r.T); check('no errors', !p.errs.length, p.errs); await p.context().close();
 }
 // ---- cosmic rays, and the hole in both ways of drawing it
 {
