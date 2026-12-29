@@ -4,7 +4,7 @@ name: Mac app
 on:
   workflow_dispatch: # a button on the Actions page
     inputs:
-      version: { description: "Which folder in SBH_TachyonEdition/versions", default: v1.7 }
+      version: { description: "Which folder in SBH_TachyonEdition/versions", default: v2.0 }
   push:
     branches: ["claude/project-thread-28nzdt"]
   release: # a new version is published: its .dmg is added to it, about ten minutes later
@@ -13,7 +13,7 @@ permissions:
   contents: read
 concurrency: { group: "mac-${{ github.ref }}", cancel-in-progress: true } # a new try ends the one before
 env:
-  VERSION: ${{ inputs.version || 'v1.7' }} # for a release it is taken from its tag instead
+  VERSION: ${{ inputs.version || 'v2.0' }} # for a release it is taken from its tag instead
   TAG: ${{ github.event.release.tag_name }}
 
 jobs:

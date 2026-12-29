@@ -66,7 +66,7 @@ for (const e of ["keydown", "keyup", "keypress"]) document.getElementById("slip"
 // because a browser allows sound only after one.
 const go = document.getElementById("go"), front = document.getElementById("front");
 const sorry = text => { front.style.display = ""; document.getElementById("say").textContent = text; go.style.display = "none"; };
-const stamp = "?62bfc4b1"; // names this build, so that a browser never mixes files of two versions (tools/web/build.sh fills it in)
+const stamp = "?da563ae9"; // names this build, so that a browser never mixes files of two versions (tools/web/build.sh fills it in)
 var Module = {
   stamp, locateFile: name => name + stamp,
   canvas: document.getElementById("canvas"),
