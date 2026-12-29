@@ -26,6 +26,7 @@
 #include "screens/screens.h"
 #include "sound/sound.h"
 #include "space/bullets.h"
+#include "space/mass.h"
 #include <SDL3/SDL_main.h>
 #include <cstdio>
 #include <map>
@@ -68,6 +69,8 @@ int main(int count, char** words) {
   if (count > 1) folder = words[1];
   files::init(); files::readOnly = true; logStart(); jobs::start(); settings_file::load(); fonts::load(); cats::load(); art::load("looks/trails.art", "trail"); buildPalette("off", nullptr);
   app::Options o; o.w = 1280; o.h = 720; o.hidden = true; o.vsync = false; if (!app::start(o)) return 1; atlas::start(); canvas.start(); post.start(); theme::load(); input::load(); hud::load(); game.init(); cabinet::load(); papers::load(); save::load(); cabinet::apply(); notes::start(); records::start(); runsave::start(); sound::start(); screen.set(1280, 720, 1); cam.fit(); screens::start(); game.newRun(Mode::Attract); screens::home();
+  { Enemy& b = lab("threebody"); for (int i = 0; i < 600; i++) step(b); vector<Well> out; mass::wells(out); auto suns = b.boss->bodies(); int found = 0; bool middle = false; for (auto& w : out) { for (Vec s : suns) found += w.x == s.x && w.y == s.y; middle |= w.x == b.x && w.y == b.y; }
+    check("three suns, three dents, and none in the empty middle", suns.size() == 3 && found == 3 && !middle, str("%d under suns", found)); live(1); picture("suns"); }
   dots(); lights(); drones();
   std::printf("%s\n", wrong ? str("%d WRONG", wrong).c_str() : "all as it should be"); sound::stop(); jobs::stop(); app::stop(); return wrong ? 1 : 0;
 }

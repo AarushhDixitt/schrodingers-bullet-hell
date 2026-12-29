@@ -1,5 +1,6 @@
 #include "space/mass.h"
 #include "draw/canvas.h"
+#include "game/boss.h"
 #include "game/game.h"
 #include "meta/settings.h"
 #include "space/gravity.h"
@@ -44,7 +45,10 @@ void wells(vector<Well>& out) {
   out.clear(); if (!settings.gridWarp || !shows(Holes)) return;
   for (auto& h : holes::list) if (double k = h->there(), rs = h->f.r * holes::RS; k > 0.01) out.push_back({h->x, h->y, rs, rs, 26 * rs, k, h->wobX, h->wobY});
   auto dent = [&](double x, double y, double m, double k) { double r = girth(m); out.push_back({x, y, schwarz(m), r, 10 * r, k}); };
-  for (Enemy* e : game.enemies.list()) if (!e->dead && bends(*e)) dent(e->x, e->y, e->mass, least(1, e->t * 1.5));
+  for (Enemy* e : game.enemies.list()) if (!e->dead && bends(*e)) {
+    double k = least(1, e->t * 1.5); auto parts = e->boss ? e->boss->bodies() : vector<Vec>{};
+    if (parts.empty()) dent(e->x, e->y, e->mass, k); else for (Vec p : parts) dent(p.x, p.y, e->mass * 0.6, k); // three suns, three dents
+  }
   if (!player.dead && player.n() >= BENDS && shows(All)) dent(player.x, player.y, player.n(), 1);
 }
 // The heaviest things on the screen. Black holes have their own drawing, see holes::post. Bosses and cats only dent the grid: a lens moves what you see

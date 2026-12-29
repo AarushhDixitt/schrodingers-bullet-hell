@@ -63,6 +63,7 @@ class ThreeBody : public Fighter {
   }
 
  public:
+  vector<Vec> bodies() override { return {{suns[0].x, suns[0].y}, {suns[1].x, suns[1].y}, {suns[2].x, suns[2].y}}; }
   ThreeBody(Enemy& e) : Fighter(e, "threebody") {
     parts = Acc; glows = false; b.y = MIDDLE; const int hues[] = {Hue::gold, Hue::coral, Hue::ice};
     for (int k = 0; k < 3; k++) { double a = k * TAU / 3 - PI / 2, x = W / 2 + std::cos(a) * 300, y = MIDDLE + std::sin(a) * 300; suns[k] = {x, y, -std::sin(a) * 220, std::cos(a) * 220, hues[k], k * 0.5, x, y, 0, {}}; }
