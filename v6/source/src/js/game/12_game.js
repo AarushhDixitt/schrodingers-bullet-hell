@@ -474,7 +474,7 @@ const Game = {
     addTrauma(0.3 + N * 0.02); this.post.ca = Math.max(this.post.ca, 0.012);
     Audio2.sfx('fold', N); Audio2.meow(N >= 8 ? 'big' : 'happy');
     const absorbed = Bullets.clearNear(x, y, R2, 1);
-    if (absorbed) this.addScore(absorbed * 10, x, y - 70, absorbed + ' bullets absorbed');
+    if (absorbed) this.addScore(absorbed * 10, x, y - 70, absorbed + (absorbed === 1 ? ' bullet' : ' bullets') + ' absorbed');
     for (const e of this.enemies) {
       if (e.dead || e.spawning) continue;
       const dx = wdx(e.x - x), dy = wdy(e.y - y), d = Math.hypot(dx, dy);
