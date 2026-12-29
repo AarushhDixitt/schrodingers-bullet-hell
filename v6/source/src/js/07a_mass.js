@@ -15,14 +15,13 @@ const Mass = {
   MEAL: 1.2,              // suns a black hole gains per unit of mass it swallows
   BITE: 0.4, LOOSE: 2.5,  // an elite loses this share of its health to a hole, then no hole can hold it for this many seconds
   BENDS: 6,               // from this mass on, a thing visibly bends the space around it
-  TUG: [8e5, 1.5e5, 2e6], // what a dense star pulls with per unit of its mass: on cats, on enemies, on your shots
+  TUG: [8e5, 1.5e5],      // what a dense star pulls with per unit of its mass: on cats, on enemies. Your shots are light, and bend as light does
   TURN: 2e4, NEAR: 240,   // ... and how hard it turns enemy bullets, which only happens this close to it
 
   // pull on an enemy. Things that are slow to change course (low drag) would fall much faster under the same force,
   // so drag is divided out: how fast something falls is decided by its mass and nothing else
   enemy: (e, drag = e.drag || 1.5) => e.loose > 0 ? 0 : Mass.PULL[0] * e.mass ** Mass.PULL[1] * drag / 1.5,
   cats: n => Math.min(Mass.CATS[2], Mass.CATS[0] * n ** Mass.CATS[1]),
-  grab: (h, n) => (n >= Mass.holds(h.M) ? Mass.HELD[0] : 1), // extra pull on cats this hole can hold
   holds: M => Math.max(2, Mass.HOLDS[0] * (Mass.HOLDS[1] / M) ** Mass.HOLDS[2]), // the number of cats this hole can hold
   outruns: n => (n < 2 ? Infinity : Mass.HOLDS[1] * (Mass.HOLDS[0] / n) ** (1 / Mass.HOLDS[2])), // ... and the other way round: n cats can outrun any hole lighter than this
   bullet: r => clamp(0.4 + 0.6 * r / 7, 0.7, 1.8),
@@ -30,8 +29,11 @@ const Mass = {
   // neutron stars, quasars and magnetars (def.dense) pull too, by their mass, but they hold and swallow nothing: a cat always runs
   // faster than it is dragged (see Player.move). Enemy bullets keep their speed and only turn, so their patterns stay readable
   far: m => 139 * Math.sqrt(m), // how far the pull reaches
+  girth: m => 13 * m ** 0.4,    // how large a thing of that mass is in the grid,
+  schwarz: m => 0.36 * Mass.girth(m), // and its 2GM/c²: as compact as a neutron star, far more than it should be, or you would see nothing
   star: {
-    acc(s, x, y, k, o, w) { const g = Mass.TUG[k]; if (g) pullTo(o, x, y, s.x, s.y, w * g * s.mass, 2500, Mass.far(s.mass)); },
+    acc(s, x, y, k, o, w) { const g = Mass.TUG[k]; if (g) pullTo(o, x, y, s.x, s.y, w * g * s.mass * Gravity.factor(Mass.schwarz(s.mass), Math.max(s.r, Math.hypot(wdx(x - s.x), wdy(y - s.y)))), 2500, Mass.far(s.mass)); },
+    fly(s, x, y, k, v, w, dt) { return k === K_PB ? Gravity.shine(x, y, v, dt, [s.x, s.y, Mass.schwarz(s.mass), s.r]) : 1; },
     bend(s, x, y, o) { pullTo(o, x, y, s.x, s.y, Mass.TURN * s.mass, 2500, Mass.NEAR); },
   },
 
@@ -57,11 +59,11 @@ const Mass = {
   SHOWS: { off: 0, holes: 1, dense: 2, all: 3 },
   shows: what => (Mass.SHOWS[Settings.bend] ?? 3) >= Mass.SHOWS[what],
   bends: e => e.mass >= Mass.BENDS && Mass.shows(e.def.dense ? 'dense' : 'all'),
-  // [x, y, Schwarzschild radius, radius of the body, rim, how much of it there is yet] for the grid (see Grid.bend)
+  // [x, y, Schwarzschild radius, radius of the body, rim, how much of it there is yet, how far out of round (two numbers)] for the grid (see Grid.bend)
   wells(out) {
     if (Settings.gridWarp === false || !this.shows('holes')) return out;
-    for (const h of Holes.list) { const k = h.arrive > 0 ? 0 : h.born * (1 - h.fade), rs = h.L.rh * Holes.RS; if (k > 0.01) out.push([h.x, h.y, rs, rs, 26 * rs, k]); }
-    const dent = (x, y, m, k) => { const l = 26 * m ** 0.4; out.push([x, y, l * 0.18, l * 0.5, l * 5, k]); }; // as compact as a neutron star, far more than it should be, or you would see nothing
+    for (const h of Holes.list) { const k = h.arrive > 0 ? 0 : h.born * (1 - h.fade), rs = h.L.rh * Holes.RS; if (k > 0.01) out.push([h.x, h.y, rs, rs, 26 * rs, k, h.wobX, h.wobY]); }
+    const dent = (x, y, m, k) => { const r = this.girth(m); out.push([x, y, this.schwarz(m), r, 10 * r, k, 0, 0]); };
     for (const e of Game.enemies) if (!e.dead && this.bends(e)) dent(e.x, e.y, e.mass, Math.min(1, e.t * 1.5));
     if (!Player.dead && Player.n >= this.BENDS && this.shows('all')) dent(Player.x, Player.y, Player.n, 1);
     return out;

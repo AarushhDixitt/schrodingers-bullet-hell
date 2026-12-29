@@ -210,6 +210,7 @@ const Game = {
           if (Fields.acc.length) { // quarks and mirror pairs ride on a shared body: it takes the average of the pulls on its riders
             const b = e.rides || e, o = Fields.accel(e.x, e.y, K_EN, Mass.enemy(e, b.drag)), f = et / (b.crew || 1); b.vx += o[0] * f; b.vy += o[1] * f;
           }
+          if (Fields.drag.length && !e.rides) { const o = Fields.dragged(e.x, e.y); e.x += o[0] * edt; e.y += o[1] * edt; }
           if (e.loose > 0) e.loose -= et;
           const h = Fields.sink.length && !(e.loose > 0) && Fields.swallow(e.x, e.y, K_EN);
           if (h && e.elite) Holes.tear(h, e, et);
@@ -829,6 +830,6 @@ const Game = {
   updatePost(dt) {
     const P = this.post;
     P.glitch = Math.max(0, P.glitch - dt * 2.2); P.invert = Math.max(0, P.invert - dt * 4); P.ca = Math.max(0, P.ca - dt * 0.03); P.flash[3] = Math.max(0, P.flash[3] - dt * 2.2);
-    for (let i = P.ripples.length - 1; i >= 0; i--) { const r = P.ripples[i]; r.t += dt; r.r = r.max * easeOutCubic(r.t / r.life); if (r.t >= r.life) P.ripples.splice(i, 1); }
+    for (let i = P.ripples.length - 1; i >= 0; i--) { const r = P.ripples[i]; r.t += dt; r.r = r.speed ? r.speed * r.t : r.max * easeOutCubic(r.t / r.life); if (r.t >= r.life) P.ripples.splice(i, 1); }
   },
 };

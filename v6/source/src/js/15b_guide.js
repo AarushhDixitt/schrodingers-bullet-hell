@@ -209,7 +209,7 @@ const Guide = {
       m.t += dt; const s = w / 120; c.scale(s, s);
       const one = (x, y, R, hot, k) => {
         c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55 * k; c.drawImage(softSprite(hot ? PI_.ice : PI_.violet, 64), x - R * 3.2, y - R * 3.2, R * 6.4, R * 6.4); c.globalAlpha = 1;
-        c.save(); c.translate(x, y); c.scale(1, 0.86); Holes.arms(c, R * 0.8, hot, -m.t * 0.9); c.restore();
+        c.save(); c.translate(x, y); c.scale(1, 0.86); Holes.arms(c, R * 0.8, hot, m.t * 0.9); c.restore();
         c.globalCompositeOperation = 'source-over'; dot(c, x, y, R * 1.1, '#000'); c.strokeStyle = 'rgba(200,190,255,.95)'; c.lineWidth = 1.4; ring(c, x, y, R * 1.18); c.stroke();
       };
       if (m.id === 'merger') { const a = m.t * 2.2, d = 18 + 6 * Math.sin(m.t * 0.7); one(Math.cos(a) * d, Math.sin(a) * d * 0.6, 9, false, 1); one(-Math.cos(a) * d, -Math.sin(a) * d * 0.6, 7, false, 1); c.strokeStyle = 'rgba(140,212,255,.35)'; c.lineWidth = 1.5; for (let k = 0; k < 3; k++) { ring(c, 0, 0, ((m.t * 40 + k * 18) % 54) + 6); c.stroke(); } }

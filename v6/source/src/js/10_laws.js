@@ -12,7 +12,7 @@ const LAWS = {
   },
   blackhole: {
     name: 'Gravitational Singularity', eq: 'rₛ = 2GM / c²', line: 'Something very heavy has arrived. Do not go near it.',
-    how: 'Black holes pull everything in, and heavy things fall fastest: elites, and you when you are many cats. The bigger the hole, the fewer cats can outrun it: 20 suns hold 16, a supermassive one holds 2. One cat always gets away, so fold. Touching a dark centre counts as a hit. Enemies that fall in die and add their mass to the hole; an elite loses part of its health, then tears itself free. Small holes are hot and evaporate, heavy ones are slow and fire jets from their poles. Two that drift together merge and send out a gravitational wave: fold as it reaches you.', short: 'Bigger hole, fewer cats can outrun it. Fold to escape, and through waves.',
+    how: 'Black holes pull everything in, and heavy things fall fastest: elites, and you when you are many cats. The bigger the hole, the fewer cats can outrun it: 20 suns hold 16, a supermassive one holds 2. One cat always gets away, so fold. Touching a dark centre counts as a hit. Enemies that fall in die and add their mass to the hole; an elite loses part of its health, then tears itself free. Close to a hole time runs slower, space turns with it, and bullets curve. Small holes are hot and evaporate, heavy ones are slow and fire jets from their poles. Two that drift together merge and send out a gravitational wave: fold as it reaches you.', short: 'Bigger hole, fewer cats can outrun it. Fold to escape, and through waves.',
     // early on, one stellar hole; later, more of them and heavier ones
     start() {
       const w = Game.mode === 'lab' ? 10 : Game.wave, ms = w < 12 ? [10 ** rand(0.9, 1.8)] : w < 24 ? [10 ** rand(2.3, 3.6), 10 ** rand(0.25, 0.42)] : [10 ** rand(3.8, 4.9), 10 ** rand(1, 1.9), 10 ** rand(0.25, 0.42)];
@@ -168,7 +168,7 @@ const LAWS = {
         for (const e of Game.enemies) { flip(e); if (e.anchor) e.anchor = { x: mx(e.anchor.x), y: e.anchor.y }; if (e.sp) for (const p of e.sp) { p.dx = -p.dx; p.a = PI - p.a; } if (e.type === 'tachyon') e.dx = mx(e.dx); if (e.qx !== undefined) e.qx = mx(e.qx); if (e.lx !== undefined) e.lx = mx(e.lx); if (e.hist) for (let i = 1; i < e.hist.length; i += 3) e.hist[i] = mx(e.hist[i]); }
         for (const T of Game.triads) { T.a = PI - T.a; T.s = -(T.s || 1); } // the three quarks turn the other way round
         const wh = Anom.on.wormhole; if (wh) { for (const q of wh.pairs) { flip(q.a); flip(q.b); } if (wh.next) for (const q of wh.next) q.forEach(flip); }
-        for (const L of [Game.triads, Game.pickups, Game.spawns, Game.blasts, Holes.list, Anom.on.zombie ? Anom.on.zombie.boxes : []]) for (const o of L) flip(o);
+        for (const L of [Game.triads, Game.pickups, Game.spawns, Game.blasts, Holes.list, Anom.on.zombie ? Anom.on.zombie.boxes : []]) for (const o of L) flip(o); Gravity.mirror();
         for (const P of [EB, PB]) for (let i = 0; i < P.n; i++) { P.x[i] = mx(P.x[i]); P.vx[i] = -P.vx[i]; }
         cam.x = mx(cam.x); Grid.reset();
       }
@@ -276,14 +276,15 @@ const LAWS = {
     },
   },
   newton3: {
-    name: 'Newton’s Third Law', eq: 'F₁₂ = −F₂₁', line: 'Every shot pushes you backwards, and nothing slows you down. Steer like a spaceship.',
-    how: 'Every shot pushes you backwards and nothing slows you down. Steer in short bursts. The arrow shows your momentum.', short: 'Shots push you back. No friction.',
+    // no friction: only a push changes how fast the cats are (Player.pushed), and grip is how hard they can push
+    name: 'Conservation of Momentum', eq: 'Σp = const', line: 'You are in space now. You keep drifting until you push the other way, and every shot pushes you back.',
+    how: 'Nothing slows you down. Once you move, you keep moving until you steer the other way, so steer in short bursts and brake early. Every shot pushes you back a little. The arrow shows your momentum.', short: 'You drift until you push back.',
     grip: 0.16,
-    onPlayerFire(s, a, n) { const k = 6.2 / Math.sqrt(n); Player.vx -= Math.cos(a) * k; Player.vy -= Math.sin(a) * k; },
+    onPlayerFire(s, a, n) { const k = 6.2 / n; Player.pushed(-Math.cos(a) * k, -Math.sin(a) * k); }, // twice as many cats fire twice as much, but weigh twice as much too
     drawUnder(s, ctx) {
       if (Player.dead) return;
-      const x = ix(Player.x), y = iy(Player.y), vx = Player.vx * 0.45, vy = Player.vy * 0.45, a = Math.atan2(vy, vx);
-      if (Math.hypot(vx, vy) < 12) return;
+      const x = ix(Player.x), y = iy(Player.y), v = Math.hypot(Player.vx, Player.vy); if (v < 27) return;
+      const k = 0.45 / (1 + v / 900), vx = Player.vx * k, vy = Player.vy * k, a = Math.atan2(vy, vx);
       ctx.strokeStyle = ctx.fillStyle = 'rgba(255,207,74,.75)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + vx, y + vy); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(x + vx, y + vy); for (const d of [-0.4, 0.4]) ctx.lineTo(x + vx - Math.cos(a + d) * 12, y + vy - Math.sin(a + d) * 12); ctx.closePath(); ctx.fill();
       ctx.font = fontSerif(16); ctx.textAlign = 'center'; ctx.fillText('p', x + vx + Math.cos(a) * 14, y + vy + Math.sin(a) * 14 + 5);

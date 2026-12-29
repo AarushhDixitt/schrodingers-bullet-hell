@@ -60,9 +60,10 @@ const Grid = {
   bx: 0, by: 0, bq: 0,
   bend(px, py, wells) {
     let X = px, Y = py, q = 0;
-    for (const [hx, hy, rs, R, rim, k] of wells) {
+    for (const [hx, hy, rs, R, rim, k, wobX, wobY] of wells) {
       const dx = wdx(px - hx), dy = wdy(py - hy), d2 = dx * dx + dy * dy; if (d2 >= rim * rim) continue;
-      const z = this.depth(Math.sqrt(d2), rs, R, rim) * k, f = z / (this.CAM + z);
+      let r = Math.sqrt(d2); if ((wobX || wobY) && d2 > 1) r /= 1 + (wobX * (dx * dx - dy * dy) + wobY * 2 * dx * dy) / d2 * Math.min(1, 9 * rs * rs / d2); // a new hole swings between long and wide. Far away it is round all the same
+      const z = this.depth(r, rs, R, rim) * k, f = z / (this.CAM + z);
       X -= dx * f; Y -= dy * f; q = Math.max(q, f * f * d2);
     }
     this.bx = X; this.by = Y; this.bq = q;
@@ -73,10 +74,9 @@ const Grid = {
   node(i, j) {
     const { sp, cols, rows, MORE, nx, ny } = this; let a = i, b = j;
     if (World.wrap) { a = ((i % nx) + nx) % nx; b = ((j % ny) + ny) % ny; }
-    const X = i * sp, Y = j * sp; a += MORE; b += MORE;
-    if (a < 0 || b < 0 || a >= cols || b >= rows) { this.px = X; this.py = Y; this.pe = 0; return; }
-    const k = b * cols + a, dx = this.x[k] - this.ox[k], dy = this.y[k] - this.oy[k];
-    this.px = X + dx; this.py = Y + dy; this.pe = dx * dx + dy * dy;
+    this.px = i * sp; this.py = j * sp; this.pe = 0; a += MORE; b += MORE;
+    if (a >= 0 && b >= 0 && a < cols && b < rows) { const k = b * cols + a, dx = this.x[k] - this.ox[k], dy = this.y[k] - this.oy[k]; this.px += dx; this.py += dy; this.pe = dx * dx + dy * dy; }
+    if (Gravity.waves.length) { const G = Gravity, h = Math.max(0, G.height(this.px, this.py)); G.ripple(this.px, this.py); this.px += G.wx; this.py += G.wy; this.pe += G.wx * G.wx + G.wy * G.wy + 45 * h * h; } // the same wave that moves everything else
   },
   // One grid line as points along the bent sheet: n segments from point (i, j) to the right, or down. Near a well every segment is
   // cut into SUB pieces, each bent by itself, so the line follows the real curve. at[m] is where segment m starts, hot[m] how excited it is.
@@ -142,11 +142,28 @@ const Grid = {
     for (let j = j0; j <= j1; j++) trace(i0, j, false, i1 - i0, fifth(j, this.ny) ? major : minor);
     for (let i = i0; i <= i1; i++) trace(i, j0, true, j1 - j0, fifth(i, this.nx) ? major : minor);
     const base = tint || Theme.c.grid, calm = 1 - 0.6 * (typeof Calm !== 'undefined' ? Calm.k : 0);
-    ctx.lineWidth = lw; ctx.strokeStyle = rgba(base, 0.5 * calm); ctx.stroke(minor);
-    ctx.lineWidth = lw * 1.6; ctx.strokeStyle = rgba(base, 0.85 * calm); ctx.stroke(major);
+    ctx.lineWidth = lw; ctx.strokeStyle = rgba(base, 0.45 * calm); ctx.stroke(minor);
+    ctx.lineWidth = lw * 1.6; ctx.strokeStyle = rgba(base, 0.765 * calm); ctx.stroke(major);
     const prev = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
     const cap = ctx.lineCap; ctx.lineCap = 'butt'; // round ends would lie over each other as dots
     glow.forEach((g, b) => { ctx.strokeStyle = rgba(Theme.c.hot, [0.03, 0.07, 0.11, 0.16, 0.22, 0.29, 0.38, 0.49, 0.64, 0.85][b]); ctx.lineWidth = lw * (1.1 + b * 0.13); ctx.stroke(g); }); ctx.lineCap = cap;
     ctx.globalCompositeOperation = prev;
+  },
+  // Gravitational waves as a landscape: crests are light, valleys dark. One light falls in from the top left (light), a weaker one from
+  // the other side (shade), so that the slopes can be told apart. One pixel for every CELL units, drawn large and smooth
+  CELL: 28, tops: null, dips: null,
+  swell(ctx, vr, light, shade, calm) {
+    if (Settings.gridWarp === false || !Gravity.waves.length) return;
+    const C = this.CELL, i0 = Math.floor(vr.x0 / C), j0 = Math.floor(vr.y0 / C), w = Math.ceil(vr.x1 / C) - i0 + 1, h = Math.ceil(vr.y1 / C) - j0 + 1, row = w + 2, z = new Float32Array(row * (h + 2)); let top = 0; // the same places every time, or it would flicker as the camera moves
+    for (let j = 0, k = 0; j < h + 2; j++) for (let i = 0; i < row; i++, k++) { z[k] = Gravity.height((i0 + i - 1) * C, (j0 + j - 1) * C); top = Math.max(top, Math.abs(z[k])); }
+    if (top < 0.02) return;
+    this.tops ||= makeCanvas(1, 1); this.dips ||= makeCanvas(1, 1); const A = new ImageData(w, h), B = new ImageData(w, h);
+    for (let j = 0, q = 0; j < h; j++) for (let i = 0; i < w; i++, q += 4) {
+      const k = (j + 1) * row + i + 1, slope = clamp((z[k + 1] - z[k - 1] + z[k + row] - z[k - row]) * 1.6, -1, 1), b = z[k] + 0.25 * slope, m = 0.5 + 0.5 * slope;
+      for (let n = 0; n < 3; n++) A.data[q + n] = lerp(shade[n], light[n], m);
+      if (b > 0) A.data[q + 3] = 255 * 0.34 * Math.min(b, 1) ** 1.7 * calm; else B.data[q + 3] = 255 * 0.7 * Math.min(1, -b) * calm;
+    }
+    const prev = ctx.globalCompositeOperation, put = (cv, im, op) => { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cv.getContext('2d').putImageData(im, 0, 0); ctx.globalCompositeOperation = op; ctx.drawImage(cv, (i0 - 0.5) * C, (j0 - 0.5) * C, w * C, h * C); };
+    put(this.dips, B, 'source-over'); put(this.tops, A, 'lighter'); ctx.globalCompositeOperation = prev;
   },
 };
