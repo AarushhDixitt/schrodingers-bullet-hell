@@ -29,7 +29,7 @@ OUT = os.path.join(HERE, 'data', 'fonts')
 
 # every character the game's texts use, plus whole blocks, so that new texts don't need a new font
 used = set()
-for f in glob.glob(SRC + '/src/js/*.js') + [SRC + '/src/template.html'] + glob.glob(HERE + '/data/**/*.json', recursive=True) + glob.glob(HERE + '/src/**/*.cpp', recursive=True):
+for f in glob.glob(SRC + '/src/js/**/*.js', recursive=True) + [SRC + '/src/template.html'] + glob.glob(HERE + '/data/**/*.json', recursive=True) + glob.glob(HERE + '/src/**/*.cpp', recursive=True):
     used |= set(map(ord, open(f, encoding='utf-8').read()))
 LATIN = set(range(0x20, 0x7f)) | set(range(0xa0, 0x180)) | set(range(0x2010, 0x2028)) | {0x2030, 0x2032, 0x2033, 0x2039, 0x203a, 0x2044, 0x20ac, 0x2122, 0x2212}
 SCIENCE = set(range(0x370, 0x400)) | set(range(0x2070, 0x20a0)) | set(range(0x2190, 0x21b0)) | set(range(0x2200, 0x2300)) | {0x210f, 0x2102, 0x211d, 0x2124, 0x27e8, 0x27e9, 0x2020, 0x2021}

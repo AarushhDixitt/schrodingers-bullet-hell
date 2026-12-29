@@ -7,7 +7,7 @@ function playwright() {
   throw new Error('playwright is needed: npm install playwright');
 }
 export async function openPage(size = { width: 1280, height: 720 }, opts = {}) {
-  const read = f => fs.readFileSync(path.join(V6, f)), js = fs.readdirSync(path.join(V6, 'src/js')).filter(f => f.endsWith('.js')).sort();
+  const read = f => fs.readFileSync(path.join(V6, f)), js = fs.readdirSync(path.join(V6, 'src/js'), { recursive: true }).filter(f => f.endsWith('.js')).sort((a, b) => path.basename(a) < path.basename(b) ? -1 : 1); // in folders since 30 Dec 2026, but still in the order of their numbers
   let html = read('src/template.html').toString();
   const font = { QTEXT_REGULAR: 'qtext-regular', QTEXT_ITALIC: 'qtext-italic', QTEXT_BOLD: 'qtext-bold', QTEXT_BOLDITALIC: 'qtext-bolditalic', QMATH: 'qmath', QMONO: 'martian-mono', HAND: 'hand', HAND_BOLD: 'hand-bold', SCRAWL: 'scrawl', HUD: 'hud', HUD_BOLD: 'hud-bold', TITLE: 'title' };
   for (const [k, f] of Object.entries(font)) html = html.split(`{{FONT_${k}}}`).join(read(`fonts/${f}.woff2`).toString('base64'));
