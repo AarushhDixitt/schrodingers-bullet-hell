@@ -2,6 +2,42 @@
 
 The newest one is on top. The same list is in the game: title page, Revision history.
 
+## 2.0, "Curved space" (29 December 2026)
+
+**New**
+- Black holes are drawn from the equations. Light follows Einstein's equation around them, so the shadow and the ring come out by themselves. The disc is seen from above: two glowing arms, white-hot inside and red outside, with pink and violet between them. Its heat, its brighter side and its speed follow Shakura and Sunyaev, Doppler and Kepler. No more line where two halves of the disc met. Same as in Cloud Edition.
+- The grid bends the way Schwarzschild worked out: Flamm's paraboloid outside a mass, a bowl inside it. The lines stay smooth close to it.
+- The grid goes on past the arena, so a hole at the border bends the space behind it too. The border is a bright line now, space outside it is as bright as inside, and the lines are 10% dimmer everywhere. Same as in Cloud Edition.
+- Two holes that merge lose distance as Peters worked out in 1964: slowly at first, then very fast.
+- Gravity comes from Einstein's equations too. A bullet that flies past a hole follows the exact path (Newton's pull plus the part that turns Mercury's orbit), and your shots bend like light, twice as far as Newton thought. Cats and enemies feel the pull of a thing that holds against it, `GM / (r² √(1 - rs/r))`: the same as before far away, much harder close to the edge. One cat still always gets away.
+- Time runs slower near a hole, by `√(1 - rs/r)`: enemies and bullets at its edge are a third slower.
+- Several holes don't just add up. Brill and Lindquist's short answer from 1963 says how much slower time runs near all of them together, how much harder that makes each one pull, and that holes close to each other weigh a little less than apart.
+- Holes spin, and drag the space around them along. Everything close to one drifts the way its disc turns.
+- When a hole appears, grows, merges or leaves, its pull changes for you when the news arrives, at the speed of light (as fast as your shots).
+- Two holes that merge send out real gravitational waves: they move things across their way, first one way, then the other, weaker with distance. You see them the way they are usually drawn, as a landscape on the grid: two spiral arms with bright crests and dark valleys, from the same wave that moves everything. They travel slower than light here, or one wave would be wider than the screen. The new hole is out of round and rings like a bell until it is round, three times slower than it really would, so that it can be seen.
+- Laboratory, Cheats: 32, 64, 128 or 256 cats, untouchable, no drain, piercing shots, double fire, slow enemies, bullet time, every power-up.
+- On a phone, upright and sideways each keep their own layout of the buttons and the HUD.
+
+**Changed**
+- Newton's Third Law is now called Conservation of Momentum, and it is that: the cats keep their speed until they push the other way. A dash adds to the momentum you have. Before, they slowed down by themselves.
+- The front of a merger's wave is a little slower than before, as fast as the spiral behind it, and no longer shoves enemies outward.
+- The installer is smaller. It brings the launcher, into the folder you choose, and the launcher downloads the game into the same folder.
+- Cosmic rays are narrower and thinner, come less often and give more warning.
+- The title page has its contents in the order of a real paper: Apparatus before Results.
+- Whether grants count is settled when a run begins, and saved with it.
+- Full screen on Windows is a window as large as the screen, so the Windows key and Alt+Tab don't turn the picture black.
+
+**Fixed**
+- With 256 cats the arena could go black, with only the HUD left. From 128 cats on the sound crackled.
+- The editor for the buttons and the HUD was a third of its size on phones.
+- "Open the box" only ticked "Use grants" when it was off, and didn't start.
+- With grants switched off, "Refund" took them away without paying back, and buying one put it back to level 1.
+- A gravitational wave could fold the picture over itself.
+- A heavy hole that came near the border was flung across the arena.
+- With space bending off, the disc of a hole turned the wrong way.
+- The grant office of the Research programme sold the fridge and the Ĥ⁺ voucher twice for the same fight, and the second one did nothing. It also sold insurance with Superdeterminism, where it has no use.
+- The message about a death, the list at the side and the report could each name a different cat.
+
 ## 1.7, "Look again" (27 December 2026)
 
 **New**
