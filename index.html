@@ -329,20 +329,21 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
     const web = 'The same game built again. ' + (apple ? 'On ' + (apple === 'Mac' ? 'a ' : 'an ') + apple : 'Here') + ' it plays in the browser, so there is nothing to install.';
     const [mine, label, what, fine] = pc ? ['get-win', 'For Windows', 'The same game built again as a Windows program. You download it, and it runs by itself, without a browser.', (!exe ? 'For' : exe < 6 ? exe + ' MB, and it downloads about 14 MB more while it installs. For' : exe + ' MB, for') + ' 64-bit Windows 10 or 11. Its launcher gets new versions for you. Windows may warn you, because the app isn’t signed: click More info, then Run anyway.']
       : android ? ['get-apk', 'For Android', 'The same game built again as an Android app. You download it, and it runs by itself, without a browser.', '19 MB, for Android 8 or newer. Open the downloaded file and allow your browser to install apps. Android may warn you, because it isn’t from the Play Store. For a new version, download it again.']
-      : apple === 'Mac' && mb ? ['get-mac', 'For Mac', 'The same game built again as a Mac app. You download it, and it runs by itself, without a browser.', mb + ' MB, for macOS 11 or newer. Open the file and drag the game onto Applications. The first time, your Mac says it can’t check it: choose Done, then in System Settings, Privacy & Security, scroll down and click Open Anyway. For a new version, download it again.']
+      : apple === 'Mac' && mb ? ['get-mac', 'For Mac', 'The same game built again as a Mac app. You download it, and it runs by itself, without a browser.', mb + (macl ? ' MB, and it downloads about 12 MB more when you press Install. For' : ' MB, for') + ' macOS 11 or newer. Open the file and drag the ' + (macl ? 'launcher' : 'game') + ' onto Applications. The first time, your Mac says it can’t check it: choose Done, then in System Settings, Privacy & Security, scroll down and click Open Anyway. ' + (macl ? 'The launcher gets new versions for you.' : 'For a new version, download it again.')]
       : ['get-web', apple ? 'Play on ' + apple : 'Play in the browser', web, 'It loads about 12 MB the first time.' + (!installed && (ios || safari) ? ' To keep it like an app, open it, then add it to your ' + (apple === 'Mac' ? 'Dock' : 'Home Screen') + ' the same way.' : '')];
     $('tach-what').textContent = what; $('tach-fine').textContent = fine;
     $('get-web').lastChild.data = !mb ? 'iPhone, iPad, Mac' : apple === 'Mac' ? 'In the browser' : 'iPhone, iPad';
     $('tach-do').prepend($(mine)); $(mine).lastChild.data = label;
     for (const a of $('tach-do').querySelectorAll('a')) a.hidden = a.id !== mine && (!$('get-more').hidden || (a.id === 'get-mac' && !mb));
   };
-  let mb = 0, exe = 0; offer(mb);                      // exe: the size of the Windows download. Since 2.0 it is small and fetches the rest itself
+  let mb = 0, exe = 0, macl = false; offer(mb);                      // exe: the size of the Windows download. Since 2.0 it is small and fetches the rest itself
   $('get-more').addEventListener('click', () => { $('get-more').hidden = true; offer(mb); $('tach-do').querySelector('a:not([hidden]) ~ a:not([hidden])').focus(); });
   // GitHub adds the Mac app to a new release some minutes after the rest, so it is only offered once it is there
   const look = () => fetch('https://api.github.com/repos/AarushhDixitt/schrodingers-bullet-hell/releases/latest').then(r => r.json())
     .then(v => { const file = end => v.assets.find(a => a.name === 'SBH_TachyonEdition' + end && a.state === 'uploaded'), size = f => (f ? Math.round(f.size / 1e6) : 0);
       const win = file('-Installer.exe') || file('-Launcher.exe'); if (win) $('get-win').href = $('get-win').href.replace(/latest.*/, 'latest/download/' + win.name); // its name up to 1.7. Until this is known the button opens the release's page
-      mb = size(file('.dmg')); exe = size(win); if (mb || exe) offer(mb); }).catch(() => {});
+      const mac = file('-Launcher.dmg') || file('.dmg'); if (mac) $('get-mac').href = $('get-mac').href.replace(/latest.*/, 'latest/download/' + mac.name); // the launcher, since 2.1
+      macl = !!mac && /Launcher/.test(mac.name); mb = size(mac); exe = size(win); if (mb || exe) offer(mb); }).catch(() => {});
   if (apple === 'Mac') look(); else b.addEventListener('click', look, { once: true });
   if (!('onbeforeinstallprompt' in window)) list();     // this browser only installs from its own menu
   b.addEventListener('click', () => { box.hidden = false; $('get-x').focus(); });
