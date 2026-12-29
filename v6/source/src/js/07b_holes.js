@@ -35,14 +35,19 @@ function sampleMass(level = Game.level, cls) {
   return 10 ** rand(lo, hi);
 }
 const Holes = {
-  list: [], waves: [], pairs: [], K: [1, 1.6, 4, 2, 0],
+  list: [], waves: [], pairs: [],
+  RIPPLE: 26,             // how far the strongest wave moves things, 300 units from the merger. The real ones LIGO measures move them by less than a thousandth of a proton
+  WIDE: 0.24, SLOWLY: 3,  // how far out of round a new hole is, and how much slower than in the equation it swings, or nobody would see it
+  HOLD: 10,               // how firmly the inside of a hole stops an elite that falls in, per second
+  TOUCH: 0.24,            // two holes are one when this part of their first distance is left
   // Sizes, in units of the radius that swallows (rh). A real hole's shadow is √27/2 ≈ 2.6 Schwarzschild radii wide, because light
   // passing closer than that falls in. Around it a thing at rh is seen at 2.2 rh, right where the disc begins: what you see is where you die.
   SHADOW: 1.5, RS: 1.5 / Math.sqrt(6.75),
-  clear() { this.list.length = this.waves.length = this.pairs.length = 0; Audio2.drone(false); },
+  clear() { this.list.length = this.waves.length = this.pairs.length = 0; Gravity.clear(); Audio2.drone(false); },
   add(x, y, M = 20, o = {}) {
     M = clamp(M, 0.3, HOLE_MAX);
-    const h = { x, y, vx: 0, vy: 0, tvx: 0, tvy: 0, M, L: holeProps(M), disk: [], hawk: 1, born: 0, arrive: o.arrive ?? 1.6, life: o.life ?? Infinity, tag: o.tag, kickT: 0, jetT: rand(4, 8), jetA: Math.random() * PI, lean: rand(-0.4, 0.4), jet: 0, id: uid(), fade: 0 };
+    const h = { x, y, vx: 0, vy: 0, tvx: 0, tvy: 0, M, L: holeProps(M), disk: [], hawk: 1, born: 0, arrive: o.arrive ?? 1.6, life: o.life ?? Infinity, tag: o.tag, kickT: 0, jetT: rand(4, 8), jetA: Math.random() * PI, lean: rand(-0.4, 0.4), jet: 0, id: uid(), fade: 0,
+      turns: rand(0.4, 0.95), ring: null, wobX: 0, wobY: 0 }; // turns: its spin, as a share of the fastest a hole can have. wob: how far it is out of round while it still swings from the merger that made it
     this.list.push(h); Audio2.drone(true);
     Game.toastOnce('hint-hole', 'Bigger hole, fewer cats can outrun it. One always can.');
     return h;
@@ -51,13 +56,20 @@ const Holes = {
   // somewhere far from the cat
   spawn(o = {}) { const p = Game.farPoint(460, 280); return this.add(p.x, p.y, o.M || sampleMass(Game.level, o.cls), o); },
   evaporate(tag) { for (const h of this.list) if (!tag || h.tag === tag) h.life = Math.min(h.life, 0.8); },
-  K_of: (h, k) => Holes.K[k] * h.L.GM * h.born * (1 - h.fade) * (k === K_CAT && Game.mode === 'arcade' ? clamp(0.55 + 0.45 * Game.D.bspd, 0.8, 1.1) : 1),
-  acc(s, x, y, k, o, w) { for (const h of this.list) if (h.born > 0) pullTo(o, x, y, h.x, h.y, w * (k === K_CAT ? Mass.grab(h, Player.n) : 1) * this.K_of(h, k), (h.L.rh * 1.5) ** 2); },
+  there: h => h.arrive > 0 ? 0 : h.born * (1 - h.fade), // 0 to 1: how much of it is here already, or still
+  // how much of a hole's pull cats and enemies feel. Bullets fly freely, see Gravity
+  share: k => k === K_CAT ? (Game.mode === 'arcade' ? clamp(0.55 + 0.45 * Game.D.bspd, 0.8, 1.1) : 1) : k === K_EN ? 1.6 : 0,
+  acc(s, x, y, k, o, w) { w *= this.share(k); if (w) k === K_CAT ? Gravity.walker(o, x, y, w, Mass.outruns(Player.n), Mass.HELD[0]) : Gravity.walker(o, x, y, w); },
+  fly: (s, x, y, k, v, w, dt) => k === K_PB ? Gravity.shine(x, y, v, dt) : Gravity.fly(x, y, v, w, dt),
+  slow: (s, x, y, k) => k === K_EN ? Gravity.clock(x, y) : 1, // bullets: in fly
+  drag(s, x, y, o) { Gravity.dragged(o, x, y); },
   // how far out a hole holds n cats that run at this speed: closer than that they lose ground however they run, until they fold.
-  // 0 if it can't hold that many
+  // 0 if it can't hold that many. r² √(1 - rs/r) = k, solved by putting the answer in again
   reach(h, n, run) {
     if (h.arrive > 0 || n < Mass.holds(h.M)) return 0;
-    return Math.sqrt(Math.max(0, Mass.HELD[0] * Mass.cats(n) * this.K_of(h, K_CAT) / (CFG.player.grip * run) - (h.L.rh * 1.5) ** 2));
+    const k = Mass.HELD[0] * Mass.cats(n) * this.share(K_CAT) * h.L.GM * this.there(h) / (CFG.player.grip * run), rh = h.L.rh; let r = Math.sqrt(k); if (!(r > 0)) return 0;
+    for (let i = 0; i < 6; i++) r = Math.sqrt(k * Gravity.factor(rh * this.RS, Math.max(r, rh)));
+    return r > rh ? r : 0;
   },
   holding(P, run) { for (const h of this.list) { const r = this.reach(h, P.n, run); if (r && wdx(h.x - P.x) ** 2 + wdy(h.y - P.y) ** 2 < r * r) return h; } return null; },
   // the hole that swallows whatever is at (x, y). Bullets feed it a little right away; an enemy does when it dies in there (feed)
@@ -79,6 +91,7 @@ const Holes = {
   // an elite is heavy enough to fight it: the tide tears off a good part of its health (Mass.BITE), then it wrenches itself free for a few seconds
   tear(h, e, dt) {
     const bite = (e.maxHp || 100) * 0.28 * dt; e.hp -= bite; e.torn = (e.torn || 0) + bite; e.flash = Math.max(e.flash || 0, 0.06);
+    const stop = Math.exp(-this.HOLD * dt); e.vx *= stop; e.vy *= stop; // from in there nothing just flies out on the other side
     if (Math.random() < dt * 6) FX.spawn(e.x + rand(-e.r, e.r), e.y + rand(-e.r, e.r), 0, 0, 0.4, 4, PI_.orange);
     if ((e.tideT = (e.tideT || 0) - dt) <= 0) { e.tideT = 1.2; FX.text(e.x, e.y - e.r - 12, 'tidal stress', PI_.orange, { size: 12, font: 'serif' }); }
     const dead = e.hp <= 0; if (!dead && e.torn < e.maxHp * Mass.BITE) return;
@@ -105,6 +118,10 @@ const Holes = {
       }
       if ((h.life -= dt) <= 0 && !h.fade) h.fade = 0.001; // an event hole that has outstayed its welcome drifts away
       if (h.fade) { h.fade += dt / 1.2; if (h.fade >= 1) { L.splice(i, 1); if (!L.length) Audio2.drone(false); Feed.add('A black hole drifted away'); continue; } }
+      if (h.ring) { // just merged: it wobbles until it is round, and that sends out the last of the waves
+        const q = h.ring, e = Math.exp(-(q.t += dt) / q.tau), a = q.phase + q.w * q.t; h.wobX = q.wide * e * Math.cos(a); h.wobY = q.wide * e * Math.sin(a); Gravity.swing(q.wave, a, q.strong * e);
+        if (e < 0.01) { h.ring = null; h.wobX = h.wobY = 0; }
+      }
       if (h.inspiral) continue; // the pair moves them
       const D = h.L;
       // erratic drift: a new heading every so often, and sudden kicks; walls turn it round
@@ -113,8 +130,8 @@ const Holes = {
         if (D.kick && chance(0.3)) { h.vx += Math.cos(a) * D.drift * D.kick; h.vy += Math.sin(a) * D.drift * D.kick; }
       }
       const m = 120 + D.rh * 3, turn = D.drift * 0.3;
-      if (h.x < m) h.tvx = Math.abs(h.tvx) + turn; if (h.x > W - m) h.tvx = -Math.abs(h.tvx) - turn;
-      if (h.y < m) h.tvy = Math.abs(h.tvy) + turn; if (h.y > H - m) h.tvy = -Math.abs(h.tvy) - turn;
+      if (h.x < m) h.tvx = Math.max(Math.abs(h.tvx), turn); if (h.x > W - m) h.tvx = -Math.max(Math.abs(h.tvx), turn);
+      if (h.y < m) h.tvy = Math.max(Math.abs(h.tvy), turn); if (h.y > H - m) h.tvy = -Math.max(Math.abs(h.tvy), turn);
       const grip = h.recoilT > 0 ? D.grip * 0.25 : D.grip; if (h.recoilT > 0) h.recoilT -= dt;
       h.vx += (h.tvx - h.vx) * damp(grip, dt); h.vy += (h.tvy - h.vy) * damp(grip, dt); // heavy holes are slow to change course
       h.x += h.vx * dt; h.y += h.vy * dt;
@@ -131,6 +148,13 @@ const Holes = {
     this.mutual(dt);
     this.merge(dt);
     for (let i = this.waves.length - 1; i >= 0; i--) if (this.wave(this.waves[i], dt)) this.waves.splice(i, 1);
+    this.tell(dt);
+  },
+  // what the rest of the world gets to know
+  tell(dt) {
+    Gravity.begin();
+    for (const h of this.list) { const k = this.there(h), rs = h.L.rh * this.RS * k, on = h.inspiral ? 0 : 1; if (k > 0) Gravity.tell(h.id, h.x, h.y, h.vx * on, h.vy * on, rs, h.L.GM * k, Gravity.spun(rs, h.turns), h.L.rh, h.M); }
+    Gravity.end(dt);
   },
   // the last of a primordial hole: one bright flash of Hawking radiation
   pop(h, evap) {
@@ -180,17 +204,18 @@ const Holes = {
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
       const a = L[i], b = L[j];
       if (a.inspiral || b.inspiral || a.born < 1 || b.born < 1 || a.fade || b.fade || Math.hypot(a.x - b.x, a.y - b.y) > (a.L.rh + b.L.rh) * 3.4) continue;
-      const pr = { a, b, t: 0, dur: 2.6, ang: Math.atan2(b.y - a.y, b.x - a.x), r0: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+      const pr = { a, b, t: 0, dur: 2.6, ang: Math.atan2(b.y - a.y, b.x - a.x), r0: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, strong: 0 }; pr.wave = Gravity.wave(pr.cx, pr.cy);
       a.inspiral = b.inspiral = pr; this.pairs.push(pr);
       const big = Math.max(a.M, b.M), small = Math.min(a.M, b.M);
       Game.banner('INSPIRAL · ' + fmtMass(big) + ' + ' + fmtMass(small) + ' M☉', small / big > 0.08 ? 'Two black holes are about to merge. A gravitational wave is coming: fold as it reaches you.' : 'A small black hole is falling into a much bigger one. The wave will be weak.', 2.2);
       Audio2.sfx('chirp'); Notes.obs('hole:merger', 'inspiral');
     }
     for (let i = this.pairs.length - 1; i >= 0; i--) {
-      const p = this.pairs[i], f = (p.t += dt) / p.dur, s = Math.max(0.24, Math.max(0, 1 - f) ** 0.25), r = p.r0 / 2 * s, wa = p.a.M / (p.a.M + p.b.M);
+      const p = this.pairs[i], f = Math.min(1, (p.t += dt) / p.dur), s = (1 - f * (1 - this.TOUCH ** 4)) ** 0.25, r = p.r0 / 2 * s, Mt = p.a.M + p.b.M, wa = p.a.M / Mt;
       // Peters' formula for two masses losing energy to gravitational waves: the distance shrinks as (1 − t/T)^¼, and by Kepler
       // they circle faster as they close in, Ω ∝ r^-1.5. That is the chirp
       p.ang += dt * 2 * s ** -1.5;
+      p.strong = this.RIPPLE * 4 * p.a.M * p.b.M / (Mt * Mt) * clamp(Math.log10(Mt) / 3, 0.3, 1.2) * this.TOUCH / s; Gravity.swing(p.wave, 2 * p.ang, p.strong); // the wave swings twice as fast as they circle, stronger the closer they are
       // both orbit the centre of mass: the heavier one barely moves
       p.a.x = p.cx + Math.cos(p.ang) * r * 2 * (1 - wa); p.a.y = p.cy + Math.sin(p.ang) * r * 2 * (1 - wa);
       p.b.x = p.cx - Math.cos(p.ang) * r * 2 * wa; p.b.y = p.cy - Math.sin(p.ang) * r * 2 * wa;
@@ -211,10 +236,12 @@ const Holes = {
     // the centre of mass, where the merged hole forms
     const cx = (p.a.x * p.a.M + p.b.x * p.b.M) / Mt, cy = (p.a.y * p.a.M + p.b.y * p.b.M) / Mt;
     const h = this.add(cx, cy, Mf, { arrive: 0, life, tag }); h.born = 1;
+    h.turns = clamp(3.4641 * nu - 3.5171 * nu * nu + 2.5763 * nu ** 3 + (p.a.M ** 2 * p.a.turns + p.b.M ** 2 * p.b.turns) / (Mt * Mt) * 0.4, 0, 0.98); // the circling becomes spin: 0.69 for equal masses (Barausse and Rezzolla, 2009)
+    const [w0, tau] = Gravity.ring(h.L.rh * this.RS, h.turns); h.ring = { t: 0, w: w0 / this.SLOWLY, tau: tau * this.SLOWLY, phase: 2 * p.ang, wide: this.WIDE * 4 * nu, strong: p.strong, wave: p.wave };
     if (vk > 8) { const a = Math.random() * TAU, v = 560 * vk / 175; h.vx = Math.cos(a) * v; h.vy = Math.sin(a) * v; h.tvx = h.vx * 0.2; h.tvy = h.vy * 0.2; h.recoilT = 1.6; h.kickT = 1.6; FX.text(cx, cy + 70, 'recoil ' + Math.round(vk) + ' km/s', PI_.ice, { size: 13, font: 'serif', life: 1.6 }); Notes.obs('hole:merger', 'recoil'); }
     const s = clamp(Math.log10(Mc) / 4, 0.04, 1.2), loud = s >= 0.2;
-    this.waves.push({ x: cx, y: cy, r: 30, speed: 640, w: 12 + 22 * s, s, hurts: loud, dmg: 6 + 26 * s, hit: new Set(), shook: false });
-    Game.post.ripples.push({ x: cx, y: cy, r: 0, max: 2600, t: 0, life: 2 + 2 * s, a: 0.008 + 0.025 * s });
+    this.waves.push({ x: cx, y: cy, r: 30, speed: Gravity.WAVE, w: 12 + 22 * s, s, hurts: loud, dmg: 6 + 26 * s, hit: new Set(), shook: false });
+    Game.post.ripples.push({ x: cx, y: cy, r: 0, speed: Gravity.WAVE, t: 0, life: 2 + 2 * s, a: 0.008 + 0.025 * s });
     Grid.impulse(cx, cy, 600 + 2000 * s, 600 + 800 * s); addTrauma(0.2 + 0.6 * Math.min(1, s)); if (loud) Game.post.flash = [0.8, 0.9, 1, 0.2 + 0.3 * Math.min(1, s)];
     FX.text(cx, cy - 70, 'GW' + new Date().toISOString().slice(2, 10).replace(/-/g, ''), PI_.white, { size: 14 + 8 * Math.min(1, s), life: 2, vy: -20 });
     Audio2.sfx('merger'); Input.rumble(0.3 + 0.5 * Math.min(1, s), 400);
@@ -223,13 +250,14 @@ const Holes = {
     Notes.obs('hole:merger', 'merger'); Notes.obs('hole:merger', 'massloss'); if (!loud) Notes.obs('hole:merger', 'quiet'); Notes.count('hole:merger');
     if (h.L.cls > c0) { const c = HOLE_CLASS[h.L.cls]; Game.banner(c.name.toUpperCase() + ' BLACK HOLE', 'Two lighter holes merged into a ' + c.name + ' one: ' + fmtMass(Mf) + ' suns.', 2.2); Notes.see('hole:' + c.id); if (c.id === 'supermassive') Notes.obs('hole:supermassive', 'formed'); }
   },
-  // a gravitational wave: an expanding ring that shoves and hurts enemies, erases bullets, and measures cats it crosses (if it is loud enough)
+  // The front of the wave, where it is strongest: a growing ring that hurts enemies (not real, and neither is that it hurts anyone; the rest of the wave
+  // is in Gravity and only moves things). It erases bullets, and measures cats it crosses if it is loud enough
   wave(w, dt) {
     w.r += w.speed * dt;
     const inBand = (x, y) => Math.abs(Math.hypot(wdx(x - w.x), wdy(y - w.y)) - w.r) < w.w;
     for (const e of Game.enemies) {
       if (e.dead || e.boss || w.hit.has(e) || !inBand(e.x, e.y)) continue;
-      w.hit.add(e); const a = Math.atan2(e.y - w.y, e.x - w.x); e.vx += Math.cos(a) * 500 * w.s / e.mass; e.vy += Math.sin(a) * 500 * w.s / e.mass; if (w.hurts) Game.damageEnemy(e, w.dmg, e.x, e.y);
+      w.hit.add(e); if (w.hurts) Game.damageEnemy(e, w.dmg, e.x, e.y);
     }
     for (let i = EB.n - 1; i >= 0; i--) if (inBand(EB.x[i], EB.y[i]) && Math.random() < 0.6 * Math.min(1, w.s * 2)) { FX.spawn(EB.x[i], EB.y[i], 0, 0, 0.3, 4, EB.col[i]); EB.kill(i); }
     if (w.hurts && !w.hitCat && !Player.dead) {
@@ -241,7 +269,7 @@ const Holes = {
   // the disc without the shader (also in the field guide): two arms in the colours of heat, pink and violet between them, round (0, 0)
   arms(ctx, R, hot, turn) {
     const heat = hot ? [[60, 90, 255], [90, 175, 255], [220, 242, 255]] : [[245, 60, 35], [255, 145, 50], [255, 240, 205]], gap = hot ? [[80, 64, 255], [80, 105, 255], [80, 150, 255]] : [[130, 60, 255], [195, 68, 205], [255, 75, 155]], N = 18;
-    const at = (a0, r) => { const a = turn + a0 + 3.75 * Math.log(r / 1.6); return [Math.cos(a) * r * R, Math.sin(a) * r * R]; };
+    const at = (a0, r) => { const a = turn + a0 - 3.75 * Math.log(r / 1.6); return [Math.cos(a) * r * R, Math.sin(a) * r * R]; };
     const arm = (a0, r0, r1, cs, al, w) => { for (let j = 0; j < N; j++) { // a spiral that trails behind the turn, fading in from outside
       const f = j / (N - 1) * 1.999, q = Math.floor(f); ctx.strokeStyle = rgba(cs[q].map((v, i) => Math.round(lerp(v, cs[q + 1][i], f - q))), al * Math.min(1, (j + 1) / 5)); ctx.lineWidth = w * (1.15 - j / N * 0.4) * R;
       ctx.beginPath(); ctx.moveTo(...at(a0, lerp(r0, r1, j / N))); ctx.lineTo(...at(a0, lerp(r0, r1, (j + 0.5) / N))); ctx.lineTo(...at(a0, lerp(r0, r1, (j + 1) / N))); ctx.stroke();
@@ -268,10 +296,10 @@ const Holes = {
       if (hot) halo(ctx, PI_.white, x, y, 70 * s, clamp(0.9 / h.M, 0.2, 1) * k); // Hawking glow: hotter as it shrinks
       if (h.shaded) { dot(ctx, x, y, R * 0.45 * k, '#000'); continue; } // the shadow, the disc and the bent light are done in the shader (FS_COMP)
       // without the shader, or with space bending off: the same hole, drawn flat
-      ctx.save(); ctx.translate(x, y); ctx.rotate(this.roll(h));
+      ctx.save(); ctx.translate(x, y); const e = Math.hypot(h.wobX, h.wobY); if (e > 0.002) { const a = Math.atan2(h.wobY, h.wobX) / 2; ctx.rotate(a); ctx.scale(1 + e, 1 - e); ctx.rotate(-a); } ctx.rotate(this.roll(h));
       ctx.scale(1, tilt); ctx.globalCompositeOperation = 'lighter';
-      this.arms(ctx, R * k, hot, -Game.rt * 0.6 * Math.sqrt(30 / R));
-      for (const d of h.disk) { ctx.globalAlpha = Math.min(1, d.t * 3) * (1 - d.t / d.life) * k; ctx.drawImage(glowSprite(d.c, 32), Math.cos(-d.a) * d.r - 5, Math.sin(-d.a) * d.r - 5, 10, 10); }
+      this.arms(ctx, R * k, hot, Game.rt * 0.6 * Math.sqrt(30 / R));
+      for (const d of h.disk) { ctx.globalAlpha = Math.min(1, d.t * 3) * (1 - d.t / d.life) * k; ctx.drawImage(glowSprite(d.c, 32), Math.cos(d.a) * d.r - 5, Math.sin(d.a) * d.r - 5, 10, 10); }
       ctx.globalAlpha = 1; ctx.scale(1, 1 / tilt);
       ctx.globalCompositeOperation = 'source-over'; dot(ctx, 0, 0, R * 1.3 * k, '#000'); ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = 'rgba(200,190,255,.95)'; ctx.lineWidth = 1.8; ring(ctx, 0, 0, R * 1.38 * k); ctx.stroke();
@@ -302,5 +330,5 @@ const Holes = {
     L.sort((a, b) => b[3] - a[3]); L.length = Math.min(L.length, HOLES); for (const l of L) l[0].shaded = true;
     return L;
   },
-  post(P) { P.holes = this.shade(cam.zoom).map(([h, x, y, r]) => ({ x, y, r, roll: this.roll(h) + cam.rot, spin: 2 * Math.sqrt(30 / h.L.rh), hot: h.M < 3 ? 1 : 0, light: 1 - 0.25 * Calm.k })); },
+  post(P) { const c = Math.cos(2 * cam.rot), s = Math.sin(2 * cam.rot); P.holes = this.shade(cam.zoom).map(([h, x, y, r]) => ({ x, y, r, roll: this.roll(h) + cam.rot, spin: 2 * Math.sqrt(30 / h.L.rh), hot: h.M < 3 ? 1 : 0, light: 1 - 0.25 * Calm.k, wx: h.wobX * c - h.wobY * s, wy: h.wobX * s + h.wobY * c })); },
 };

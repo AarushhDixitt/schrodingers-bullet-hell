@@ -30,7 +30,7 @@ const LENSES = 8, HOLES = 6;
 //   A tiny hot hole has blues instead.
 // turn(): how far a ray that gets away is bent, 2·∫du/√(1/b² − u² + u³) − π, as a formula that is within 0.4% everywhere (x = √27/2 / b)
 const FS_HOLE = `
-uniform vec4 bh[${HOLES}],bt[${HOLES}];uniform float nh;
+uniform vec4 bh[${HOLES}],bt[${HOLES}];uniform vec2 bw[${HOLES}];uniform float nh;
 float turn(float x){return -log(max(1.-x,1e-5))+x*(-.22975+x*(-.09055+x*(.1076-x*.17603)));}
 float cell(vec2 p,float n){return h(vec2(p.x,mod(p.y,n)));}
 float gas(float r,float a,float n){vec2 p=vec2(r,(a/6.2831853+.5)*n),i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(cell(i,n),cell(i+vec2(1.,0.),n),f.x),mix(cell(i+vec2(0.,1.),n),cell(i+1.,n),f.x),f.y);}
@@ -69,7 +69,8 @@ ${FS_HOLE}void main(){
  if(pix>1.){vec2 b=pix/res;uv=(floor(uv/b)+.5)*b;}
  vec2 p=vec2(uv.x*asp,uv.y);float dark=1.;vec4 fire=vec4(0.);
  for(int i=0;i<${HOLES};i++){if(float(i)>=nh)break;vec4 B=bh[i];vec2 d=p-vec2(B.x*asp,B.y);float r=length(d)+1e-5,b=r/B.z;
-  if(b<3.7)fire+=(1.-fire.a)*disc(d/B.z,bt[i]);
+  float w=1.+(bw[i].x*(d.x*d.x-d.y*d.y)+bw[i].y*2.*d.x*d.y)/(r*r);b/=w; // a new hole swings between long and wide until it is round
+  if(b<3.7)fire+=(1.-fire.a)*disc(d/B.z/w,bt[i]);
   fire.rgb+=(1.-fire.a)*bt[i].w*(mix(vec3(.5,.34,1.),vec3(.3,.6,1.),bt[i].z)*.2*exp(-2.6*abs(b-1.45))+vec3(.75,.7,1.)*(.75*exp(-pow((b-1.03)/.018,2.))+.16*exp(-pow((b-1.03)/.08,2.)))); // a glow, and the ring of light that went round the hole
   if(b<=1.001){dark=0.;break;}
   dark*=smoothstep(1.06,1.62,b);p-=d/r*B.z*.9*turn(1./b);}
@@ -114,7 +115,7 @@ class PostFX {
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.sceneTex = this.tex();
     this.t = {};
-    this.lensArr = new Float32Array(LENSES * 4); this.holeArr = new Float32Array(HOLES * 4); this.holeArr2 = new Float32Array(HOLES * 4); this.ripArr = new Float32Array(16);
+    this.lensArr = new Float32Array(LENSES * 4); this.holeArr = new Float32Array(HOLES * 4); this.holeArr2 = new Float32Array(HOLES * 4); this.holeArr3 = new Float32Array(HOLES * 2); this.ripArr = new Float32Array(16);
     this.w = 0; this.h = 0;
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }, false);
   }
@@ -185,7 +186,7 @@ class PostFX {
     gl.uniform1f(c.u.pix, P.pixel * (gl.drawingBufferWidth / sw)); gl.uniform1f(c.u.post, P.posterize);
     gl.uniform1f(c.u.flashA, P.flash[3]); gl.uniform3f(c.u.flashC, P.flash[0], P.flash[1], P.flash[2]);
     gl.uniform4fv(c.u.lens, L); gl.uniform1f(c.u.nl, P.lenses.length); gl.uniform4fv(c.u.rip, Q);
-    gl.uniform4fv(c.u.bh, pack(this.holeArr, P.holes, o => [o.x / sw, 1 - o.y / sh, o.r / sh, 0])); gl.uniform4fv(c.u.bt, pack(this.holeArr2, P.holes, o => [o.roll, o.spin, o.hot, o.light])); gl.uniform1f(c.u.nh, P.holes.length);
+    gl.uniform4fv(c.u.bh, pack(this.holeArr, P.holes, o => [o.x / sw, 1 - o.y / sh, o.r / sh, 0])); gl.uniform4fv(c.u.bt, pack(this.holeArr2, P.holes, o => [o.roll, o.spin, o.hot, o.light])); P.holes.slice(0, HOLES).forEach((o, i) => { this.holeArr3[2 * i] = o.wx; this.holeArr3[2 * i + 1] = -o.wy; }); gl.uniform2fv(c.u.bw, this.holeArr3); gl.uniform1f(c.u.nh, P.holes.length);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }

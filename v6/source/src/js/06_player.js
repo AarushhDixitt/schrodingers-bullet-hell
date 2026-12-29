@@ -142,7 +142,7 @@ const Player = {
   burst(dur, mul, cost) {
     let [mx, my] = this.steer || [0, 0], m = Math.hypot(mx, my);
     if (m < 0.2) { mx = Math.cos(this.aimA || 0); my = Math.sin(this.aimA || 0); m = 1; }
-    this.dashDir = [mx / m, my / m]; this.dashT = dur; this.dashMul = mul;
+    this.dashDir = [mx / m, my / m]; this.dashT = this.dashLong = dur; this.dashMul = mul;
     if (cost && this.fridge <= 0) { this.coh = Math.max(0, this.coh - cost); this.cohDelay = Math.max(this.cohDelay, CFG.coh.regenDelay); }
     for (const b of this.branches.length > 24 ? this.branches.slice(0, 24) : this.branches) FX.spawn(b.px, b.py, -this.dashDir[0] * 120, -this.dashDir[1] * 120, 0.3, 10, this.ci(b));
     Grid.wake(this.x, this.y, this.dashDir[0] * 14 * mul / 3, this.dashDir[1] * 14 * mul / 3, 120);
@@ -359,6 +359,12 @@ const Player = {
     FX.ring(this.x, this.y, 10, 180, 0.7, PI_.fx, 4); Grid.impulse(this.x, this.y, 500, 300); Audio2.sfx('respawn');
   },
 
+  // A push, for when only momentum counts: p = v / √(1 - v²/c²) grows by it. However long you push, you never get as fast as light
+  pushed(ax, ay) {
+    const c2 = Gravity.C ** 2, k = 1 / Math.sqrt(Math.max(1e-3, 1 - (this.vx ** 2 + this.vy ** 2) / c2)), px = this.vx * k + ax, py = this.vy * k + ay, q = 1 / Math.sqrt(1 + (px * px + py * py) / c2);
+    this.vx = px * q; this.vy = py * q;
+  },
+
   // ----- per-step update -----
   update(dt, inp) {
     if (this.meas) { this.meas.t += Game.realDt; if (this.meas.t >= this.meas.dur) this.meas = null; }
@@ -372,13 +378,17 @@ const Player = {
     if (!this.dead) this.sprintTick(!!inp.sprint, dt);
     this.sprintK = (this.sprintK || 0) + ((this.sprinting && !this.focusing ? 1 : 0) - (this.sprintK || 0)) * damp(10, dt);
     const sp = pc.speed * Mods.speed * lerp(1, pc.focusMul, this.focusK) * lerp(1, CFG.dash.sprintMul, this.sprintK) * (this.kick > 0 ? 1.05 : 1) * zeno, grip = Anom.mul('grip'), k = damp((mx || my ? pc.grip : 9) * grip, dt);
-    this.vx += (mx * sp - this.vx) * k; this.vy += (my * sp - this.vy) * k;
+    const drift = Anom.active('newton3'), thrust = sp * pc.grip * grip; // drift: only a push changes how fast the cats are, and nothing slows them down
+    if (drift) this.pushed(mx * thrust * dt, my * thrust * dt); else { this.vx += (mx * sp - this.vx) * k; this.vy += (my * sp - this.vy) * k; }
     const held = this.held = Holes.list.length ? Holes.holding(this, sp * grip * 0.81) : null;
-    if (this.dashT > 0) { const ds = pc.speed * Mods.speed * (this.dashMul || CFG.dash.mul) * (held ? Mass.HELD[3] : 1); this.vx = this.dashDir[0] * ds; this.vy = this.dashDir[1] * ds; this.dashT -= dt; if (this.dashT <= 0) { this.vx *= 0.45; this.vy *= 0.45; } }
+    if (this.dashT > 0) { const ds = pc.speed * Mods.speed * (this.dashMul || CFG.dash.mul) * (held ? Mass.HELD[3] : 1);
+      if (drift) { const q = Math.min(dt, this.dashT) / (this.dashLong || 1) * 0.45 * ds; this.pushed(this.dashDir[0] * q, this.dashDir[1] * q); this.dashT -= dt; } // a push like any other, and you keep it
+      else { this.vx = this.dashDir[0] * ds; this.vy = this.dashDir[1] * ds; this.dashT -= dt; if (this.dashT <= 0) { this.vx *= 0.45; this.vy *= 0.45; } } }
     // every field acting on the cat, capped below what the cat can run against, so you can always crawl out of a pull. The one
     // exception: a big black hole holds many cats faster than they run, the bigger the faster, and they have to fold to get away
-    if (Fields.acc.length) { const o = Fields.accel(this.x, this.y, K_CAT, Mass.cats(this.n)), a = Math.hypot(o[0], o[1]), cap = sp * pc.grip * grip * (held ? Mass.HELD[1] + held.L.rh / Mass.HELD[2] : 0.81), f = a > cap ? cap / a : 1; if (held && !(this.folding > 0)) { Notes.obs('hole:' + HOLE_CLASS[held.L.cls].id, 'hold'); Hints.say('Too heavy · fold', COLS.red, 0.4); } this.vx += o[0] * f * dt; this.vy += o[1] * f * dt; }
+    if (Fields.acc.length) { const o = Fields.accel(this.x, this.y, K_CAT, Mass.cats(this.n)), a = Math.hypot(o[0], o[1]), cap = sp * pc.grip * grip * (held ? Mass.HELD[1] + held.L.rh / Mass.HELD[2] : 0.81), f = a > cap ? cap / a : 1; if (held && !(this.folding > 0)) { Notes.obs('hole:' + HOLE_CLASS[held.L.cls].id, 'hold'); Hints.say('Too heavy · fold', COLS.red, 0.4); } if (drift) this.pushed(o[0] * f * dt, o[1] * f * dt); else { this.vx += o[0] * f * dt; this.vy += o[1] * f * dt; } }
     if (Fields.rot.length) { const w = Fields.spin(this.x, this.y, K_CAT) * dt; if (w) rotV(this, w); }
+    if (Fields.drag.length) { const o = Fields.dragged(this.x, this.y); this.x += o[0] * dt; this.y += o[1] * dt; } // space itself moves: turning holes, and waves
     this.x += this.vx * dt; this.y += this.vy * dt;
     contain(this, 18);
     if (Fields.sink.length) { const s = this.branches.filter(b => b.grace <= 0 && Fields.swallow(b.px, b.py, K_CAT)); if (s.length) this.hit(s, 'spaghettified'); if (this.dead) return; }

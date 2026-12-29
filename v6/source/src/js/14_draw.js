@@ -61,12 +61,11 @@ function drawBackdrop(ctx) {
   ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
 
-function drawArena(ctx, vr) {
+function drawArena(ctx) {
   const lw = 2.2 * R.rs / cam.zoom, ac = Theme.c.arena;
   ctx.lineWidth = lw;
   if (World.wrap) { ctx.setLineDash([14, 14]); ctx.strokeStyle = rgba(ac, 0.45); for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) ctx.strokeRect(ox, oy, W, H); ctx.setLineDash([]); return; }
-  // space goes on past the border, but you can't: a veil lies over it, and the border itself is a bright line with a soft glow
-  if (vr.x0 < 0 || vr.y0 < 0 || vr.x1 > W || vr.y1 > H) { ctx.globalAlpha = 0.6; ctx.fillStyle = Theme.bgCss; ctx.beginPath(); ctx.rect(vr.x0, vr.y0, vr.x1 - vr.x0, vr.y1 - vr.y0); ctx.rect(0, 0, W, H); ctx.fill('evenodd'); ctx.globalAlpha = 1; }
+  // space goes on past the border, just as bright, but you can't: a bright line with a soft glow says so
   ctx.strokeStyle = rgba(ac, 0.16); ctx.lineWidth = lw * 6; ctx.strokeRect(0, 0, W, H);
   ctx.strokeStyle = rgba(mixRGB(ac, [255, 255, 255], 0.3), 0.95); ctx.lineWidth = lw * 1.3; ctx.strokeRect(0, 0, W, H);
   ctx.strokeStyle = 'rgba(236,231,255,0.8)'; ctx.lineWidth = lw * 1.8; ctx.beginPath(); // corner brackets
@@ -186,8 +185,8 @@ Game.render = function () {
   ctx.globalAlpha = 1 - 0.7 * Calm.k; drawBackdrop(ctx); ctx.globalAlpha = 1;
   camApply(ctx);
   const vr = viewRect(60), planck = Anom.planck() && Settings.pixelate !== false;
-  Grid.draw(ctx, vr);
-  drawArena(ctx, vr);
+  Grid.draw(ctx, vr); Grid.swell(ctx, vr, [40, 150, 255], [150, 40, 255], 1 - 0.5 * Calm.k);
+  drawArena(ctx);
   Anom.each('drawUnder', ctx); Events.drawUnder(ctx); Holes.drawUnder(ctx); drawBlasts(ctx);
   drawPickups(ctx); drawSpawns(ctx);
   Bullets.drawPlayer(ctx, vr, planck);

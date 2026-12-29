@@ -16,7 +16,7 @@ const r = await p.evaluate(() => {
   let hole;
   const stage = (M, away) => {
     debug.start(1, 'lab', {}); debug.god(true); QCAT.Anom.set([]); Holes.clear(); G.enemies.length = G.spawns.length = G.triads.length = 0;
-    hole = M ? Holes.add(X, Y, M, { arrive: 0 }) : null; if (hole) hole.born = 1; P.x = X + away; P.y = Y;
+    hole = M ? Holes.add(X, Y, M, { arrive: 0 }) : null; if (hole) { hole.born = 1; for (let i = 0; i < 200; i++) Holes.tell(1 / 60); } P.x = X + away; P.y = Y; // the news of it has to arrive first
   };
   // one step with the hole and the cats held where they are
   const step = (hold = true) => { if (hole) Object.assign(hole, { x: X, y: Y, vx: 0, vy: 0, kickT: 1e9 }); EB.n = PB.n = 0; const x = P.x, y = P.y; G.frame(1 / 60); if (hold) Object.assign(P, { x, y, vx: 0, vy: 0 }); };
@@ -45,7 +45,7 @@ const r = await p.evaluate(() => {
   stage(20, 900); const el = G.addEnemy('titan', X, Y, {}); el.made = true; let n = 0; while (!(el.loose > 0) && n++ < 400) step();
   out.elite = { lost: +(1 - el.hp / el.maxHp).toFixed(2), sec: +(n / 60).toFixed(1) }; const d1 = dist(el); for (let i = 0; i < 40; i++) step(); out.elite.away = Math.round(dist(el) - d1); out.elite.M = Math.round(hole.M);
   // the Higgs field makes everything with mass heavier, light it leaves alone
-  stage(20, 900); const hg = G.addEnemy('higgs', X + 500, Y, {}); hg.t = 1; Fields.begin(); const a = (k, neutral) => Math.hypot(...Fields.accel(X + 450, Y, k, 1, neutral)); const inside = [a(0), a(1), a(2), a(3), a(3, true)]; hg.dead = true; Fields.begin(); const plain = [a(0), a(1), a(2), a(3), a(3, true)];
+  stage(20, 900); const hg = G.addEnemy('higgs', X + 500, Y, {}); hg.t = 1; Fields.begin(); const a = (k, neutral) => { if (k < 2) return Math.hypot(...Fields.accel(X + 450, Y, k, 1, neutral)); Fields.flown(X + 450, Y, k, 0, 300, 1, 1 / 60, neutral); return Math.abs(Fields.v[0]); }; /* bullets fly freely */ const inside = [a(0), a(1), a(2), a(3), a(3, true)]; hg.dead = true; Fields.begin(); const plain = [a(0), a(1), a(2), a(3), a(3, true)];
   out.higgs = inside.map((v, i) => +(v / plain[i]).toFixed(2));
   // the setting
   stage(60, 500); for (const [t, x] of [['titan', 700], ['turret', 300], ['electron', 520], ['darkmatter', 600], ['neutronstar', 640]]) G.addEnemy(t, X + x, Y + 90, {}).t = 5; P.x = X + 500; G.frame(1 / 60);
