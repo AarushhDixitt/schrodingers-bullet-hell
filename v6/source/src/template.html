@@ -1585,6 +1585,42 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
   .npage .logbook td:nth-child(6){text-align:right}
   .npage .logbook td.wrap{flex-basis:100%;width:auto}
 }
+/* the one-page paper about a run */
+.panel.sheet1{position:relative;width:min(1080px,100%);padding-top:14px;font-family:var(--serif);color:#d9d3f3}
+.s1-bar{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim);border-bottom:1px solid var(--rule);padding-bottom:10px;margin-bottom:16px}
+.s1-bar b{color:var(--chalk);font-size:17px}.s1-bar .btn{margin-left:auto}
+.s1-head{position:relative;text-align:center;padding:0 190px}
+.panel.sheet1 h2{font-size:30px;line-height:1.12;margin:0 0 6px}
+.s1-head p{margin:0;font-size:16px;color:var(--chalk)}.s1-head small{display:block;margin-top:2px;font-size:12.5px;font-style:italic;color:var(--dim)}
+.s1-head sup{font-size:.7em;vertical-align:super;line-height:0}
+.s1-stamp{position:absolute;right:0;top:4px;max-width:168px;transform:rotate(-8deg);padding:7px 12px 8px;border:3px solid var(--hazard);border-radius:6px;color:var(--hazard);font-family:var(--mono);font-weight:700;font-size:14px;line-height:1.2;letter-spacing:.08em}
+.s1-stamp.ok{border-color:#6dffa6;color:#6dffa6}
+.s1-abs{margin:14px auto 0;max-width:820px;font-size:15.5px;line-height:1.45}.s1-abs b{color:var(--chalk)}
+.s1-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 34px;margin-top:4px}
+.panel.sheet1 h3{margin:13px 0 3px;font:700 15.5px var(--serif);letter-spacing:0;text-transform:none;color:var(--chalk)}
+.s1-cols p{margin:0;font-size:14.8px;line-height:1.45}
+.s1-cols figure{margin:12px 0 0;text-align:center}.s1-cols canvas{display:block;width:100%;height:104px}.s1-cols figcaption{margin-top:4px;font-size:12.5px;font-style:italic;color:var(--dim)}
+.s1-refs{list-style:none;margin:0;padding:0;font-size:13.5px;line-height:1.4}.s1-refs span{color:var(--dim)}
+.s1-rev{margin-top:14px;padding-top:4px;border-top:1px dashed rgba(255,63,180,.4)}
+.panel.sheet1 .s1-rev h3{margin:2px 0 2px;font:400 25px var(--scrawl);color:#ff9ad8;transform:rotate(-1deg);transform-origin:left}
+.s1-rev ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 34px}
+.s1-rev li{font-family:var(--scrawl);font-size:22px;line-height:27px;color:#ff9ad8}
+.report .btn{flex:none;align-self:flex-start;white-space:nowrap;margin-left:auto;padding:3px 10px;font-size:10.5px}
+@media (min-width:561px){.report .btn{margin-left:10px}}
+@media (max-width:760px){
+  .s1-head{padding:0;text-align:left}.panel.sheet1 h2{font-size:25px}.s1-stamp{position:static;display:inline-block;max-width:none;margin:12px 0 0;transform:rotate(-3deg)}
+  .s1-cols,.s1-rev ul{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:560px), (max-height:520px) and (pointer:coarse){
+  #scr-paper{padding:0;align-items:stretch}
+  #scr-paper .panel{width:100%;max-width:none;height:100dvh;max-height:none;overflow-y:auto;margin:0;border:none;border-radius:0;box-shadow:none;padding:0 max(16px,var(--sr)) max(16px,var(--sb)) max(16px,var(--sl))}
+  .s1-bar{position:sticky;top:0;z-index:2;background:rgba(18,14,34,.97);padding-top:max(10px,var(--st))}
+}
+
+/* the obituary of a cat that didn't die has the room the other one has */
+@media (min-width:561px){#scr-win .obit{max-height:none}}
+@media (max-height:460px){#scr-win .obit-h,#scr-win .obit{display:none}}
+.lab-code{display:block;width:100%;margin:0 0 8px;padding:7px 9px;border:1px solid var(--rule);border-radius:4px;background:rgba(8,6,18,.6);color:var(--chalk);font:500 12px var(--mono)}
 </style>
 
 <div id="edge" aria-hidden="true"></div>
@@ -1693,7 +1729,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
       <div class="rp-list" id="rc-list"></div>
     </div>
     <div class="rp-hist" id="rp-hist">
-      <div class="v on"><button aria-expanded="true"><b>[v6.1]</b><span>Read the signs</span></button><p>Bosses show what they are about to do: Maxwell’s Demon wears its memory as sixteen lights, dots mark where the Oscillator’s bullets come back together, and dashes run ahead of the three suns. Many-Worlds drones look like the cats you lost. The first wave ends with a logical qubit, which one cat can’t hurt. A perfect fold hits harder the later you dare. QBism earns its rerolls with near misses and perfect folds. The Research programme starts with a specialisation: one bonus, one downside. The tutorial goes at your pace, one thing at a time. Before a fold, four small corners mark the cat you will land on, and the Observer’s first gaze is slower.</p></div>
+      <div class="v on"><button aria-expanded="true"><b>[v6.1]</b><span>Read the signs</span></button><p>Bosses show what they are about to do: Maxwell’s Demon wears its memory as sixteen lights, dots mark where the Oscillator’s bullets come back together, and dashes run ahead of the three suns. Many-Worlds drones look like the cats you lost. The first wave ends with a logical qubit, which one cat can’t hurt. A perfect fold hits harder the later you dare. QBism earns its rerolls with near misses and perfect folds. The Research programme starts with a specialisation: one bonus, one downside. Every run ends as a one-page paper, read by Reviewer 2, and whoever wins gets an obituary, withdrawn. A setup in the Laboratory can be copied as a short code and sent to a friend. The tutorial goes at your pace, one thing at a time. Before a fold, four small corners mark the cat you will land on, and the Observer’s first gaze is slower.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v6]</b><span>A new box</span></button><p>A fifth interpretation, Superdeterminism: your next hit is already decided, and you can see how many cats you must be to survive it, sometimes many and sometimes only two. Some discoveries are much stronger and have a price, written on the card. Veteran cats come back at every split and are each good at one thing. The mouse has its own cursor, in your palette’s colours, and the cabinet has 25 more. More things pay medals, there are 36 new publications, and everything in the cabinet costs less. Every song has a name, you can pick which one plays on the title page, and one song fades into the next. This one is now called Cloud Edition, written in JavaScript. Wormholes carry everyone and every bullet, a sideways sprint slips out of the Observer’s gaze, and the Double Slit’s wall stops your shots everywhere but at the slits. Save codes are really codes now, so codes copied before this no longer load. Quitting takes one press, and a button that asks twice turns red. Version 5 is finished, and this one uses the same save, so your progress, cats and settings are already here. An app installed as version 5 offers to update. The older versions can still be played from the version picker.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v5.4]</b><span>Pick up where you left off</span></button><p>A run is saved at the start of every wave, and Continue on the title page picks it up again. A 3, 2, 1 before the run moves after a pause. Restart and Quit ask for a second press. Focus and sprint can be held or toggled. Controller buttons can be changed, and the game pauses if the controller disconnects. Everything has a mass: black holes pull heavy things hardest, grow by what they swallow and stretch whatever comes close, and anything heavy enough bends the space around it. The bigger the hole, the fewer cats can outrun it; one always can. Neutron stars, quasars and magnetars pull a little too, but never hold you. The settings are grouped by what you would look for, and each one says what its current choice does. The cabinet has 16 new cats, 12 new bullet trails and 10 new palettes, each in its own tab, a cat for every boss you beat, and the old cats fit their clothes. A palette now also colours the background, the HUD, power-ups and superposition effects.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v5.3]</b><span>A title page that fits</span></button><p>The title page and this one fit any screen without scrolling: a live Figure 1, a table with your best result, and plain names on the buttons with the section each one is in the paper. The demo cats no longer blink. Setting up a run and pausing fit without scrolling too.</p></div>
@@ -1919,12 +1955,27 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
     <p class="earn" id="win-earn"></p>
     <p class="odds" id="win-odds"></p>
     <div class="report" id="win-report"></div>
+    <p class="obit-h">Obituary, withdrawn</p>
+    <p class="obit" id="win-obit"></p>
     <div class="actions">
       <button class="btn-primary" id="b-win-endless">Try Endless</button>
       <button class="btn" id="b-win-title">Title</button>
       <button class="btn" id="b-win-copy">Copy result</button>
     </div>
   </div>
+</section>
+
+<section id="scr-paper" class="screen scrim" hidden aria-label="The paper about your run">
+  <article class="panel sheet1">
+    <header class="s1-bar"><b>arXiv</b><i aria-hidden="true">›</i><span>quant-ph</span><i aria-hidden="true">›</i><span id="s1-id"></span><button class="btn" id="b-paper-back">Back</button></header>
+    <div class="s1-head"><h2 id="s1-title"></h2><p id="s1-by"></p><div class="s1-stamp" id="s1-stamp"></div></div>
+    <p class="s1-abs" id="s1-abs"></p>
+    <div class="s1-cols">
+      <div id="s1-left"></div>
+      <div id="s1-right"></div>
+    </div>
+    <aside class="s1-rev" aria-label="Comments by Reviewer 2"><h3>Reviewer 2 writes</h3><ul id="s1-rev"></ul></aside>
+  </article>
 </section>
 
 <section id="scr-cabinet" class="screen scrim" hidden aria-label="Cabinet">
@@ -2108,7 +2159,10 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
     <details class="lab-sec" data-k="lab-boss"><summary class="lab-h">Bosses</summary><div class="chips" id="lab-boss"></div></details>
     <details class="lab-sec" data-k="lab-cheats"><summary class="lab-h">Cheats</summary><div class="chips" id="lab-cheats"></div></details>
     <div class="lab-h">Session</div>
+    <input class="lab-code" id="lab-code" hidden aria-label="Lab code" spellcheck="false" autocomplete="off" placeholder="Paste a lab code here">
     <div class="chips">
+      <button class="chip sel" id="lab-copy">Copy this setup</button>
+      <button class="chip sel" id="lab-load">Load a copied code</button>
       <button class="chip sel" id="lab-clear">Clear the arena</button>
       <button class="chip sel" id="lab-exit">Leave the lab</button>
     </div>

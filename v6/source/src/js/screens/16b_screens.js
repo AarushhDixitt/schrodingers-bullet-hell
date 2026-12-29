@@ -129,6 +129,7 @@ const Screens = {
     $('use-upg2').addEventListener('change', e => { if (this.midRun()) { e.target.checked = Save.d.useUpg; return; } Save.d.useUpg = e.target.checked; Save.write(); });
     on('b-refund', () => this.refund());
     on('b-refs-back', () => this.close('scr-refs'));
+    on('b-paper-back', () => this.close('scr-paper'));
     on('rt-refs', () => this.refsTab('refs')); on('rt-hist', () => this.refsTab('hist')); on('rt-cred', () => this.refsTab('cred')); RefPages.init(); CreditPages.init();
     // one revision open at a time, so the page keeps its height
     $('rp-hist').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const v of $('rp-hist').children) { const on = v === b.parentNode; v.classList.toggle('on', on); v.firstElementChild.setAttribute('aria-expanded', String(on)); } UI.fitScreens(); });

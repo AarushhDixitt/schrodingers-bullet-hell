@@ -68,6 +68,7 @@ Most things are a row in a table. The comment on top of each table explains its 
 | Suspended law of physics | `LAWS` | `game/10_laws` |
 | Space weather | `EVENTS` | `game/10c_events` |
 | Lab notes about any of them | `NOTE_SRC` | `meta/05e_notes_text` |
+| Discovery, interpretation, specialisation | `PERKS`, `SCHOOLS`, `SPECS` | `meta/01b_save` |
 | Setting | `SETTINGS_UI` | `screens/16b_screens`, with its first value in `Settings` in `game/12_game` |
 | Sound effect | `SFX` | `sound/15_audio` |
 | Number for tuning, difficulty, chapter | `CFG`, `DIFFS`, `CHAPTERS` | `core/01_config` |
@@ -101,7 +102,8 @@ starts from the date, so everybody meets the same run. `Math.random` is for thin
 ## The two editions
 
 Cloud Edition and Tachyon Edition should play the same. A change to a number, a rule or a text here has to be made there too.
-Both write and read the same save codes (`meta/01e_codes`).
+Both write and read the same save codes (`meta/01e_codes`) and lab codes (`meta/01f_labcode`). The files in `src/data/` (the texts of the
+paper about a run, the numbers in a lab code) are the same in both, to the letter: the build puts them in as `PAPER` and `LAB_IDS`.
 
 ## Building
 
@@ -135,6 +137,10 @@ a few shortcuts such as `QCAT.debug.boss('slit')`. Each is started with `node te
 | `qol` | continuing a run, pausing, second presses, controller buttons |
 | `codes` | does every save come back out of its code? |
 | `medals` | what pays, and that it pays once |
+| `signs` | do the bosses' signs keep their word? Also logical qubits, late folds, earned rerolls, specialisations |
+| `tutorial` | plays every step of the tutorial, once well and once badly |
+| `clearer` | messages that wait for a calm moment, the marker where a fold lands |
+| `paper` | does every kind of run get whole sentences in its paper? Do lab codes come back as they were? |
 | `layout`, `hudfit` | does everything fit on phones and computers, with no text on top of other text? |
 
 ## Where to begin
