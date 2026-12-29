@@ -46,7 +46,9 @@ vector<Room*> reachable() { vector<Room*> out; if (map.empty()) return out; if (
 static void showMap() {
   director.phase = Director::Map; auto& G = game; if (G.boss) G.removeBoss(); G.enemies.clear(); G.spawns.clear(); G.triads.clear(); laws::clear(); holes::clear(); weather::clear(); volley::clear(); G.pickups.clear(); if (nobody()) { auto r = reachable(); if (!r.empty()) enter(*r[0]); return; } sound::music("wave", 1); game.ask({Ask::Map, title(), "", nullptr});
 }
-void begin() { cycle = 1; fund = 60; rooms = 0; beaten.clear(); harder = race = published = false; fridge = boost = 0; room.clear(); newMap(); showMap(); }
+void begin() { cycle = 1; fund = 60; rooms = 0; beaten.clear(); harder = race = published = false; fridge = boost = 0; room.clear(); newMap(); if (nobody() || !run::on) { showMap(); return; }
+  game.ask({Ask::Special, "", "", [] { if (run::grant("start")) game.ask({Ask::Discovery, "Prior publication", "Your grant lets you start with one discovery. Choose it.", showMap}); else showMap(); }});
+}
 
 // ----- rooms with cards -----
 static int owned() { int n = 0; for (auto& [id, k] : run::found) n += k; return n; }
@@ -93,7 +95,7 @@ void enter(Room& r) {
 }
 WaveDef wave(int n) {
   WaveDef d; d.n = n; d.room = room.empty() ? "exp" : room; d.level = 3 + (cycle - 1) * 12 + layer * 1.6; auto& C = config::chapters; const string& k = d.room;
-  if (k == "boss") { d.boss = boss; d.name = bosses::nameOf(boss); if (cycle >= 2) d.laws = waves::pickLaws(std::min(2, cycle - 1), true, looks()); d.hpMul = 1 + 0.12 * (cycle - 1); for (size_t i = 0; i < C.size(); i++) if (C[i].boss == boss) d.chapter = int(i) + 1; return d; }
+  if (k == "boss") { d.boss = boss; d.name = bosses::nameOf(boss); if (cycle >= 2) d.laws = waves::pickLaws(std::min(2, cycle - 1), true, looks()); d.hpMul = (1 + 0.12 * (cycle - 1)) * mods.bossHp; for (size_t i = 0; i < C.size(); i++) if (C[i].boss == boss) d.chapter = int(i) + 1; return d; }
   int laws = k == "risk" ? 2 : k == "anom" && !hardEnough() ? 3 : 1; if (harder) { laws++; harder = false; }
   d.laws = waves::pickLaws(laws, false, looks()); d.weather = k == "anom" && hardEnough(); d.budgetMul = k == "risk" ? 1.3 : k == "anom" ? 1.15 : 1; d.elites = (k == "risk" || race) && hardEnough() ? 1 : 0; d.chapter = std::min(int(C.size()), cycle * 3); return d;
 }
@@ -101,7 +103,7 @@ void fightStarts() { // what was bought for this fight
   if (fridge > 0) { player.fridge = fridge; fridge = 0; feed("Dilution fridge on", "cyan", "20 s"); }
   if (boost > 0) { player.boost = boost; player.boostQ = std::max(1, player.boostQ); boost = 0; feed("Ĥ⁺ voucher used", "gold", "30 s"); }
 }
-static double pay(const string& k) { return kind(k).fund * (1 + 0.15 * (cycle - 1)); }
+static double pay(const string& k) { return kind(k).fund * (1 + 0.15 * (cycle - 1)) * mods.fund; }
 void roomCleared() { int got = earn(pay(room)); feed(str("+%d funding", got), "gold", lower(kind(room).name)); if (race) { race = false; feat("rival"); offer("You beat the rival group. Choose a discovery.", showMap); } else showMap(); }
 
 static void nextCycle() { cycle++; newMap(); banner(tenure() ? "TENURE TRACK" : str("GRANT CYCLE %s", roman(cycle)), tenure() ? "No end in sight. Every cycle is harder." : "New funding, new rooms, a harder boss.", 2); showMap(); }

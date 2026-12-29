@@ -50,7 +50,7 @@ bool back() { // Escape, or B on a controller
   if (up("scr-choice") || up("scr-room") || up("scr-map")) return true; for (const char* id : {"scr-daily", "scr-tutoffer"}) if (up(id)) { need(id).hide(); return true; }
   for (const char* id : OVERLAYS) if (up(id)) { hide(id); return true; } if (up("scr-pause")) { resume(); return true; } return true;
 }
-void asked(const Ask& a) { hands(false); page::root.cls("playing"); switch (a.what) { case Ask::Pause: pause(); break; case Ask::School: choice::school(a); break; case Ask::Discovery: choice::discovery(a); break; case Ask::Map: map::open(); break; case Ask::Room: choice::room(a); break; case Ask::GameOver: report::over(); break; case Ask::Victory: report::won(); break; } }
+void asked(const Ask& a) { hands(false); page::root.cls("playing"); switch (a.what) { case Ask::Pause: pause(); break; case Ask::Special: choice::special(a); break; case Ask::School: choice::school(a); break; case Ask::Discovery: choice::discovery(a); break; case Ask::Map: map::open(); break; case Ask::Room: choice::room(a); break; case Ask::GameOver: report::over(); break; case Ask::Victory: report::won(); break; } }
 }
 bool up(const string& id) { Node* n = page::id(id); return n && !n->hidden(); }
 bool open() { return page::showing(); }

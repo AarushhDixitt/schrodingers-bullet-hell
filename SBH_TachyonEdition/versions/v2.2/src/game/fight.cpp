@@ -129,11 +129,11 @@ void Game::tickBlasts(double dt) { // vacuum decay: a ring where something died,
     blastAt(b.x, b.y, b.r, cfg.decay.dmg * mods.dmg); player.hit(player.near(b.x, b.y, b.r + hitR() * 0.5), "vacuum decay");
   }
 }
-void Game::foldBlast(double x, double y, int N, double k0, double dmgK) {
+void Game::foldBlast(double x, double y, int N, double k0, double dmgK, double hits) {
   double R = (130 + 70 * std::log2(std::max(2, N))) * mods.foldR * std::sqrt(k0), dmg = (4 + 2.6 * N) * mods.foldDmg * k0 * dmgK; inFold = true; foldKills = 0;
   fx::ring(x, y, 10, R, 0.55, Hue::cyan, 7); fx::ring(x, y, 10, R * 0.75, 0.45, Hue::magenta, 4); fx::ring(x, y, 10, R * 1.1, 0.7, Hue::gold, 2); for (int k = 0; k < 4; k++) fx::burst(x, y, 16, R * 2.2, k * 8, {.life = 0.55, .size = 4});
   grid::impulse(x, y, 1100 + N * 40, R * 1.4); post.waves.push_back({x, y, 0, R * 1.3, 0, 0.6, 0.025}); cam.shake(0.3 + N * 0.02); post.ca = most(post.ca, 0.012); sfx("fold", N); sound::meow(N >= 8 ? "big" : "happy");
-  if (int n = volley::clear(x, y, R, 1)) addScore(n * 10, x, y - 70, str("%d bullets absorbed", n));
+  if (int n = volley::clear(x, y, R, 1)) addScore(n * 10, x, y - 70, str("%d bullet%s absorbed", n, n == 1 ? "" : "s"));
   vector<Enemy*> row = enemies.list();
   for (Enemy* p : row) {
     Enemy& e = *p; if (e.dead || !e.id || e.spawning) continue; double dx = world::dx(e.x - x), dy = world::dy(e.y - y), d = len(dx, dy); if (d >= R + e.r) continue; double k = 1 - 0.5 * d / (R + e.r); if (!d) d = 1;
@@ -141,7 +141,7 @@ void Game::foldBlast(double x, double y, int N, double k0, double dmgK) {
     if (e.boss || e.elite || e.kind->armour) { damage(e, dmg * k, e.x, e.y); continue; }
     e.hp -= dmg * k; e.flash = 0.1; if (e.hp <= 0) kill(e, "fold");
   }
-  fx::text(x, y - 40, string("Ĥ") + (N > 2 ? "^⊗" + str("%.0f", std::log2(N)) : string()) + str("  fold ×%d", N), Hue::cyan, {.size = 16, .life = 0.9, .serif = true}); inFold = false;
+  fx::text(x, y - 40, string("Ĥ") + (N > 2 ? "^⊗" + str("%.0f", std::log2(N)) : string()) + str("  fold ×%d", N) + (hits > 1 ? str("   hits ×%.1f", hits) : string()), hits > 2.4 ? Hue::gold : Hue::cyan, {.size = hits > 1 ? 18.0 : 16.0, .life = 0.9, .serif = true}); inFold = false;
   if (foldKills >= 8) feat("chain8"); if (foldKills >= 16) feat("chain16"); if (N >= 16) feat("fold16"); if (N >= 64) feat("fold64");
 }
 void Game::beam(double x, double y, double a, double length, double half, const string& cause) { player.hit(player.onLine(x, y, a, length, half), cause); }
@@ -208,7 +208,7 @@ void Game::collideCats() {
     for (size_t k = 0; k < P.cats.size(); k++) {
       Cat& c = P.cats[k]; double dx = world::dx(b.x - c.x), dy = world::dy(b.y - c.y), d2 = dx * dx + dy * dy; danger = least(danger, d2); if (c.grace > 0) continue; // still flying out of a split
       if (d2 < sq(b.r * 0.78 + hr)) { if (!safe) { struck[k] = 1; used = true; } }
-      else if (d2 < sq(b.r + gr) && !b.grazed) { b.grazed = true; stats.grazes++; addScore(8 * mods.graze); P.coh = least(cfg.coh.max, P.coh + 0.6 * mods.graze); fx::sparks(c.x + dx * 0.5, c.y + dy * 0.5, 2, 160, Hue::white, std::atan2(-dy, -dx), 1.2, 0.2); sfx("graze"); }
+      else if (d2 < sq(b.r + gr) && !b.grazed) { b.grazed = true; stats.grazes++; addScore(8 * mods.graze); P.coh = least(cfg.coh.max, P.coh + 0.6 * mods.graze); P.learn(cfg.evid.graze); fx::sparks(c.x + dx * 0.5, c.y + dy * 0.5, 2, 160, Hue::white, std::atan2(-dy, -dx), 1.2, 0.2); sfx("graze"); }
     }
     if (used) spent.push_back(i);
   }

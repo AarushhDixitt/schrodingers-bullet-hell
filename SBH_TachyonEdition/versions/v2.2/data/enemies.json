@@ -2,6 +2,7 @@
  "types": {
   "electron": {"r":10,"hp":1,"score":50,"col":"amber","mass":0.6,"info":["Electron","Swarms toward you on a wobbling path. Weak, but there are a lot of them."],"move":{"chase":160,"acc":2.4,"wob":[90,5]}},
   "proton": {"r":17,"hp":5,"score":150,"col":"coral","mass":2,"info":["Proton","Slow and sturdy. Fires single aimed shots."],"move":{"chase":85,"acc":1.5},"fire":{"first":[1.2,2.2],"every":[2.1,2.8],"speed":235,"b":{"col":"coral","r":7}}},
+  "logical": {"r":18,"hp":9,"score":260,"col":"ice","mass":2.2,"info":["Logical qubit","An error-correcting code. It repairs whatever one cat does to it, so split: two cats at once are more than it can fix."],"move":{"chase":62,"acc":1.2},"fire":{"first":[1.6,2.6],"every":[2.6,3.4],"speed":215,"b":{"col":"ice","r":7}}},
   "muon": {"r":12,"hp":3,"score":120,"col":"orange","mass":0.9,"info":["Muon","A fast chaser that decays after a few seconds into a ring of eight bullets. The arc around it is its countdown."],"move":{"chase":255,"acc":1.6}},
   "tachyon": {"r":12,"hp":3,"score":160,"col":"pink","mass":0.8,"info":["Tachyon","Draws a dashed line to where it is going, then dashes along it. Step off the line."]},
   "quark": {"r":10,"hp":3,"score":100,"col":"red","mass":0.7,"info":["Quark triad","Three quarks on gluon strings. Kill all three within about three seconds, or the dead ones grow back.","3 hits each"]},
@@ -39,6 +40,7 @@
   "tachyons": {"cost":4,"min":3,"w":1.2,"type":"tachyon","n":[2,3],"at":["cloud",90],"gap":0.15},
   "physicists": {"cost":4,"min":5,"w":1,"type":"physicist","at":["row",50,20],"gap":0.2},
   "positrons": {"cost":3,"min":6,"w":1.2,"type":"positron","n":[4,6],"at":["cloud",60],"gap":0.06},
+  "logical": {"cost":5,"min":7,"w":0.6,"type":"logical","n":[1,2],"at":["row",90,30],"gap":0.3},
   "triad": {"cost":4,"min":7,"w":1.1,"type":"@triad"},
   "neutrinos": {"cost":3,"min":9,"w":1,"type":"neutrino","n":[3,5],"at":["stream"],"gap":0.3},
   "turret": {"cost":6,"min":9,"type":"turret"},

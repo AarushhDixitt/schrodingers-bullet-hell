@@ -3,6 +3,7 @@
 //   tips     a pulsing key and one word, the first few times a move would help, until you have used it often enough
 //   strip    the four moves with their keys, lit when they are ready, and above it the power-ups with a draining bar
 //   chips    one icon for every suspended law, at the left edge
+#include "game/enemies/kinds.h"
 #include "game/hud/hud.h"
 #include "game/laws.h"
 #include "game/tutorial.h"
@@ -46,6 +47,7 @@ void tickMoves(double dt) {
   if ((words.t += dt) > words.length) words.text.clear(); if (tip_.move >= 0 && (tip_.t += dt) > 3.2) tip_.move = -1; for (double& r : red) r = most(0, r - dt); if (!game.playing() || player.dead) return; Player& P = player;
   if (P.focusing && len(P.vx, P.vy) > 30 && (focusT += dt) > 1.5) { focusT = -1e9; use(2); } tip_.pause -= dt; if (!tipsOn()) return;
   if (!P.splits && director.phase == Director::Fight && director.t > 1.2 && !game.stats.splits) { offer("split", "start"); return; } if (P.splits && P.coh < 30 && P.fridge <= 0) { offer("fold", "coh"); return; }
+  if (!P.splits) for (Enemy* e : game.enemies.list()) if (!e->dead && kinds::repairing(*e)) { offer("split", "logical"); return; }
   int near = 0; for (auto& b : bullets) if (b.delay <= 0 && !b.faint() && world::dist2(b.x, b.y, P.x, P.y) < 230 * 230 && ++near >= 7) break; if (near >= 7) { offer(!P.splits && used(0) < 6 ? "split" : "focus", "crowd"); return; }
   double close = 1e9; for (Enemy* e : game.enemies.list()) if (!e->dead && !e->harmless) close = least(close, world::dist2(e->x, e->y, P.x, P.y)); farT = !game.enemies.list().empty() && !game.boss && close > 760 * 760 ? farT + dt : 0; if (farT > 3) { farT = 0; offer("dash", "far"); }
 }

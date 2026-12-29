@@ -5,9 +5,10 @@ using namespace enemies; using namespace pen; using namespace kinds;
 namespace {
 enum { Rest, Aiming, Dash }; struct Tachyon { double x, y; };          // where it is going
 struct Neutrino { float trail[20]; int n; double wait; };
-struct Alpha { double x, y, spin; };
+struct Alpha { double x, y, spin; }; struct Logical { double fix, gap; }; // fix: it is repairing a hit, gap: how far its shell is open
 const int FLAVOURS[] = {Hue::green, Hue::orange, Hue::violet};
 
+bool twoAtOnce() { return player.cats.size() + player.ghosts.size() > 1 || game.inFold; } // two errors at the same time: more than a logical qubit can fix
 void tachyon(Enemy& e, double dt) { // rests, draws a line to where it will go, then dashes along it
   auto& T = e.own<Tachyon>(); e.st -= dt;
   if (e.state == Rest) {
@@ -45,11 +46,24 @@ void virtualPair(Enemy& e, double dt) { // they fly apart, come back and annihil
   else slowDown(e, 1.2, dt); move(e, dt);
 }
 }
+bool kinds::repairing(Enemy& e) { return e.kind == kind("logical") && e.own<Logical>().fix > 0; }
 void kinds::particles() {
   auto& el = edit("electron"); el.init = [](Enemy& e, const Extra&) { e.spd = rnd(150, 185); };
   el.draw = [](Enemy& e, Canvas& c, double x, double y) { at(c, x, y, e.t * 2 + e.ph, 1, [&] { fainter(c, 0.75, [&] { oval(c, 0, 0, 13, 5.5, 0, PAL[e.col], 1.6); }); spot(c, std::cos(e.t * 9) * 13, std::sin(e.t * 9) * 5.5, 2.2, WHITE); }); spot(c, x, y, 5.5, PAL[e.col]); };
 
   edit("proton").draw = [](Enemy& e, Canvas& c, double x, double y) { circle(c, x, y, 15, PAL[e.col], 2.6); fainter(c, 0.18, [&] { spot(c, x, y, 15, PAL[e.col]); }); for (int k = 0; k < 3; k++) { double a = e.t * 2.2 + k * TAU / 3; spot(c, x + std::cos(a) * 7, y + std::sin(a) * 7, 3.6, PAL[k == 2 ? Hue::violet : Hue::orange]); } };
+
+  // a quantum error-correcting code: it repairs one error at a time, so the shots of a single cat do nothing. Two cats (or drones), or a fold, get through
+  auto& lo = edit("logical"); lo.tick = [](Enemy& e, double dt) { auto& q = e.own<Logical>(); q.fix = most(0, q.fix - dt); q.gap += ((twoAtOnce() ? 1 : 0) - q.gap) * damp(9, dt); };
+  lo.armour = [](Enemy& e, double dmg, double x, double y) {
+    if (twoAtOnce()) { seen(e, "two"); return dmg; } auto& q = e.own<Logical>(); if (q.fix <= 0) fx::text(e.x, e.y - 30, "corrected", Hue::chalk, {.size = 13, .life = 0.8, .serif = true});
+    if (q.fix < 0.5) q.fix = 0.9; seen(e, "fixed"); fx::sparks(x, y, 2, 120, Hue::chalk, 0, TAU, 0.2); return 0.0;
+  };
+  lo.draw = [](Enemy& e, Canvas& c, double x, double y) { // three qubits that check each other, in a shell that is closed to one cat and opens for two
+    auto& q = e.own<Logical>(); double g = q.gap, a = e.t * 0.7; Rgb col = PAL[e.col]; Vec p[3]; for (int k = 0; k < 3; k++) p[k] = {x + std::cos(a + k * TAU / 3) * 8.5, y + std::sin(a + k * TAU / 3) * 8.5};
+    fainter(c, 0.7, [&] { c.strokeStyle = col; c.lineWidth = 1.6; c.beginPath(); c.poly({p[0], p[1], p[2]}); c.stroke(); }); for (auto& d : p) spot(c, d.x, d.y, 4.2, g > 0.5 ? WHITE : col);
+    fainter(c, 1 - 0.35 * g, [&] { for (int k = 0; k < 3; k++) { double m = -a * 0.6 + k * TAU / 3, h = PI / 3 - 0.55 * g; arc(c, x, y, 18 + 3 * g, m - h, m + h, q.fix > 0.5 ? WHITE : col, 3.4 - 1.6 * g); } });
+  };
 
   auto& mu = edit("muon"); mu.pose = [](Enemy& e, double dt) { e.life = (e.life <= 0 ? 7 : e.life) - dt; e.st0 = 7; }; mu.init = [](Enemy& e, const Extra&) { e.life = e.st0 = rnd(5.5, 7.5); };
   mu.tick = [](Enemy& e, double dt) { decays(e, dt, [](Enemy& e) { seen(e, "decay"); volley::ring(e.x, e.y, 8, 190, {.hue = Hue::orange, .r = 6.5}, rnd(TAU)); words(e.x, e.y - 18, "μ⁻ → e⁻ ν̄ ν", Hue::orange, 12, 0.9); }); };

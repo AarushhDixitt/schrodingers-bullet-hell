@@ -58,7 +58,7 @@ struct WaveLasted { int n; double seconds; };                    // for the spli
 struct Survived { double p; };
 struct CatDied { string cause; };
 struct Ask {                                                    // the game stops here until a page has an answer
-  enum What { Pause, School, Discovery, Map, Room, GameOver, Victory } what; string title, text; std::function<void()> then; bool paper = false; // paper: right after a boss, so the page shows what was published about it
+  enum What { Pause, Special, School, Discovery, Map, Room, GameOver, Victory } what; string title, text; std::function<void()> then; bool paper = false; // paper: right after a boss, so the page shows what was published about it
 };
 
 struct Game {
@@ -107,7 +107,7 @@ struct Game {
   void damage(Enemy& e, double dmg, double x, double y, bool viaLink = false);
   void kill(Enemy& e, const char* cause, bool silent = false);
   void blastAt(double x, double y, double r, double dmg);       // hurts every enemy in a circle
-  void foldBlast(double x, double y, int n, double k = 1, double dmgK = 1);
+  void foldBlast(double x, double y, int n, double k = 1, double dmgK = 1, double hits = 1); // k: bigger and harder, dmgK: only harder, hits: what the words say
   void collapseWave(double x, double y);
   void annihilate(double x, double y, double r, double dmg, bool hurtsPlayer = false);
   void beam(double x, double y, double angle, double length, double half, const string& cause);

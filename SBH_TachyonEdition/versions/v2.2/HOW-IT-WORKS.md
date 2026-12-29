@@ -161,6 +161,7 @@ that only look nice, like sparks. If a spark used the first kind, the daily run 
 | `test-signs`, with a folder for pictures | do the signs keep their word: the suns where the dashes led, the bullets at their dot when the ring closes? |
 | `test-paper`, with a folder for pictures | does every kind of run get whole sentences in its paper and its obituary, and does the page fit? |
 | `test-labcode` | does every Laboratory setup come back out of its code, and is a wrong letter noticed? |
+| `test-newrules` | the logical qubit, timed folds, earned rerolls and specialisations: do they do what their texts say, and are they saved with a run? |
 | `test-rules` | small experiments, each of them once a mistake: what killed you, wormholes, two laws at once ... |
 | `test-gravity` | do the equations of gravity give what they should? And does one cat get away from every hole? |
 | `test-balance 3 1 40` | an autopilot plays all waves three times and writes down how it went |

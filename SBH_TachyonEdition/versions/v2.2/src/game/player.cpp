@@ -33,7 +33,7 @@ Cat Player::makeCat(int bits, double re, double im, string who) const {
   Cat c; c.bits = bits; c.re = re; c.im = im; c.x = x; c.y = y; c.fireT = rnd() / cfg.player.fireRate; c.id = ++lastCat; c.name = who.empty() ? lineage::name() : std::move(who); c.trait = lineage::trait(c.name); return c;
 }
 void Player::reset(double atX, double atY) {
-  Player p; p.x = atX; p.y = atY; p.coh = cfg.coh.max; p.name = name; p.fate = fate; p.rerolls = rerolls; p.aim = aim; p.turnT = turnT; p.lastPerfect = lastPerfect; p.liveT = liveT;
+  Player p; p.x = atX; p.y = atY; p.coh = cfg.coh.max; p.name = name; p.fate = fate; p.rerolls = rerolls; p.evid = evid; p.aim = aim; p.turnT = turnT; p.lastPerfect = lastPerfect; p.liveT = liveT;
   for (auto& g : ghosts) if (g.drone) p.ghosts.push_back(g);
   *this = std::move(p); cats.push_back(makeCat(0, 1, 0, name));
 }

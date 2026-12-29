@@ -66,7 +66,7 @@ Box psi(Canvas& c, double L, double B) {
   double py = Y - 12; auto line = [&](const string& s, Rgb col) { text(c, s, input::touch ? x + pw : x, py, label(10.5), col, input::touch ? Align::Right : Align::Left); py -= 16; }; // above the panel: what else is there
   if (run::immortal > 0 && game.mode == Mode::Arcade) { bool no = run::is("sd"); line(str("∞ quantum immortality × %d%s", run::immortal, no ? " · no use now" : ""), no ? tint::dim : tint::gold); }
   if (fated && P.fate.size() > 1) { string then; for (size_t i = 1; i < P.fate.size(); i++) then += (i > 1 ? ", then " : "then ") + Player::fateShort(P.fate[i]); line(then, tint::chalk); } // Initial conditions: the hits after the next one
-  if (run::is("qb") && game.mode == Mode::Arcade) line(str("ℚ rerolls this wave · %d", P.rerolls), hex(0x8cd4ff));
+  if (run::is("qb") && game.mode == Mode::Arcade) line(str("ℚ rerolls %d of %d", P.rerolls, mods.rerolls) + (P.rerolls < mods.rerolls ? str(" · evidence %d%%", int(P.evid)) : string()), hex(0x8cd4ff));
   if (P.shield) line("⊡ Zeno shield ready", tint::cyan);
   if (P.foldCd > 0 && P.splits) line("Ĥ† recharging", tint::dim);
   double top = py < Y - 12 ? py + 4 : Y; return {X, top, cw, B - top};

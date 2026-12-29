@@ -46,7 +46,7 @@ static void headStart(int skipped) { // starting partway: an interpretation, and
   auto go = [skipped] {
     for (int k = 0; k < skipped; k++) if (auto o = run::offer(1); !o.empty()) run::take(o[0]);
     if (skipped) game.later(0.3, [skipped] { note("Head start", str("You begin with %d discover%s from earlier papers. The pause menu lists them.", skipped, skipped == 1 ? "y" : "ies")); });
-    if (run::grant("start") && !events::listeners<Ask>().empty()) game.ask({Ask::Discovery, "Prior publication", "Your grant lets you start with one discovery. Choose it.", nullptr});
+    if (run::grant("start") && game.variant != Variant::Programme && !events::listeners<Ask>().empty()) game.ask({Ask::Discovery, "Prior publication", "Your grant lets you start with one discovery. Choose it.", nullptr});
   };
   if (skipped && !events::listeners<Ask>().empty()) { game.ask({Ask::School, "", "", go}); return; } if (skipped) run::choose(looks().pick(run::schools()).id); go();
 }

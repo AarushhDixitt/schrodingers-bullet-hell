@@ -79,5 +79,5 @@ namespace pausing { void start(); void refresh(); }
 namespace sheet { void start(); void open(const string& from); } // the one-page paper about a run
 namespace report { void start(); void over(); void won(); }
 namespace map { void start(); void open(); void refresh(); }
-namespace choice { void start(); void discovery(const Ask& a); void school(const Ask& a); void room(const Ask& a); bool number(int k); }
+namespace choice { void start(); void discovery(const Ask& a); void special(const Ask& a); void school(const Ask& a); void room(const Ask& a); bool number(int k); }
 }

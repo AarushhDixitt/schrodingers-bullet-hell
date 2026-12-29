@@ -21,6 +21,7 @@ inline void words(double x, double y, const char* s, int hue, double size = 12, 
 inline void slowDown(Enemy& e, double rate, double dt) { double k = std::exp(-rate * dt); e.vx *= k; e.vy *= k; }
 // counts e.life down; at the end it does its thing and is gone
 template <class F> void decays(Enemy& e, double dt, F fn) { if ((e.life -= dt) <= 0) { fn(e); game.kill(e, "decay", true); } }
+bool repairing(Enemy& e);                                              // a logical qubit that has just undone a hit
 inline void seen(Enemy& e, const char* what) { learned("enemy:" + e.kind->id, what); }
 inline void eliteSays(Enemy& e, std::initializer_list<const char*> lines) { game.say(e, *(lines.begin() + rndi(0, int(lines.size()) - 1)), 2.4); }
 }

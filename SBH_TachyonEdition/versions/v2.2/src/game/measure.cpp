@@ -62,32 +62,33 @@ Vec Player::landing(const Cat** on) const { // where a fold would land right now
 }
 bool Player::fold() {
   why = !splits ? "one" : foldCd > 0 ? "cool" : ""; if (dead || !splits || folding > 0 || foldCd > 0) return false;
-  foldTo = landing(); folding = cfg.fold.dur; foldN = n(); perfect = threatened(); foldFromX = x; foldFromY = y; sfx("foldStart"); return true;
+  foldTo = landing(); folding = cfg.fold.dur; foldN = n(); timing = late(); perfect = timing >= 0; foldFromX = x; foldFromY = y; sfx("foldStart"); return true;
 }
-bool Player::threatened() const { // is something about to hit one of the cats?
-  double T = cfg.fold.perfectLook * mods.perfectW, pad = cfg.fold.perfectPad * mods.perfectW, hr = game.hitR();
+double Player::late() const { // over everything that is about to hit one of the cats. A body, a beam or a hole can't tell how soon, so it counts as half
+  double best = -1;  double T = cfg.fold.perfectLook * mods.perfectW, pad = cfg.fold.perfectPad * mods.perfectW, hr = game.hitR();
   for (auto& b : bullets) {
     if (b.delay > 0 || b.faint() || std::abs(world::dx(b.x - x)) > 400 || std::abs(world::dy(b.y - y)) > 400) continue;
     double bx = b.vx - vx, by = b.vy - vy, v2 = bx * bx + by * by + 1e-6, R = b.r + hr + pad;
-    for (auto& c : cats) { double dx = world::dx(b.x - c.x), dy = world::dy(b.y - c.y), t = clamp(-(dx * bx + dy * by) / v2, 0, T); if (sq(dx + bx * t) + sq(dy + by * t) < R * R) return true; }
+    for (auto& c : cats) { double dx = world::dx(b.x - c.x), dy = world::dy(b.y - c.y), t = clamp(-(dx * bx + dy * by) / v2, 0, T); if (sq(dx + bx * t) + sq(dy + by * t) < R * R) best = most(best, t > 0 ? 1 - most(0, t - (b.r * 0.78 + hr) / std::sqrt(v2)) / T : 0.5); }
   }
-  for (Enemy* e : game.enemies.list()) if (!e->dead && !e->boss && !e->ghost) for (auto& c : cats) if (world::dist2(c.x, c.y, e->x, e->y) < sq(e->r + pad + 10)) return true;
-  return holes::threat(pad) || (game.boss && game.boss->boss->threat(pad));
+  for (Enemy* e : game.enemies.list()) if (!e->dead && !e->boss && !e->ghost) for (auto& c : cats) if (world::dist2(c.x, c.y, e->x, e->y) < sq(e->r + pad + 10)) return most(best, 0.5);
+  return best < 0.5 && (holes::threat(pad) || (game.boss && game.boss->boss->threat(pad))) ? 0.5 : best;
 }
 void Player::finishFold() {
   int N = foldN; auto& F = cfg.fold; x += foldTo.x; y += foldTo.y; world::contain(*this, 18);
   bool few = run::is("sd") && !fate.empty() && fateOf(fate[0]).most < 4, four = mods.foldMin > 1 && !held && coh > 0 && !few; // Tetraquark: four cats stay, unless a hole holds you, coherence is gone or the next hit asks for fewer
   if (four) foldToFour(); else { cats.clear(); cats.push_back(makeCat(0, 1, 0, name)); splits = 0; }
   auto refund = [&](double v) { if (!four) coh = least(cfg.coh.max, coh + v); };
-  refund(cfg.coh.foldRefund * N); foldCd = F.cd * mods.foldCd; safeT = most(safeT, F.invulnAfter); double k = 1;
+  refund(cfg.coh.foldRefund * N); foldCd = F.cd * mods.foldCd; safeT = most(safeT, F.invulnAfter); double k = 1, hits = 1; // hits: how much harder the blast hits, k: how much of that also makes it bigger
   if (perfect) {
-    game.stats.perfect++; feed("Perfect fold", "cyan", str("%d cats", N)); fx::ring(x, y, 20, 140, 0.4, Hue::fx, 5); sfx("perfect"); rumble(0.45, 140); game.slowmo(0.32, 0.35); safeT = most(safeT, 0.35);
+    if (game.now - lastPerfect > F.perfectCd) hits = F.perfectBlast + (F.perfectHit - F.perfectBlast) * timing;
+    game.stats.perfect++; feed("Perfect fold", "cyan", hits > 1 ? str("hits ×%.1f", hits) : str("%d cats", N)); fx::ring(x, y, 20, 140, 0.4, Hue::fx, 5); sfx("perfect"); rumble(0.45, 140); game.slowmo(0.32, 0.35); safeT = most(safeT, 0.35);
     if (game.now - lastPerfect > F.perfectCd) { k = F.perfectBlast; refund(F.perfectRefund); if (mods.kickback) { splitCd = 0; kick = 3; } }
-    lastPerfect = game.now; feat("perfect1"); if (game.stats.perfect >= 25) feat("perfect25"); if (game.stats.perfect >= 50) feat("perfect50");
-    game.once("perfect", four ? "Perfect fold: bigger blast." : "Perfect fold: bigger blast, coherence back.");
+    lastPerfect = game.now; learn(cfg.evid.perfect); feat("perfect1"); if (game.stats.perfect >= 25) feat("perfect25"); if (game.stats.perfect >= 50) feat("perfect50");
+    game.once("perfect", "Perfect fold. The later you dare, the harder it hits.");
   }
   if (mods.echoFold) for (int j = 0; j < std::min(4, N); j++) { double a = j / 4.0 * TAU; Ghost g; g.ox = foldFromX - x + std::cos(a) * 30; g.oy = foldFromY - y + std::sin(a) * 30; g.life = g.whole = 4; g.hue = j * 8 % 32; ghosts.push_back(g); }
-  if (mods.purity && !perfect) { fx::ring(x, y, 10, 70, 0.35, Hue::cyan, 2); sfx("fold", N); } else game.foldBlast(x, y, N, k * (mods.merge ? 1 + 0.15 * drones() : 1), mods.purity ? 3 : 1);
+  if (mods.purity && !perfect) { fx::ring(x, y, 10, 70, 0.35, Hue::cyan, 2); sfx("fold", N); } else game.foldBlast(x, y, N, k * (mods.merge ? 1 + 0.15 * drones() : 1), (mods.purity ? 2 : 1) * hits / k, hits);
   game.stats.folds++; foldRow = perfect ? foldRow + 1 : 0; if (foldRow >= 5) feat("phase5");
 }
 void Player::foldToFour() { // you, any veterans, then whoever comes first
@@ -107,6 +108,11 @@ bool Player::fits(double u) const { const Fate& f = fateOf(u); return n() >= f.l
 string Player::fateShort(double u) { const Fate& f = fateOf(u); return f.most == ANY ? str("%d+", f.least) : f.least == f.most ? str("%d", f.least) : str("%d–%d", f.least, f.most); }
 string Player::fateText(double u) { const Fate& f = fateOf(u); return (f.most == ANY ? str("%d or more", f.least) : f.least == f.most ? str("exactly %d", f.least) : str("%d to %d", f.least, f.most)) + " cats"; }
 
+void Player::learn(double evidence) { // enough evidence is a reroll. When you hold as many as you can, it waits until you use one
+  if (!run::is("qb") || game.mode != Mode::Arcade) return; evid += evidence * mods.evid; if (evid < cfg.evid.need) return; if (rerolls >= mods.rerolls) { evid = cfg.evid.need; return; }
+  evid -= cfg.evid.need; rerolls++; feed("Reroll earned", "cyan", str("%d of %d", rerolls, mods.rerolls)); sfx("power");
+}
+
 // ----- measuring: the dice decide -----
 void Player::measureHit(vector<int> set, const string& cause) {
   if (safe() || (meas && meas->blocking)) return;
@@ -117,7 +123,7 @@ void Player::measureHit(vector<int> set, const string& cause) {
   st.measurements++; game.bossHits++;
   if (die_ && !fixed && rerolls > 0 && arcade) { // QBism: change your beliefs and roll again
     rerolls--; st.rerolls++; die_ = !sure && seeded::g("meas")() < p;
-    banner("BELIEFS UPDATED", "You decline that outcome. " + (rerolls ? str("%d reroll left this wave.", rerolls) : string("No rerolls left this wave.")), 1.6);
+    banner("BELIEFS UPDATED", "You decline that outcome. " + (rerolls ? str("%d reroll%s left.", rerolls, rerolls > 1 ? "s" : "") : string("Near misses and perfect folds earn the next one.")), 1.6); learn(0);
     if (sure) { safeT = 1; volley::clear(x, y, 200, 0); return; }
   }
   if (die_ && !fixed && run::immortal > 0 && arcade) { // quantum immortality: you only experience the branch where you live

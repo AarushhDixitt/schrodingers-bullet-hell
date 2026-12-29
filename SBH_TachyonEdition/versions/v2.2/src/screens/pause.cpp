@@ -20,6 +20,7 @@ static void happening(Node& box) { // what the player has seen and written down,
   }
   for (Law* l : laws::active) row(box, "law", l->glyph.empty() ? "∅" : l->glyph, l->name, l->brief.empty() ? l->how : l->brief); for (auto& w : weather::list) row(box, "law", "☼", w->name, w->line + str(" · %ds left", int(std::ceil(w->length - w->t))));
   struct Power { const char *glyph, *name, *what; double left; }; int more = std::max(1, player.boostQ); for (auto& p : {Power{"Ĥ⁺", "Ĥ⁺ booster", more > 1 ? "extra qubits" : "an extra qubit", player.boost}, {"T", "T gate", "shots go through", player.pierce}, {"❄", "Dilution fridge", "no decoherence", player.fridge}, {"π", "Spin echo", "echoes of every shot", player.echo}}) if (p.left > 0 && p.left < 1e6) row(box, "pow", p.glyph, p.name, string(p.what) + str(" · %ds left", int(std::ceil(p.left))));
+  if (auto* s = run::specialOf(run::special)) row(box, "sch", s->icon, s->name, s->good + " " + s->bad);
   if (auto* s = run::schoolOf(run::school)) row(box, "sch", s->icon, s->name, s->sig); vector<string> vets; for (auto& c : player.cats) if (!c.trait.empty() && vets.size() < 4) { auto& t = lineage::traitOf(c.name); vets.push_back(c.name + " (" + t.name + ": " + t.desc + ")"); } if (!vets.empty()) row(box, "sch", "✶", vets.size() == 1 ? "A veteran is with you" : str("%d veterans are with you", int(vets.size())), join(vets, ", "));
   if (!box.kids.empty()) { Made h = el("h3", "", "What's happening"); h->parent = &box; box.kids.insert(box.kids.begin(), std::move(h)); page::touch(); }
 }

@@ -11,9 +11,9 @@
 // stay faint until it matters: something is about to hit, or the coherence runs out
 void Player::drawLanding(GpuCanvas& c, double size) {
   if (!splits || folding > 0 || foldCd > 0 || meas || game.mode == Mode::Attract) { mark.on = false; return; }
-  const Cat* on; Vec to = landing(&on); double r = on ? most(7, size * on->scale * 0.5) : 6, a = (coh < 30 || threatened() ? 0.8 : 0.34) * (on ? 1 : 0.6); if (!mark.on) mark = {true, to.x, to.y, r, 0};
+  const Cat* on; Vec to = landing(&on); double r = on ? most(7, size * on->scale * 0.5) : 6, a = (coh < 30 || threatened() ? 0.9 : 0.5) * (on ? 1 : 0.6); if (!mark.on) mark = {true, to.x, to.y, r, 0};
   double k = damp(26, game.real); mark.x += (to.x - mark.x) * k; mark.y += (to.y - mark.y) * k; mark.r += (r - mark.r) * k; mark.a += (a - mark.a) * damp(a > mark.a ? 16 : 5, game.real);
-  double px = cam.nearX(x + mark.x), py = cam.nearY(y + mark.y), h = mark.r, l = most(2.5, h * 0.3); c.cap = Cap::Round; c.join = Join::Round; c.strokeStyle = PAL[on ? hue(*on) : int(Hue::fx)]; c.lineWidth = 1.2; c.alpha = mark.a; c.beginPath();
+  double px = cam.nearX(x + mark.x), py = cam.nearY(y + mark.y), h = mark.r, l = most(2.5, h * 0.3); c.cap = Cap::Round; c.join = Join::Round; c.strokeStyle = PAL[on ? hue(*on) : int(Hue::fx)]; c.lineWidth = 1.5; c.alpha = mark.a; c.beginPath();
   for (int sx : {-1, 1}) for (int sy : {-1, 1}) { c.moveTo(px + sx * (h - l), py + sy * h); c.lineTo(px + sx * h, py + sy * h); c.lineTo(px + sx * h, py + sy * (h - l)); } c.stroke(); c.alpha = 1; c.cap = Cap::Butt; c.join = Join::Miter;
 }
 void Player::draw(GpuCanvas& c) {

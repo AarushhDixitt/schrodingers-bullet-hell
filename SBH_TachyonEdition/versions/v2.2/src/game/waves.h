@@ -2,7 +2,7 @@
 #pragma once
 #include "core/rng.h"
 
-struct WaveDef { int n = 1, chapter = 1, cycle = 0, elites = 0; double level = 1, hpMul = 1, budgetMul = 1; vector<string> laws; string boss, name; bool endless = false, weather = false; string room; };
+struct WaveDef { int n = 1, chapter = 1, cycle = 0, elites = 0; double level = 1, hpMul = 1, budgetMul = 1; vector<string> laws; string boss, name; bool endless = false, weather = false; string room, last; }; // last: a flock that comes when all the others are nearly gone
 
 struct Flock {                                            // enemies that arrive together, from data/enemies.json
   string id, kind, shape, extra; double cost = 3, minLevel = 1, weight = 1, gap = 0, a = 0, b = 0, extraR = 0, extraT = 0; int lo = 1, hi = 1, extraN = 0; double (*weightAt)(double level) = nullptr; // shape: ring, row, cloud, edge, stream

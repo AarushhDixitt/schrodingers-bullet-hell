@@ -49,7 +49,7 @@ WaveDef make(int n) {
     d.level = 14 + n * 1.15; d.endless = true;
     if (n % 5 == 0) { vector<string> pool; for (auto& c : C) if (c.boss != director.lastBoss) pool.push_back(c.boss); d.boss = r.pick(pool); if (n >= 15) d.laws = pickLaws(1, true, r); d.hpMul = 1 + 0.05 * n; d.endless = false; for (int k = 0; k < bosses; k++) if (C[size_t(k)].boss == d.boss) d.chapter = k + 1; }
     else d.laws = pickLaws(n < 8 ? 1 : n < 20 ? 2 : n < 40 ? 3 : 4, false, r);
-  } else { auto& w = config::campaign[size_t(std::min(n, int(config::campaign.size())) - 1)]; d.laws = w.laws; d.boss = w.boss; d.name = w.name; d.chapter = config::chapterOf(n); d.level = n; }
+  } else { auto& w = config::campaign[size_t(std::min(n, int(config::campaign.size())) - 1)]; d.laws = w.laws; d.boss = w.boss; d.name = w.name; d.last = w.last; d.chapter = config::chapterOf(n); d.level = n; }
   if (!d.boss.empty()) d.name = bosses::nameOf(d.boss); else if (d.name.empty()) d.name = joined(d.laws, " + ", &Law::name); return d;
 }
 string explain(const WaveDef& d) {

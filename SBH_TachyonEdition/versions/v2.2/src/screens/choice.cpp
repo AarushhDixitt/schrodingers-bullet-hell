@@ -39,6 +39,11 @@ void school(const Ask& a) { // once per run, after the first boss, or at the sta
   then = a.then; picks.clear(); for (auto& s : run::schools()) picks.push_back({s.icon, "Interpretation", s.name, s.sig, "Cost: " + s.cost, s.motto, [id = s.id] { run::choose(id); return run::schoolOf(id)->name; }});
   paper(a.paper && !phone()); cards("Choose an interpretation", "How you read quantum mechanics shapes the rest of this run: a signature ability, a cost, and discoveries only your school is offered."); // a phone has room for five cards or the paper, and the discoveries come next with the same paper
 }
+void special(const Ask& a) { // three to choose from, before the first map of a Research programme
+  then = a.then; picks.clear(); vector<const Special*> all; for (auto& s : run::specials()) all.push_back(&s); looks().shuffle(all); all.resize(std::min<size_t>(3, all.size()));
+  for (auto* s : all) picks.push_back({s->icon, "Specialisation", s->name, s->good, "Downside: " + s->bad, s->motto, [s] { run::specialise(s->id); return s->name; }});
+  paper(false); cards("Choose a specialisation", "What kind of physicist are you? One thing gets better, one gets worse, for the whole programme.");
+}
 void room(const Ask&) {
   auto& S = programme::sheet; need("room-title").say(S.title); Node &sub = need("room-sub").clear(), &box = need("room-cards").clear(); sub.say(S.text); if (S.funding) withIcon(sub, "fund"); Node* first = nullptr;
   for (auto& c : S.cards) { Made b = el("button", "pcard", "<div class=\"ic\"></div><small>" + safe(c.tag) + "</small><h4>" + safe(c.name) + "</h4><p>" + safe(c.text) + "</p>"); withIcon(*b->find(".ic"), c.icon); if (c.tag.ends_with(" funding")) withIcon(*b->find("small"), "fund"); if (c.off) b->set("disabled"); else if (!first) first = b.get(); b->on([f = c.take] { sfx("choose"); auto go = f; goOn("scr-room"); if (go) go(); }); box.add(std::move(b)); }

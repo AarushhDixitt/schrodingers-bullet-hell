@@ -29,10 +29,10 @@ struct Player {
   vector<Cat> cats; vector<Ghost> ghosts; int splits = 0;  // splits: how many times doubled. 2 to the power of it is the most cats there can be now
   double turnT = 0, focusK = 0; bool focusing = false;
   double coh = 100, cohWait = 0, drain = 0, hotT = 0;
-  double splitCd = 0, foldCd = 0, folding = 0, foldFromX = 0, foldFromY = 0, lastPerfect = -99; int foldN = 0; Vec foldTo; bool perfect = false;
+  double splitCd = 0, foldCd = 0, folding = 0, foldFromX = 0, foldFromY = 0, lastPerfect = -99, timing = 0; int foldN = 0; Vec foldTo; bool perfect = false;
   double safeT = 0; bool dead = false; double respawnT = 0, danger = 0;   // safeT: nothing can hit it for that long
   double dashT = 0, dashLong = 1, dashCd = 0, dashMul = 1, sprintK = 0, dashHold = -1; Vec dashDir{1, 0}; bool sprinting = false;
-  double boost = 0, pierce = 0, fridge = 0, echo = 0, kick = 0, still = 0, shieldCd = 0, zenoT = 0; int boostQ = 0, rerolls = 0; bool shield = false;
+  double boost = 0, pierce = 0, fridge = 0, echo = 0, kick = 0, still = 0, shieldCd = 0, zenoT = 0; int boostQ = 0, rerolls = 0; double evid = 0; bool shield = false; // evid: QBism's evidence for the next reroll
   double blinkT = 2, happyT = 0, liveT = 0;
   std::unique_ptr<Measurement> meas; string name = "Mittens"; vector<double> fate; Hole* held = nullptr;
   const char* why = "";                                  // why the last move didn't happen: "max", "cool", "coh", "one"
@@ -45,7 +45,8 @@ struct Player {
   double norm() const; double prob(const Cat& c) const { return c.weight() / norm(); }
   static int hue(const Cat& c) { return phaseIndex(std::atan2(c.im, c.re)); }
   Vec expected() const;                                  // the average place, where classical things think you are
-  bool threatened() const;                               // something is about to hit
+  double late() const; bool threatened() const { return late() >= 0; } // how late a fold would be right now: 1 at the last moment before a hit, 0 at the earliest that still counts, -1 when nothing is close
+  void learn(double evidence);                           // QBism: near misses and perfect folds earn rerolls
   bool safe() const;                                     // nothing can touch the cats right now
   vector<int> near(double x, double y, double r) const;  // the cats (by position in the row) inside a circle
   vector<int> onLine(double x, double y, double angle, double length, double half) const;

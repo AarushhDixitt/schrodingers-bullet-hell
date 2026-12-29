@@ -26,7 +26,7 @@ static string tagOf(const WaveDef& d) { // the small line at the top of the card
 void Director::start(int n, const WaveDef* saved) {
   def = saved ? *saved : waves::make(n); has = true; auto& d = def; Variant V = game.variant; bool boss = !d.boss.empty(); events::send(WaveAhead{d}); game.wave = n; game.setLevel(d.level); phase = boss ? BossIntro : Intro; t = 0; howT = 0;
   double b = boss ? 0 : V == Variant::Endless ? 34 + n * 3.2 : V == Variant::Programme ? (20 + d.level * 3.3) * d.budgetMul : n == 1 ? 14 : 16 + n * 4; if (std::find(d.laws.begin(), d.laws.end(), "vacuum") != d.laws.end()) b *= 0.7;
-  budget = std::round(b); spawnT = 0.4; groups = 0; t0 = game.stats.time; d.elites = elitesFor(d); player.rerolls = mods.rerolls; laws::set(d.laws);
+  budget = std::round(b); spawnT = 0.4; groups = 0; t0 = game.stats.time; d.elites = elitesFor(d); laws::set(d.laws);
   if (V == Variant::Endless) theme::endless(n); else theme::chapter(d.chapter - 1); if (V == Variant::Programme) { programme::fightStarts(); if (d.weather) weather::next = 1.5; } sound::key(V == Variant::Endless ? n : d.chapter - 1); // the room changes colour with each chapter
   how = boss ? bosses::briefOf(d.boss) : ""; if (!boss) for (auto& id : d.laws) { Law* l = laws::find(id); string s = l->brief; if (!s.empty() && s.back() == '.') s.pop_back(); if (!s.empty()) s[0] = char(std::tolower(s[0])); how += (how.empty() ? "" : " · ") + l->name + ": " + s; } howFull = waves::explain(d);
   Announcement a; a.card = true; a.n = n; a.title = d.name; a.boss = boss; a.equation = d.laws.empty() ? (boss ? "" : "ℒ = −¼F² + iψ̄D̸ψ + |Dφ|² − V(φ)") : waves::lines(d, &Law::equation, "    "); a.sub = boss ? bosses::briefOf(d.boss) : d.laws.empty() ? "Nothing is broken yet." : waves::lines(d, &Law::brief, " "); a.tag = tagOf(d); a.length = boss ? 3 : 2;
@@ -44,6 +44,9 @@ void Director::update(double dt) {
     case Fight: {
       spawnT -= dt; int alive = int(game.spawns.size()); for (Enemy* e : game.enemies.list()) alive += !e->dead && e->kind->id != "virtual"; double L = game.level, room = least(64, 22 + L * 1.2);
       if (budget > 0 && spawnT <= 0 && alive < room) { sendGroup(); spawnT = most(game.variant == Variant::Endless ? 0.75 : 1, 3 - L * 0.1) * rnd(0.8, 1.2) * (groups <= 2 ? 0.6 : 1); }
+      if (!def.last.empty() && budget <= 0 && alive <= 3) { // the first wave ends with something one cat can't hurt, so nobody gets past it without a split
+        waves::spawnGroup(def.last); def.last.clear(); how = "One cat can’t hurt a logical qubit. Split."; howT = 0; banner("LOGICAL QUBIT", "It repairs whatever one cat does. Split: two are too many for it.", 3); break;
+      }
       if (def.elites > 0 && groups >= 2 && alive < room) { def.elites--; sendElite(); } if (budget <= 0 && alive == 0 && game.spawns.empty() && !laws::boxesLeft() && t > 3) clear(); break;
     }
     case BossFight: if (!game.boss) { phase = BossDead; t = 0; events::send(WaveLasted{def.n, game.stats.time - t0}); } break; // Game lets go of the boss once it is dead
