@@ -108,8 +108,8 @@ bool Player::fits(double u) const { const Fate& f = fateOf(u); return n() >= f.l
 string Player::fateShort(double u) { const Fate& f = fateOf(u); return f.most == ANY ? str("%d+", f.least) : f.least == f.most ? str("%d", f.least) : str("%d–%d", f.least, f.most); }
 string Player::fateText(double u) { const Fate& f = fateOf(u); return (f.most == ANY ? str("%d or more", f.least) : f.least == f.most ? str("exactly %d", f.least) : str("%d to %d", f.least, f.most)) + " cats"; }
 
-void Player::learn(double evidence) { // enough evidence is a reroll. When you hold as many as you can, it waits until you use one
-  if (!run::is("qb") || game.mode != Mode::Arcade) return; evid += evidence * mods.evid; if (evid < cfg.evid.need) return; if (rerolls >= mods.rerolls) { evid = cfg.evid.need; return; }
+void Player::learn(double evidence) { // enough evidence is a reroll. While you hold as many as you can, nothing is gathered
+  if (!run::is("qb") || game.mode != Mode::Arcade || rerolls >= mods.rerolls) return; evid += evidence * mods.evid; if (evid < cfg.evid.need) return;
   evid -= cfg.evid.need; rerolls++; feed("Reroll earned", "cyan", str("%d of %d", rerolls, mods.rerolls)); sfx("power");
 }
 
@@ -121,9 +121,9 @@ void Player::measureHit(vector<int> set, const string& cause) {
   double total = norm(), p = 0; for (int i : set) p += cats[size_t(i)].weight() / total; p = clamp(p, 0, 1);
   auto& st = game.stats; bool arcade = game.mode == Mode::Arcade, sure = p >= 0.999999, die_ = game.mode != Mode::Tutorial && (sure || (fixed ? !fits(roll) : roll < p));
   st.measurements++; game.bossHits++;
-  if (die_ && !fixed && rerolls > 0 && arcade) { // QBism: change your beliefs and roll again
-    rerolls--; st.rerolls++; die_ = !sure && seeded::g("meas")() < p;
-    banner("BELIEFS UPDATED", "You decline that outcome. " + (rerolls ? str("%d reroll%s left.", rerolls, rerolls > 1 ? "s" : "") : string("Near misses and perfect folds earn the next one.")), 1.6); learn(0);
+  int again = 0; if (die_ && !fixed && rerolls > 0 && arcade) { // QBism: change your beliefs and roll again, until you live or have no rerolls left. A hit that is sure to kill takes one and always spares you
+    while (die_ && rerolls > 0) { rerolls--; st.rerolls++; again++; die_ = !sure && seeded::g("meas")() < p; }
+    if (!die_) banner("BELIEFS UPDATED", string(again > 2 ? "You decline three outcomes in a row. " : again > 1 ? "You decline two outcomes in a row. " : "You decline that outcome. ") + (rerolls ? str("%d reroll%s left.", rerolls, rerolls > 1 ? "s" : "") : string("The next wave brings one, or good flying does.")), 1.6);
     if (sure) { safeT = 1; volley::clear(x, y, 200, 0); return; }
   }
   if (die_ && !fixed && run::immortal > 0 && arcade) { // quantum immortality: you only experience the branch where you live
@@ -131,7 +131,7 @@ void Player::measureHit(vector<int> set, const string& cause) {
     game.post.flashOf(0.6, 0.9, 1, 0.6); game.slowmo(0.8, 0.15); sfx("life"); feat("insured"); fx::ring(x, y, 10, 260, 0.8, Hue::mark, 5); return;
   }
   game.outcome(die_ ? p : 1 - p); const Cat b0 = cats[size_t(set.empty() ? 0 : set[0])]; auto& M = cfg.meas; bool recent = game.now - lastMeas < 2.5; lastMeas = game.now;
-  meas = std::make_unique<Measurement>(); auto& m = *meas; m.p = p; m.out = die_; m.x = b0.x; m.y = b0.y; m.who = b0.name; m.yes = "DEAD"; m.no = "ALIVE"; m.cause = cause; m.n = n();
+  meas = std::make_unique<Measurement>(); auto& m = *meas; m.p = p; m.out = die_; m.x = b0.x; m.y = b0.y; m.who = b0.name; m.yes = "DEAD"; m.no = "ALIVE"; m.cause = cause; m.n = n(); m.again = again;
   if (fixed) { m.decided = fateText(roll); m.needle = die_ ? 1 - p / 2 : (1 - p) / 2; } // the needle goes straight to where it was always going
   if (die_) {
     m.length = p >= 0.999 ? 0.6 : M.badDur; m.blocking = true; if (p < 0.999) game.slowmo(M.badDur, M.slow);

@@ -19,7 +19,7 @@ struct Ghost { double ox = 0, oy = 0, life = 5, whole = 5, fireT = 0, a = 0; int
 
 struct Measurement {                                     // what the screen shows while the dice decide
   enum What : u8 { Hit, Region, Full } what = Hit; double t = 0, length = 1, p = 0, needle = -1; bool out = false, blocking = false;
-  double x = 0, y = 0; int n = 1, hue = 0; string who, yes, no, cause, decided;
+  double x = 0, y = 0; int n = 1, hue = 0, again = 0; string who, yes, no, cause, decided; // again: rerolls it took that went the same way
 };
 struct Steering { double mx = 0, my = 0; enum How : u8 { Point, Dir, Auto } how = Auto; double ax = 0, ay = 0; bool held = false, focus = false, sprint = false, split = false, fold = false, dash = false; }; // what the hands (or the bot) want
 

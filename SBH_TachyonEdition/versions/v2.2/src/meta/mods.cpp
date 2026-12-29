@@ -1,6 +1,7 @@
 #include "meta/mods.h"
 #include "core/files.h"
 #include "game/game.h"
+#include "game/waves.h"
 #include "meta/save.h"
 
 Mods mods;
@@ -72,7 +73,7 @@ void take(const string& id) {
   found[id]++; game.stats.perks++; if (p->once && p->apply) p->apply(mods); compute(); player.foresee();
   int priced = 0; for (auto& q : table) priced += !q.price.empty() && found.count(q.id); if (priced >= 3) feat("price3");
 }
-void choose(const string& s) { if (s != school) { player.rerolls = s == "qb" ? 1 : 0; player.evid = 0; } school = s; compute(); player.foresee(); }
+void choose(const string& s) { if (s != school) { auto p = director.phase; player.rerolls = s == "qb" && p != Director::Choice && p != Director::Map && p != Director::Clear; player.evid = 0; } school = s; compute(); player.foresee(); } // between waves the next one brings it
 void specialise(const string& id) { special = id; compute(); if (id == "emeritus") game.lives += 2; }
 vector<string> offer(int n) {
   vector<const Discovery*> pool; for (auto& p : table) if (can(p, n < 2)) pool.push_back(&p);

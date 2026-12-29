@@ -22,7 +22,7 @@
 static int wrong = 0;
 static void check(const char* what, bool ok, const string& got = "") { if (!ok) wrong++; std::printf("%s  %s%s\n", ok ? "ok   " : "WRONG", what, got.empty() ? "" : (" (" + got + ")").c_str()); }
 static void begin(const char* level = "graduate", Variant v = Variant::Campaign, vector<string> suspended = {}) { // an empty arena, the cat in the middle
-  game.newRun(Mode::Arcade, 9, {.difficulty = level, .variant = v}); game.state = State::Playing; director.has = false; game.spawns.clear(); game.enemies.clear(); game.triads.clear(); game.blasts.clear(); volley::clear(); weather::clear(); weather::next = 1e9; laws::set(suspended); player.x = W / 2; player.y = H / 2; player.vx = player.vy = 0; player.safeT = 0; run::immortal = 0; /* a late start may have found it */ for (auto& c : player.cats) { c.x = player.x; c.y = player.y; c.grace = 0; }
+  game.newRun(Mode::Arcade, 9, {.difficulty = level, .variant = v}); game.state = State::Playing; director.has = false; game.spawns.clear(); game.enemies.clear(); game.triads.clear(); game.blasts.clear(); volley::clear(); weather::clear(); weather::next = 1e9; laws::set(suspended); player.x = W / 2; player.y = H / 2; player.vx = player.vy = 0; player.safeT = 0; run::immortal = player.rerolls = 0; /* a late start may have found one, or picked QBism */ for (auto& c : player.cats) { c.x = player.x; c.y = player.y; c.grace = 0; }
 }
 static void pass(double seconds, double dt = 1 / 120.0) { for (double t = 0; t < seconds - 1e-9; t += dt) game.step(dt, {}); }
 static double far(Vec a, double x, double y) { return len(a.x - x, a.y - y); }
