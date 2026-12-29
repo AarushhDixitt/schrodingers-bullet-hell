@@ -1,7 +1,7 @@
 // Save codes: every text comes back exactly, and a code that was changed, cut or made up is refused.
 // "node test/codes.mjs write <folder>" also writes test codes for the C++ version.
 import fs from 'node:fs'; import path from 'node:path';
-const root = path.dirname(new URL(import.meta.url).pathname), Codes = new Function(fs.readFileSync(path.join(root, '../src/js/01e_codes.js'), 'utf8') + '; return Codes;')();
+const root = path.dirname(new URL(import.meta.url).pathname), Codes = new Function(fs.readFileSync(path.join(root, '../src/js/meta/01e_codes.js'), 'utf8') + '; return Codes;')();
 let bad = 0; const check = (name, ok, v = '') => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + name, v); };
 const back = t => { try { return Codes.unpack(Codes.pack(t)) === t; } catch (e) { return false; } }, refused = c => { try { Codes.unpack(c); return false; } catch (e) { return true; } };
 let seed = 7; const rnd = n => (seed = Math.imul(seed, 1103515245) + 12345 >>> 0, (seed >>> 8) % n);

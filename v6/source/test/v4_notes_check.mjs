@@ -3,7 +3,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 import path from 'node:path'; import fs from 'node:fs';
 const root = path.dirname(new URL(import.meta.url).pathname);
-const src = fs.readdirSync(path.join(root, '../src/js')).map(f => fs.readFileSync(path.join(root, '../src/js', f), 'utf8')).join('\n');
+const src = fs.readdirSync(path.join(root, '../src/js'), { recursive: true }).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(root, '../src/js', f), 'utf8')).join('\n');
 const browser = await chromium.launch(); const page = await browser.newPage();
 const errors = []; page.on('pageerror', e => errors.push(e.message));
 await page.goto('file://' + path.join(root, 'harness.html')); await page.waitForTimeout(600);

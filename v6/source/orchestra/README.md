@@ -1,7 +1,7 @@
 # The orchestra
 
 The recorded instruments the music is played with. `orchestra.json` lists them (the fields are explained at the top of
-`src/js/15a_orchestra.js`), and the scores are in `src/js/15a2_scores.js`. All mono; most are 32 kHz, 48 kbit/s.
+`src/js/sound/15a_orchestra.js`), and the scores are in `src/js/sound/15a2_scores.js`. All mono; most are 32 kHz, 48 kbit/s.
 
 Most of it is [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios (Samuel Gossner and
 contributors), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), taken from the [tiny-orchestra](https://github.com/MarianBecher/tiny-orchestra) package 0.2.0:
