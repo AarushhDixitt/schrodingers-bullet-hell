@@ -1,17 +1,33 @@
 {
  "setup": {
-  "v": "2.0",
-  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.0/SBH_TachyonEdition-Installer.exe",
-  "size": 1967028,
-  "sha256": "43ab7eadceb01b058984645760408f1f6399a610ea876d809aaedc38a69847b4"
+  "v": "2.1",
+  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.1/SBH_TachyonEdition-Installer.exe",
+  "size": 1967540,
+  "sha256": "1a97dbd232a34440fb931b6176fd91cfa926e1835db17b6ef56c24efe583487c"
  },
  "launcher": {
-  "v": "2.0",
-  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.0/SBH_TachyonEdition-Launcher.zip",
-  "size": 5611787,
-  "sha256": "76371e97898cf3471cce41c0ef045d2648da5f12777bc67baccc48eda3a5d456"
+  "v": "2.1",
+  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.1/SBH_TachyonEdition-Launcher.zip",
+  "size": 5612749,
+  "sha256": "da12a5c9358e3b0497377bbc18de732d93b4bad02b7e06b2bf716253111e756f"
+ },
+ "mac": {
+  "v": "2.1",
+  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.1/SBH_TachyonEdition-Launcher.dmg"
  },
  "versions": [
+  {
+   "v": "2.1",
+   "name": "Newton’s apple",
+   "text": "The Mac has the launcher now, the same one as Windows. Drag it into Applications and press Install: it downloads the game, gets every new version, keeps the older ones if you want them, and can start the game right away. Only the launcher needs “Open Anyway”, and only once. The game itself plays exactly like 2.0.",
+   "date": "2026-12-30",
+   "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.1/SBH_TachyonEdition.zip",
+   "size": 8726957,
+   "sha256": "a0122d8e502a53dcc721e72e18749bfc5b3ff7bb3764c6c8a9e7c6e9361ad374",
+   "mac": {
+    "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.1/SBH_TachyonEdition.dmg"
+   }
+  },
   {
    "v": "2.0",
    "name": "Curved space",
@@ -19,7 +35,12 @@
    "date": "2026-12-29",
    "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.0/SBH_TachyonEdition.zip",
    "size": 8727190,
-   "sha256": "bf02150bf9c9092e745b6f5f11473ec30174a3f0ab0967c16d95eecc02b7b161"
+   "sha256": "bf02150bf9c9092e745b6f5f11473ec30174a3f0ab0967c16d95eecc02b7b161",
+   "mac": {
+    "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.0/SBH_TachyonEdition.dmg",
+    "size": 12228238,
+    "sha256": "f4f7927461558f0547a24e373c390770e2a4a83581c37714faa8e7ef1e55a310"
+   }
   },
   {
    "v": "1.7",
@@ -28,7 +49,12 @@
    "date": "2026-12-27",
    "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.7/SBH_TachyonEdition.zip",
    "size": 8689134,
-   "sha256": "7e1971a577a516f5ccc90187708fb510ea80e125e69f39e6eff6d82de5298823"
+   "sha256": "7e1971a577a516f5ccc90187708fb510ea80e125e69f39e6eff6d82de5298823",
+   "mac": {
+    "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v1.7/SBH_TachyonEdition.dmg",
+    "size": 12246568,
+    "sha256": "1cf71094e6f689b4315ca9e0de45de248852c2127727af27bccb7fe3cd22191c"
+   }
   },
   {
    "v": "1.6",
