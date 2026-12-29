@@ -15,6 +15,7 @@ map
 room
 choice
 win
+paper
 cabinet
 guide
 lab

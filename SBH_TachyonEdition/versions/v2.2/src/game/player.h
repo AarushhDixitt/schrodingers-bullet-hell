@@ -69,7 +69,7 @@ struct Player {
   void pushed(double ax, double ay);                     // adds momentum
   void draw(GpuCanvas& c);
  private:
-  struct { bool on = false; double x = 0, y = 0, r = 0; } mark; void drawLanding(GpuCanvas& c, double size); // the four corners around that cat
+  struct { bool on = false; double x = 0, y = 0, r = 0, a = 0; } mark; void drawLanding(GpuCanvas& c, double size); // the four corners around that cat
   void burst(double seconds, double mul, double cost); void sprint(bool held, double dt); void takeAim(const Steering& in, double dt);
   void coherence(double dt); void shoot(double dt); void shootFrom(double x, double y, int hue, bool ghost, double own = 1); void place(Cat& c, double spread) const; double mood() const;
   void finishFold(); void foldToFour(); void respawn(); Vec safeSpot() const;

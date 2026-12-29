@@ -76,6 +76,7 @@ namespace laboratory { void start(); void open(bool on); void place(); } // the 
 namespace glass { void start(); void tick(); bool event(const SDL_Event& e); void show(bool on); void place(); double sizeOf(const string& id); double alphaOf(const string& id); Vec centre(const string& id); string at(double x, double y); }
 namespace setup { void start(); void open(const string& variant, const string& from = "scr-title"); }
 namespace pausing { void start(); void refresh(); }
+namespace sheet { void start(); void open(const string& from); } // the one-page paper about a run
 namespace report { void start(); void over(); void won(); }
 namespace map { void start(); void open(); void refresh(); }
 namespace choice { void start(); void discovery(const Ask& a); void school(const Ask& a); void room(const Ask& a); bool number(int k); }

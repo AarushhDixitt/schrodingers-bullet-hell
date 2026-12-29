@@ -21,7 +21,7 @@ namespace {
 std::unordered_map<string, string> cameFrom;                    // which page to go back to
 std::deque<Note> waiting; double slipT = -1, slipGap = 0;      // the notes at the edge of the screen, one after another
 struct { Node* button = nullptr; string note; double t = 0; vector<Made> kids, kept; } ask;  // the button that waits for its second press
-constexpr const char* OVERLAYS[] = {"scr-guide", "scr-settings", "scr-notebook", "scr-grants", "scr-setup", "scr-cabinet", "scr-refs"};
+constexpr const char* OVERLAYS[] = {"scr-guide", "scr-settings", "scr-notebook", "scr-grants", "scr-setup", "scr-cabinet", "scr-refs", "scr-paper"};
 constexpr const char* PAGES[] = {"scr-title", "scr-pause", "scr-over", "scr-win", "scr-choice", "scr-tutoffer", "scr-daily", "scr-map", "scr-room"};
 constexpr const char* ONE_PAGE[] = {"scr-setup", "scr-pause", "scr-choice", "scr-room", "scr-daily", "scr-tutoffer", "scr-over", "scr-win"}; // these fit a phone without scrolling
 void hands(bool playing) { input::playing = playing; input::clear(); page::root.cls("playing", playing || game.state == State::Paused || game.state == State::Choice); }
@@ -185,6 +185,6 @@ void draw(GpuCanvas& c) { page::draw(c); boot::draw(c); }
 void start() { // boot.html is left out: screens/boot.cpp draws the box itself
   vector<string> files; for (auto& f : split(files::data("pages/order.txt"), '\n')) if (!f.empty() && f != "boot") files.push_back("pages/" + f + ".html"); page::view.scale = app::scale; page::view.w = screen.w; page::view.h = screen.h; page::start(files::data("pages/style.css") + files::data("pages/own.css"), files);
   hideAll(); for (const char* id : {"btn-edit", "lab", "photo-bar"}) need(id).hide(); page::back = back; page::felt = [](Node&, const char* what) { sound::click(what); };
-  title::start(); setup::start(); options::start(); pausing::start(); report::start(); choice::start(); map::start(); cursors::start(); grants::start(); cabinet_page::start(); lab_notes::start(); guide::start(); refs::start(); layout::start(); glass::start(); photo::start(); laboratory::start(); bench::start(); events::on<Ask>(asked); events::on<Note>(queue);
+  title::start(); setup::start(); options::start(); pausing::start(); report::start(); sheet::start(); choice::start(); map::start(); cursors::start(); grants::start(); cabinet_page::start(); lab_notes::start(); guide::start(); refs::start(); layout::start(); glass::start(); photo::start(); laboratory::start(); bench::start(); events::on<Ask>(asked); events::on<Note>(queue);
 }
 }

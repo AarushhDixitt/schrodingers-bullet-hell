@@ -1,10 +1,11 @@
-// The end of a run: what happened, what it earned, and an obituary put together from the facts.
+// The end of a run: what happened, what it earned, and an obituary put together from the facts. Whoever wins gets one too, withdrawn.
 #include "game/boss.h"
 #include "game/programme.h"
 #include "game/waves.h"
 #include "meta/daily.h"
 #include "meta/flavour.h"
 #include "meta/mods.h"
+#include "meta/paper.h"
 #include "meta/progress.h"
 #include "meta/save.h"
 #include "platform/input.h"
@@ -19,6 +20,7 @@ static void earned(const string& id) {
   auto& R = records::last; Node& n = need(id).clear(); n.hide(!R.counted); if (!R.counted) return; string s = "<b>+" + fmtInt(R.cites) + "</b><span> citations. You have " + fmtInt(save::d["cites"].num()) + " to spend in the grant office.</span>";
   if (R.daily) s += "<span> </span><em>" + (R.firstDaily ? "First attempt at the " + daily::brief(game.daily) + " daily: this is your score for the day." : "Practice run: your " + daily::brief(game.daily) + " score stays " + fmtInt(daily::record(game.daily)["first"]["s"].num()) + ".") + "</em>"; else if (R.isBest) s += "<span> </span><em>New best score for " + game.D.name + (game.variant == Variant::Campaign ? "" : " " + modeName()) + ".</em>"; n.html(s); withIcon(n, "cite");
 }
+static string dead() { return game.lives <= 0 && !game.stats.lastCat.empty() ? game.stats.lastCat : player.name; } // the cat that was hit last, as in the message over the arena
 static vector<std::pair<const Discovery*, int>> found() { vector<std::pair<const Discovery*, int>> v; for (auto& d : run::discoveries()) if (auto it = run::found.find(d.id); it != run::found.end()) v.push_back({&d, it->second}); return v; }
 static void table(const string& id, bool win) {
   auto& S = game.stats; vector<Fact> rows; paperTitle = flavour::title(win); rows.push_back({"Paper", "“" + paperTitle + "”"});
@@ -26,9 +28,10 @@ static void table(const string& id, bool win) {
   auto F = found(); std::stable_sort(F.begin(), F.end(), [](auto& a, auto& b) { return a.second > b.second; }); vector<string> combo; if (auto* s = run::schoolOf(run::school)) combo.push_back(s->name); for (size_t i = 0; i < F.size() && i < 3; i++) combo.push_back(F[i].first->name + (F[i].second > 1 ? str(" ×%d", F[i].second) : "")); if (!combo.empty()) rows.push_back({"Best combination", join(combo, " + ")});
   for (auto [name, n] : {std::pair<const char*, int>{"Perfect folds", S.perfect}, {"Elites defeated", S.eliteKills}, {"Space weather survived", S.events}, {"Medals earned", S.medals}}) if (n) rows.push_back({name, std::to_string(n)}); if (auto& P = S.pubs; !P.empty()) rows.push_back({"Published", join(vector<string>(P.begin(), P.begin() + long(std::min<size_t>(5, P.size()))), " · ") + (P.size() > 5 ? str(" and %d more", int(P.size()) - 5) : "")}); // those of the last fight had no calm moment left
   if (!records::last.records.empty()) rows.push_back({"Records beaten", join(records::last.records, " · ")});
+  paper::write(win, paperTitle, win ? player.name : dead(), causeText(S.lastCause)); // the page says more
   Node& n = need(id).clear(); for (auto& r : rows) n.add(el("div", "", string("<span>") + r.what + "</span><b>" + safe(r.value) + "</b>"));
+  Made b = el("button", "btn", "Read it"); b->id = win ? "b-win-paper" : "b-over-paper"; b->on([win] { sheet::open(win ? "scr-win" : "scr-over"); }); for (auto& k : n.kids) if (!k->isText()) { k->add(std::move(b)); break; }
 }
-static string dead() { return game.lives <= 0 && !game.stats.lastCat.empty() ? game.stats.lastCat : player.name; } // the cat that was hit last, as in the message over the arena
 // a few short paragraphs, built from what actually happened
 static string obituary() {
   auto& S = game.stats; const string name = dead(); string place = !director.has ? "the laboratory" : !director.def.boss.empty() ? bosses::nameOf(director.def.boss) : director.def.name; vector<string> P;
@@ -55,7 +58,7 @@ void over() {
 void won() {
   hushToasts(); page::root.cls("playing", false); auto& S = game.stats; bool prog = game.variant == Variant::Programme; need("win-h").say(prog ? "Published." : "The box is open."); need("win-sub").say(prog ? str("%d rooms, %d bosses, and the paper is out. The cat is alive.", programme::rooms, S.bossKills) : "The cat is alive. In this timeline, at least.");
   facts("win-stats", {{"Score", fmtInt(game.score)}, {"Difficulty", game.D.name}, {"Time in the box", fmtTime(S.time)}, {"Kills", fmtInt(S.kills)}, {"Bosses defeated", std::to_string(S.bossKills)}, {"Measurements survived", std::to_string(S.survived)}, {"Most cats at once", std::to_string(S.maxCats)}}); earned("win-earn");
-  odds("win-odds", player.name + " is alive. Out of every timeline that opened this box, yours had odds of ", progress::unlocked("endless") ? ". Endless and Boss rush are open." : ". Beat three different bosses, or finish on Undergrad or harder, to open Endless and Boss rush."); table("win-report", true); show("scr-win"); page::focus(&need("b-win-endless"));
+  odds("win-odds", player.name + " is alive. Out of every timeline that opened this box, yours had odds of ", progress::unlocked("endless") ? ". Endless and Boss rush are open." : ". Beat three different bosses, or finish on Undergrad or harder, to open Endless and Boss rush."); table("win-report", true); need("win-obit").say(paper::alive()); show("scr-win"); page::focus(&need("b-win-endless"));
 }
 static void copy(bool win) {
   auto& S = game.stats; const string odds = fmtOdds(S.log10p), points = fmtInt(game.score); string t;
