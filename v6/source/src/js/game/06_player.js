@@ -260,12 +260,12 @@ const Player = {
     if (fixed && this.fits(roll) && hitSet.length === this.n) hitSet = hitSet.slice(1); // SAFE is a promise: when every cat is hit, one still gets away
     const pHit = this.probOf(hitSet), st = Game.stats;
     let hit = Game.mode !== 'tutorial' && (pHit >= 0.999999 || (fixed ? !this.fits(roll) : roll < pHit)); // the tutorial never kills
-    st.measurements++; Game.bossHits++;
+    st.measurements++; Game.bossHits++; let again = 0;
     if (hit && !fixed && this.rerolls > 0 && Game.mode === 'arcade') { // QBism: update your beliefs and roll again
       let used = 0; // one after the other, until you live or have none left
       while (hit && this.rerolls > 0) { this.rerolls--; used++; hit = pHit >= 0.999999 ? false : Seeded.r('meas') < pHit; }
       Game.stats.rerolls = (Game.stats.rerolls || 0) + used;
-      if (hit) Game.banner('OUT OF REROLLS', used > 1 ? 'You rolled again, and again, and it went the same way.' : 'You rolled again, and it went the same way.', 1.6);
+      if (hit) again = used; // the death message says so
       else Game.banner('BELIEFS UPDATED', (used > 1 ? 'You decline ' + (used === 2 ? 'two' : 'three') + ' outcomes in a row. ' : 'You decline that outcome. ') + (this.rerolls ? this.rerolls + ' reroll' + (this.rerolls > 1 ? 's' : '') + ' left.' : 'The next wave brings one, or good flying does.'), 1.6);
       if (pHit >= 0.999999) { this.invuln = 1; Bullets.clearNear(this.x, this.y, 200, 0); return; }
     }
@@ -279,7 +279,7 @@ const Player = {
     }
     Game.recordOutcome(hit ? pHit : 1 - pHit);
     const M = CFG.meas, b0 = hitSet[0], recent = Game.rt - (Game.lastMeasRT || -99) < 2.5;
-    this.meas = { kind: 'hit', t: 0, p: pHit, out: hit, b: b0, x: b0.px, y: b0.py, labelYes: 'DEAD', labelNo: 'ALIVE', cause, n: this.n };
+    this.meas = { kind: 'hit', t: 0, p: pHit, out: hit, b: b0, x: b0.px, y: b0.py, labelYes: 'DEAD', labelNo: 'ALIVE', cause, n: this.n, again };
     if (fixed) Object.assign(this.meas, { fixed: this.fateText(roll), u: hit ? 1 - pHit / 2 : (1 - pHit) / 2 }); // the needle goes straight to where it was always going
     Game.lastMeasRT = Game.rt;
     if (hit) {
