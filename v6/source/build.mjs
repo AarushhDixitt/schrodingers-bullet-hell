@@ -40,10 +40,13 @@ const orchDir = path.join(root, 'orchestra'), ORCH = JSON.parse(fs.readFileSync(
 }
 const creditsJS = 'const SOUND_CREDITS = ' + JSON.stringify([...credits.values()]) + ';\n';
 
+// Every module, whatever folder it is in, in the order of the file names: the number in front decides who comes first.
+const modules = fs.readdirSync(src('js'), { recursive: true }).filter(f => f.endsWith('.js')).map(f => path.join(src('js'), f)).sort((a, b) => path.basename(a) < path.basename(b) ? -1 : 1);
+
 // Subset fonts to exactly the glyphs the game uses.
 import { execFileSync } from 'node:child_process';
 {
-  const jsAll = fs.readdirSync(src('js')).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(src('js'), f), 'utf8')).join('') + creditsJS;
+  const jsAll = modules.map(f => fs.readFileSync(f, 'utf8')).join('') + creditsJS;
   const used = new Set([...(jsAll + html)].filter(ch => ch.codePointAt(0) > 126));
   let base = '';
   for (let c = 0x20; c < 0x7f; c++) base += String.fromCharCode(c);
@@ -121,8 +124,6 @@ const fonts = {
 };
 for (const [k, v] of Object.entries(fonts)) html = html.split('{{' + k + '}}').join(v);
 
-const jsDir = src('js');
-const files = fs.readdirSync(jsDir).filter(f => f.endsWith('.js')).sort();
 let js = '(function(){\n"use strict";\n';
 // the recordings in sounds/, packed in as base64: CLIPS['meow-happy-1']
 js += creditsJS;
@@ -130,10 +131,7 @@ js += 'const CLIPS = ' + JSON.stringify(Object.fromEntries(clips.map(f => [f.sli
 // the orchestra: which recordings there are goes into the script; the recordings go last on the page, one 'name base64' line each
 js += 'const ORCH = ' + JSON.stringify(ORCH) + ';\n';
 const orch = Object.values(ORCH).flatMap(i => i.s.map(s => s[1] + ' ' + fs.readFileSync(path.join(orchDir, s[1] + '.mp3')).toString('base64'))).join('\n');
-for (const f of files) {
-  const code = fs.readFileSync(path.join(jsDir, f), 'utf8');
-  js += `\n// ===== ${f} =====\n` + code + '\n';
-}
+for (const f of modules) js += `\n// ===== ${path.basename(f)} =====\n` + fs.readFileSync(f, 'utf8') + '\n';
 js += '\n})();\n';
 if (js.includes('</script')) throw new Error('JS contains </script');
 // minify the shipped page (MIN=0 keeps it readable for debugging)
@@ -154,4 +152,4 @@ fs.mkdirSync(path.join(root, 'test'), { recursive: true });
 fs.writeFileSync(path.join(root, 'test', 'harness.html'), harness);
 // Also a plain JS file for syntax checks
 fs.writeFileSync(path.join(root, 'test', 'bundle.js'), js);
-console.log('built', (html.length / 1024).toFixed(1) + 'KB', 'js source', (srcBytes / 1024).toFixed(1) + 'KB', 'shipped', (js.length / 1024).toFixed(1) + 'KB', files.length, 'modules');
+console.log('built', (html.length / 1024).toFixed(1) + 'KB', 'js source', (srcBytes / 1024).toFixed(1) + 'KB', 'shipped', (js.length / 1024).toFixed(1) + 'KB', modules.length, 'modules');

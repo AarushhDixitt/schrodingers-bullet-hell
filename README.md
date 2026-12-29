@@ -26,11 +26,60 @@ Tachyon Edition has [its own list](SBH_TachyonEdition/VERSIONS.md).
 
 `v1/` is the game file only; its source wasn't kept separately. `v2/`–`v6/` each have `index.html` (the game) and `source/` (how it's built).
 
+## How it fits together
+
+Both editions are built from the same parts. Under each part: where it is in Cloud Edition (JS, in `v6/source/src/js/`) and in Tachyon Edition (C++, in `src/` of its newest version). A step is at most 1/120 of a second, so the game plays the same at any frame rate, and save codes carry progress from one edition to the other.
+
+Each edition has a guide to its code: [Cloud Edition](v6/source/HOW-IT-WORKS.md), [Tachyon Edition](SBH_TachyonEdition/versions/v2.1/HOW-IT-WORKS.md).
+
+```mermaid
+flowchart TD
+  picker(["<b>Version picker</b><br/>index.html"])
+  picker -->|play| cloud["<b>Cloud Edition</b><br/>JavaScript, in v6/<br/>any browser"]
+  picker -->|play or download| tachyon["<b>Tachyon Edition</b><br/>C++, SBH_TachyonEdition/<br/>browser, PC, Mac, Android"]
+  cloud --> game
+  tachyon --> game
+
+  subgraph game["Inside both editions"]
+    direction TB
+    menus["<b>Menus and Lab Notes</b><br/>JS: screens/<br/>C++: screens/, page/"]
+    save[("<b>Save</b><br/>JS and C++: meta/")]
+    controls["<b>Controls</b><br/>JS: input/<br/>C++: platform/input"]
+    loop["<b>Game loop</b><br/>JS: game/12_game<br/>C++: game/game"]
+    rules["<b>Waves, suspended laws</b><br/>JS and C++: game/"]
+    space["<b>Black holes, gravity</b><br/>JS and C++: space/"]
+    world["<b>Cats, enemies, bosses</b><br/>JS and C++: game/"]
+    draw["<b>Drawing, glow, lensing</b><br/>JS: draw/<br/>C++: game/scene, draw/"]
+    sound["<b>Sound, orchestra</b><br/>JS and C++: sound/"]
+
+    menus <-->|medals, settings, runs| save
+    menus -->|start a run| loop
+    controls -->|steer, aim, split, fold| loop
+    loop -->|every step| rules
+    loop -->|every step| space
+    rules -->|new enemies and rules| world
+    space -->|pull, bend, swallow| world
+    loop -->|every picture| draw
+    world -->|what to draw| draw
+    world -->|hits, shots, music| sound
+  end
+
+  classDef door fill:#2a0f2e,stroke:#ff3fb4,color:#ffffff
+  classDef js fill:#0f3a4a,stroke:#4cf2ff,color:#ffffff
+  classDef cpp fill:#4a3a08,stroke:#ffcf4a,color:#ffffff
+  classDef part fill:#1d1a3a,stroke:#a78bfa,color:#ffffff
+  class picker door
+  class cloud js
+  class tachyon cpp
+  class menus,save,controls,loop,rules,space,world,draw,sound part
+  style game fill:none,stroke:#a78bfa
+```
+
 ## Building from source
 
 Tachyon Edition: see [its README](SBH_TachyonEdition/versions/v2.1/README.md#building-it-yourself). The rest of this part is about `v2/` to `v6/`.
 
-The source is plain JavaScript split into modules (`source/src/js/`) and one HTML/CSS template (`source/src/template.html`). `build.mjs` joins them into a single self-contained HTML file in `source/dist/`.
+The source is plain JavaScript split into modules (`source/src/js/`, sorted into folders by job in `v6/`) and one HTML/CSS template (`source/src/template.html`). `build.mjs` joins them into a single self-contained HTML file in `source/dist/`.
 
 ```sh
 cd v6/source
