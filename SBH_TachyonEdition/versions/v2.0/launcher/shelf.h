@@ -21,13 +21,21 @@ const Version* best();                            // the newest one on this PC, 
 bool newer(const string& a, const string& b);     // "1.10" is newer than "1.9"
 
 void look(const string& from, std::function<void(bool online)> then); // asks GitHub. from: where versions.json is
-struct Setup { string v, file, sum; double bytes = 0; }; const Setup& setup(); // the newest installer. It brings a newer launcher, too
+struct Setup { string v, file, sum; double bytes = 0; }; const Setup& setup(); double launcherBytes(); // the newest installer. It fetches a newer launcher, too
 
 // These run beside the window (tasks.h) and give back "" or what went wrong
 string bring(const Version& v, net::Watch& w);    // downloads it and puts it on the shelf
+string fetch(const string& url, const string& sum, double bytes, net::Watch& w, string& out); // downloads a file and compares its fingerprint
+string unpack(const string& v, string zip);       // the second half of bring()
 string bringSetup(const Setup& s, net::Watch& w, string& at); // at: where the installer is now
 bool whole(const string& v);                      // is every file of it as it should be?
 string drop(const string& v);                     // takes it off the PC
 void again();                                     // something came or went: looks at the folder again
 string program(const string& v);                  // the .exe
+
+// For the installer (installer/setup.cpp): the newest launcher and the newest game that can be downloaded right now
+constexpr const char* ONLINE = "https://raw.githubusercontent.com/AarushhDixitt/schrodingers-bullet-hell/main/SBH_TachyonEdition/versions.json";
+struct Offer { Setup launcher; Version game; };
+string offer(const string& from, Offer& o);
+void use(const string& home);                     // from now on, that folder is home
 }

@@ -4,6 +4,11 @@
   "tachyon-v2.0/SBH_TachyonEdition-Launcher.exe",
   "SBH_TachyonEdition-v2.0-Launcher.exe"
  ],
+ "launcher": [
+  "2.0",
+  "tachyon-v2.0/SBH_TachyonEdition-Launcher.zip",
+  "SBH_TachyonEdition-v2.0-Launcher.zip"
+ ],
  "2.0": [
   "2026-12-29",
   "tachyon-v2.0/SBH_TachyonEdition.zip",

@@ -1,7 +1,8 @@
 # Makes what the players download, in <build folder>/release/:
 #   SBH_TachyonEdition-v1.0.zip         the game in a folder, to unpack anywhere
-#   SBH_TachyonEdition-v1.0-Launcher.exe   what players download: it installs the launcher, which then downloads the zip above. It is installer/setup.cpp with
-#                                          a .zip glued to its end, laid out as the files will be on the PC (launcher/shelf.h)
+#   SBH_TachyonEdition-v1.0-Launcher.zip   the launcher, laid out as its files will be on the PC (launcher/shelf.h)
+#   SBH_TachyonEdition-v1.0-Launcher.exe   what players download: the installer. It fetches the newest of the two zips above. It is installer/setup.cpp with
+#                                          its fonts glued to its end as a .zip
 # Started by "build.bat release" or "./build.sh windows release".
 set(name SBH_${EDITION}Edition)
 set(live "")
@@ -31,7 +32,10 @@ function(zip where to)
   execute_process(COMMAND ${CMAKE_COMMAND} -E tar cf ${to} --format=zip ${ARGN} WORKING_DIRECTORY ${where} COMMAND_ERROR_IS_FATAL ANY)
 endfunction()
 zip(${stage} ${out}/${file}.zip ${name})
-zip(${home} ${stage}/pack.zip SchrodingersBulletHell.exe launcher)
+zip(${home} ${out}/${file}-Launcher.zip SchrodingersBulletHell.exe launcher)
+file(GLOB fonts RELATIVE ${home} ${home}/launcher/fonts/*.font)
+list(FILTER fonts EXCLUDE REGEX "math|text-bolditalic") # its window has no use for these two
+zip(${home} ${stage}/pack.zip ${fonts})
 if(CMAKE_HOST_WIN32)
   execute_process(COMMAND cmd /c copy /b /y setup.exe+pack.zip all.exe WORKING_DIRECTORY ${stage} OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
 else()
@@ -39,7 +43,7 @@ else()
 endif()
 file(COPY_FILE ${stage}/all.exe ${out}/${file}-Launcher.exe)
 file(REMOVE_RECURSE ${stage})
-foreach(f ${file}.zip ${file}-Launcher.exe)
+foreach(f ${file}.zip ${file}-Launcher.zip ${file}-Launcher.exe)
   file(SIZE ${out}/${f} size)
   file(SHA256 ${out}/${f} sum)
   message("${out}/${f}  ${size} bytes  SHA-256 ${sum}")

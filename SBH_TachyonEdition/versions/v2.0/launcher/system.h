@@ -8,5 +8,5 @@ bool alone();                                    // false: the launcher is open 
 bool shiftHeld();
 void dress(SDL_Window* w);                       // round corners and a shadow, although the window draws its own title bar
 void tellVersion(const string& v);               // the number under Windows Settings, Apps
-bool update(const string& setup, const string& home); // starts the installer without its window; it starts the launcher again when it is done
+bool update(const string& setup, const string& home); // starts the installer, which only shows a bar this way; it starts the launcher again when it is done
 }

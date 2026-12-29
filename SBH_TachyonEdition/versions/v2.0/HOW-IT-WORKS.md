@@ -114,8 +114,9 @@ next picture. That way two parts of the program never touch the same list at onc
 If the launcher itself is out of date, it fetches the new installer instead, starts it and closes. The installer
 (`installer/work.cpp`) waits for that, swaps the files and opens the launcher again.
 
-The installer brings only the launcher, so it is small. It opens the launcher with `--get`, and the launcher then downloads the
-newest version of the game into the same folder.
+The installer itself is small, because it brings nothing along. It reads the same list, downloads the launcher and the newest version
+of the game (it shares `shelf.cpp` with the launcher), checks both fingerprints, and only then puts anything into the folder you chose.
+A copy of it stays there as `Uninstall.exe`.
 
 Each version has its own progress, but all of them look for it in the same place. So before a version starts, `saves.cpp` puts that
 version's progress there and stores the other one in `progress/1.2/`. Only an update gets a copy of the newest progress.

@@ -12,7 +12,7 @@
 
 namespace work {
 namespace fs = std::filesystem;
-struct Job { fs::path folder; bool desktop = true, menu = true, update = false; }; // update: only shortcuts that are still there
+struct Job { fs::path folder; bool desktop = true, menu = true, update = false; string v; u64 size = 0; }; // update: only shortcuts that are still there. v and size: of the game, for Windows' list of apps
 
 fs::path usual();                         // where the game goes if nobody says otherwise: where it already is, or the user's own Programs folder
 string there();                           // the version that is installed already, "" if none
@@ -20,9 +20,10 @@ bool holdsGame(const fs::path& folder);   // did this installer fill that folder
 fs::path settle(const fs::path& typed);   // a folder with other things in it gets a new one inside, so that nothing mixes
 string unlock(const fs::path& folder, void* window);    // before install and remove: asks Windows for permission if the folder needs it. "" or what went wrong
 bool openUp(const fs::path& folder, const std::wstring& who);                         // the part that runs as administrator. who: the player's account, as a SID
-string install(const Archive& pack, const Job& job, std::atomic<double>& done);        // "" or what went wrong. done: 0 to 1
+string ready(const fs::path& folder);     // before anything is downloaded: could it go there? "" or what is in the way
+string install(const Archive& pack, std::string_view uninstaller, const Job& job);      // the launcher. "" or what went wrong
 string remove(const fs::path& folder, bool progressToo, std::atomic<double>& done);
-bool play(const fs::path& folder);        // opens the launcher, which then fetches the newest version of the game
+bool play(const fs::path& folder);        // opens the launcher
 
 std::wstring wide(std::string_view s);    // Windows wants its texts in UTF-16
 string narrow(std::wstring_view s);

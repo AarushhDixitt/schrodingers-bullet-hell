@@ -21,7 +21,8 @@ The newest one is on top. The same list is in the game: title page, Revision his
 **Changed**
 - Newton's Third Law is now called Conservation of Momentum, and it is that: the cats keep their speed until they push the other way. A dash adds to the momentum you have. Before, they slowed down by themselves.
 - The front of a merger's wave is a little slower than before, as fast as the spiral behind it, and no longer shoves enemies outward.
-- The installer is smaller. It brings the launcher, into the folder you choose, and the launcher downloads the game into the same folder.
+- The installer is 2 MB instead of 16. It downloads the launcher and the newest version of the game into the folder you choose, so installing needs the internet now. After that the launcher does everything.
+- A new icon: the pink cat is in front.
 - Cosmic rays are narrower and thinner, come less often and give more warning.
 - The title page has its contents in the order of a real paper: Apparatus before Results.
 - Whether grants count is settled when a run begins, and saved with it.

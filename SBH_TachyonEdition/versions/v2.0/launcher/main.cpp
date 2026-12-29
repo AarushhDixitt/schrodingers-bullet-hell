@@ -39,10 +39,10 @@ static void resize() { // on a screen with another zoom, and on small screens, w
   SDL_GetWindowSize(app::window, &nw, &nh); if (nw != w || nh != h) { SDL_SetWindowSize(app::window, w, h); SDL_SyncWindow(app::window); } app::measure();
 }
 
-// For trying it out:   --home folder   where the versions are,   --from address   of another versions.json,   --get   fetches the newest version right away (the installer says that),   --open   the window comes up even if it is switched off
+// For trying it out:   --home folder   where the versions are,   --from address   of another versions.json,   --open   the window comes up even if it is switched off
 int main(int count, char** words) {
-  string home, from = "https://raw.githubusercontent.com/AarushhDixitt/schrodingers-bullet-hell/main/SBH_TachyonEdition/versions.json"; bool open = false;
-  for (int i = 1; i < count; i++) { string w = words[i]; if (w == "--home" && i + 1 < count) home = words[++i]; else if (w == "--from" && i + 1 < count) from = words[++i]; else if (w == "--open") open = true; else if (w == "--get") open = front::getsNow = true; }
+  string home, from = shelf::ONLINE; bool open = false;
+  for (int i = 1; i < count; i++) { string w = words[i]; if (w == "--home" && i + 1 < count) home = words[++i]; else if (w == "--from" && i + 1 < count) from = words[++i]; else if (w == "--open") open = true; }
   if (!windows::alone()) return 0; const char* base = SDL_GetBasePath(); if (home.empty()) home = base ? base : ""; files::init(); files::setDataFolder((base ? string(base) : string()) + "launcher/"); logStart("launcher"); watchForCrashes(); fonts::load(); buildPalette("off", nullptr);
   if (!app::start({.w = int(WIDE), .h = int(HIGH), .hidden = true, .bare = true, .title = "Schrödinger’s Bullet Hell, launcher"})) { SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Schrödinger's Bullet Hell", "The graphics card or its driver is too old: the game needs OpenGL 3.3.", nullptr); return 1; }
   resize(); SDL_SetWindowPosition(app::window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED); SDL_SetWindowHitTest(app::window, grip, nullptr); windows::dress(app::window); loadCursors();

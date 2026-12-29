@@ -80,13 +80,15 @@ if(EMSCRIPTEN) # a browser gets game.js and game.wasm, sound.js and sound.wasm, 
   add_executable(web src/main.cpp src/web/far.cpp)
   set_target_properties(web PROPERTIES OUTPUT_NAME game)
   target_link_libraries(web PRIVATE game idbfs.js)
+  file(GLOB_RECURSE PACKED CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/data/*) # so that a changed text or picture is noticed, too
+  set_target_properties(web PROPERTIES LINK_DEPENDS "${PACKED}")
   target_link_options(web PRIVATE -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sGL_ENABLE_GET_PROC_ADDRESS=1 -sINITIAL_MEMORY=128mb -sSTACK_SIZE=4mb -sENVIRONMENT=web -sINVOKE_RUN=0 -sEXPORTED_FUNCTIONS=_main,_malloc,_free
     -sEXPORTED_RUNTIME_METHODS=callMain,FS,IDBFS,addRunDependency,removeRunDependency "SHELL:--embed-file ${CMAKE_SOURCE_DIR}/data@/data" "SHELL:--exclude-file *.mp3" "SHELL:--exclude-file *scores*")
   add_executable(sound src/web/near.cpp ${SOUND_SOURCES})
   target_link_libraries(sound PRIVATE game)
   target_include_directories(sound SYSTEM PRIVATE libs)
   target_link_options(sound PRIVATE --no-entry -sENVIRONMENT=worker -sINITIAL_MEMORY=64mb -sFORCE_FILESYSTEM=1 -sEXPORTED_FUNCTIONS=_malloc,_free "SHELL:--embed-file ${CMAKE_SOURCE_DIR}/data/sound@/data/sound" --pre-js ${CMAKE_SOURCE_DIR}/tools/web/stamp.js --post-js ${CMAKE_SOURCE_DIR}/tools/web/worker.js -sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$stringToNewUTF8)
-  set_target_properties(sound PROPERTIES LINK_DEPENDS "${CMAKE_SOURCE_DIR}/tools/web/worker.js;${CMAKE_SOURCE_DIR}/tools/web/stamp.js")
+  set_target_properties(sound PROPERTIES LINK_DEPENDS "${CMAKE_SOURCE_DIR}/tools/web/worker.js;${CMAKE_SOURCE_DIR}/tools/web/stamp.js;${PACKED}")
   return()
 endif()
 
@@ -122,13 +124,13 @@ add_dependencies(Launcher launcher-data)
 # ----- Windows: icons, the installer, and the two files that go to the players -----
 if(WIN32)
   enable_language(RC)
-  add_executable(setup EXCLUDE_FROM_ALL WIN32 installer/setup.cpp installer/work.cpp installer/archive.cpp installer/setup.rc
+  add_executable(setup EXCLUDE_FROM_ALL WIN32 installer/setup.cpp installer/work.cpp installer/archive.cpp installer/setup.rc launcher/shelf.cpp launcher/net.cpp launcher/sum.cpp launcher/tasks.cpp src/core/json.cpp src/core/version.cpp
     src/draw/canvas.cpp src/draw/soft.cpp src/draw/raster.cpp src/draw/image.cpp src/draw/font.cpp src/draw/path.cpp src/core/text.cpp) # it draws with the game's own painter, but doesn't need the rest
   target_sources(SchrodingersBulletHell PRIVATE installer/game.rc)
   target_sources(Launcher PRIVATE launcher/launcher.rc)
   target_link_libraries(Launcher PRIVATE winhttp dwmapi)
   target_include_directories(setup PRIVATE ${CMAKE_SOURCE_DIR} src)
-  target_link_libraries(setup PRIVATE gdi32 ole32 shell32 uuid advapi32)
+  target_link_libraries(setup PRIVATE gdi32 ole32 shell32 uuid advapi32 winhttp)
   target_compile_definitions(setup PRIVATE UNICODE _UNICODE NOMINMAX SBH_VERSION="${NUMBER}" SBH_EDITION="${EDITION}")
   set_property(SOURCE installer/game.rc installer/setup.rc launcher/launcher.rc PROPERTY COMPILE_DEFINITIONS "SBH_NUMBERS=${PROJECT_VERSION_MAJOR},${PROJECT_VERSION_MINOR},${PROJECT_VERSION_PATCH},0;SBH_SHORT=${NUMBER}")
   if(MINGW)
@@ -153,3 +155,6 @@ target_include_directories(test-launcher PRIVATE ${CMAKE_SOURCE_DIR})
 if(WIN32)
   target_link_libraries(test-launcher PRIVATE winhttp)
 endif()
+
+# The icon is inside the .rc files, where the build tool can't see it. This way a new icon is noticed
+set_source_files_properties(installer/game.rc installer/setup.rc launcher/launcher.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/installer/game.ico)

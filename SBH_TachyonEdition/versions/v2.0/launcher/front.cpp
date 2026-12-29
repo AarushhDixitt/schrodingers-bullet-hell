@@ -14,7 +14,7 @@
 #include <SDL3/SDL.h>
 
 namespace front {
-using namespace page; bool leaving = false, wantsAway = false, getsNow = false;
+using namespace page; bool leaving = false, wantsAway = false;
 namespace {
 constexpr const char *CLOUD = "https://aarushhdixitt.github.io/schrodingers-bullet-hell/", *SOURCE = "https://github.com/AarushhDixitt/schrodingers-bullet-hell", *PAGES[] = {"front", "news", "settings", "copies"};
 constexpr const char *GATE = R"(<path d="M3.5 10.5l8.5 3.5 8.5-3.5"/><path d="M3.5 10.5v8l8.5 3.5 8.5-3.5v-8"/><path d="M12 14v8"/><path d="M8 7.5l-1-4 3 2.2h4l3-2.2-1 4"/><path d="M3.5 10.5l3-3M20.5 10.5l-3-3"/>)", *DOWN = R"(<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>)";
@@ -49,7 +49,7 @@ void bring(const string& v) {
   tasks::start([k = *k] { string why = shelf::bring(k, work.watch); tasks::later([why] { shelf::again(); if (why.empty() && shelf::best()) windows::tellVersion(shelf::best()->v); done(why); }); });
 }
 void finishSetup() { if (readySetup.empty() || game) return; if (windows::update(readySetup, shelf::home())) leaving = true; else done("Windows couldn’t start the update."); readySetup.clear(); }
-void update() { // the newest version. If there is a newer launcher as well, the installer brings both
+void update() { // the newest version. If there is a newer launcher as well, the installer fetches both
   if (work.on) return; auto s = shelf::setup(); if (s.v.empty()) { if (auto* n = shelf::newest(); n && !n->here) bring(n->v); return; }
   work.on = true; work.v = s.v; work.bytes = s.bytes; work.verb = "Getting"; work.watch.share = 0; work.watch.stop = false; wrong.clear(); stale = true;
   tasks::start([s] { string at, why = shelf::bringSetup(s, work.watch, at); tasks::later([=] { done(why); if (why.empty()) { readySetup = at; finishSetup(); } }); });
@@ -64,7 +64,7 @@ void repair() {
 string clockNow() { SDL_Time t = 0; SDL_DateTime d{}; SDL_GetCurrentTime(&t); SDL_TimeToDateTime(t, &d, true); return str("%02d:%02d", d.hour, d.minute); }
 void ask(bool hand = false) {
   if (looking) return; looking = true; answered = false; byHand = hand; lookT = page::now; sinceAsk = 0; stale = true; if (hand && !work.on) shelf::again(); // folders may have changed too
-  shelf::look(source, [](bool ok) { asked = answered = true; online = ok; lookedAt = clockNow(); stale = true; if (auto* n = shelf::newest(); ok && getsNow && n && !n->here && !work.on) { getsNow = false; bring(n->v); } else if (ok && options.automatic && news() && !work.on) update(); });
+  shelf::look(source, [](bool ok) { asked = answered = true; online = ok; lookedAt = clockNow(); stale = true; if (ok && options.automatic && news() && !work.on) update(); });
 }
 void askNow() { if (looking || work.on) return; wrong.clear(); ask(true); }
 
@@ -85,7 +85,7 @@ string sayShare() { double k = work.watch.share; return k < 1 ? str("%s %d%%", w
 string sayMegabytes() { double all = work.bytes / 1e6; return str("Version %s · %.1f of %.1f MB", work.v.c_str(), work.watch.share * all, all); }
 
 void frontPage() {
-  auto *n = shelf::newest(), *b = shelf::best(); auto s = shelf::setup(); string next = !s.v.empty() ? s.v : n && !n->here ? n->v : ""; double bytes = !s.v.empty() ? s.bytes : n ? n->bytes : 0; if (!next.empty() && b && shelf::newer(b->v, next)) next.clear();
+  auto *n = shelf::newest(), *b = shelf::best(); auto s = shelf::setup(); string next = !s.v.empty() ? s.v : n && !n->here ? n->v : ""; double bytes = (n && !n->here ? n->bytes : 0) + (!s.v.empty() ? s.bytes + shelf::launcherBytes() : 0); if (!next.empty() && b && shelf::newer(b->v, next)) next.clear();
   if (work.on && !work.v.empty()) { double k = work.watch.share; big(sayShare(), sayMegabytes(), DOWN, true, k); goes = nullptr; sayUnder("", "Stop", [] { work.watch.stop = true; }); if (k >= 1) sayUnder("Almost there."); }
   else if (game) { big("Playing", "Version " + gameV + " is open", GATE, false); goes = nullptr; sayUnder(readySetup.empty() ? "" : "The update starts when you close the game."); }
   else if (!next.empty()) { big(b ? "Update" : "Install", next + (b ? " is out · " : ", the latest · ") + size(bytes), DOWN, true); goes = update; if (b) sayUnder("You have " + b->v + ".", "Play " + b->v, [v = b->v] { play(v); }); else sayUnder(""); }

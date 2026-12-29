@@ -5,7 +5,7 @@
 
 list.json      data/text/history.json: number, name and what was new
 releases.json  where each version's .zip will be, and its date: {"1.3": ["2026-12-26", "tachyon-v1.3/SBH_TachyonEdition.zip", "SBH_TachyonEdition-v1.3.zip"]}
-               The last one is its name in files/, from which the size and the fingerprint are taken. "setup" is the installer: [version, address, name in files/]
+               The last one is its name in files/, from which the size and the fingerprint are taken. "setup" is the installer and "launcher" what it fetches: [version, address, name in files/]
 A version without an entry in releases.json is left out."""
 import hashlib, json, pathlib, sys
 
@@ -16,7 +16,7 @@ history, releases, folder = json.load(open(args[0], encoding="utf-8")), json.loa
 def file(address, name):
     data = (folder / name).read_bytes(); return {"file": base + address, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
 
-out = {"setup": {"v": releases["setup"][0], **file(*releases["setup"][1:])}, "versions": []}
+out = {**{k: {"v": releases[k][0], **file(*releases[k][1:])} for k in ("setup", "launcher")}, "versions": []}
 for number, name, text in history:
     v = number.lstrip("v")
     if v in releases: date, address, local = releases[v]; out["versions"].append({"v": v, "name": name, "text": text, "date": date, **file(address, local)})

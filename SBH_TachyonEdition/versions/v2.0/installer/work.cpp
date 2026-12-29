@@ -98,12 +98,12 @@ bool openUp(const fs::path& folder, const std::wstring& who) {
 }
 
 // ----- in -----
-string install(const Archive& pack, const Job& job, std::atomic<double>& done) {
-  const fs::path& to = job.folder; if (!to.is_absolute()) return "That isn't a folder. It should look like C:\\Games\\Schrodingers Bullet Hell.";
+string ready(const fs::path& to) { return !to.is_absolute() ? "That isn't a folder. It should look like C:\\Games\\Schrodingers Bullet Hell." : running(to) ? "The game is still open. Close it, then try again." : ""; }
+string install(const Archive& pack, std::string_view uninstaller, const Job& job) {
+  const fs::path& to = job.folder; if (string why = ready(to); !why.empty()) return why;
   std::error_code e; fs::create_directories(to, e); if (!fs::is_directory(to, e)) return "Windows doesn't let me make that folder. Please choose another one.";
-  if (auto s = fs::space(to, e); !e && s.available < pack.size() + 4'000'000) return "There isn't enough room on that disk.";
-  if (running(to)) return "The game is still open. Close it, then try again.";
-  string s; for (auto& f : pack.entries) if (!pack.unpack(f, s)) return "This installer is damaged. Please download it again."; // before anything is touched
+  if (auto s = fs::space(to, e); !e && s.available < pack.size() + uninstaller.size() + job.size + 4'000'000) return "There isn't enough room on that disk.";
+  const char* BROKEN = "The download arrived damaged. Please try again."; string s; for (auto& f : pack.entries) if (!pack.unpack(f, s)) return BROKEN; // before anything is touched
   vector<string> before = listIn(to), now; for (auto& f : pack.entries) now.push_back(f.name); now.push_back(narrow(GONE)); now.push_back(narrow(LIST));
   for (auto& b : before) if (b.starts_with("versions/")) now.push_back(b); // the versions of the game belong to the launcher, they stay
   vector<fs::path> links; const std::wstring l = wide(LINK); for (auto& [wanted, where] : {std::pair{job.desktop, FOLDERID_Desktop}, {job.menu, FOLDERID_Programs}}) if (fs::path p = known(where) / l; job.update ? fs::exists(p, e) : wanted) links.push_back(p); for (auto& p : links) now.push_back(narrow(p.wstring()));
@@ -111,21 +111,19 @@ string install(const Archive& pack, const Job& job, std::atomic<double>& done) {
   string list = HEAD + "\r\n"; for (auto& s : now) list += s + "\r\n"; for (auto& s : before) if (std::find(now.begin(), now.end(), s) == now.end()) list += s + "\r\n";
   auto failed = [&](const string& why) { if (before.empty()) { for (auto& s : now) erase(to, s); tidy(to, now); leave(to); } return why; };
   if (!writeFile(to / LIST, list)) return failed("Windows doesn't let me write in that folder. Please choose another one.");
-  double all = double(pack.size()), n = 0;
   for (auto& f : pack.entries) {
-    if (!pack.unpack(f, s)) return failed("This installer is damaged. Please download it again.");
+    if (!pack.unpack(f, s)) return failed(BROKEN);
     if (!writeFile(to / wide(f.name), s)) return failed("Could not write " + f.name + ". Is the game open, or the disk full?");
-    n += f.size; done = 0.98 * n / all;
   }
-  if (!writeFile(to / GONE, pack.program())) return failed("Could not write the uninstaller.");
+  if (!writeFile(to / GONE, uninstaller)) return failed("Could not write the uninstaller.");
   vector<string> old; for (auto& b : before) if (std::find(now.begin(), now.end(), b) == now.end()) { erase(to, b); old.push_back(b); } tidy(to, old); // what the new version no longer has
   for (auto& p : links) link(p, to); list = HEAD + "\r\n"; for (auto& f : now) list += f + "\r\n"; writeFile(to / LIST, list);
   HKEY k; if (RegCreateKeyExW(HKEY_CURRENT_USER, KEY, 0, nullptr, 0, KEY_WRITE, nullptr, &k, nullptr) == ERROR_SUCCESS) {
     auto text = [&](const wchar_t* name, const std::wstring& v) { RegSetValueExW(k, name, 0, REG_SZ, reinterpret_cast<const BYTE*>(v.c_str()), DWORD((v.size() + 1) * 2)); }; auto number = [&](const wchar_t* name, DWORD v) { RegSetValueExW(k, name, 0, REG_DWORD, reinterpret_cast<const BYTE*>(&v), 4); };
-    std::wstring un = L"\"" + (to / GONE).wstring() + L"\""; text(L"DisplayName", wide(NAME)); text(L"DisplayVersion", wide(SBH_VERSION)); text(L"Publisher", L"AarushhDixitt"); text(L"DisplayIcon", (to / EXE).wstring()); text(L"InstallLocation", to.wstring()); text(L"UninstallString", un); text(L"QuietUninstallString", un + L" /S");
-    number(L"EstimatedSize", DWORD(pack.size() / 1024)); number(L"NoModify", 1); number(L"NoRepair", 1); RegCloseKey(k);
+    std::wstring un = L"\"" + (to / GONE).wstring() + L"\""; text(L"DisplayName", wide(NAME)); text(L"DisplayVersion", wide(job.v)); text(L"Publisher", L"AarushhDixitt"); text(L"DisplayIcon", (to / EXE).wstring()); text(L"InstallLocation", to.wstring()); text(L"UninstallString", un); text(L"QuietUninstallString", un + L" /S");
+    number(L"EstimatedSize", DWORD((pack.size() + uninstaller.size() + job.size) / 1024)); number(L"NoModify", 1); number(L"NoRepair", 1); RegCloseKey(k);
   }
-  SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr); done = 1; return "";
+  SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr); return "";
 }
 
 // ----- out -----
@@ -138,5 +136,5 @@ string remove(const fs::path& folder, bool progressToo, std::atomic<double>& don
   if (progressToo) { std::error_code e; fs::path save = known(FOLDERID_RoamingAppData) / L"SchrodingersBulletHell"; if (fs::is_directory(save, e)) { std::wstring from = save.wstring() + L'\0'; SHFILEOPSTRUCTW op{}; op.wFunc = FO_DELETE; op.pFrom = from.c_str(); op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI; SHFileOperationW(&op); } } // into the Recycle Bin, not gone for good
   SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr); done = 1; return "";
 }
-bool play(const fs::path& folder) { return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", (folder / EXE).c_str(), L"--get", folder.c_str(), SW_SHOWNORMAL)) > 32; }
+bool play(const fs::path& folder) { return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", (folder / EXE).c_str(), nullptr, folder.c_str(), SW_SHOWNORMAL)) > 32; }
 }

@@ -9,5 +9,6 @@ command -v emcmake > /dev/null || { echo "Emscripten is missing: source emsdk/em
 cmake --build build-web --target web sound
 OUT=build-web/release; rm -rf $OUT; mkdir -p $OUT
 cp build-web/game.js build-web/game.wasm build-web/sound.js build-web/sound.wasm tools/web/speaker.js tools/web/app.webmanifest $OUT/
+cp -r tools/web/icons $OUT/
 STAMP=$(cat $OUT/*.js $OUT/*.wasm | sha256sum | cut -c1-8) # the name of this build: other files, other name
 sed "s/@STAMP@/$STAMP/g" tools/web/page.html > $OUT/index.html; sed "s/@STAMP@/$STAMP/g" tools/web/offline.js > $OUT/offline.js

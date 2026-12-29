@@ -3,7 +3,7 @@
 #include "core/base.h"
 
 namespace front {
-extern bool leaving, wantsAway, getsNow;          // leaving: close the launcher. wantsAway: the window hides, because the game is open. getsNow: the launcher has just been installed, so it fetches the game without being asked
+extern bool leaving, wantsAway;                   // leaving: close the launcher. wantsAway: the window hides, because the game is open
 void start(const string& from);                   // from: the address of versions.json
 void tick(double dt);
 bool playNow();                                   // "Skip this window": starts the newest version on this PC. false: there is none

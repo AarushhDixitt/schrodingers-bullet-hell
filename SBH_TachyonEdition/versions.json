@@ -2,18 +2,24 @@
  "setup": {
   "v": "2.0",
   "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.0/SBH_TachyonEdition-Launcher.exe",
-  "size": 6936243,
-  "sha256": "f131d7f834769e0a637f1345f9b14b776d04e0f80ba24eaeadf6e870b09baccb"
+  "size": 1967028,
+  "sha256": "43ab7eadceb01b058984645760408f1f6399a610ea876d809aaedc38a69847b4"
+ },
+ "launcher": {
+  "v": "2.0",
+  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.0/SBH_TachyonEdition-Launcher.zip",
+  "size": 5611787,
+  "sha256": "76371e97898cf3471cce41c0ef045d2648da5f12777bc67baccc48eda3a5d456"
  },
  "versions": [
   {
    "v": "2.0",
    "name": "Curved space",
-   "text": "Black holes come straight from Einstein’s equations now: how light bends around them, the disc with its two glowing arms, the grid around everything heavy, and how two holes spiral into each other. Their gravity does too: bullets curve the way Einstein said, time runs slower next to a hole, a hole drags space around with it, several holes together pull harder than their sum, and news of a change in gravity travels at the speed of light. Merger waves run across the grid as two bright spiral arms, and stretch and squeeze whatever they pass, and the new hole wobbles until it is round. Newton’s Third Law is now Conservation of Momentum: nothing slows you down until you push back. The grid goes on past the arena’s border, which is a bright line now, and is as bright out there as inside. The Laboratory has new cheats: up to 256 cats, untouchable, no drain, piercing shots and more. On a phone, upright and sideways each keep their own layout of the buttons and the HUD. Cosmic rays are weaker. The installer is smaller, because the launcher downloads the game. Fixed: the arena went black with 256 cats, and the sound crackled from 128 on; the layout editor was tiny on phones; the button to begin only ticked “use grants”; “Refund” with grants switched off took them without paying back; the Windows key in full screen made the picture black; the grant office in the Research programme sold things that did nothing; a death could be reported with two different names.",
+   "text": "Black holes come straight from Einstein’s equations now: how light bends around them, the disc with its two glowing arms, the grid around everything heavy, and how two holes spiral into each other. Their gravity does too: bullets curve the way Einstein said, time runs slower next to a hole, a hole drags space around with it, several holes together pull harder than their sum, and news of a change in gravity travels at the speed of light. Merger waves run across the grid as two bright spiral arms, and stretch and squeeze whatever they pass, and the new hole wobbles until it is round. Newton’s Third Law is now Conservation of Momentum: nothing slows you down until you push back. The grid goes on past the arena’s border, which is a bright line now, and is as bright out there as inside. The Laboratory has new cheats: up to 256 cats, untouchable, no drain, piercing shots and more. On a phone, upright and sideways each keep their own layout of the buttons and the HUD. Cosmic rays are weaker. The installer is much smaller, because it downloads the launcher and the game into the folder you choose. The icon has the pink cat in front. Fixed: the arena went black with 256 cats, and the sound crackled from 128 on; the layout editor was tiny on phones; the button to begin only ticked “use grants”; “Refund” with grants switched off took them without paying back; the Windows key in full screen made the picture black; the grant office in the Research programme sold things that did nothing; a death could be reported with two different names.",
    "date": "2026-12-29",
    "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.0/SBH_TachyonEdition.zip",
-   "size": 8727144,
-   "sha256": "b79ccaca19f6362afce643468dbcebf564a4d89299ca6655b34ee82ec481a91c"
+   "size": 8727190,
+   "sha256": "bf02150bf9c9092e745b6f5f11473ec30174a3f0ab0967c16d95eecc02b7b161"
   },
   {
    "v": "1.7",

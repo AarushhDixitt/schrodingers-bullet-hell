@@ -19,8 +19,8 @@ light.
 
 All downloads, also the older versions, are on the [Releases page](https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/latest).
 
-- **Launcher:** `SBH_TachyonEdition-Launcher.exe`. The first time, it installs itself in the folder you choose, with a shortcut on the desktop and in
-  the Start menu, and then downloads the game into the same folder. From then on the shortcut opens the launcher, and PLAY starts the game. If you choose a protected folder such as Program Files, Windows asks for your permission. To remove the game: Windows Settings, Apps.
+- **Launcher:** `SBH_TachyonEdition-Launcher.exe`. a small installer. It downloads the launcher and the newest version of the game (about 14 MB) into the folder you choose, with a shortcut on the desktop and in
+  the Start menu. After that you don't need it any more: the shortcut opens the launcher, PLAY starts the game, and the launcher gets every new version. If you choose a protected folder such as Program Files, Windows asks for your permission. To remove the game: Windows Settings, Apps.
 - **Zip:** `SBH_TachyonEdition.zip`, the game without the launcher, also for a PC without internet. Unpack it anywhere and start `SchrodingersBulletHell.exe`.
 - **From the terminal:** paste this into PowerShell. It downloads the newest version and installs it straight away, with the usual folder and shortcuts.
 
@@ -80,7 +80,7 @@ Every version has its whole source in a folder of its own, so that you can compa
 
 | Folder | Version |
 |---|---|
-| [`versions/v2.0/`](versions/v2.0/README.md) | the newest: black holes from Einstein's equations, more cheats in the Laboratory, a smaller installer |
+| [`versions/v2.0/`](versions/v2.0/README.md) | the newest: black holes from Einstein's equations, more cheats in the Laboratory, a much smaller installer |
 | [`versions/v1.7/`](versions/v1.7/README.md) | a Mac app, and a button in the launcher that looks for new versions |
 | [`versions/v1.6/`](versions/v1.6/README.md) | in the browser too, a new title page, working links |
 | [`versions/v1.5/`](versions/v1.5/README.md) | the Android app, and a clearer panel for Superdeterminism |
