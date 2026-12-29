@@ -4,16 +4,16 @@ name: Mac app
 on:
   workflow_dispatch: # a button on the Actions page
     inputs:
-      version: { description: "Which folder in SBH_TachyonEdition/versions", default: v2.0 }
+      version: { description: "Which folder in SBH_TachyonEdition/versions", default: v2.1 }
   push:
-    branches: ["claude/project-thread-28nzdt"]
-  release: # a new version is published: its .dmg is added to it, about ten minutes later
+    branches: ["claude/project-thread-hn31lo"]
+  release: # a new version is published: its .dmg files are added to it, about fifteen minutes later
     types: [published]
 permissions:
   contents: read
 concurrency: { group: "mac-${{ github.ref }}", cancel-in-progress: true } # a new try ends the one before
 env:
-  VERSION: ${{ inputs.version || 'v2.0' }} # for a release it is taken from its tag instead
+  VERSION: ${{ inputs.version || 'v2.1' }} # for a release it is taken from its tag instead
   TAG: ${{ github.event.release.tag_name }}
 
 jobs:
@@ -26,13 +26,13 @@ jobs:
       - run: if [ -n "$TAG" ]; then echo "VERSION=${TAG#tachyon-}" >> "$GITHUB_ENV"; fi
       - uses: actions/cache@v5 # nothing changed in the game since the last time: take the app from then
         id: before
-        with: { path: "SBH_TachyonEdition/versions/*/build-mac/release", key: "mac-${{ env.VERSION }}-${{ hashFiles('SBH_TachyonEdition/versions/*/CMakeLists.txt', 'SBH_TachyonEdition/versions/*/mac/**', 'SBH_TachyonEdition/versions/*/tools/mac/build.sh', 'SBH_TachyonEdition/versions/*/src/**', 'SBH_TachyonEdition/versions/*/data/**') }}" }
+        with: { path: "SBH_TachyonEdition/versions/*/build-mac/release", key: "mac-${{ env.VERSION }}-${{ hashFiles('SBH_TachyonEdition/versions/*/CMakeLists.txt', 'SBH_TachyonEdition/versions/*/mac/**', 'SBH_TachyonEdition/versions/*/tools/mac/build.sh', 'SBH_TachyonEdition/versions/*/src/**', 'SBH_TachyonEdition/versions/*/data/**', 'SBH_TachyonEdition/versions/*/launcher/**', 'SBH_TachyonEdition/versions/*/installer/archive.*') }}" }
       - name: Build
         if: steps.before.outputs.cache-hit != 'true'
         run: |
           cd "SBH_TachyonEdition/versions/$VERSION" && ./build.sh mac
       - uses: actions/upload-artifact@v7
-        with: { name: SBH_TachyonEdition-mac, path: "SBH_TachyonEdition/versions/${{ env.VERSION }}/build-mac/release/SBH_TachyonEdition.dmg", if-no-files-found: error }
+        with: { name: SBH_TachyonEdition-mac, path: "SBH_TachyonEdition/versions/${{ env.VERSION }}/build-mac/release/*", if-no-files-found: error }
 
   start: # does it start, on both kinds of Mac?
     needs: build
@@ -47,6 +47,10 @@ jobs:
       - name: Start it and take pictures
         run: |
           "SBH_TachyonEdition/versions/$VERSION/tools/mac/try.sh" disk/SBH_TachyonEdition.dmg pictures
+      - name: The launcher
+        if: always()
+        run: |
+          "SBH_TachyonEdition/versions/$VERSION/tools/mac/try-launcher.sh" disk pictures/launcher
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "pictures-${{ matrix.mac }}", path: pictures }
@@ -55,9 +59,9 @@ jobs:
     needs: start
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
-    permissions: { contents: write } # to add a file to the release
+    permissions: { contents: write } # to add files to the release
     steps:
       - uses: actions/download-artifact@v8
         with: { name: SBH_TachyonEdition-mac, path: disk }
-      - run: gh release upload "$TAG" disk/SBH_TachyonEdition.dmg --repo "$GITHUB_REPOSITORY"
+      - run: gh release upload "$TAG" disk/* --repo "$GITHUB_REPOSITORY"
         env: { GH_TOKEN: "${{ github.token }}" }
