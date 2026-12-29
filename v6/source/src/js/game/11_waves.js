@@ -89,6 +89,7 @@ const Director = {
     const er = Seeded.fresh('elites:' + n);
     // campaign: one in the second wave of every chapter from II, sometimes more; Endless and the daily run: one from wave 3, two from 15, three from 30
     d.elites = d.boss || !hardEnough() ? 0 : V === 'programme' ? (d.elites || 0) : V === 'campaign' ? (n >= 6 && n % 4 === 2 ? 1 : n >= 7 && chance(0.25, er) ? 1 : 0) + (n >= 22 && chance(0.3, er) ? 1 : 0) : n >= 3 ? 1 + (n >= 15 ? 1 : 0) + (n >= 30 ? 1 : 0) : 0;
+    if (Mods.school === 'qb') Player.rerolls = Math.min(Mods.rerolls, Player.rerolls + 1); // QBism: one for free, never more than you can hold
     Anom.set(d.anom);
     // the room changes colour with each chapter (every wave in Endless)
     if (V === 'endless') Theme.endless(n); else Theme.chapter((d.chapter || 1) - 1);

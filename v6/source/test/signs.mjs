@@ -40,7 +40,7 @@ if (out) { for (let k = 0; k < 40; k++) if (await ev(() => { QCAT.debug.ff(0.3);
 if (out) { await ev(() => { T.boss('threebody'); QCAT.debug.ff(4, false); }); await shot('threebody'); }
 
 // ----- lost cats as drones -----
-r = await ev(() => { const Q = QCAT, P = Q.Player; T.go('mw'); T.cats(8); const b = P.branches[3], name = b.name; P.measureHit([b], 'bullet'); const g = P.ghosts[0]; const saved = JSON.parse(JSON.stringify(P.ghosts.filter(g => g.drone)))[0]; Q.debug.ff(0.5); return { drone: g.drone, name: g.name === name, id: g.id === b.bits, saved: saved.id === b.bits && 'vet' in saved }; });
+r = await ev(() => { const Q = QCAT, P = Q.Player; T.go('mw'); T.cats(8); const b = P.branches[3], name = b.name; P.fate = [0.99]; P.measureHit([b], 'bullet'); const g = P.ghosts[0]; const saved = JSON.parse(JSON.stringify(P.ghosts.filter(g => g.drone)))[0]; Q.debug.ff(0.5); return { drone: g.drone, name: g.name === name, id: g.id === b.bits, saved: saved.id === b.bits && 'vet' in saved }; });
 check('Many-Worlds: a drone is the cat you lost, also in a saved run', r.drone && r.name && r.id && r.saved, r);
 if (out) { await ev(() => { const P = QCAT.Player; for (let k = 0; k < 2; k++) { P.invuln = 0; P.meas = null; if (P.n > 2) { P.fate = []; P.branchVanish(P.branches[k], true, 'bullet'); P.collapseTo(P.branches.filter((b, i) => i !== k)); } } P.ghosts[0].vet = true; T.clear(); QCAT.debug.god(true); QCAT.debug.ff(0.8); }); await shot('drones'); }
 
@@ -60,9 +60,15 @@ check('a perfect fold hits harder the later it is, 1.5 to 3 times', r[400] === 1
 check('…not twice in a row, and Projective purity doubles it', r.soon === 1 && r.purity === 2, r);
 
 // ----- QBism -----
-r = await ev(() => { const Q = QCAT, P = Q.Player, o = {}; T.go('qb'); o.start = [P.rerolls, Q.Mods.rerolls]; for (let k = 0; k < 4; k++) P.learn(25); o.earned = [P.rerolls, P.evid]; for (let k = 0; k < 9; k++) P.learn(25); o.full = [P.rerolls, P.evid]; T.cats(1); P.invuln = 0; P.meas = null; P.measureHit([P.branches[0]], 'bullet'); o.used = [P.rerolls, P.dead, P.evid]; Q.Director.start(7); o.nextWave = P.rerolls;
-  Q.RunSave.take(7, Q.Director.def); P.rerolls = 0; const s = JSON.parse(JSON.stringify(Q.RunSave.sn)); o.saved = [s.cat.rerolls, s.cat.evid]; T.go('cph'); P.learn(500); o.other = P.rerolls; return o; });
-check('QBism: rerolls are earned, two at most, and kept between waves', r.start.join() === '1,2' && r.earned.join() === '2,0' && r.full.join() === '2,100' && r.used.join() === '2,false,0' && r.nextWave === 2 && r.saved.join() === '2,0' && r.other === 0, r);
+r = await ev(() => { const Q = QCAT, P = Q.Player, o = {}, seed = Q.Seeded.r; T.go('qb'); o.start = [P.rerolls, Q.Mods.rerolls];
+  for (let k = 0; k < 10; k++) P.learn(10); o.earned = [P.rerolls, P.evid]; for (let k = 0; k < 9; k++) P.learn(10); o.full = [P.rerolls, P.evid];
+  T.cats(1); P.invuln = 0; P.meas = null; P.measureHit([P.branches[0]], 'bullet'); o.sure = [P.rerolls, P.dead];
+  Q.Director.start(7); o.wave = P.rerolls; Q.Director.start(8); o.most = P.rerolls;
+  const roll = (rolls, held) => { T.cats(4); P.invuln = 0; P.meas = null; P.dead = false; P.rerolls = held; P.fate = []; Q.Mods.immortal = 0; const st = Q.Game.stats, was = st.rerolls || 0; let n = 0; Q.Seeded.r = k => k === 'meas' ? rolls[n++] : seed.call(Q.Seeded, k); P.measureHit([P.branches[0]], 'bullet'); Q.Seeded.r = seed; return [P.rerolls, !!(P.meas && P.meas.kind === 'dead') || P.dead, st.rerolls - was, n].join(); };
+  o.first = roll([0, 0.9], 2); o.second = roll([0, 0, 0.9], 2); o.out = roll([0, 0, 0], 2);
+  T.go('qb'); P.rerolls = 1; P.evid = 40; Q.RunSave.take(7, Q.Director.def); const s = JSON.parse(JSON.stringify(Q.RunSave.sn)); o.saved = [s.cat.rerolls, s.cat.evid]; T.go('cph'); P.learn(500); o.other = P.rerolls; return o; });
+check('QBism: one a wave, more for good flying, two at most, kept in a saved run', r.start.join() === '1,2' && r.earned.join() === '2,0' && r.full.join() === '2,0' && r.sure.join() === '1,false' && r.wave === 2 && r.most === 2 && r.saved.join() === '1,40' && r.other === 0, r);
+check('…a deadly hit rolls until you live or have none left', r.first === '1,false,1,2' && r.second === '0,false,2,3' && r.out.startsWith('0,true,2,3'), r);
 if (out) { await ev(() => { T.go('qb'); T.cats(4); QCAT.Player.evid = 40; QCAT.debug.god(true); QCAT.debug.ff(0.5); }); await shot('qbism'); }
 
 // ----- specialisations -----

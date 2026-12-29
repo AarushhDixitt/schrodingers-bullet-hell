@@ -54,7 +54,7 @@ const RunSave = {
     P.name = c.name;
     for (const k of ['coh', 'boost', 'boostQ', 'pierce', 'fridge', 'echo', 'shield']) P[k] = c[k];
     P.nq = c.nq; P.branches = c.all.length ? c.all.map(([bits, re, im, name]) => P.mkBranch(bits, re, im, name)) : [P.mkBranch(0, 1, 0, P.name)];
-    P.ghosts = (c.drones || []).map(g => ({ ...g, at: -9 })); P.rerolls = c.rerolls ?? (Mods.school === 'qb' ? 1 : 0); P.evid = c.evid || 0; P.fate = Array.isArray(c.fate) ? c.fate : [];
+    P.ghosts = (c.drones || []).map(g => ({ ...g, at: -9 })); P.rerolls = c.rerolls || 0; P.evid = c.evid || 0; P.fate = Array.isArray(c.fate) ? c.fate : [];
     if (s.prog) { Game.wave = s.n; Programme.unpack(s.prog); Programme.showMap(); } else Director.start(s.n, s.def);
   },
   // a new run is replacing it: the old one goes on the record as it was left, like any run that is quit

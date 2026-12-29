@@ -23,7 +23,7 @@ const SCHOOLS = {
   cph: { name: 'Copenhagen', icon: 'Ⓒ', motto: 'Shut up and calculate.', sig: 'Every time you survive a hit, a shockwave bursts out from where it happened and hurts every enemy nearby.', cost: 'No downside. It is the textbook answer.' },
   mw: { name: 'Many-Worlds', icon: 'Ψ', motto: 'Every outcome happens. You only see one.', sig: 'Cats you lose become ghost drones that orbit you and keep firing for the rest of the run (up to six at once).', cost: 'One fewer qubit: 8 cats at most, 16 with Ĥ⁺.' },
   pw: { name: 'Pilot-Wave', icon: '〰', motto: 'The particle surfs a real wave.', sig: 'You can see where every nearby bullet is going: a dotted line shows its path.', cost: 'Splitting is slower and costs more coherence.' },
-  qb: { name: 'QBism', icon: 'ℚ', motto: 'The wavefunction is just your belief.', sig: 'A hit that would kill you is rolled again. You start with one reroll and can hold two. Near misses and perfect folds are evidence, and enough evidence earns another.', cost: 'You score 25% less.' },
+  qb: { name: 'QBism', icon: 'ℚ', motto: 'The wavefunction is just your belief.', sig: 'A hit that would kill you is rolled again, until you live or run out of rerolls. Every wave brings one, near misses and perfect folds earn more, and you can hold two.', cost: 'You score 25% less.' },
   sd: { name: 'Superdeterminism', icon: 'λ', motto: 'You were always going to pick this one.', sig: 'Your next hit is already decided, and you can see it: how many cats you must be to survive it. Often that is only a few.', cost: 'Nothing can change what is decided, not even insurance or quantum immortality.' },
 };
 // Specialisations: chosen once, at the start of a Research programme. One bonus, one downside.
@@ -160,7 +160,7 @@ const Mods = {
     for (const p of PERKS) if (!p.once) for (let k = this.perks[p.id] || 0; k > 0; k--) p.apply(this);
   },
   take(id) { const p = PERK[id]; if (!p) return; this.perks[id] = (this.perks[id] || 0) + 1; if (Game.stats) Game.stats.perks = (Game.stats.perks || 0) + 1; if (p.once) p.apply(this); this.compute(); Player.foresee(); if (PERKS.filter(q => q.price && this.perks[q.id]).length >= 3) Ach.unlock('price3'); },
-  choose(school) { if (school !== this.school) { Player.rerolls = school === 'qb' ? 1 : 0; Player.evid = 0; } this.school = school; this.compute(); Player.foresee(); },
+  choose(school) { if (school !== this.school) { Player.rerolls = school === 'qb' && /intro|fight/.test(Director.phase) ? 1 : 0; Player.evid = 0; } this.school = school; this.compute(); Player.foresee(); },
   specialise(id) { this.spec = id; this.compute(); if (SPECS[id].start) SPECS[id].start(); },
   can(p, alone) {
     if ((this.perks[p.id] || 0) >= p.max || p.school && p.school !== this.school || p.not && p.not === this.school) return false;

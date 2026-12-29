@@ -262,8 +262,11 @@ const Player = {
     let hit = Game.mode !== 'tutorial' && (pHit >= 0.999999 || (fixed ? !this.fits(roll) : roll < pHit)); // the tutorial never kills
     st.measurements++; Game.bossHits++;
     if (hit && !fixed && this.rerolls > 0 && Game.mode === 'arcade') { // QBism: update your beliefs and roll again
-      this.rerolls--; Game.stats.rerolls = (Game.stats.rerolls || 0) + 1; hit = pHit >= 0.999999 ? false : Seeded.r('meas') < pHit;
-      Game.banner('BELIEFS UPDATED', 'You decline that outcome. ' + (this.rerolls ? this.rerolls + ' reroll' + (this.rerolls > 1 ? 's' : '') + ' left.' : 'Near misses and perfect folds earn the next one.'), 1.6); this.learn(0);
+      let used = 0; // one after the other, until you live or have none left
+      while (hit && this.rerolls > 0) { this.rerolls--; used++; hit = pHit >= 0.999999 ? false : Seeded.r('meas') < pHit; }
+      Game.stats.rerolls = (Game.stats.rerolls || 0) + used;
+      if (hit) Game.banner('OUT OF REROLLS', used > 1 ? 'You rolled again, and again, and it went the same way.' : 'You rolled again, and it went the same way.', 1.6);
+      else Game.banner('BELIEFS UPDATED', (used > 1 ? 'You decline ' + (used === 2 ? 'two' : 'three') + ' outcomes in a row. ' : 'You decline that outcome. ') + (this.rerolls ? this.rerolls + ' reroll' + (this.rerolls > 1 ? 's' : '') + ' left.' : 'The next wave brings one, or good flying does.'), 1.6);
       if (pHit >= 0.999999) { this.invuln = 1; Bullets.clearNear(this.x, this.y, 200, 0); return; }
     }
     if (hit && !fixed && Mods.immortal > 0 && Game.mode === 'arcade') { // quantum immortality: only the branch where you live is experienced
@@ -330,10 +333,9 @@ const Player = {
   },
   // QBism: near misses and perfect folds are evidence, and enough of it is a reroll
   learn(n) {
-    if (Mods.school !== 'qb' || Game.mode !== 'arcade') return;
+    if (Mods.school !== 'qb' || Game.mode !== 'arcade' || this.rerolls >= Mods.rerolls) return; // full: nothing more to learn
     this.evid += n * Mods.evid;
     if (this.evid < CFG.evid.need) return;
-    if (this.rerolls >= Mods.rerolls) { this.evid = CFG.evid.need; return; } // full: it waits until you use one
     this.evid -= CFG.evid.need; this.rerolls++; Feed.add('Reroll earned', 'cyan', this.rerolls + ' of ' + Mods.rerolls); Audio2.sfx('power');
   },
   // a branch stops being real. Hit ones are mourned by name; Many-Worlds keeps them as drones.
