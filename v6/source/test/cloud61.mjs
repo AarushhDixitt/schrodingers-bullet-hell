@@ -110,10 +110,18 @@ const up = { width: 428, height: 926 }, side = { width: 926, height: 428 };
     // the sheet: deepest at the horizon, flat at the rim, never folding over itself
     const rs = 40, rim = 26 * rs, at = d => { Grid.bend(1100, 700 - 0.001, [[1100 - d, 700, rs, rs, rim, 1]]); return Grid.bx - (1100 - d); }; let last = -1, folds = 0; for (let d = rs; d < rim + 50; d += 4) { const x = at(d); if (x <= last) folds++; last = x; }
     o.sheet = [folds, Math.round(at(rim + 1) - rim - 1), at(3 * rs) / (3 * rs)];
+    // the grid goes on past the border: a blast there moves it on both sides, lines pulled in from outside still cover the view, tunnelling repeats it
+    Grid.reset(); Grid.impulse(2200, 700, 900, 400); for (let i = 0; i < 6; i++) Grid.update(1 / 60); const pe = (i, j) => { Grid.node(i, j); return Grid.pe; }; o.past = [pe(42, 14) > 1, pe(46, 14) > 1, pe(500, 14) === 0]; Grid.reset();
+    const v = { x0: 1000, y0: 650, x1: 2290, y1: 1490 }, ws = [[2150, 1350, 57, 57, 26 * 57, 1], [1200, 700, 40, 40, 26 * 40, 1]], b = Grid.reach(v, ws); let gap = 0;
+    for (let y = b.y0; y <= b.y1; y += 10) { Grid.bend(b.x0, y, ws); gap = Math.max(gap, Grid.bx - v.x0); Grid.bend(b.x1, y, ws); gap = Math.max(gap, v.x1 - Grid.bx); }
+    for (let x = b.x0; x <= b.x1; x += 10) { Grid.bend(x, b.y0, ws); gap = Math.max(gap, Grid.by - v.y0); Grid.bend(x, b.y1, ws); gap = Math.max(gap, v.y1 - Grid.by); }
+    o.gap = gap;
+    QCAT.Anom.set(['tunnel']); Grid.impulse(2190, 700, 900, 400); for (let i = 0; i < 6; i++) Grid.update(1 / 60); Grid.node(0, 14); const s0 = [Grid.px, Grid.py]; Grid.node(44, 14); o.seam = [Math.abs(Grid.px - 2200 - s0[0]), Math.abs(Grid.py - s0[1]), Grid.pe > 1]; QCAT.Anom.clear();
     return o;
   });
   check('about half as many rays (22 before)', r.rays > 8 && r.rays < 14.5, r.rays);
   check('the shader draws the hole, and without it the flat one', r.shaded && r.flat, r); check('no more than six in the shader', r.many === 6, r.many);
+  check('the grid carries on past the border', r.past.every(Boolean), r.past); check('no bare strip at the edge of the view', r.gap <= 0, r.gap); check('tunnelling: the grid meets itself at the seam', r.seam[0] < 1 && r.seam[1] < 1 && r.seam[2], r.seam);
   check('the grid never folds over and is flat at the rim', r.sheet[0] === 0 && r.sheet[1] === 0 && r.sheet[2] < 0.9, r.sheet);
   check('no errors', !p.errs.length, p.errs);
 }
