@@ -212,8 +212,7 @@ const Save = {
   medalNote(n, why) {
     if (!n) return 0;
     Game.stats.medals = (Game.stats.medals || 0) + n;
-    UI.note(n > 1 ? n + ' medals' : 'Medal', why);
-    Audio2.sfx('medal');
+    UI.note(n > 1 ? n + ' medals' : 'Medal', why, 5200, { sfx: 'medal' });
     if (this.d.life.medalsEarned >= 10) Ach.unlock('decorated');
     this.write(); return n;
   },
@@ -345,10 +344,9 @@ const Ach = {
     const got = [id, ...also].filter(k => ACH_BY[k] && !Save.d.ach[k]); if (!got.length) return false;
     const a = ACH_BY[got[0]]; let n = 0, m = 0;
     for (const k of got) { Save.d.ach[k] = Date.now(); n += Save.award(ACH_BY[k].cites); m += Medals.give('ach:' + k); }
-    if (Game.stats && Game.counts()) Game.stats.medals = (Game.stats.medals || 0) + m + won;
+    if (Game.stats && Game.counts()) { Game.stats.medals = (Game.stats.medals || 0) + m + won; (Game.stats.pubs || (Game.stats.pubs = [])).push(a.name); }
     Save.write();
-    UI.note('Published: ' + a.name, a.desc + ' +' + n + ' citations' + (m + won ? ', +' + (m + won) + (m + won === 1 ? ' medal' : ' medals') : '') + '.', 4200);
-    Audio2.sfx('ach');
+    UI.note('Published: ' + a.name, a.desc + ' +' + n + ' citations' + (m + won ? ', +' + (m + won) + (m + won === 1 ? ' medal' : ' medals') : '') + '.', 4200, { sfx: 'ach', pub: { name: a.name, cites: n, medals: m + won } });
     return true;
   },
 };

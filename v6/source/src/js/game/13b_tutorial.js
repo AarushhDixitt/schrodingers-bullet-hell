@@ -25,7 +25,7 @@ const TUT = [
       if ((s.ring -= dt) <= 0 && !Game.enemies.length && !Game.spawns.length) { s.ring = 1e9; for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; Game.queueSpawn('electron', Player.x + Math.cos(a) * 170, Player.y + Math.sin(a) * 170, k * 0.04); } }
     },
     done: s => Game.stats.folds > s.folds, after: 'folding refills coherence' },
-  { t: 'Fold to dodge', act: 'fold', say: () => Player.n < 2 ? 'split first' : 'fold just as the wall hits', sub: 'you land on the cat you steer toward',
+  { t: 'Fold to dodge', act: 'fold', say: () => Player.n < 2 ? 'split first' : 'fold just as the wall hits', sub: 'you land on the cat you steer toward, the one in the corners',
     setup(s) { s.wall = 1; s.perf = Game.stats.perfect; s.folds = Game.stats.folds; s.ok = false; },
     tick(s, dt) {
       if (Player.n < 2) { Player.splitCd = 0; Player.foldCd = 0; }

@@ -294,7 +294,7 @@ const UI = {
   pause(why) {
     if (Game.state !== 'playing' || Game.mode === 'attract') return;
     Game.countT = 0; RunSave.mark(); for (const b of document.querySelectorAll('.sure')) this.unsure(b);
-    Game.state = 'paused'; Input.capture = false; Audio2.setPaused(true); Input.recent.length = 0; Notes.flush(); this.hushToasts();
+    Game.state = 'paused'; Input.capture = false; Audio2.setPaused(true); Input.recent.length = 0; Notes.flush(); this.hushToasts(true);
     $('p-cal').hidden = !Calib.on;
     try { speechSynthesis.cancel(); } catch (e) {}
     const st = Game.stats, d = Director.def;
@@ -369,6 +369,7 @@ const UI = {
     if (st.eliteKills) rows.push(['Elites defeated', String(st.eliteKills)]);
     if (st.events) rows.push(['Space weather survived', String(st.events)]);
     if (st.medals) rows.push(['Medals earned', String(st.medals)]);
+    if (st.pubs && st.pubs.length) rows.push(['Published', st.pubs.slice(0, 5).join(' · ') + (st.pubs.length > 5 ? ' and ' + (st.pubs.length - 5) + ' more' : '')]); // the ones from the last wave had no calm moment left
     if (res && res.records && res.records.length) rows.push(['Records beaten', res.records.join(' · ')]);
     for (const [k, v] of rows) { const d = el('div'); d.append(el('span', '', k), el('b', '', v)); box.append(d); }
   },
@@ -492,21 +493,48 @@ const UI = {
   // immediate feedback (replaces whatever is showing)
   toast(msg, ms = 2400) { this.showToast({ title: '', desc: msg, ms }); },
   // menus own the screen: a hint toast left over from play would sit on top of their buttons
-  hushToasts() { this.toastQ.length = 0; clearTimeout(this.toastT); const t = $('toast'); if (t) t.classList.remove('on'); this.toastOn = false; },
-  // explanations queue up behind each other
-  note(title, desc, ms = 5200) { this.toastQ.push({ title, desc, ms }); if (this.toastQ.length > 8) this.toastQ.shift(); if (!this.toastOn) this.nextToast(); },
+  // (a pause only hides it: what was still waiting comes back afterwards)
+  hushToasts(keep) {
+    if (!keep) this.toastQ.length = 0;
+    clearTimeout(this.toastT); const t = $('toast'); if (t) t.classList.remove('on'); this.toastOn = false;
+    if (keep) this.toastT = setTimeout(() => this.nextToast(), 400);
+  },
+  // explanations queue up behind each other, and during a run they wait for a calm moment (Game.calm).
+  // o: now = can't wait, sfx = the sound it comes with, pub = { name, cites, medals } for a publication, so several can share one note
+  note(title, desc, ms = 5200, o = {}) {
+    const q = this.toastQ, it = { title, desc, ms, ...o }; if (it.now) q.unshift(it); else q.push(it);
+    if (q.length > 12) q.splice(Math.max(0, q.findIndex(x => !x.pub && !x.now)), 1);
+    if (!this.toastOn) { clearTimeout(this.toastT); this.toastT = setTimeout(() => this.nextToast(), 80); } // so that what comes in the same moment can share it
+  },
+  // what to say next: every publication that is waiting in one line, then up to three other notes together (sideways phone two, upright phone one at a time: there the box reaches the cats)
+  gather() {
+    const q = this.toastQ, pubs = q.filter(x => x.pub), max = !onPhone() ? 3 : innerWidth > innerHeight ? 2 : 1, L = [];
+    const out = x => { q.splice(q.indexOf(x), 1); L.push(x); };
+    while (q.length && L.length < max) {
+      const x = q[0]; if (!x.pub) { out(x); if (x.now) break; continue; }
+      for (const p of pubs) q.splice(q.indexOf(p), 1);
+      if (pubs.length === 1) { L.push(x); continue; }
+      const names = pubs.map(p => p.pub.name), more = names.length - 4, sum = k => pubs.reduce((s, p) => s + p.pub[k], 0), m = sum('medals');
+      L.push({ title: 'Published: ' + (more > 0 ? names.slice(0, 4).join(', ') + ' and ' + more + ' more' : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]), desc: '+' + sum('cites') + ' citations' + (m ? ', +' + m + (m === 1 ? ' medal' : ' medals') : '') + '.', ms: 4800, sfx: x.sfx });
+    }
+    return { lines: L, ms: Math.min(Math.max(...L.map(x => x.ms)) + 1400 * (L.length - 1), Game.calmLeft() + 1500), sfx: (L.find(x => x.sfx) || {}).sfx };
+  },
   showToast(item) {
-    const el = $('toast'); el.textContent = '';
-    if (item.title) { const b = document.createElement('b'); b.textContent = item.title + '. '; el.append(b); }
-    el.append(document.createTextNode(item.desc));
-    el.classList.add('on'); this.toastOn = true;
+    const box = $('toast'), many = item.lines && item.lines.length > 1; box.textContent = '';
+    for (const x of item.lines || [item]) {
+      const to = many ? el('p') : box; if (many) box.append(to);
+      if (x.title) to.append(el('b', '', x.title + '. '));
+      to.append(document.createTextNode(x.desc));
+    }
+    if (item.sfx) Audio2.sfx(item.sfx);
+    box.classList.add('on'); this.toastOn = true;
     clearTimeout(this.toastT);
-    this.toastT = setTimeout(() => { el.classList.remove('on'); this.toastOn = false; this.toastT = setTimeout(() => this.nextToast(), 380); }, item.ms);
+    this.toastT = setTimeout(() => { box.classList.remove('on'); this.toastOn = false; this.toastT = setTimeout(() => this.nextToast(), 380); }, item.ms);
   },
   nextToast() {
     if (this.toastOn || !this.toastQ.length) return;
-    if (!$('scr-choice').hidden) { clearTimeout(this.toastT); this.toastT = setTimeout(() => this.nextToast(), 700); return; } // notes wait until you have chosen
-    this.showToast(this.toastQ.shift());
+    if (!this.toastQ[0].now && (!$('scr-choice').hidden || !Game.calm())) { clearTimeout(this.toastT); this.toastT = setTimeout(() => this.nextToast(), 300); return; } // notes wait until you have chosen, or until the fight is over
+    this.showToast(this.gather());
   },
   showChoice(title, sub, done, paper) { Screens.choice(title, sub, done, paper); },
   showSchool(done, paper) { Screens.school(done, paper); },

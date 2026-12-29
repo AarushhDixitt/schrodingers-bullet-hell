@@ -65,8 +65,10 @@ BOSS_DEFS.bell = {
     const [x, y] = BOSS_DEFS.bell.det(b, k); FX.ring(x, y, 10, 48, 0.25, PI_[BELL_COL[k][b.set[k]]], 2);
   },
   move(b, dt) {
+    const x0 = b.x - b.L, x1 = b.x + b.L;
     BK.glide(b, W / 2 + Math.sin(b.t * 0.23) * 300, 340 + Math.sin(b.t * 0.41) * 70, 1, dt);
     const Lw = b.Lt || (b.phase >= 3 ? 640 : b.phase >= 2 ? 540 : 430); b.L += (Lw - b.L) * damp(1.2, dt);
+    if (dt > 0) { b.armV = [(b.x - b.L - x0) / dt, (b.x + b.L - x1) / dt]; }
     for (const k of [0, 1]) { b.glow[k] = Math.max(0, b.glow[k] - dt); if (b.violT <= 0 && (b.flipT[k] -= dt) <= 0) this.flip(b, k); }
     for (let i = b.hv.length - 1; i >= 0; i--) if ((b.hv[i].t -= dt) <= 0) b.hv.splice(i, 1);
     if (b.violT > 0 && (b.violT -= dt) <= 0) { b.grid = [0, 0, 0, 0]; b.level++; Game.bossLine(b, 'Hidden variables restored. Again.'); }
@@ -95,6 +97,13 @@ BOSS_DEFS.bell = {
   camTop: b => b.y - 85,
   touch(b, x, y, hr) { if (BK.circle(b, x, y, 50 + hr)) return true; for (const k of [0, 1]) { const [dx, dy] = BOSS_DEFS.bell.det(b, k); if ((x - dx) ** 2 + (y - dy) ** 2 < (26 + hr) ** 2) return true; } return false; },
   aimPoint(b, x, y) { const pts = [{ x: b.x, y: b.y }, ...[0, 1].map(k => { const [px, py] = BOSS_DEFS.bell.det(b, k); return { x: px, y: py }; })]; return pts.reduce((a, p) => ((p.x - x) ** 2 + (p.y - y) ** 2 < (a.x - x) ** 2 + (a.y - y) ** 2 ? p : a)); },
+  // auto-aim takes turns: the detector that has gone longest without a hit, or the core while its armour is down. Always the nearest
+  // part would never hit both within a second. Aimed a little ahead, because the arms keep moving
+  autoAim(b, x, y) {
+    if (b.violT > 0) return { x: b.x, y: b.y };
+    const k = b.hitT[1] < b.hitT[0] ? 1 : 0, [px, py] = this.det(b, k), t = Math.hypot(px - x, py - y) / CFG.player.bulletSpeed;
+    return { x: px + (b.armV ? b.armV[k] : 0) * t, y: py };
+  },
   hud(b, c, x, y) {
     c.font = fontHud(10, 600); c.textAlign = 'center'; c.fillStyle = b.violT > 0 ? '#60ff9c' : '#9a93c4';
     c.fillText(b.violT > 0 ? 'S = 2√2 > 2 · VIOLATED' : 'BELL TEST · HIT BOTH DETECTORS TOGETHER', x, y);

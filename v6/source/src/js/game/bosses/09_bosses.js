@@ -108,10 +108,14 @@ const D20 = (() => {
 // Then it has to find you again before it can be shaken off again. Running straight at it or away from it does nothing.
 const Gaze = {
   LOST: 1.3, KEEP: 0.4, // seconds it stays lost; how much of your own turning it keeps up with while you sprint
+  // the first gaze of a fight is a lesson: how fast it turns (rad/s) and how long it only looks, against every later one.
+  // It also can't measure cats that walk sideways: a slow cone would otherwise catch more of them with its edge than a fast one
+  RATE: [0.42, 0.85], WARM: [1.5, 0.6],
+  later: b => (b.gazes > 1 ? 1 : 0),
   start(b) { b.lost = 0; b.seen = false; },
   // the cats' speed across the line of sight (px/s) while sprinting or dashing, else 0
-  slip(b) {
-    if (Player.dead || !(Player.dashT > 0 || (Player.sprinting && !Player.focusing))) return 0;
+  slip: b => (Player.dead || !(Player.dashT > 0 || (Player.sprinting && !Player.focusing)) ? 0 : Gaze.across(b)),
+  across(b) {
     const dx = Game.tx - b.x, dy = Game.ty - b.y, d = Math.hypot(dx, dy) || 1, across = Math.abs(dx * Player.vy - dy * Player.vx) / d;
     return across > 100 && across > 0.5 * Math.hypot(Player.vx, Player.vy) ? across : 0;
   },
@@ -147,17 +151,17 @@ const BOSS_DEFS = {
     atk: {
       gaze: {
         dur: 5, after: 0.6, every: 0.16, line: 'It follows you. Sprint sideways to lose it.',
-        start: Gaze.start, end: Gaze.start,
+        start(b) { Gaze.start(b); b.gazes = (b.gazes || 0) + 1; }, end: Gaze.start,
         tick(b, dt, sp) {
-          const sees = Gaze.follow(b, dt, 0.85 * sp, b.phase >= 2 ? 0.12 : 0.2);
-          b.gazeT -= dt; if (!sees) b.gazeT = Math.max(b.gazeT, 0.12);
-          if (b.gazeT > 0 || b.at < 0.6) return;
+          const sees = Gaze.follow(b, dt, Gaze.RATE[Gaze.later(b)] * sp, b.phase >= 2 ? 0.12 : 0.2);
+          b.gazeT -= dt; if (!sees || (!Gaze.later(b) && Gaze.across(b))) b.gazeT = Math.max(b.gazeT, 0.12);
+          if (b.gazeT > 0 || b.at < Gaze.WARM[Gaze.later(b)]) return;
           b.gazeT = 0.75;
           for (const ca of BOSS_DEFS.observer.cones(b)) Player.measureRegion(br => Math.abs(angDiff(ca, Math.atan2(br.py - b.y, br.px - b.x))) < 0.2, { x: b.x + Math.cos(ca) * 200, y: b.y + Math.sin(ca) * 200 }, 'IN SIGHT');
         },
-        fire(b) { for (const ca of BOSS_DEFS.observer.cones(b)) { const a = ca + (Math.random() - 0.5) * 0.24; Bullets.fire(b.x + Math.cos(a) * 80, b.y + Math.sin(a) * 80, Math.cos(a) * 470, Math.sin(a) * 470, { col: PI_.pink, r: 5.5, kind: 1 }); } },
+        fire(b) { if (!Gaze.later(b) && b.at < Gaze.WARM[0]) return; for (const ca of BOSS_DEFS.observer.cones(b)) { const a = ca + (Math.random() - 0.5) * 0.24; Bullets.fire(b.x + Math.cos(a) * 80, b.y + Math.sin(a) * 80, Math.cos(a) * 470, Math.sin(a) * 470, { col: PI_.pink, r: 5.5, kind: 1 }); } },
         draw(b, ctx) {
-          const k = clamp(b.at / 0.6, 0, 1) * Gaze.glow(b);
+          const k = clamp(b.at / Gaze.WARM[Gaze.later(b)], 0, 1) * Gaze.glow(b);
           ctx.globalCompositeOperation = 'lighter';
           for (const ca of BOSS_DEFS.observer.cones(b)) {
             const g = ctx.createRadialGradient(b.x, b.y, 60, b.x, b.y, 1500); g.addColorStop(0, rgba(COL.pink, 0.32 * k)); g.addColorStop(1, rgba(COL.pink, 0));

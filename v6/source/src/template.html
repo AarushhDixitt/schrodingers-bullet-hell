@@ -362,6 +362,20 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   #cited{font-size:calc(14.5 * var(--u))}
   .pp-side{font-size:calc(15 * var(--u))}
 }
+/* the same page in a nearly square window (from 3:2 down): the height to spare (--sp) goes into the text, the contents and the buttons instead of into holes between them */
+@media (orientation:landscape) and (min-width:1000px) and (min-height:521px) and (max-aspect-ratio:3/2) and (pointer:fine){
+  .preprint:not(.rp){--sp:clamp(0px,calc(100vh - 960 * var(--u)),calc(480 * var(--u)));grid-template-columns:calc(232 * var(--u)) minmax(0,1.04fr) minmax(0,1fr);row-gap:calc(16 * var(--u) + .025 * var(--sp))}
+  .preprint:not(.rp) h1{font-size:calc(56 * var(--u) + min(.04 * var(--sp),9 * var(--u)))}
+  .ket{font-size:calc(22 * var(--u) + .012 * var(--sp))}.authors{font-size:calc(17 * var(--u) + .01 * var(--sp))}
+  .abstract{font-size:calc(23.6 * var(--u) + .021 * var(--sp))}
+  .abstract strong,.toc::before{font-size:calc(20.5 * var(--u) + .012 * var(--sp))}
+  .pp-meta{font-size:calc(17 * var(--u) + .013 * var(--sp))}
+  .preprint:not(.rp) .btn-primary{height:calc(70 * var(--u) + .09 * var(--sp));font-size:calc(19.5 * var(--u) + .012 * var(--sp))}
+  .preprint .pp-mode{height:calc(60 * var(--u) + .03 * var(--sp))}
+  .preprint .toc-i{max-height:none;font-size:calc(19.5 * var(--u) + .014 * var(--sp))}
+  .toc-i small{font-size:calc(16 * var(--u) + .01 * var(--sp))}
+  .preprint .toc-i svg.ico{width:calc(34 * var(--u) + .035 * var(--sp));height:calc(34 * var(--u) + .035 * var(--sp))}
+}
 /* the references page: the same bar, three lists. Upright and sideways they are tabs; on a desktop the references stay on the left and the tabs change the right side */
 .preprint.rp{grid-template:"bar" auto "tabs" auto "body" minmax(0,1fr) "foot" auto / minmax(0,1fr);row-gap:0}
 .preprint .pp-back{margin-left:auto;display:flex;align-items:center;gap:calc(7 * var(--u));height:calc(32 * var(--u));padding:0 calc(13 * var(--u));border:1px solid rgba(76,242,255,.55);border-radius:99px;color:var(--psi-0);font-size:calc(14 * var(--u))}
@@ -725,6 +739,7 @@ body.btnedit #touch .tbtn.be-sel small{color:var(--psi-1)}
 #toast.on{opacity:1}
 body.playing:not(.touchplay) #toast{bottom:max(108px, calc(env(safe-area-inset-bottom, 0px) + 96px))}
 #toast b{color:var(--psi-1);font-weight:600}
+#toast p{margin:0}#toast p+p{margin-top:7px;padding-top:7px;border-top:1px solid var(--rule)}
 body.touchplay #toast{bottom:max(196px, calc(env(safe-area-inset-bottom, 0px) + 188px));max-width:calc(100vw - 172px)} /* between the focus and sprint buttons */
 @media (max-height:520px){body.touchplay #toast{bottom:max(12px, env(safe-area-inset-bottom, 0px));max-width:calc(100vw - 620px);min-width:260px;font-size:12px;padding:8px 12px}
   /* sideways: between the wavefunction panel, which grows with the HUD (--hud), and the buttons */
@@ -1924,7 +1939,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
         <li><span>When a bullet or enemy touches <em>any</em> of your cats, the universe <b>measures</b> you. With N cats you die with probability 1/N. If you survive, only the cat that was touched disappears. With a single cat, a hit is certain death.</span></li>
         <li><span>Staying split drains <b>coherence</b> (the bar under your cats’ histogram). Enemies near you drain it faster. When it hits zero, you collapse into one cat at random. That is decoherence.</span></li>
         <li><span><b>Fold</b> before that happens: every cat merges back into one and releases a shockwave that wipes out nearby bullets and hurts enemies. The more cats you fold, the bigger the blast, and you get some coherence back.</span></li>
-        <li><span>A fold is also a <b>dodge</b>. You collapse onto the cat furthest in the direction you are steering, and you can’t be hit while it happens. Fold just as something is about to hit you for a <b>perfect fold</b>: a bigger blast and coherence back.</span></li>
+        <li><span>A fold is also a <b>dodge</b>. You collapse onto the cat furthest in the direction you are steering, marked by four small corners, and you can’t be hit while it happens. Fold just as something is about to hit you for a <b>perfect fold</b>: a bigger blast and coherence back.</span></li>
         <li><span><b>Sprint</b>: hold Alt (or » on touch) to run faster, the opposite of focus. It starts with a small burst, and drains coherence for as long as you hold it: moving fast couples you to the environment, more the more cats you are. <b>Tap</b> it instead for a bigger burst, a dash. Neither gives any protection.</span></li>
         <li><span>Hold <b>focus</b> to move slowly, pull your cats into a tight formation and show their hitboxes. Use it to thread gaps.</span></li>
         <li><span>Enemies aim at your <b>expectation value ⟨x⟩</b>, the average position of all your cats. When you are spread out, that average can be empty space.</span></li>
@@ -1971,7 +1986,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
         <div><dt>Lives</dt><dd>The row of cat heads. Crossed-out heads are timelines you lost. Extra lives at 100k, 250k, 500k and 1M points (not on Reviewer 2 or harder).</dd></div>
         <div><dt>Wave and suspended law</dt><dd>Top centre. Underneath, one line says what the law does right now.</dd></div>
         <div><dt>The feed</dt><dd>Bottom right. Cats lost, folds, power-ups, black hole mergers and new Lab notes, stacking upward and fading.</dd></div>
-        <div><dt>White dots</dt><dd>Each cat’s real hitbox. Only the dot counts, not the whole cat.</dd></div>
+        <div><dt>Dots on your cats</dt><dd>Each cat’s real hitbox, shown while you focus. Only that small spot can be hit, not the whole cat.</dd></div>
         <div><dt>Dashed lines</dt><dd>A warning. Something (a laser, a beam, a tachyon) is about to go along that line.</dd></div>
         <div><dt>Threads between enemies</dt><dd>An entangled pair. Follow the thread to the other half.</dd></div>
         <div><dt>Edge arrows</dt><dd>Enemies outside the view. Big arrow means boss; a pulsing gold arrow is an Anchor.</dd></div>
