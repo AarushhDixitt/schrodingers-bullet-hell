@@ -535,12 +535,17 @@ const UI = {
     mk('lab-holes', 'Remove holes', () => Holes.clear());
     for (const id of EVENT_IDS) mk('lab-events', EVENTS[id].name, () => Events.start(id));
     for (const k of BOSS_ORDER) mk('lab-boss', BOSS_DEFS[k].name, () => { Game.removeBoss(); Game.spawnBoss(k, 0); Director.phase = 'boss'; });
-    this.labCheat = {
-      boost: mk('lab-cheats', '32 cats', () => { Player.boost = Player.boost > 1e6 ? 0 : 1e9; Player.boostQ = Player.boost ? 1 : 0; this.syncLab(); }, false),
-      fridge: mk('lab-cheats', 'Absolute zero', () => { Player.fridge = Player.fridge > 1e6 ? 0 : 1e9; this.syncLab(); }, false),
-      pierce: mk('lab-cheats', 'Piercing shots', () => { Player.pierce = Player.pierce > 1e6 ? 0 : 1e9; this.syncLab(); }, false),
-      slow: mk('lab-cheats', 'Bullet time', () => { Game.debugSpeed = Game.debugSpeed === 0.4 ? 1 : 0.4; this.syncLab(); }, false),
-    };
+    // [name, what it does, is it on?]; the lasting ones survive a death here, and all of them end with the visit
+    const P = Player, last = k => [() => { P[k] = P[k] > 1e6 ? 0 : 1e9; }, () => P[k] > 1e6];
+    const cats = q => [1 << q, () => P.boost > 1e6 && P.maxQ() === q];
+    const CHEATS = [
+      ...[5, 6, 7, 8].map(q => { const [n, on] = cats(q); return [n + ' cats', () => { if (on()) { P.boost = P.boostQ = 0; P.toCats(Math.min(P.nq, P.maxQ())); } else P.toCats(q); }, on]; }),
+      ['Untouchable', () => { Game.labGod = !Game.labGod; }, () => Game.labGod],
+      ['Absolute zero', ...last('fridge')], ['Piercing shots', ...last('pierce')], ['Double fire', ...last('kick')], ['Slow enemies', ...last('echo')],
+      ['Bullet time', () => { Game.debugSpeed = Game.debugSpeed === 0.4 ? 1 : 0.4; }, () => Game.debugSpeed === 0.4],
+      ['Every power-up', () => ['H', 'T', 'F', 'E', 'S', 'C', 'cool'].forEach((k, i) => { const a = i / 7 * TAU; Game.spawnPickup(k, clamp(P.x + Math.cos(a) * 150, 20, W - 20), clamp(P.y + Math.sin(a) * 150, 20, H - 20)); })],
+    ];
+    this.labCheat = CHEATS.map(([name, act, on]) => [mk('lab-cheats', name, () => { act(); this.syncLab(); }, on && false), on]);
     // each section folds away; the lab remembers which ones you left open
     const open = new Set(store('labOpen') || []);
     for (const d of document.querySelectorAll('#lab .lab-sec')) { d.open = open.has(d.dataset.k); d.addEventListener('toggle', () => { if (d.open) open.add(d.dataset.k); else open.delete(d.dataset.k); store('labOpen', [...open]); }); }
@@ -573,11 +578,6 @@ const UI = {
   syncLab() {
     if (!this.labAnom) return;
     for (const id of LAW_IDS) this.labAnom[id].setAttribute('aria-pressed', String(Anom.active(id)));
-    if (this.labCheat) {
-      this.labCheat.boost.setAttribute('aria-pressed', String(Player.boost > 1e6));
-      this.labCheat.fridge.setAttribute('aria-pressed', String(Player.fridge > 1e6));
-      this.labCheat.pierce.setAttribute('aria-pressed', String(Player.pierce > 1e6));
-      this.labCheat.slow.setAttribute('aria-pressed', String(Game.debugSpeed === 0.4));
-    }
+    for (const [b, on] of this.labCheat) if (on) b.setAttribute('aria-pressed', String(!!on()));
   },
 };

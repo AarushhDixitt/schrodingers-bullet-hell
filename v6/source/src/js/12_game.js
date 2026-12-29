@@ -4,7 +4,7 @@ const Settings = {
   vol: 0.85, musicVol: 0.6, sfxVol: 0.9, fx: 1, flashes: true, theme: 'auto', slowmo: true, popups: true, bigDots: false, lefty: false, hints: true, fps: false, ctext: 'min', strip: true, bossCam: true, calmBg: true, hudPsi: 1, hudStrip: 1, hudFeed: 1, highVis: true, shots: 0.55,
   gridWarp: true, camRotate: true, pixelate: true, bulletOutline: 'dark', keys: null, cb: 'off', vibrate: true, vibAmt: 1, uiHaptics: true, uiSounds: true,
   hudScale: 1, hudMinimal: false, odds: true, splits: false, announcer: 'some', voiceName: '', musicPick: 'auto', titleSong: 'menu', aimAssist: 0.6, btnPos: null, btnSize: 1,
-  btnLabels: false, hudPos: null, alpha: null, bePanel: null, beCollapsed: false, labPos: null, textSize: 1, countdown: true, focusMode: 'hold', sprintMode: 'hold', pad: null, bend: 'all',
+  btnLabels: false, hudPos: null, alpha: null, bePanel: null, layouts: null, beCollapsed: false, labPos: null, textSize: 1, countdown: true, focusMode: 'hold', sprintMode: 'hold', pad: null, bend: 'all',
 };
 (() => {
   const s = store('settings'); if (s) Object.assign(Settings, s);
@@ -17,7 +17,7 @@ const COARSE = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
 const textScale = () => clamp(+Settings.textSize || 1, 0.8, 1.4), hudRoom = () => Math.max(1, Math.min(innerWidth / 380, innerHeight / 375)),
   hudSize = () => clamp((Settings.hudScale || 1) * Math.min((1 + (textScale() - 1) * 0.5) * (COARSE ? 1.06 : 1), hudRoom()), 0.6, 1.6);
 const applyTextSize = () => { const s = document.documentElement.style; s.setProperty('--ts', textScale()); s.setProperty('--hud', hudSize()); };
-const saveSettings = () => store('settings', Settings);
+const saveSettings = () => { if (typeof TouchLayout !== 'undefined') TouchLayout.keep(); store('settings', Settings); };
 
 // ---------- the game ----------
 const COUNT_BEAT = 0.65; // seconds per number in the countdown after a pause
@@ -34,7 +34,7 @@ const Game = {
 
   // the difficulty, as it stands at the current level: warnings, gaps in bullet walls and coherence drain tighten slowly as you go on
   get D() { const b = DIFFS[this.diffId] || DIFFS.graduate; return this._Dp && this._Dp.base === b ? this._Dp : b; },
-  get god() { return Calib.on && Calib.v.god; },
+  get god() { return this.mode === 'lab' && this.labGod || Calib.on && Calib.v.god; },
   // how long warnings last (difficulty, and bosses get extra)
   tele(boss) { return (this.mode === 'arcade' ? this.D.tele : 1) * (boss ? CFG.boss.tele : 1); },
   freshStats() { return { shapes: new Set(), kills: 0, splits: 0, folds: 0, perfect: 0, measurements: 0, survived: 0, observed: 0, decohered: 0, deaths: 0, maxBranches: 1, log10p: 0, time: 0, wavesCleared: 0, bossKills: 0, eliteKills: 0, grazes: 0, causes: {}, bestMult: 1, dieRolls: [], lastCause: '', pickups: 0, bosses: [], startWave: 1, catsLost: 0, lost: [], medals: 0, events: 0, mergers: 0, lucky: null, waveTimes: [], bossDmg: 0, windowDmg: 0, papers: [], records: [], killsBy: {}, lawWaves: {}, eventsBy: {}, perks: 0, rerolls: 0 }; },
@@ -69,6 +69,7 @@ const Game = {
     this.lives = D.lives + (arcade && Save.upgOn() ? (Save.d.upg.life || 0) : 0);
     this.nextLife = D.noExtra ? Infinity : 100000;
     this.stats.startWave = startWave;
+    this.labGod = false; if (!Calib.on) this.debugSpeed = 1; // the Laboratory's cheats stay in the Laboratory
     Mods.newRun(arcade);
     Player.branches = []; Player.name = ''; Player.fate = []; Lineage.newRun(); Player.name = Flavour.name(true); Player.ghosts = []; Feed.clear(); Hints.reset(); Notes.pend = { sight: 0, obs: 0, hyp: 0, concl: 0 };
     Player.reset(W / 2, H / 2 + 120);
@@ -83,7 +84,7 @@ const Game = {
       const head = () => {
         for (let k = 0; k < skipped; k++) { const o = Mods.offer(1); if (o.length) Mods.take(o[0]); }
         if (skipped) this.later(4200, () => UI.note('Head start', `You begin with ${skipped} discover${skipped === 1 ? 'y' : 'ies'} from earlier papers. The pause menu lists them.`));
-        if (Save.upgOn() && Save.d.upg.start && !Bot.on) UI.showChoice('Prior publication', 'Your grant lets you start with one discovery. Choose it.', () => {});
+        if (Mods.funded && Save.d.upg.start && !Bot.on) UI.showChoice('Prior publication', 'Your grant lets you start with one discovery. Choose it.', () => {});
       };
       if (skipped && !Bot.on) UI.showSchool(head); else if (!opts.saved) { if (skipped) Mods.choose(pick(Object.keys(SCHOOLS))); head(); }
     }
@@ -603,14 +604,14 @@ const Game = {
     const POWER = {
       cool: () => { P.coh = Math.min(CFG.coh.max, P.coh + 14); Hints.say('+14 coherence', '#bfe9ff', 0.8); return 'pickup'; },
       H: () => { // stacks: every Ĥ⁺ adds a qubit (up to 256 cats) and refreshes the timer
-        const was = P.boost > 0 ? P.boostQ : 0; P.boostQ = Math.min(4, was + 1); P.boost = 14 * du; Hints.grant('boost');
+        const was = P.boost > 0 ? P.boostQ : 0; P.boostQ = P.boost > 1e6 ? was : Math.min(4, was + 1); P.boost = Math.max(P.boost, 14 * du); Hints.grant('boost');
         Hints.say('Ĥ⁺ · up to ' + (1 << P.maxQ()) + ' cats', COLS.gold);
         Audio2.say(was ? (1 << P.maxQ()) + ' cats.' : 'Boost.', 1);
       },
-      T: () => { P.pierce = 12 * du; Hints.grant('pierce'); Hints.say('T gate · piercing shots', COLS.cyan); },
-      F: () => { P.fridge = 9 * du; P.coh = CFG.coh.max; Hints.grant('fridge'); Hints.say('Fridge · no drain, split freely', '#bfe9ff'); },
+      T: () => { P.pierce = Math.max(P.pierce, 12 * du); Hints.grant('pierce'); Hints.say('T gate · piercing shots', COLS.cyan); },
+      F: () => { P.fridge = Math.max(P.fridge, 9 * du); P.coh = CFG.coh.max; Hints.grant('fridge'); Hints.say('Fridge · no drain, split freely', '#bfe9ff'); },
       E: () => { const n = Bullets.clearNear(P.x, P.y, 1e5); this.post.flash = [0.85, 1, 1, 0.45]; Grid.impulse(P.x, P.y, 900, 900); Hints.say('Eraser · ' + n + ' bullets gone', COLS.cyan); },
-      S: () => { P.echo = 7 * du; Hints.grant('echo'); Hints.say('Spin echo · the world slows', '#c9a2ff'); },
+      S: () => { P.echo = Math.max(P.echo, 7 * du); Hints.grant('echo'); Hints.say('Spin echo · the world slows', '#c9a2ff'); },
       C: () => { this.lives = Math.min(99, this.lives + 1); Hints.say('+1 life', COLS.gold); return 'life'; },
     };
     Audio2.sfx(POWER[p.kind]() || 'power');
@@ -641,11 +642,11 @@ const Game = {
   },
   onPlayerDeath(cause, x, y) {
     const st = this.stats; st.deaths++; st.steady = 0; st.lastCause = cause || 'bullet';
-    Feed.add(Player.name + ' died', 'red', CAUSE_SHORT[cause] || cause || 'bullet'); st.causes[cause] = (st.causes[cause] || 0) + 1;
+    const M = Player.meas && Player.meas.kind === 'hit' && Player.meas.out ? Player.meas : null, who = (M && M.b && M.b.name) || Player.name || 'The cat'; // the cat that was hit
+    Feed.add(who + ' died', 'red', CAUSE_SHORT[cause] || cause || 'bullet'); st.causes[cause] = (st.causes[cause] || 0) + 1;
     if (this.mode !== 'lab' && this.mode !== 'attract') { this.lives--; RunSave.died(); }
     // say plainly what happened: which cat, what got it, what the odds were, and what is left
     if (this.mode === 'arcade' || this.mode === 'lab') {
-      const M = Player.meas && Player.meas.kind === 'hit' && Player.meas.out ? Player.meas : null, who = (M && M.b && M.b.name) || Player.name || 'The cat';
       const odds = !M ? '' : M.p >= 0.999 ? 'it was the only cat' : M.fixed ? 'it needed ' + M.fixed + ' and you were ' + M.n : 'a ' + fmtFrac(M.p) + ' chance it was this one';
       const left = this.mode !== 'arcade' ? '' : this.lives <= 0 ? 'no lives left' : this.lives === 1 ? 'last life' : this.lives + ' lives left';
       this.banner(this.mode === 'arcade' && this.lives <= 0 ? 'THE CAT IS DEAD' : 'COLLAPSED', [who + ' was ' + (CAUSE_TEXT[cause] || (isBody(cause) ? causeLine(cause) : 'hit by ' + (CAUSE_SHORT[cause] || cause || 'a bullet'))), odds, left].filter(Boolean).join(' · '), 2.2, 5);
@@ -688,7 +689,7 @@ const Game = {
       const A = (c, id) => c && Ach.unlock(id);
       A(r >= diffRank('highschool'), 'matric'); A(r >= diffRank('postdoc'), 'tenure'); A(r >= diffRank('reviewer2'), 'reviewer'); A(r >= diffRank('nobel'), 'laureate');
       if (Mods.school) Ach.unlock('s_' + Mods.school);
-      A(!this.stats.deaths && this.stats.startWave === 1, 'nolife'); A(!S.useUpg, 'unfunded');
+      A(!this.stats.deaths && this.stats.startWave === 1, 'nolife'); A(!Mods.funded, 'unfunded');
       Save.medal('clear:' + this.diffId, `Campaign finished on ${this.D.name}.`);
     }
     Audio2.music('title', 1);

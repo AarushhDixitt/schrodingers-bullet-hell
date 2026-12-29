@@ -190,9 +190,9 @@ const Programme = {
     this.roomCards([
       ['notes', price.disc + ' funding', 'A discovery', 'Choose one of three. It lasts for the rest of the run.', buy(price.disc, () => { this.closeRoom(); this.offerDiscovery('Grant awarded. Choose a discovery.', () => this.openRoom('shop')); return 'Discovery funded'; }), f < price.disc],
       ['gate', price.life + ' funding', 'A spare timeline', 'One extra life.', buy(price.life, () => { Game.lives++; return '+1 life'; }), f < price.life],
-      ['dial', price.fridge + ' funding', 'Dilution fridge', 'Your next fight starts with twenty seconds of coherence that never drains.', buy(price.fridge, () => { this.fridge = 20; return 'Fridge booked'; }), f < price.fridge],
-      ['seal', price.boost + ' funding', 'Ĥ⁺ voucher', 'Your next fight starts with an extra qubit for thirty seconds.', buy(price.boost, () => { this.boost = 30; return 'Voucher bought'; }), f < price.boost],
-      ['medal', price.insure + ' funding', 'Quantum insurance', 'The next measurement that would kill you is rolled again.', buy(price.insure, () => { Mods.immortal++; return 'Insured'; }), f < price.insure],
+      ['dial', this.fridge ? 'Booked' : price.fridge + ' funding', 'Dilution fridge', this.fridge ? 'It is waiting for your next fight.' : 'Your next fight starts with twenty seconds of coherence that never drains.', buy(price.fridge, () => { this.fridge = 20; return 'Fridge booked'; }), f < price.fridge || this.fridge > 0],
+      ['seal', this.boost ? 'Booked' : price.boost + ' funding', 'Ĥ⁺ voucher', this.boost ? 'It is waiting for your next fight.' : 'Your next fight starts with an extra qubit for thirty seconds.', buy(price.boost, () => { this.boost = 30; return 'Voucher bought'; }), f < price.boost || this.boost > 0],
+      ['medal', price.insure + ' funding', 'Quantum insurance', Mods.school === 'sd' ? 'No use with Superdeterminism. Your hits are already decided.' : 'The next measurement that would kill you lets you live instead.', buy(price.insure, () => { Mods.immortal++; return 'Insured'; }), f < price.insure || Mods.school === 'sd'],
     ]);
   },
   review() {

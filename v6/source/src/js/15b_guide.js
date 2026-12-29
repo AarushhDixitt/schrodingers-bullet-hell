@@ -127,7 +127,7 @@ const Guide = {
         const v = [0, 0, 0, 0]; let ph = 0;
         for (let q = 0; q < nq; q++) { const bit = (b >> q) & 1; v[q] = bit ? 1 : -1; if (bit) ph += PI / Math.pow(2, q); }
         for (const [i, j, wv] of ROT_PLANES[nq] || []) { const a = t * wv; const cs = Math.cos(a), sn = Math.sin(a); const vi = v[i], vj = v[j]; v[i] = vi * cs - vj * sn; v[j] = vi * sn + vj * cs; }
-        let sc = 1, depth = 0; for (let d = nq - 1; d >= 2; d--) { const k = 3.2 / (3.2 - v[d] * 0.5); sc *= k; depth += v[d]; for (let m = 0; m < d; m++) v[m] *= k; }
+        let sc = 1, depth = 0; for (let d = nq - 1; d >= 2; d--) { const k = 3.2 / Math.max(1, 3.2 - v[d] * 0.5); sc *= k; depth += v[d]; for (let m = 0; m < d; m++) v[m] *= k; }
         let x = v[0], y = nq >= 2 ? v[1] : 0;
         if (nq === 1) { const a = t * 0.35; y = x * Math.sin(a); x = x * Math.cos(a); }
         pts.push({ x: cx + x * kx, y: cy + y * ky, sc, depth, ci: phaseIndex(ph) });
@@ -208,9 +208,9 @@ const Guide = {
     } else if (m.kind === 'hole') {
       m.t += dt; const s = w / 120; c.scale(s, s);
       const one = (x, y, R, hot, k) => {
-        c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55 * k; c.drawImage(softSprite(hot ? PI_.ice : PI_.orange, 64), x - R * 3.2, y - R * 3.2, R * 6.4, R * 6.4); c.globalAlpha = 1;
-        c.strokeStyle = hot ? 'rgba(150,220,255,.75)' : 'rgba(255,160,70,.8)'; c.lineWidth = R * 0.35; c.beginPath(); c.ellipse(x, y, R * 2.6, R * 0.75, 0, 0, TAU); c.stroke();
-        c.globalCompositeOperation = 'source-over'; dot(c, x, y, R * 1.1, '#000'); c.strokeStyle = 'rgba(255,236,200,.95)'; c.lineWidth = 1.4; ring(c, x, y, R * 1.18); c.stroke();
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55 * k; c.drawImage(softSprite(hot ? PI_.ice : PI_.violet, 64), x - R * 3.2, y - R * 3.2, R * 6.4, R * 6.4); c.globalAlpha = 1;
+        c.save(); c.translate(x, y); c.scale(1, 0.86); Holes.arms(c, R * 0.8, hot, -m.t * 0.9); c.restore();
+        c.globalCompositeOperation = 'source-over'; dot(c, x, y, R * 1.1, '#000'); c.strokeStyle = 'rgba(200,190,255,.95)'; c.lineWidth = 1.4; ring(c, x, y, R * 1.18); c.stroke();
       };
       if (m.id === 'merger') { const a = m.t * 2.2, d = 18 + 6 * Math.sin(m.t * 0.7); one(Math.cos(a) * d, Math.sin(a) * d * 0.6, 9, false, 1); one(-Math.cos(a) * d, -Math.sin(a) * d * 0.6, 7, false, 1); c.strokeStyle = 'rgba(140,212,255,.35)'; c.lineWidth = 1.5; for (let k = 0; k < 3; k++) { ring(c, 0, 0, ((m.t * 40 + k * 18) % 54) + 6); c.stroke(); } }
       else { const R = { primordial: 7, stellar: 11, intermediate: 15, supermassive: 19 }[m.id] || 11; one(0, 0, R, m.id === 'primordial', 1); if (m.id !== 'primordial' && m.id !== 'stellar') { c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(170,210,255,.5)'; c.lineWidth = 2; const ja = m.t * 0.4; for (const sd of [0, PI]) { c.beginPath(); c.moveTo(Math.cos(ja + sd) * R, Math.sin(ja + sd) * R); c.lineTo(Math.cos(ja + sd) * 58, Math.sin(ja + sd) * 58); c.stroke(); } c.globalCompositeOperation = 'source-over'; } }

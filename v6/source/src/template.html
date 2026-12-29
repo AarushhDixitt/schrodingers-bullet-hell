@@ -856,6 +856,7 @@ input[type=checkbox]:checked:hover{border-color:#8ff7ff}
 input[type=checkbox]:focus-visible{outline:2px solid var(--psi-1);outline-offset:2px}
 input[type=checkbox]:disabled{opacity:.4;cursor:var(--cur,not-allowed)}
 .chk:hover{color:var(--chalk)}
+.chk.held{opacity:.55;cursor:var(--cur,default)}.chk.held:hover{color:var(--dim)}
 .lock{border:1px dashed var(--rule);border-radius:3px;padding:14px 16px;font-family:var(--serif);font-size:15.5px;line-height:1.5;color:#d9d3f3}
 .balance{display:flex;align-items:baseline;gap:12px;margin:0 0 12px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .balance b{font-size:24px;letter-spacing:0;color:var(--psi-1);font-weight:700}
@@ -1787,7 +1788,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
     <div class="balance"><span>Citations to spend</span><b id="cites-bal">0</b></div>
     <div class="upgs" id="upgs"></div>
     <div class="actions">
-      <label class="chk"><input type="checkbox" id="use-upg2"> Use grants in runs</label>
+      <label class="chk"><input type="checkbox" id="use-upg2"> <span id="use-upg2-t">Use grants in runs</span></label>
       <button class="btn" id="b-refund">Refund everything</button>
     </div>
   </div>

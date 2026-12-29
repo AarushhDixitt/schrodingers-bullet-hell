@@ -40,7 +40,7 @@ const Mass = {
     let s = 0, a = 0;
     for (const h of Holes.list) {
       if (h.arrive > 0) continue;
-      const dx = wdx(h.x - x), dy = wdy(h.y - y), f = (4 * h.L.rh) ** 2 / (dx * dx + dy * dy + 1) * 0.3 * h.born * (1 - h.fade);
+      const dx = wdx(h.x - x), dy = wdy(h.y - y), f = 12 * (h.L.rh / Math.sqrt(dx * dx + dy * dy + 1)) ** 3 * h.born * (1 - h.fade); // tides grow as 1 / r³
       if (f > s) { s = f; a = Math.atan2(dy, dx); }
     }
     return s > 0.04 ? [1 + Math.min(0.9, s), a] : null;
@@ -57,18 +57,19 @@ const Mass = {
   SHOWS: { off: 0, holes: 1, dense: 2, all: 3 },
   shows: what => (Mass.SHOWS[Settings.bend] ?? 3) >= Mass.SHOWS[what],
   bends: e => e.mass >= Mass.BENDS && Mass.shows(e.def.dense ? 'dense' : 'all'),
-  wells(out) { // [x, y, radius, depth] for the grid
+  // [x, y, Schwarzschild radius, radius of the body, rim, how much of it there is yet] for the grid (see Grid.bend)
+  wells(out) {
     if (Settings.gridWarp === false || !this.shows('holes')) return out;
-    for (const h of Holes.list) { const k = h.arrive > 0 ? 0 : h.born * (1 - h.fade); if (k > 0.01) out.push([h.x, h.y, h.L.rh * (4.2 + 0.9 * h.L.cls), 0.82 * k]); }
-    const dent = (x, y, m, k) => { out.push([x, y, 26 * m ** 0.4, 0.62 * k]); };
+    for (const h of Holes.list) { const k = h.arrive > 0 ? 0 : h.born * (1 - h.fade), rs = h.L.rh * Holes.RS; if (k > 0.01) out.push([h.x, h.y, rs, rs, 26 * rs, k]); }
+    const dent = (x, y, m, k) => { const l = 26 * m ** 0.4; out.push([x, y, l * 0.18, l * 0.5, l * 5, k]); }; // as compact as a neutron star, far more than it should be, or you would see nothing
     for (const e of Game.enemies) if (!e.dead && this.bends(e)) dent(e.x, e.y, e.mass, Math.min(1, e.t * 1.5));
     if (!Player.dead && Player.n >= this.BENDS && this.shows('all')) dent(Player.x, Player.y, Player.n, 1);
     return out;
   },
-  // lenses for the picture: black holes first, then the heaviest things in view. Bosses and cats only dent the grid: a lens
+  // lenses for the picture, the heaviest things in view (black holes have their own: see Holes.post). Bosses and cats only dent the grid: a lens
   // moves what you see behind it, and the bullets around those two have to be drawn where they really are
   lenses(list) {
-    if (!this.shows('dense')) list = list.filter(l => l.hz > 0 && this.shows('holes')); // wormholes and the like come with the stars
+    if (!this.shows('dense')) list = []; // wormholes and the like come with the stars
     const heavy = [];
     for (const e of Game.enemies) {
       const own = e.def.lens; if (e.dead || e.boss || !(own || this.bends(e))) continue;

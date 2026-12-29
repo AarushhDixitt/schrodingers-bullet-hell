@@ -132,13 +132,15 @@ const ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
 const MOD_BASE = { speed: 1, fire: 1, dmg: 1, drain: 1, splitCost: 1, splitCd: 1, foldR: 1, foldDmg: 1, foldCd: 1, perfectW: 1, grace: 1, magnet: 1, drops: 1, powerDur: 1, graze: 1, grazeR: 1, score: 1, eliteDrops: 1, spread: 0, homing: 0, pierce: 0, chain: 0, anti: 0, emission: 0, teleport: 0, ghostMax: 6, rerolls: 0, choices: 3, ricochet: false, autoFold: false, subspace: false, zeno: false, perCat: false, dense: false, echoFold: false, kickback: false, cascade: false, observe: false, complement: false, harvest: false, merge: false, lead: false, nonlocal: false, dutch: false, fateN: 1, conspire: false, doomed: false, foldMin: 1, noCool: false, hitR: 1, purity: false, decay: false };
 const Mods = {
   perks: {}, immortal: 0, school: null, on: false, // off in the lab and the attract screen
-  newRun(on) { this.perks = {}; this.school = null; this.on = on; this.immortal = on && Save.upgOn() ? (Save.d.upg.luck || 0) : 0; this.compute(); },
+  funded: false, // do grants count in this run? Settled when it starts: the switch only changes the next one
+  grants: {}, // and at which levels, so buying or refunding doesn't reach into a saved run either
+  newRun(on) { this.perks = {}; this.school = null; this.on = on; this.funded = on && Save.upgOn(); this.grants = this.funded ? { ...Save.d.upg } : {}; this.immortal = this.grants.luck || 0; this.compute(); },
   compute() {
     Object.assign(this, MOD_BASE); Calib.tune(this);
     if (Game.mode === 'attract') this.speed *= 0.9; // Figure 1 on the title: a little slower, so you can follow the fight
     if (!this.on) return;
-    if (Save.upgOn()) {
-      const l = k => Save.d.upg[k] || 0;
+    if (this.funded) {
+      const l = k => this.grants[k] || 0;
       this.drain *= 1 - 0.08 * l('coh'); this.fire *= 1 + 0.05 * l('rate'); this.dmg *= 1 + 0.06 * l('dmg');
       this.foldR *= 1 + 0.1 * l('fold'); this.foldDmg *= 1 + 0.1 * l('fold'); this.foldCd *= 1 - 0.12 * l('foldcd'); this.perfectW *= 1 + 0.25 * l('perfect');
       this.grace *= 1 + 0.5 * l('grace'); this.magnet *= 1 + 0.25 * l('magnet'); this.drops *= 1 + 0.2 * l('drops'); this.powerDur *= 1 + 0.15 * l('drops'); this.eliteDrops += l('elite');

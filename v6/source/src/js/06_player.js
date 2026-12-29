@@ -85,6 +85,14 @@ const Player = {
   },
 
   // ----- unitary operations -----
+  // be 2^q cats at once, with room for them for good (the Laboratory)
+  toCats(q) {
+    if (this.dead) return; const base = CFG.player.maxQubits - (Mods.school === 'mw' ? 1 : 0);
+    this.boostQ = Math.max(0, q - base); this.boost = this.boostQ ? 1e9 : 0; this.folding = 0;
+    if (q < this.nq) this.collapseTo([this.branches[0]]);
+    while (this.nq < q) { this.splitCd = 0; this.coh = CFG.coh.max; if (!this.split()) break; }
+    this.coh = CFG.coh.max;
+  },
   split() {
     this.why = '';
     if (this.dead || this.folding > 0) return false;
@@ -205,7 +213,7 @@ const Player = {
       Feed.add('Perfect fold', 'cyan', N + ' cats'); FX.ring(this.x, this.y, 20, 140, 0.4, PI_.fx, 5);
       Audio2.sfx('perfect'); Input.rumble(0.45, 140); Game.slowmo(0.32, 0.35);
       this.invuln = Math.max(this.invuln, 0.35);
-      if (now - this.lastPerfect > F.perfectCd) { k = F.perfectBlast; refund(F.perfectRefund); if (Mods.kickback) { this.splitCd = 0; this.kick = 3; } }
+      if (now - this.lastPerfect > F.perfectCd) { k = F.perfectBlast; refund(F.perfectRefund); if (Mods.kickback) { this.splitCd = 0; this.kick = Math.max(this.kick, 3); } }
       this.lastPerfect = now;
       Ach.unlock('perfect1'); if (Game.stats.perfect >= 25) Ach.unlock('perfect25'); if (Game.stats.perfect >= 50) Ach.unlock('perfect50');
       Game.toastOnce('hint-perfect', four ? 'Perfect fold: bigger blast.' : 'Perfect fold: bigger blast, coherence back.');
@@ -265,7 +273,7 @@ const Player = {
     this.invuln = fixed ? CFG.player.invulnDecided : CFG.player.invulnAfterHit; // time to become the number the next one needs
     if (this.fridge <= 0) this.coh = Math.max(0, this.coh - CFG.coh.hitCost);
     st.survived++; this.happyT = 0.9; Lineage.survived(this.branches, pHit);
-    Feed.add('Survived', 'cyan', fixed ? 'it needed ' + this.meas.fixed : 'P(dead) was ' + fmtFrac(pHit));
+    Feed.add('Survived', 'cyan', fixed ? 'it needed ' + this.meas.fixed : pHit >= 0.999999 ? 'nobody dies in the tutorial' : 'P(dead) was ' + fmtFrac(pHit));
     if (!st.lucky || pHit > st.lucky.p) st.lucky = { p: pHit, wave: Game.wave, cause, n: this.meas.n, name: this.name };
     Audio2.sfx('meas', pHit); Audio2.sfx('survive', pHit); Audio2.meow('happy'); Input.rumble(0.35, 90);
     if (Mods.school === 'cph') Game.collapseWave(b0.px, b0.py);
@@ -343,7 +351,7 @@ const Player = {
     return { x: W / 2, y: H / 2 };
   },
   respawn() {
-    const keep = {}; for (const k of ['boost', 'pierce', 'fridge']) keep[k] = this[k] > 1e6 ? this[k] : 0; // lab cheats survive death
+    const keep = {}; for (const k of ['boost', 'pierce', 'fridge', 'echo', 'kick']) keep[k] = this[k] > 1e6 ? this[k] : 0; // lab cheats survive death
     keep.boostQ = keep.boost ? this.boostQ : 0;
     const p = this.safeSpot(); this.reset(p.x, p.y);
     Object.assign(this, keep, { invuln: CFG.player.invulnRespawn });
@@ -428,8 +436,9 @@ const Player = {
       if (d2 < cc.envR * cc.envR) env += cc.envPer;
       if (e.def.aura && d2 < e.def.aura * e.def.aura) { hot = 3.5; if ((this.hotT = (this.hotT || 0) + dt) > 1) Notes.obs('enemy:' + e.type, 'drain'); } // a decoherer's haze: the environment is hot here
     }
+    // cats given by the Laboratory cost no more than sixteen do; at the real price 256 would be gone in half a second
     const harvest = Mods.harvest ? 1 - Math.min(0.4, 0.06 * this.drones()) : 1;
-    this.drain = this.fridge > 0 || Mods.subspace && this.focusing ? 0 : (cc.drainBase * Math.pow(this.n, cc.drainExp) + Math.min(env, cc.envMax)) * Anom.mul('drain') * Mods.drain * harvest * hot * Math.pow(0.9, this.has('cold')) * (Game.mode === 'arcade' ? Game.D.drain : 1);
+    this.drain = this.fridge > 0 || Mods.subspace && this.focusing ? 0 : (cc.drainBase * Math.pow(this.boost > 1e6 ? Math.min(this.n, 16) : this.n, cc.drainExp) + Math.min(env, cc.envMax)) * Anom.mul('drain') * Mods.drain * harvest * hot * Math.pow(0.9, this.has('cold')) * (Game.mode === 'arcade' ? Game.D.drain : 1);
     this.coh -= this.drain * dt; this.cohDelay = cc.regenDelay;
     if (this.coh < 30 && Game.mode === 'arcade') Hints.offer('fold', 'coh');
     if (this.coh <= 0 && this.folding <= 0) {
@@ -453,7 +462,7 @@ const Player = {
     for (let q = 0; q < nq; q++) v[q] = ((b.bits >> q) & 1) ? 1 : -1;
     for (const [i, j, w] of ROT_PLANES[nq]) { const a = this.rotT * w, c = Math.cos(a), s = Math.sin(a), vi = v[i], vj = v[j]; v[i] = vi * c - vj * s; v[j] = vi * s + vj * c; }
     let sc = 1, depth = 0;
-    for (let d = nq - 1; d >= 2; d--) { const f = 3.2 / (3.2 - v[d] * 0.5); sc *= f; depth += v[d]; for (let k = 0; k < d; k++) v[k] *= f; } // perspective, one dimension at a time
+    for (let d = nq - 1; d >= 2; d--) { const f = 3.2 / Math.max(1, 3.2 - v[d] * 0.5); sc *= f; depth += v[d]; for (let k = 0; k < d; k++) v[k] *= f; } // perspective, one dimension at a time
     let x = v[0] * spread, y = (nq >= 2 ? v[1] : 0) * spread;
     if (nq === 1) { const a = this.rotT * 0.35; y = x * Math.sin(a); x *= Math.cos(a); }
     if (nq > 5) { x /= Math.pow(sc, 0.5); y /= Math.pow(sc, 0.5); sc = Math.pow(sc, 0.4); } // keep very high dimensions on screen

@@ -162,7 +162,7 @@ function drawSpeech(ctx) {
 
 function buildPost() {
   const P = Game.post, fx = Settings.fx ?? 1;
-  const out = { time: Game.rt, thresh: 0.3, bloom: 1.35, ca: 0.0012 + P.ca, glitch: P.glitch, pixel: 0, posterize: 0, invert: P.invert, vignette: 0.6, grain: 0.03, scan: 0.035, sat: 1, rewind: P.rewind, flash: P.flash, lenses: [], ripples: [] };
+  const out = { time: Game.rt, thresh: 0.3, bloom: 1.35, ca: 0.0012 + P.ca, glitch: P.glitch, pixel: 0, posterize: 0, invert: P.invert, vignette: 0.6, grain: 0.03, scan: 0.035, sat: 1, rewind: P.rewind, flash: P.flash, lenses: [], holes: [], ripples: [] };
   for (const r of P.ripples) { const [sx, sy] = worldToScene(ix(r.x), iy(r.y)); out.ripples.push({ x: sx, y: sy, r: r.r * cam.zoom, a: r.a * (1 - r.t / r.life) }); }
   Anom.each('post', out); Holes.post(out); Events.post(out);
   out.lenses = Mass.lenses(out.lenses);

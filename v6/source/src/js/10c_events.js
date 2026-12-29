@@ -85,11 +85,11 @@ const EVENTS = {
     start(v) { v.warn = []; v.next = 0.5; v.zap = []; },
     update(v, dt) {
       if (v.t < v.dur - 1 && (v.next -= dt) <= 0) {
-        v.next = rand(0.35, 0.7) / Math.sqrt(Game.fireRateMul);
-        const a = Math.random() * PI, b = Player.dead ? Player : pick(Player.branches), tx = (b.px ?? b.x) + rand(-90, 90), ty = (b.py ?? b.y) + rand(-90, 90); // aimed near one of your cats
-        for (const da of chance(0.35) ? [0, rand(0.5, 1.1)] : [0]) v.warn.push({ x: tx - Math.cos(a + da) * 2600, y: ty - Math.sin(a + da) * 2600, a: a + da, t: Game.tele() * 0.8, max: Game.tele() * 0.8 }); // sometimes two cross at your position
+        v.next = rand(0.6, 1.1) / Math.sqrt(Game.fireRateMul);
+        const a = Math.random() * PI, b = Player.dead ? Player : pick(Player.branches), tx = (b.px ?? b.x) + rand(-150, 150), ty = (b.py ?? b.y) + rand(-150, 150); // aimed near one of your cats
+        for (const da of chance(0.15) ? [0, rand(0.5, 1.1)] : [0]) v.warn.push({ x: tx - Math.cos(a + da) * 2600, y: ty - Math.sin(a + da) * 2600, a: a + da, t: Game.tele(), max: Game.tele() }); // sometimes two cross at your position
       }
-      sweepWarn(v, dt, w => { v.zap.push({ ...w, t: 0.3 }); Audio2.sfx('zap'); });
+      sweepWarn(v, dt, w => { v.zap.push({ ...w, t: 0.2 }); Audio2.sfx('zap'); });
       for (let i = v.zap.length - 1; i >= 0; i--) { const z = v.zap[i]; Game.beamHit(z.x, z.y, z.a, 5200, 10, null, 'cosmic ray'); if ((z.t -= dt) <= 0) v.zap.splice(i, 1); } // it burns for a moment, not a single frame
     },
     drawUnder(v, ctx) {

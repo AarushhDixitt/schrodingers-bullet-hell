@@ -36,10 +36,13 @@ function sampleMass(level = Game.level, cls) {
 }
 const Holes = {
   list: [], waves: [], pairs: [], K: [1, 1.6, 4, 2, 0],
+  // Sizes, in units of the radius that swallows (rh). A real hole's shadow is √27/2 ≈ 2.6 Schwarzschild radii wide, because light
+  // passing closer than that falls in. Around it a thing at rh is seen at 2.2 rh, right where the disc begins: what you see is where you die.
+  SHADOW: 1.5, RS: 1.5 / Math.sqrt(6.75),
   clear() { this.list.length = this.waves.length = this.pairs.length = 0; Audio2.drone(false); },
   add(x, y, M = 20, o = {}) {
     M = clamp(M, 0.3, HOLE_MAX);
-    const h = { x, y, vx: 0, vy: 0, tvx: 0, tvy: 0, M, L: holeProps(M), disk: [], hawk: 1, born: 0, arrive: o.arrive ?? 1.6, life: o.life ?? Infinity, tag: o.tag, kickT: 0, jetT: rand(4, 8), jetA: Math.random() * PI, jet: 0, id: uid(), fade: 0 };
+    const h = { x, y, vx: 0, vy: 0, tvx: 0, tvy: 0, M, L: holeProps(M), disk: [], hawk: 1, born: 0, arrive: o.arrive ?? 1.6, life: o.life ?? Infinity, tag: o.tag, kickT: 0, jetT: rand(4, 8), jetA: Math.random() * PI, lean: rand(-0.4, 0.4), jet: 0, id: uid(), fade: 0 };
     this.list.push(h); Audio2.drone(true);
     Game.toastOnce('hint-hole', 'Bigger hole, fewer cats can outrun it. One always can.');
     return h;
@@ -116,9 +119,8 @@ const Holes = {
       h.vx += (h.tvx - h.vx) * damp(grip, dt); h.vy += (h.tvy - h.vy) * damp(grip, dt); // heavy holes are slow to change course
       h.x += h.vx * dt; h.y += h.vy * dt;
       if (!World.wrap) { if (h.x < 60 || h.x > W - 60) h.vx *= -0.5; if (h.y < 60 || h.y > H - 60) h.vy *= -0.5; h.x = clamp(h.x, 60, W - 60); h.y = clamp(h.y, 60, H - 60); }
-      if (Mass.shows('holes')) Grid.attract(h.x, h.y, 5000 + D.GM / 6000 * h.born, 260 + D.rh * 7, dt);
-      if (h.disk.length < 50 + D.rh * 2 && Math.random() < 0.9) h.disk.push({ r: rand(D.rh * 1.5, D.rh * 4.2), a: Math.random() * TAU, life: rand(1.5, 4), t: 0, c: pick(h.M < 3 ? [PI_.white, PI_.ice, PI_.cyan] : [PI_.orange, PI_.amber, PI_.white, PI_.gold]) }); // accretion disk
-      for (let j = h.disk.length - 1; j >= 0; j--) { const d = h.disk[j]; d.t += dt; d.a += dt * 380 / d.r; d.r -= dt * 9; if (d.t > d.life || d.r < D.rh) h.disk.splice(j, 1); }
+      if (h.disk.length < 50 + D.rh * 2 && Math.random() < 0.9) h.disk.push({ r: rand(D.rh * 1.5, D.rh * 4.2), a: Math.random() * TAU, life: rand(1.5, 4), t: 0, c: pick(h.M < 3 ? [PI_.white, PI_.ice, PI_.cyan] : [PI_.pink, PI_.orange, PI_.violet, PI_.gold]) }); // accretion disk, only drawn without WebGL. It turns by Kepler's third law: Ω ∝ r^-1.5
+      for (let j = h.disk.length - 1; j >= 0; j--) { const d = h.disk[j]; d.t += dt; d.a += dt * 1.9 * (D.rh * 3 / d.r) ** 1.5 * Math.sqrt(30 / D.rh); d.r -= dt * 9; if (d.t > d.life || d.r < D.rh) h.disk.splice(j, 1); }
       if ((h.hawk -= dt) <= 0) {
         h.hawk = D.hawk * rand(0.8, 1.25);
         if (Game.mode !== 'lab' && h.fade <= 0) { const a = Math.random() * TAU; Bullets.fire(h.x + Math.cos(a) * (D.rh + 22), h.y + Math.sin(a) * (D.rh + 22), Math.cos(a) * 90, Math.sin(a) * 90, { col: h.M < 3 ? PI_.ice : PI_.white, r: 5.5, life: 7 }); }
@@ -185,8 +187,10 @@ const Holes = {
       Audio2.sfx('chirp'); Notes.obs('hole:merger', 'inspiral');
     }
     for (let i = this.pairs.length - 1; i >= 0; i--) {
-      const p = this.pairs[i], f = (p.t += dt) / p.dur, r = p.r0 / 2 * (1 - f * f), wa = p.a.M / (p.a.M + p.b.M);
-      p.ang += dt * (2 + 14 * f * f);
+      const p = this.pairs[i], f = (p.t += dt) / p.dur, s = Math.max(0.24, Math.max(0, 1 - f) ** 0.25), r = p.r0 / 2 * s, wa = p.a.M / (p.a.M + p.b.M);
+      // Peters' formula for two masses losing energy to gravitational waves: the distance shrinks as (1 − t/T)^¼, and by Kepler
+      // they circle faster as they close in, Ω ∝ r^-1.5. That is the chirp
+      p.ang += dt * 2 * s ** -1.5;
       // both orbit the centre of mass: the heavier one barely moves
       p.a.x = p.cx + Math.cos(p.ang) * r * 2 * (1 - wa); p.a.y = p.cy + Math.sin(p.ang) * r * 2 * (1 - wa);
       p.b.x = p.cx - Math.cos(p.ang) * r * 2 * wa; p.b.y = p.cy - Math.sin(p.ang) * r * 2 * wa;
@@ -234,39 +238,53 @@ const Holes = {
     }
     return w.r > Math.hypot(W, H) + 200;
   },
+  // the disc without the shader (also in the field guide): two arms in the colours of heat, pink and violet between them, round (0, 0)
+  arms(ctx, R, hot, turn) {
+    const heat = hot ? [[60, 90, 255], [90, 175, 255], [220, 242, 255]] : [[245, 60, 35], [255, 145, 50], [255, 240, 205]], gap = hot ? [[80, 64, 255], [80, 105, 255], [80, 150, 255]] : [[130, 60, 255], [195, 68, 205], [255, 75, 155]], N = 18;
+    const at = (a0, r) => { const a = turn + a0 + 3.75 * Math.log(r / 1.6); return [Math.cos(a) * r * R, Math.sin(a) * r * R]; };
+    const arm = (a0, r0, r1, cs, al, w) => { for (let j = 0; j < N; j++) { // a spiral that trails behind the turn, fading in from outside
+      const f = j / (N - 1) * 1.999, q = Math.floor(f); ctx.strokeStyle = rgba(cs[q].map((v, i) => Math.round(lerp(v, cs[q + 1][i], f - q))), al * Math.min(1, (j + 1) / 5)); ctx.lineWidth = w * (1.15 - j / N * 0.4) * R;
+      ctx.beginPath(); ctx.moveTo(...at(a0, lerp(r0, r1, j / N))); ctx.lineTo(...at(a0, lerp(r0, r1, (j + 0.5) / N))); ctx.lineTo(...at(a0, lerp(r0, r1, (j + 1) / N))); ctx.stroke();
+    } };
+    const cap = ctx.lineCap; ctx.lineCap = 'butt';
+    for (const a0 of [0, PI]) { arm(a0 + 1.57, 3.8, 1.75, gap, 0.35, 0.34); arm(a0, 4.1, 1.7, heat, 0.18, 0.75); arm(a0, 4.1, 1.7, heat, 0.6, 0.36); }
+    ctx.lineCap = cap;
+  },
   drawUnder(ctx) {
-    const tilt = 0.28;
+    const tilt = 0.86; this.shade(cam.zoom);
     for (const w of this.waves) { // the wave front
       ctx.globalCompositeOperation = 'lighter';
       const k = clamp(0.25 + w.s, 0.25, 1);
       for (const [d, a, lw] of [[0, 0.75, 4], [-w.w, 0.25, 2], [w.w, 0.25, 2]]) { ctx.strokeStyle = rgba(COL.ice, a * k); ctx.lineWidth = lw * (0.5 + 0.5 * k); ring(ctx, ix(w.x), iy(w.y), Math.max(1, w.r + d)); ctx.stroke(); }
       ctx.globalCompositeOperation = 'source-over';
     }
-    for (const p of this.pairs) { const f = p.t / p.dur; for (let k = 0; k < 3; k++) Tele.ring(ctx, ix(p.cx), iy(p.cy), ((Game.rt * 300 + k * 120) % 360) + 40, COL.ice, 0.3 + 0.4 * f, [6, 10]); arenaTxt(ctx, 'MERGER IN ' + Math.max(0, p.dur - p.t).toFixed(1), ix(p.cx), iy(p.cy) - 90, iy(p.cy), fontHud(13, 700), '#cfe9ff', 2); }
+    for (const p of this.pairs) { const f = p.t / p.dur; for (let k = 0; k < 3; k++) Tele.ring(ctx, ix(p.cx), iy(p.cy), ((Game.rt * 300 + k * 120) % 360) + 40, COL.ice, 0.3 + 0.4 * f, [6, 10]); }
     for (const h of this.list) {
       const x = ix(h.x), y = iy(h.y), R = h.L.rh, hot = h.M < 3;
       if (h.arrive > 0) { const f = 1 - h.arrive / 1.6; Tele.ring(ctx, x, y, 260 * (1 - f) + R, COL.orange, 0.3 + 0.5 * f); arenaTxt(ctx, 'SOMETHING HEAVY', x, y - 40, y, fontHud(11, 700), 'rgba(255,170,90,.8)', 2); continue; }
       const k = h.born * (1 - h.fade), s = R / 30;
       if (h.jet) for (const sd of [0, PI]) Tele.beam(ctx, x, y, h.jetA + sd, 1800, h.L.jetW, [170, 210, 255], h.jet, Game.rt);
-      halo(ctx, hot ? PI_.ice : PI_.orange, x, y, 150 * s, (hot ? 0.6 : 0.45) * k);
+      halo(ctx, hot ? PI_.ice : PI_.violet, x, y, 150 * s, (hot ? 0.6 : 0.3) * k);
       if (hot) halo(ctx, PI_.white, x, y, 70 * s, clamp(0.9 / h.M, 0.2, 1) * k); // Hawking glow: hotter as it shrinks
-      const disk = front => { for (const d of h.disk) { const sn = Math.sin(d.a); if ((sn > 0) !== front) continue; ctx.globalAlpha = Math.min(1, d.t * 3) * (1 - d.t / d.life) * k; ctx.drawImage(glowSprite(d.c, 32), x + Math.cos(d.a) * d.r - 5, y + sn * d.r * tilt - 5, 10, 10); } ctx.globalAlpha = 1; };
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = hot ? 'rgba(200,235,255,.55)' : 'rgba(255,190,110,.55)'; ctx.lineWidth = 5 * k * s; ctx.beginPath(); ctx.ellipse(x, y - 4 * s, R * 2.1 * k, R * 1.55 * k, 0, PI, TAU); ctx.stroke(); // far side, lensed over the top
-      disk(false);
-      ctx.globalCompositeOperation = 'source-over'; dot(ctx, x, y, R * 1.1 * k, '#000'); ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = 'rgba(255,236,200,.95)'; ctx.lineWidth = 1.8; ring(ctx, x, y, R * 1.18 * k); ctx.stroke();
-      ctx.strokeStyle = hot ? 'rgba(150,220,255,.7)' : 'rgba(255,160,70,.7)'; ctx.lineWidth = 7 * k * s; ctx.beginPath(); ctx.ellipse(x, y, R * 3.6 * k, R * 3.6 * tilt * k, 0, 0, PI); ctx.stroke();
-      disk(true);
-      ctx.globalCompositeOperation = 'source-over';
+      if (h.shaded) { dot(ctx, x, y, R * 0.45 * k, '#000'); continue; } // the shadow, the disc and the bent light are done in the shader (FS_COMP)
+      // without the shader, or with space bending off: the same hole, drawn flat
+      ctx.save(); ctx.translate(x, y); ctx.rotate(this.roll(h));
+      ctx.scale(1, tilt); ctx.globalCompositeOperation = 'lighter';
+      this.arms(ctx, R * k, hot, -Game.rt * 0.6 * Math.sqrt(30 / R));
+      for (const d of h.disk) { ctx.globalAlpha = Math.min(1, d.t * 3) * (1 - d.t / d.life) * k; ctx.drawImage(glowSprite(d.c, 32), Math.cos(-d.a) * d.r - 5, Math.sin(-d.a) * d.r - 5, 10, 10); }
+      ctx.globalAlpha = 1; ctx.scale(1, 1 / tilt);
+      ctx.globalCompositeOperation = 'source-over'; dot(ctx, 0, 0, R * 1.3 * k, '#000'); ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(200,190,255,.95)'; ctx.lineWidth = 1.8; ring(ctx, 0, 0, R * 1.38 * k); ctx.stroke();
+      ctx.restore(); ctx.globalCompositeOperation = 'source-over';
     }
   },
   // the mass under each hole, on the HUD so the lensing never bends it
   labels(c) {
     const P = Player, run = CFG.player.speed * Mods.speed * Anom.mul('grip');
+    for (const p of this.pairs) { const [x, y] = worldToCss(ix(p.cx), iy(p.cy)); if (x > -200 && y > -200 && x < R.cssW + 200 && y < R.cssH + 200) txt(c, 'MERGER IN ' + Math.max(0, p.dur - p.t).toFixed(1), holdIn(x, 70, R.cssW, x), holdIn(y - 150 * cam.zoom / R.rs, 10, R.cssH, y), fontHud(13, 700), '#cfe9ff', 'center', 2); }
     for (const h of this.list) {
       const k = h.born * (1 - h.fade); if (h.arrive > 0 || k < 0.4) continue;
-      const [x, y] = worldToCss(ix(h.x), iy(h.y)), dy = h.L.rh * 1.9 * cam.zoom / R.rs + 16;
+      const [x, y] = worldToCss(ix(h.x), iy(h.y)), dy = h.L.rh * 4.6 * cam.zoom / R.rs + 16;
       if (x < -60 || x > R.cssW + 60 || y < -60 || y > R.cssH + 60) continue;
       c.globalAlpha = 0.7 * k; txt(c, fmtMass(h.M) + ' M☉', x, y + dy, fontHud(10, 600), h.M < 3 ? '#cfe9ff' : '#ffd9a8', 'center', 1); c.globalAlpha = 1;
       // as many cats as you are now can't outrun the hole inside this circle. It shows as you get near, and turns red once it holds you
@@ -275,5 +293,14 @@ const Holes = {
       const held = d < r; c.strokeStyle = held ? `rgba(255,80,110,${0.9 * k})` : `rgba(255,190,110,${0.5 * near})`; c.lineWidth = held ? 2 : 1.4; c.setLineDash([5, 7]); ring(c, x, y, r * cam.zoom / R.rs); c.stroke(); c.setLineDash([]);
     }
   },
-  post(P) { for (const h of this.list) if (h.born > 0) { const k = h.born * (1 - h.fade), [sx, sy] = worldToScene(ix(h.x), iy(h.y)); P.lenses.push({ x: sx, y: sy, e: 64 * (h.L.rh / 30) * cam.zoom * k, hz: h.L.rh * 1.05 * cam.zoom * k }); } },
+  // how the disc lies: jets leave along its axis, so it is square to them; a hole too light for jets just leans a little
+  roll: h => h.L.jets ? h.jetA + PI / 2 : h.lean,
+  // which holes the shader draws this frame: the heaviest ones in view, as [x, y, shadow radius] on the picture and [roll, speed, blue or not, light]
+  shade(z) {
+    const on = R.post && !R.post.lost && Mass.shows('holes'), L = [];
+    for (const h of this.list) { h.shaded = false; if (on && h.arrive <= 0 && h.born > 0) { const [sx, sy] = worldToScene(ix(h.x), iy(h.y)), r = h.L.rh * this.SHADOW * z * h.born * (1 - h.fade), pad = r * 16; if (r > 0.5 && sx > -pad && sy > -pad && sx < R.sw + pad && sy < R.sh + pad) L.push([h, sx, sy, r]); } }
+    L.sort((a, b) => b[3] - a[3]); L.length = Math.min(L.length, HOLES); for (const l of L) l[0].shaded = true;
+    return L;
+  },
+  post(P) { P.holes = this.shade(cam.zoom).map(([h, x, y, r]) => ({ x, y, r, roll: this.roll(h) + cam.rot, spin: 2 * Math.sqrt(30 / h.L.rh), hot: h.M < 3 ? 1 : 0, light: 1 - 0.25 * Calm.k })); },
 };

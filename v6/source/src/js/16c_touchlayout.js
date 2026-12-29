@@ -4,6 +4,8 @@
 // the feed) are drawn on the canvas: while arranging, a dashed box over each one takes the drags and pinches, and its
 // offset is stored as a fraction of the screen (Settings.hudPos). Tap anything to select it, drag to move it, pinch to
 // size it; the panel's sliders size it and set its opacity. Tapping empty space selects every button at once.
+// Upright and sideways each have a layout of their own (Settings.layouts). The one in use is copied into the plain settings
+// (btnPos, hudPos and so on), which is where everything else reads it, and copied back whenever settings are saved.
 const TB_IDS = ['t-split', 't-fold', 't-focus', 't-dash'], SMIN = 0.6, SMAX = 1.8, AMIN = 0.15;
 const HUD_KEYS = ['hudPsi', 'hudStrip', 'hudFeed'];
 // the canvas reports where each part was drawn last frame (CSS px): HUDBOX with its offset, HUDBASE without
@@ -12,11 +14,27 @@ const SETUP_NAME = {
   all: ['fig. 0', 'Every button'], 't-split': ['fig. 1', 'Split · Ĥ'], 't-fold': ['fig. 2', 'Fold · Ĥ†'], 't-focus': ['fig. 3', 'Focus · ◎'], 't-dash': ['fig. 4', 'Run · »'],
   hudPsi: ['fig. A', 'Wavefunction panel'], hudStrip: ['fig. B', 'Control strip'], hudFeed: ['fig. C', 'Feed'],
 };
+const LAYOUT_KEYS = ['btnPos', 'btnSize', 'btnSizes', 'hudPos', ...HUD_KEYS, 'alpha', 'bePanel'];
 const setupName = id => id === 'hudStrip' ? ['fig. B', Input.touchMode ? 'Power-up tray' : 'Control strip and tray'] : SETUP_NAME[id] || SETUP_NAME.all;
 const TouchLayout = {
-  editing: false, btns: true, drag: null, wasHidden: true, from: null, sel: 'all', pts: new Map(), pinch: null, raf: 0, proxies: {}, pdrag: null,
+  editing: false, btns: true, drag: null, wasHidden: true, from: null, sel: 'all', pts: new Map(), pinch: null, raf: 0, proxies: {}, pdrag: null, side: null,
+  way: () => innerHeight > innerWidth ? 'portrait' : 'landscape',
+  copy() { const o = {}; for (const k of LAYOUT_KEYS) o[k] = Settings[k] === undefined ? null : JSON.parse(JSON.stringify(Settings[k])); return o; },
+  keep() { if (this.side && Settings.layouts) Settings.layouts[this.side] = this.copy(); },
+  // the screen was turned (or the game starts): put the other layout in. A layout from before there were two counts for both
+  turn() {
+    const to = this.way(), L = Settings.layouts; if (to === this.side) return;
+    if (!L || typeof L !== 'object' || !L.portrait || !L.landscape) Settings.layouts = { portrait: this.copy(), landscape: this.copy() }; else this.keep();
+    this.drag = this.pinch = this.pdrag = null; this.side = to;
+    for (const k of LAYOUT_KEYS) { const v = Settings.layouts[to][k]; Settings[k] = v === undefined || v === null ? (k === 'btnSize' || HUD_KEYS.includes(k) ? 1 : null) : JSON.parse(JSON.stringify(v)); }
+    for (const k of HUD_KEYS) delete HUDBASE[k]; // measured the other way round
+    store('settings', Settings);
+    if (this.editing) this.pick(this.sel);
+    if (!$('scr-settings').hidden && !/^(TEXTAREA|INPUT)$/.test((document.activeElement || {}).tagName)) Screens.renderSettings(); // its size sliders
+  },
   init() {
-    window.addEventListener('resize', () => { this.apply(); this.placePanel(); });
+    this.turn();
+    window.addEventListener('resize', () => { this.turn(); this.apply(); this.placePanel(); });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', () => this.apply());
     for (const id of TB_IDS) {
       const b = $(id);

@@ -60,12 +60,6 @@ const Calib = {
   tune(M) { if (!this.on) return; M.fire *= this.v.fire; M.dmg *= this.v.dmg; M.speed *= this.v.speed; },
   tick() { if (this.on && this.v.coh) Player.coh = CFG.coh.max; },
   cursor() { return Input.mouse.has ? cssToWorld(Input.mouse.x, Input.mouse.y) : [Player.x + Math.cos(Player.aimA) * 300, Player.y + Math.sin(Player.aimA) * 300]; },
-  setCats(q) {
-    const P = Player; if (P.dead) return;
-    P.boostQ = Math.max(0, q - CFG.player.maxQubits + (Mods.school === 'mw' ? 1 : 0)); P.boost = P.boostQ ? 1e9 : 0;
-    if (q < P.nq) P.collapseTo([P.branches[0]]);
-    while (P.nq < q) { P.splitCd = 0; P.coh = CFG.coh.max; if (!P.split()) break; }
-  },
   // hitboxes for everything, drawn in world space
   drawHits(ctx) {
     if (!this.on || !this.v.hit) return;
@@ -111,7 +105,7 @@ const Calib = {
     head(L.sec[0]);
     tog(L.god, 'god'); tog(L.coh, 'coh');
     const lv = num(Game.lives, 0, 99); row(L.lives, lv, btn(L.set, () => { Game.lives = clamp(+lv.value | 0, 0, 99); }));
-    const cs = select([1, 2, 3, 4, 5, 6, 7, 8].map(q => [q, String(1 << q)]), Player.nq || 1); row(L.cats, cs, btn(L.set, () => this.setCats(+cs.value)));
+    const cs = select([1, 2, 3, 4, 5, 6, 7, 8].map(q => [q, String(1 << q)]), Player.nq || 1); row(L.cats, cs, btn(L.set, () => Player.toCats(+cs.value)));
     for (const k of ['H', 'T', 'F', 'E', 'S', 'C']) chip(PICKUP_GLYPH[k], () => Game.collect({ kind: k, x: Player.x, y: Player.y }));
     const ps = select(PERKS.map(p => [p.id, p.name])); row(L.disc, ps, btn(L.give, () => { Mods.take(ps.value); UI.toast(PERK[ps.value].name); }));
     const ss = select(Object.entries(SCHOOLS).map(([k, s]) => [k, s.name]), Mods.school); row(L.school, ss, btn(L.set, () => { Mods.on = true; Mods.choose(ss.value); }));

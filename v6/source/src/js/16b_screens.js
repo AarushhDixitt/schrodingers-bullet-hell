@@ -22,7 +22,7 @@ const CONTROL_ROWS = {
     ['seg', 'focusMode', 'Focus button', null, { opts: [['hold', 'Hold', 'You focus for as long as you hold it.'], ['toggle', 'Toggle', 'Press once to focus, and again to stop.']] }],
     ['seg', 'sprintMode', 'Sprint button', null, { opts: [['hold', 'Hold', 'Tap to dash, hold to sprint.'], ['toggle', 'Toggle', 'Press once to sprint, and again to stop. There is no quick dash.']] }]],
   touch: ['Touch screen',
-    layoutBtn('Touch button layout', 'Tap a button to pick it, drag it to move it, pinch it to resize it.'),
+    layoutBtn('Touch button layout', 'Tap a button to pick it, drag it to move it, pinch it to resize it. Upright and sideways are saved separately.'),
     ['tog', 'lefty', 'Left-handed', null, { says: ['Your right thumb moves. Split, fold and focus are on the left.', 'Your left thumb moves. Split, fold and focus are on the right.'] }],
     ['tog', 'btnLabels', 'Button labels', null, { says: ['Each button has its name under it.', 'The buttons only show their symbols.'] }]],
   buzz: ['Vibration',
@@ -64,7 +64,7 @@ const SETTINGS_UI = [
   ]],
   ['HUD', [
     'Layout',
-    layoutBtn('HUD layout', 'Tap a part to pick it, drag it to move it, pinch it to resize it.'),
+    layoutBtn('HUD layout', 'Tap a part to pick it, drag it to move it, pinch it to resize it. Upright and sideways are saved separately.'),
     ['range', 'hudScale', 'HUD size', 'Everything at once. The three below change one part on top of this.', { min: 0.75, max: 1.5 }],
     ['range', 'hudPsi', 'Wavefunction panel', 'Bottom left, with the power-ups above it.', { min: 0.6, max: 1.8 }],
     ['range', 'hudStrip', 'Control strip and tray', 'The keys along the bottom, and the power-up tray.', { min: 0.6, max: 1.8 }],
@@ -126,7 +126,7 @@ const Screens = {
     on('b-begin', () => this.begin());
     for (const v of ['campaign', 'programme', 'endless', 'rush']) on('mode-' + v, () => { const su = this.su; su.variant = v; if (gradOnly(v) && diffRank(su.diff) < diffRank('graduate')) { su.prevDiff = su.diff; su.diff = 'graduate'; } else if (v === 'campaign' && su.prevDiff) { su.diff = su.prevDiff; su.prevDiff = null; } this.renderSetup(); });
     $('use-upg').addEventListener('change', e => { Save.d.useUpg = e.target.checked; Save.write(); });
-    $('use-upg2').addEventListener('change', e => { Save.d.useUpg = e.target.checked; Save.write(); });
+    $('use-upg2').addEventListener('change', e => { if (this.midRun()) { e.target.checked = Save.d.useUpg; return; } Save.d.useUpg = e.target.checked; Save.write(); });
     on('b-refund', () => this.refund());
     on('b-refs-back', () => this.close('scr-refs'));
     on('rt-refs', () => this.refsTab('refs')); on('rt-hist', () => this.refsTab('hist')); on('rt-cred', () => this.refsTab('cred')); RefPages.init(); CreditPages.init();
@@ -213,8 +213,10 @@ const Screens = {
   },
   // ----- grant office -----
   grants(from) { this.open('scr-grants', from); this.renderGrants(); $('b-grants-back').focus(); },
+  midRun() { return !Calib.on && !!RunSave.load(); }, // a run waits to be continued: its grants are settled, so the switch is locked
   renderGrants() {
-    const S = Save.d; $('cites-bal').textContent = fmtInt(S.cites); $('use-upg2').checked = S.useUpg;
+    const S = Save.d, mid = this.midRun(); $('cites-bal').textContent = fmtInt(S.cites); $('use-upg2').checked = S.useUpg;
+    $('use-upg2').disabled = mid; $('use-upg2').parentNode.classList.toggle('held', mid); $('use-upg2-t').textContent = mid ? 'Grants locked until your run ends' : 'Use grants in runs';
     const w = $('upgs'); w.innerHTML = '';
     for (const u of UPGRADES) {
       const l = S.upg[u.id] || 0, maxed = l >= u.max, cost = maxed ? 0 : u.cost[l];

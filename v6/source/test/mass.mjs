@@ -49,7 +49,7 @@ const r = await p.evaluate(() => {
   out.higgs = inside.map((v, i) => +(v / plain[i]).toFixed(2));
   // the setting
   stage(60, 500); for (const [t, x] of [['titan', 700], ['turret', 300], ['electron', 520], ['darkmatter', 600], ['neutronstar', 640]]) G.addEnemy(t, X + x, Y + 90, {}).t = 5; P.x = X + 500; G.frame(1 / 60);
-  const lens = bend => { Settings.bend = bend; const P_ = []; const o = { lenses: P_ }; Holes.post(o); return [Mass.lenses(o.lenses).length, Mass.wells([]).length]; };
+  const lens = bend => { Settings.bend = bend; const P_ = []; const o = { lenses: P_ }; Holes.post(o); return [Mass.lenses(o.lenses).length + o.holes.length, Mass.wells([]).length]; };
   out.bend = { all: lens('all'), dense: lens('dense'), holes: lens('holes'), off: lens('off') }; Settings.bend = 'all';
   const near = Mass.tide(X + 45, Y), far = Mass.tide(X + 900, Y); out.tide = [near && +near[0].toFixed(2), far];
   // neutron stars, quasars and magnetars pull a little: a star held at (X, Y), and what happens near it

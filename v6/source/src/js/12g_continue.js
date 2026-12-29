@@ -15,7 +15,7 @@ const RunSave = {
     this.sn = {
       v: this.V, at: Date.now(), n, def: def || null, variant: G.variant, diff: G.diffId, daily: G.daily,
       score: G.score, mult: G.mult, lives: G.lives, nextLife: isFinite(G.nextLife) ? G.nextLife : null, dropPity: G.dropPity, expCh: G.expCh, exp: G.exp, stats: this.pack(G.stats),
-      mods: { perks: Mods.perks, school: Mods.school, immortal: Mods.immortal }, lastBoss: Director.lastBoss, cats: this.cats(), back: [...Lineage.returned], toasts: [...G.toasts], seeds: Seeded.counts(),
+      mods: { perks: Mods.perks, school: Mods.school, immortal: Mods.immortal, funded: Mods.funded, grants: Mods.grants }, lastBoss: Director.lastBoss, cats: this.cats(), back: [...Lineage.returned], toasts: [...G.toasts], seeds: Seeded.counts(),
       cat: { name: P.name, coh: P.coh, nq: alive ? P.nq : 0, boost: P.boost, boostQ: P.boostQ, pierce: P.pierce, fridge: P.fridge, echo: P.echo, shield: P.shield, fate: P.fate,
         all: alive ? P.branches.map(b => [b.bits, b.re, b.im, b.name]) : [], drones: P.ghosts.filter(g => g.drone) },
       prog: G.variant === 'programme' ? Programme.pack() : null,
@@ -48,7 +48,7 @@ const RunSave = {
     const P = Player, c = s.cat;
     Object.assign(Game, { score: s.score, mult: s.mult, lives: s.lives, nextLife: s.nextLife === null ? Infinity : s.nextLife, dropPity: s.dropPity, expCh: s.expCh, exp: s.exp, stats: this.unpack(s.stats), toasts: new Set(s.toasts) });
     const perks = {}; for (const [k, n] of Object.entries(s.mods.perks || {})) if (PERK[k]) perks[k] = n;
-    Object.assign(Mods, { perks, school: SCHOOLS[s.mods.school] ? s.mods.school : null, immortal: s.mods.immortal || 0 }); Mods.compute();
+    Object.assign(Mods, { perks, school: SCHOOLS[s.mods.school] ? s.mods.school : null, immortal: s.mods.immortal || 0, funded: s.mods.funded ?? Mods.funded, grants: s.mods.grants || Mods.grants }); Mods.compute();
     Seeded.replay(s.seeds); Director.lastBoss = s.lastBoss;
     Lineage.run = new Map(s.cats); Lineage.returned = new Set(s.back);
     P.name = c.name;

@@ -364,6 +364,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
     const s = document.createElement('script'); s.src = 'assets/live/' + name + '.js'; s.onload = got; s.onerror = no; document.head.append(s);
   });
 
+  const SB = [1133.5, 118.0, 1435.0, 880.5]; // where the still layer sits, in picture pixels
   const gl = cv.getContext('webgl2', { antialias: false, alpha: false }) || cv.getContext('webgl', { antialias: false, alpha: false });
   if (!gl) return fallback();
   const GL2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
@@ -513,7 +514,6 @@ void main(){
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return tx;
   }
-  const SB = [1133.5, 118.0, 1435.0, 880.5]; // where the still layer sits, in picture pixels
   const CATS = [[1183, 282, [.27, .94, 1]], [1365, 282, [1, .33, .82]], [1183, 401, [1, .78, .3]], [1365, 401, [.7, .48, 1]]];
   let meas = { i: 0, t: -9 }, nextMeas = 1.4, blinkT = -9, nextBlink = 2.6, t0 = performance.now(), ready = false;
   fit();
