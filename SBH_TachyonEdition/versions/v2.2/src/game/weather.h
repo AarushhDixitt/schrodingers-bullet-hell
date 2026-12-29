@@ -5,7 +5,7 @@
 #include "space/fields.h"
 
 struct Weather : Field {
-  string id, name, line; double t = 0, length = 10;
+  string id, name, line, law; double t = 0, length = 10; // law: one it brought along, and takes away again
   virtual void start() {}
   virtual void update(double) {}
   virtual void stop() {}

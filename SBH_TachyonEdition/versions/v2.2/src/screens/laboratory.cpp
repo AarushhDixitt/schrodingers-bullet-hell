@@ -47,7 +47,7 @@ static const vector<Cheat>& cheats() {
   static const vector<Cheat> all{{"untouchable", [] { return game.unhurt; }, [](bool on) { game.unhurt = on; }}, power("fridge", &Player::fridge), power("pierce", &Player::pierce), power("kick", &Player::kick), power("echo", &Player::echo), {"slow", [] { return game.speedup < 1; }, [](bool on) { game.speedup = on ? 0.4 : 1; }}}; return all;
 }
 string code() {
-  labcode::Setup s; for (Law* l : laws::active) s.laws.push_back(l->id); s.boss = theBoss; for (int q = 5; q <= 8; q++) if (holds(q)) s.cats = q; for (auto& c : cheats()) if (c.on()) s.cheats.push_back(c.id); s.things = called; return labcode::write(s);
+  labcode::Setup s; for (Law* l : laws::active) if (std::none_of(weather::list.begin(), weather::list.end(), [&](auto& w) { return w->law == l->id; })) s.laws.push_back(l->id); /* a law that only the weather brought comes with it again */ s.boss = theBoss; for (int q = 5; q <= 8; q++) if (holds(q)) s.cats = q; for (auto& c : cheats()) if (c.on()) s.cheats.push_back(c.id); s.things = called; return labcode::write(s);
 }
 bool load(const string& text) { // everything that is there goes first
   labcode::Setup s; if (!labcode::read(text, s)) return false; clearAll(); auto was = laws::active; for (Law* l : was) laws::toggle(l->id); for (auto& id : s.laws) laws::toggle(id);

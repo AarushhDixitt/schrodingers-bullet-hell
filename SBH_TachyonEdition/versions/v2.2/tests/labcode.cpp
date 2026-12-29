@@ -9,6 +9,7 @@
 #include "game/boss.h"
 #include "game/hud/hud.h"
 #include "game/laws.h"
+#include "game/weather.h"
 #include "game/waves.h"
 #include "look/art.h"
 #include "look/cats.h"
@@ -57,5 +58,6 @@ int main(int count, char** words) {
   page::id("lab-clear")->click(); check("after clearing, nothing called is left in the code", laboratory::code() != c && laboratory::code().size() < c.size(), laboratory::code()); game.newRun(Mode::Lab); laboratory::open(true); game.state = State::Playing; check("a fresh laboratory is empty", laboratory::code() == labcode::write({}) || !laws::active.empty() || game.unhurt, laboratory::code());
   check("the code loads", laboratory::load(c)); int protons = 0; for (auto& q : game.spawns) protons += q.what == "proton"; walk(1.2); check("and everything is there", laws::active.size() == 1 && game.boss && game.boss->boss->id == "maxwell" && holes::list.size() >= 1 && player.n() == 64 && game.unhurt && game.speedup < 1 && protons == 6, str("%d laws, %d holes, %d cats, %d protons", int(laws::active.size()), int(holes::list.size()), player.n(), protons)); check("its own code is the same again", laboratory::code() == c, laboratory::code()); picture("lab");
   check("loading twice doesn't double anything", laboratory::load(c) && laboratory::code() == c); check("an empty one empties it", laboratory::load(labcode::write({})) && laws::active.empty() && !game.unhurt && game.speedup == 1 && !game.boss && player.maxSplits() < 6);
+  page::id("lab-clear")->click(); press("lab-events", weather::nameOf("gflip").c_str()); walk(0.2); labcode::Setup flip; labcode::read(laboratory::code(), flip); check("a gravity flip brings its own law, so the code leaves that out", laws::on(LawId::gravity) && flip.laws.empty() && flip.things.size() == 1, laboratory::code()); c = laboratory::code(); laboratory::load(c); walk(0.2); page::id("lab-clear")->click(); check("and nothing of it stays after clearing", !laws::on(LawId::gravity));
   std::printf("%s\n", wrong ? str("%d WRONG", wrong).c_str() : "all as it should be"); sound::stop(); jobs::stop(); app::stop(); return wrong ? 1 : 0;
 }

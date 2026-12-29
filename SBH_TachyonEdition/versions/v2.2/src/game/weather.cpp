@@ -32,8 +32,8 @@ struct Eclipse : Weather { // dark everywhere but around the cats. It hides enem
 };
 struct StrayHole : Weather { void start() override { holes::spawn({.life = 28, .tag = "event"}); } };
 struct GravityFlip : Weather {
-  bool mine = false; void start() override { if (!laws::on(LawId::gravity)) { laws::start(LawId::gravity); laws::floorTurnsIn(6); mine = true; } }
-  void stop() override { auto& L = director.def.laws; if (mine && std::find(L.begin(), L.end(), "gravity") == L.end()) laws::stop(LawId::gravity); } // a wave that has begun since may have this law itself
+  void start() override { if (!laws::on(LawId::gravity)) { laws::start(LawId::gravity); laws::floorTurnsIn(6); law = "gravity"; } }
+  void stop() override { auto& L = director.def.laws; if (!law.empty() && std::find(L.begin(), L.end(), "gravity") == L.end()) laws::stop(LawId::gravity); } // a wave that has begun since may have this law itself
 };
 struct Flare : Weather { // a wall of plasma with a gap in it
   double dir = 1, gapY = 0, gap = 270, x = 0, wait = 1;
