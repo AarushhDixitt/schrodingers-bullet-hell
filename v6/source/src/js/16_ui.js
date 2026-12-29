@@ -49,6 +49,8 @@ const UI = {
     this.reviewK = 0; setInterval(() => this.nextReview(), 9000);
     on('b-guide', () => Guide.show('scr-title'));
     on('b-tutorial', () => this.start(1, 'tutorial'));
+    on('tut-next', () => Tutorial.press()); on('tut-again', () => Tutorial.repeat());
+    for (const id of ['tut-next', 'tut-again']) $(id).addEventListener('pointerdown', e => e.preventDefault()); // never keeps the focus: Space is for splitting
     on('b-cabinet', () => Screens.cabinet('scr-title'));
     on('p-cal', () => Calib.panel(true));
     on('b-grants', () => Screens.grants('scr-title'));
@@ -90,6 +92,7 @@ const UI = {
       if (e.code === 'Escape' && !$('scr-daily').hidden) { e.preventDefault(); Daily.close(); return; }
       if (e.code === 'Escape' && !$('scr-tutoffer').hidden) { e.preventDefault(); $('scr-tutoffer').hidden = true; return; }
       if (e.code === 'Escape') { const top = OVERLAYS.find(id => !$(id).hidden); if (top) { e.preventDefault(); if (top === 'scr-guide') Guide.hide(); else Screens.close(top); return; } }
+      if (e.code === 'Enter' && Game.mode === 'tutorial' && Game.state === 'playing') { e.preventDefault(); Tutorial.press(); return; }
       if (!$('scr-setup').hidden && e.code === 'Enter' && document.activeElement === document.body) { e.preventDefault(); Screens.begin(); return; }
       if (Game.state === 'paused' && (e.code === 'Escape' || e.code === 'KeyP') && OVERLAYS.every(id => $(id).hidden)) { e.preventDefault(); this.resume(); }
       else if (Game.state === 'title' && e.code === 'Enter' && !$('scr-title').hidden && document.activeElement === document.body && !Input.flurry()) { if (RunSave.load()) this.continueRun(); else this.openSetup('campaign'); }

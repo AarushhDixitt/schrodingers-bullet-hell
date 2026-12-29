@@ -49,6 +49,7 @@ const Game = {
   // a moment to read something: not in a run, or between two fights (and before a boss) with a second or two to go
   calm() {
     if (this.state === 'paused') return false;
+    if (this.state === 'playing' && this.mode === 'tutorial') return false; // it has a box of its own there
     if (this.state !== 'playing' || this.mode !== 'arcade') return true;
     const D = Director; if (Player.dead || this.dyingT > 0 || this.countT > 0) return false;
     return D.phase === 'intro' ? D.t < 0.7 : D.phase === 'bossIntro' ? D.t < 1.4 : D.phase !== 'fight' && D.phase !== 'boss';
@@ -118,7 +119,7 @@ const Game = {
 
   // ----- frame -----
   frame(realDt) {
-    this.realDt = realDt; this.rt += realDt;
+    this.realDt = realDt; this.rt += realDt; Tutorial.box();
     const playing = this.state === 'playing' || this.state === 'title', auto = this.mode === 'attract' || Bot.on;
     const inp = auto ? Bot.think(realDt) : readInput(Settings.autoAim);
     if (this.state === 'playing') {
@@ -799,7 +800,7 @@ const Game = {
   // a message in the middle of the screen, through the announcer (one at a time). prio: see 12e_announce.js
   banner(title, sub, dur = 1.8, prio) { Announce.push({ kind: 'banner', title, sub, dur: Math.max(2, dur + 0.3), prio: prio ?? (this.boss && !this.boss.dead ? 4 : 2) }); },
   waveCard(n, name, eq, line, boss, how, tag, exp) { Announce.push({ kind: 'card', n, name, eq, line, boss, how, tag, exp, prio: 3, dur: exp ? (exp.epi ? 8 : 6.5) : boss ? 3 : 2 }); }, // less CARD_FADE, that is a 1.6 s pause, or 2.6 s for a boss and its hint
-  toastOnce(key, msg) { if (this.toasts.has(key) || !Settings.hints || this.mode === 'attract') return; this.toasts.add(key); UI.note('', msg, 5200); },
+  toastOnce(key, msg) { if (this.toasts.has(key) || !Settings.hints || this.mode === 'attract' || this.mode === 'tutorial') return; this.toasts.add(key); UI.note('', msg, 5200); },
   buzz(p) { Haptics.pattern(p); },
   flashCoh() { this.cohFlash = 0.6; },
 
@@ -821,6 +822,7 @@ const Game = {
       const hw = R.sw / 2 / z, hh = R.sh / 2 / z, mx = Math.max(0, hw - 190), my = Math.max(0, hh - 150);
       tx = Player.x + clamp(tx - Player.x, -mx, mx); ty = Player.y + clamp(ty - Player.y, -my, my);
     }
+    const up = this.mode === 'tutorial' && Tutorial.top ? Math.max(0, R.cssH / 2 - Math.max(R.cssH * 0.3, Tutorial.top - 110)) * R.sh / R.cssH / z : 0; ty += up; // the tutorial keeps the cats clear of its box
     if (fig) {
       z = cam.baseZoom * 0.95;
       if (!World.wrap && !cam.rot) { const hw = fig.hw / z, hh = fig.hh / z, m = 90; tx = hw * 2 >= W + 2 * m ? W / 2 : clamp(tx, hw - m, W + m - hw); ty = hh * 2 >= H + 2 * m ? H / 2 : clamp(ty, hh - m, H + m - hh); }
@@ -833,7 +835,7 @@ const Game = {
       if (!cam.free && !cam.rot && !fig) {
         const hw = R.sw / 2 / cam.zoom, hh = R.sh / 2 / cam.zoom, m = 90;
         cam.x = hw * 2 >= W + 2 * m ? W / 2 : clamp(cam.x, hw - m, W + m - hw);
-        cam.y = hh * 2 >= H + 2 * m ? H / 2 : clamp(cam.y, hh - m, H + m - hh);
+        cam.y = hh * 2 >= H + 2 * m ? H / 2 : clamp(cam.y, hh - m, H + m + up - hh);
       }
     }
     cam.trauma = Math.max(0, cam.trauma - dt * 1.4);

@@ -744,6 +744,29 @@ body.touchplay #toast{bottom:max(196px, calc(env(safe-area-inset-bottom, 0px) + 
 @media (max-height:520px){body.touchplay #toast{bottom:max(12px, env(safe-area-inset-bottom, 0px));max-width:calc(100vw - 620px);min-width:260px;font-size:12px;padding:8px 12px}
   /* sideways: between the wavefunction panel, which grows with the HUD (--hud), and the buttons */
   body.touchplay:not(.lefty) #toast{left:calc(max(16px, var(--sl) + 8px) + 238px * var(--hud,1));right:calc(var(--gutter-r) + 156px);transform:none;width:fit-content;margin-inline:auto;max-width:none;min-width:0}}
+/* the tutorial's box: what to do, why, and afterwards what happened with a Next button */
+#tut{position:fixed;left:50%;bottom:max(84px,calc(env(safe-area-inset-bottom,0px) + 74px));transform:translateX(-50%);z-index:30;width:max-content;min-width:300px;max-width:min(560px,calc(100vw - 32px));padding:12px 20px 14px;pointer-events:none;text-align:center;
+  background:rgba(10,8,22,.86);border:1.5px solid rgba(76,242,255,.5);border-radius:14px;color:var(--chalk);font-family:var(--hudf)}
+#tut p{margin:0}
+#tut.ok{border-color:#60ff9c}
+.tut-h{display:flex;align-items:center;justify-content:center;gap:12px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--psi-0)}
+.tut-h span{display:flex;gap:6px}.tut-h i{width:6px;height:6px;border-radius:50%;background:rgba(236,231,255,.22)}.tut-h i.on{background:var(--psi-0)}.tut-h i.ok{background:#60ff9c}
+#tut.ok .tut-h{color:#60ff9c}
+.tut-s{margin-top:8px!important;font-size:20px;line-height:1.35;font-weight:600;text-wrap:balance}
+.tut-w{margin-top:4px!important;font-size:15px;line-height:1.45;color:#d4ccf2;text-wrap:balance}
+#tut kbd{display:inline-block;font:700 14px/1.6 var(--hudf);color:var(--psi-1);border:1.5px solid currentColor;border-radius:6px;padding:1px 9px;margin-right:10px;vertical-align:2px;letter-spacing:.04em}
+#tut kbd[hidden]{display:none}
+.tut-s small{font-size:12px;color:var(--dim);margin-right:10px;letter-spacing:.06em}.tut-s small:empty{display:none}
+.tut-b{display:flex;justify-content:center;gap:10px;margin-top:12px!important}.tut-b[hidden]{display:none}
+.tut-b .btn{pointer-events:auto;padding:9px 18px;background:rgba(21,17,40,.9)}
+.tut-b .tut-n{display:flex;align-items:center;gap:10px;color:#0c0a18;background:#60ff9c;border-color:#60ff9c;font-weight:700}.tut-b .tut-n:hover{color:#0c0a18;background:#8dffb8;border-color:#8dffb8}
+#tut .tut-n kbd{margin:0;font-size:11px;padding:0 7px;color:#0c0a18;vertical-align:0}
+/* upright phone: above the buttons and the panel. Sideways: between the panel and the buttons */
+body.touchplay #tut{bottom:max(272px,calc(env(safe-area-inset-bottom,0px) + 264px));padding:9px 14px 11px;min-width:min(300px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
+body.touchplay .tut-s{margin-top:4px!important;font-size:17px}body.touchplay .tut-w{font-size:13.5px;line-height:1.4;margin-top:2px!important}body.touchplay .tut-b{margin-top:8px!important}
+@media (max-height:520px){body.touchplay #tut{bottom:max(8px,env(safe-area-inset-bottom,0px));min-width:0;max-width:none;width:auto;transform:none;left:calc(max(16px,var(--sl) + 8px) + 238px * var(--hud,1));right:calc(var(--gutter-r) + 156px)}
+  body.touchplay .tut-s{font-size:15.5px}body.touchplay .tut-w{font-size:12.5px}
+  body.touchplay.lefty #tut{left:calc(var(--gutter-l) + 156px);right:max(16px,calc(var(--sr) + 8px))}}
 #probe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;
   padding:var(--st) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 /* ——— the boot: a gold box drops in and shakes, its flaps fold open, a cat in two states rises out of it, and then it is
@@ -1577,6 +1600,12 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
   <button id="t-dash" class="tbtn" aria-label="Sprint (hold) or dash (tap)">»<small>RUN</small></button>
   <button id="t-pause" aria-label="Pause">❚❚</button>
 </div>
+<div id="tut" hidden role="status">
+  <p class="tut-h"><b id="tut-name"></b><span id="tut-dots" aria-hidden="true"></span></p>
+  <p class="tut-s"><kbd id="tut-cap"></kbd><small id="tut-how"></small><span id="tut-say"></span></p>
+  <p class="tut-w" id="tut-why"></p>
+  <p class="tut-b" id="tut-b" hidden><button class="btn" id="tut-again" tabindex="-1">Again</button><button class="btn tut-n" id="tut-next" tabindex="-1"><span id="tut-nt">Next</span><kbd id="tut-nk"></kbd></button></p>
+</div>
 <button id="b-pausebtn" aria-label="Pause" title="Pause (Esc)">❚❚</button>
 <div id="btn-edit" hidden role="dialog" aria-label="Apparatus layout: arrange the HUD and touch buttons">
   <div class="be-bg" id="be-bg"></div>
@@ -1723,7 +1752,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
       <button class="btn" id="b-obit">Ask Claude to write a proper one</button>
       <span class="note" id="obit-note"></span>
     </div>
-    <p class="tutnudge" id="over-tut" hidden>Folding (<b id="over-tut-key">Q</b>) merges your cats and refills coherence. <button class="btn" id="b-over-tut">Try the 2-minute tutorial</button></p>
+    <p class="tutnudge" id="over-tut" hidden>Folding (<b id="over-tut-key">Q</b>) merges your cats and refills coherence. <button class="btn" id="b-over-tut">Try the tutorial</button></p>
     <div class="actions">
       <button class="btn-primary" id="b-again">Open another box</button>
       <button class="btn" id="b-title">Title</button>
@@ -1751,9 +1780,9 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
 <section id="scr-tutoffer" class="screen scrim" hidden aria-label="Tutorial">
   <div class="panel" style="width:min(460px,100%);text-align:center">
     <h2>First time in the box?</h2>
-    <p class="sub">Two minutes. You do each move once: move, split, fold (and fold to dodge), focus, sprint.</p>
+    <p class="sub">Learn to split, fold and dodge by doing it, one thing at a time and at your own pace. It takes a few minutes.</p>
     <div class="actions" style="justify-content:center">
-      <button class="btn-primary" id="b-tut-yes">2-minute tutorial</button>
+      <button class="btn-primary" id="b-tut-yes">Play the tutorial</button>
       <button class="btn" id="b-tut-skip">Skip</button>
     </div>
   </div>

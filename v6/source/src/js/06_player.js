@@ -178,11 +178,12 @@ const Player = {
     return to;
   },
   // four thin corners around it in that cat's own colour, while a fold is ready. They slide from cat to cat, so the eye can follow.
-  // Faint as long as a fold is only a possibility; clearer when it is time for one: something is about to hit or coherence is low
+  // Faint as long as a fold is only a possibility; clearer when it is time for one: something is about to hit, coherence is low, or the tutorial is explaining it
   drawLanding(ctx, size) {
-    if (this.nq === 0 || this.folding > 0 || this.foldCd > 0 || this.meas || Game.mode === 'attract') { this.mark = null; return; }
+    const lesson = Game.mode === 'tutorial' ? Tutorial.marks() : 1;
+    if (!lesson || this.nq === 0 || this.folding > 0 || this.foldCd > 0 || this.meas || Game.mode === 'attract') { this.mark = null; return; }
     const to = this.landing(), r = to.cat ? Math.max(7, size * to.cat.sc * 0.5) : 6, M = this.mark || (this.mark = { x: to.x, y: to.y, r, a: 0 }), dt = Game.realDt || 0, k = damp(26, dt);
-    const need = this.coh < 30 || this.threatened();
+    const need = lesson > 1 || this.coh < 30 || this.threatened();
     M.x += (to.x - M.x) * k; M.y += (to.y - M.y) * k; M.r += (r - M.r) * k; M.a += ((need ? 0.8 : 0.34) * (to.cat ? 1 : 0.6) - M.a) * damp(need ? 16 : 5, dt);
     const x = ix(this.x + M.x), y = iy(this.y + M.y), a = M.r, l = Math.max(2.5, a * 0.3);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = PAL_CSS[to.cat ? this.ci(to.cat) : PI_.fx]; ctx.lineWidth = 1.2; ctx.globalAlpha = M.a; ctx.beginPath();
