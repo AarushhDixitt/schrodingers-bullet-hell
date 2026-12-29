@@ -1,0 +1,12 @@
+Schrödinger's Bullet Hell: @EDITION@ Edition, @live@version @VERSION@
+
+Start SchrodingersBulletHell.exe. It needs the data folder beside it.
+Windows may warn about an unknown app: choose "More info", then "Run anyway".
+
+Move WASD - Aim with the mouse - Split Space - Fold Q - Focus Shift - Sprint Alt - Pause Esc - Full screen F11
+
+Your progress is kept in %APPDATA%\SchrodingersBulletHell, so a newer version finds it again.
+To bring your progress from the web version: Settings, Save, Export there, then Import here.
+If something goes wrong, log.txt in that folder says what.
+
+Why Tachyon? In physics c is the speed of light, so C++ is a little more than that. A tachyon is a particle that is faster than light.
