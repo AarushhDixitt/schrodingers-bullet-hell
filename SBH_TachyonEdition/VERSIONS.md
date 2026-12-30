@@ -25,7 +25,7 @@ Everything here is in Cloud Edition too.
 
 ## 2.2, "First look" (30 December 2026)
 
-Everything here is in Cloud Edition 6.1 too.
+It had no release of its own: everything here came out with 2.3. All of it is in Cloud Edition 6.1 too.
 
 **Fights are easier to read**
 - The Observer's first gaze of every fight turns at half the speed and only looks for a moment before it measures, so you can learn it.
