@@ -122,12 +122,12 @@ BOSS_DEFS.bell = {
   draw(b, ctx) {
     BK.drawAtk(b, ctx, this);
     const v = b.violT > 0;
-    for (const k of [0, 1]) { const [x, y] = BOSS_DEFS.bell.det(b, k); ctx.strokeStyle = rgba(v ? COL.white : COL.pink, 0.35); ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]); BOSS_DEFS.bell.drawDet(ctx, b, k, x, y); }
+    for (const k of [0, 1]) { const [x, y] = BOSS_DEFS.bell.det(b, k); ctx.strokeStyle = rgba(v ? COL.white : COL.pink, v ? 0.35 : 0.14); ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]); BOSS_DEFS.bell.drawDet(ctx, b, k, x, y); }
     this.drawCore(ctx, b, b.x, b.y, 1);
   },
   drawCore(ctx, b, x, y, s) {
     const v = b.violT > 0;
-    halo(ctx, v ? PI_.white : PI_.pink, x, y, 150 * s, 0.4 + (v ? 0.3 * Math.sin(b.t * 12) : 0));
+    halo(ctx, v ? PI_.white : PI_.pink, x, y, 150 * s, 0.2 + (v ? 0.4 * Math.sin(b.t * 12) : 0));
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
     ctx.fillStyle = '#1d1233'; ctx.strokeStyle = v ? '#fff' : PAL_CSS[PI_.pink]; ctx.lineWidth = 3;
     ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-52, -40, 104, 84, 14); else ctx.rect(-52, -40, 104, 84); ctx.fill(); ctx.stroke();
@@ -166,9 +166,11 @@ function addExtra(boss, list, atks, names) {
 }
 // bosses whose own draw does not draw their current attack: draw the new ones on top
 for (const k of ['maxwell', 'slit', 'oscillator', 'cyclotron']) { const D = BOSS_DEFS[k], d0 = D.draw; D.draw = function (b, ctx) { d0.call(this, b, ctx); if (b.atk && EXTRA_ATK.has(k + ':' + b.atk)) BK.drawAtk(b, ctx, this); }; }
+// what the Observer sees: faint inside, so the bullets in it stand out, with an edge you can keep away from
 const coneDraw = (b, ctx, angs, w, col, k) => {
   ctx.globalCompositeOperation = 'lighter';
-  for (const ca of angs) { const g = ctx.createRadialGradient(b.x, b.y, 60, b.x, b.y, 1500); g.addColorStop(0, rgba(col, 0.32 * k)); g.addColorStop(1, rgba(col, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.arc(b.x, b.y, 1500, ca - w, ca + w); ctx.closePath(); ctx.fill(); }
+  for (const ca of angs) { const g = ctx.createRadialGradient(b.x, b.y, 60, b.x, b.y, 1500); g.addColorStop(0, rgba(col, 0.2 * k)); g.addColorStop(1, rgba(col, 0.02 * k)); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.arc(b.x, b.y, 1500, ca - w, ca + w); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = rgba(col, 0.55 * k); ctx.lineWidth = 2; ctx.beginPath(); for (const e of [ca - w, ca + w]) { ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + Math.cos(e) * 1500, b.y + Math.sin(e) * 1500); } ctx.stroke(); }
   ctx.globalCompositeOperation = 'source-over';
 };
 

@@ -162,12 +162,7 @@ const BOSS_DEFS = {
         fire(b) { if (!Gaze.later(b) && b.at < Gaze.WARM[0]) return; for (const ca of BOSS_DEFS.observer.cones(b)) { const a = ca + (Math.random() - 0.5) * 0.24; Bullets.fire(b.x + Math.cos(a) * 80, b.y + Math.sin(a) * 80, Math.cos(a) * 470, Math.sin(a) * 470, { col: PI_.pink, r: 5.5, kind: 1 }); } },
         draw(b, ctx) {
           const k = clamp(b.at / Gaze.WARM[Gaze.later(b)], 0, 1) * Gaze.glow(b);
-          ctx.globalCompositeOperation = 'lighter';
-          for (const ca of BOSS_DEFS.observer.cones(b)) {
-            const g = ctx.createRadialGradient(b.x, b.y, 60, b.x, b.y, 1500); g.addColorStop(0, rgba(COL.pink, 0.32 * k)); g.addColorStop(1, rgba(COL.pink, 0));
-            ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.arc(b.x, b.y, 1500, ca - 0.2, ca + 0.2); ctx.closePath(); ctx.fill();
-          }
-          ctx.globalCompositeOperation = 'source-over';
+          coneDraw(b, ctx, BOSS_DEFS.observer.cones(b), 0.2, COL.pink, k);
         },
       },
       rings: { dur: 3.8, every: 0.62, fire(b, sp) { const p2 = b.phase >= 2; b.ringK = (b.ringK || 0) + 1; Bullets.ring(b.x, b.y, p2 ? 34 : 26, 150 * sp, { col: b.ringK % 2 ? PI_.red : PI_.pink, r: 7.5 }, b.ringK * 0.11 + b.t); if (p2) Bullets.ring(b.x, b.y, 10, 110, { col: PI_.yellow, r: 9, kind: 2, turn: 0.6 }, -b.t); Audio2.sfx('bossShot'); } },
@@ -194,7 +189,7 @@ const BOSS_DEFS = {
     draw(b, ctx) {
       BK.drawAtk(b, ctx, this);
       const t = b.t, p2 = b.phase >= 2, ry = 72 * Math.max(0.04, b.open);
-      halo(ctx, PI_.pink, b.x, b.y, 140, 0.35);
+      halo(ctx, PI_.pink, b.x, b.y, 140, 0.2);
       ctx.save(); ctx.translate(b.x, b.y);
       ctx.beginPath(); ctx.ellipse(0, 0, 86, ry, 0, 0, TAU); ctx.save(); ctx.clip(); // the eye opening
       const sg = ctx.createRadialGradient(-20, -20, 10, 0, 0, 90); sg.addColorStop(0, '#a9a1c9'); sg.addColorStop(0.7, p2 ? '#7a4a63' : '#5d5585'); sg.addColorStop(1, p2 ? '#4a1830' : '#2c2650');
@@ -290,9 +285,9 @@ const BOSS_DEFS = {
         ctx.strokeStyle = rgba(COL.gold, a); ctx.beginPath(); ctx.arc(p.x, p.y, 16 + 10 * k, 0, TAU); ctx.moveTo(p.x - 26, p.y); ctx.lineTo(p.x + 26, p.y); ctx.moveTo(p.x, p.y - 26); ctx.lineTo(p.x, p.y + 26); ctx.stroke();
       }
       BK.drawAtk(b, ctx, this);
-      ctx.font = 'italic 400 17px Qtext, Qmath, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = rgba(COL.gold, 0.7);
+      ctx.font = 'italic 400 17px Qtext, Qmath, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = rgba(COL.gold, 0.3);
       for (const g of b.glyphs) ctx.fillText(g.s, x + Math.cos(g.a) * g.r, y + Math.sin(g.a) * g.r * 0.62); // orbiting equations
-      halo(ctx, PI_.gold, x, y, 160);
+      halo(ctx, PI_.gold, x, y, 160, 0.4);
       ctx.save(); ctx.translate(x, y);
       ctx.fillStyle = '#2a1f10'; ctx.strokeStyle = PAL_CSS[PI_.gold]; ctx.lineWidth = 3;
       for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 40, -74); ctx.quadraticCurveTo(s * 70, -120, s * 96, -138); ctx.quadraticCurveTo(s * 72, -100, s * 66, -60); ctx.closePath(); ctx.fill(); ctx.stroke(); } // horns
@@ -407,7 +402,7 @@ const BOSS_DEFS = {
     draw(b, ctx) {
       const S = 66, x = b.x, y = b.y;
       if (b.state === 'act' && b.pattern === 3) for (let k = 0; k < 3; k++) Tele.beam(ctx, x, y, b.laserA + k * TAU / 3, 1500, 9, COL.white, b.at < 0.8 * Game.tele(true) ? 1 : 2, b.t);
-      halo(ctx, b.stun > 0 ? PI_.red : PI_.violet, x, y, 160, 0.3);
+      halo(ctx, b.stun > 0 ? PI_.red : PI_.violet, x, y, 160, 0.15);
       const proj = v => { const p = Qn.rot(b.q, v), f = 5 / (5 - p[2] * 0.6); return [x + p[0] * S * f, y - p[1] * S * f, p[2]]; };
       const poly = pts => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); };
       const visible = F => F.map(f => ({ f, n: Qn.rot(b.q, f.n) })).filter(o => o.n[2] > 0.001).sort((a, c) => a.n[2] - c.n[2]);
@@ -417,7 +412,7 @@ const BOSS_DEFS = {
           poly([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => at(s, t)));
           const sh = 0.25 + 0.55 * n[2];
           ctx.fillStyle = `rgba(${22 + 30 * sh},${18 + 22 * sh},${44 + 50 * sh},0.97)`; ctx.fill(); ctx.strokeStyle = 'rgba(176,128,255,.9)'; ctx.lineWidth = 3; ctx.stroke();
-          for (const [ps, pt] of PIPS[f.v]) { const p = at(ps, pt); dot(ctx, p[0], p[1], (f.v === 1 ? 13 : 8.5) * Math.sqrt(n[2]), f.v === 1 ? PAL_CSS[PI_.red] : '#d9d3f3'); }
+          for (const [ps, pt] of PIPS[f.v]) { const p = at(ps, pt); dot(ctx, p[0], p[1], (f.v === 1 ? 13 : 8.5) * Math.sqrt(n[2]), f.v === 1 ? PAL_CSS[PI_.red] : '#8d84b5'); }
         }
       } else {
         for (const { f, n } of visible(D20.F)) {

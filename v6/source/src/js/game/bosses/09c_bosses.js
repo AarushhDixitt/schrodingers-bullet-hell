@@ -96,7 +96,7 @@ BOSS_DEFS.oscillator = {
 // ===== The Cyclotron: a magnetic field bends every charged bullet into circles =====
 function drawDees(ctx, x, y, rot, t, s = 1, hurt) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
-  halo(ctx, PI_.ice, 0, 0, 130, 0.4);
+  halo(ctx, PI_.ice, 0, 0, 130, 0.25);
   const pol = Math.sin(t * 7) > 0;
   for (const sd of [-1, 1]) {
     const g = ctx.createLinearGradient(sd * 70, -60, 0, 60); g.addColorStop(0, '#3b4a66'); g.addColorStop(1, '#141c2c');
@@ -145,7 +145,7 @@ BOSS_DEFS.cyclotron = {
   hit(b, x, y) { const d2 = (x - b.x) ** 2 + (y - b.y) ** 2; return d2 < 576 ? 1.5 : d2 < 4624 ? 1 : 0; },
   window: b => b.quench > 0 && 'QUENCHED',
   draw(b, ctx) {
-    const vr = Game._vr || viewRect(0), a = clamp(Math.abs(b.B) * 0.22, 0, 0.3), grid = fn => { for (let x = Math.floor(vr.x0 / 160) * 160 + 80; x < vr.x1; x += 160) for (let y = Math.floor(vr.y0 / 160) * 160 + 80; y < vr.y1; y += 160) fn(x, y); };
+    const vr = Game._vr || viewRect(0), a = clamp(Math.abs(b.B) * 0.16, 0, 0.22), grid = fn => { for (let x = Math.floor(vr.x0 / 160) * 160 + 80; x < vr.x1; x += 160) for (let y = Math.floor(vr.y0 / 160) * 160 + 80; y < vr.y1; y += 160) fn(x, y); };
     ctx.strokeStyle = ctx.fillStyle = rgba(Theme.c.hot, a); ctx.lineWidth = 1.5; // field markers: ⊙ out of the screen, ⊗ into it
     ctx.beginPath(); grid((x, y) => { ctx.moveTo(x + 9, y); ctx.arc(x, y, 9, 0, TAU); if (b.B < 0) { ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); } }); ctx.stroke();
     if (b.B >= 0) { ctx.beginPath(); grid((x, y) => { ctx.moveTo(x + 2.5, y); ctx.arc(x, y, 2.5, 0, TAU); }); ctx.fill(); }
@@ -179,7 +179,7 @@ function drawApparatus(ctx, b, s = 1) {
   const t = b.t;
   ctx.save(); ctx.translate(b.x, b.y); ctx.scale(s, s);
   ctx.fillStyle = '#5a3f22'; ctx.fillRect(-270, 62, 540, 16); ctx.fillStyle = '#7b5a33'; ctx.fillRect(-270, 62, 540, 4); // shelf
-  halo(ctx, PI_.green, -170, 30, 70, 0.55 + 0.3 * (b.flashSrc || 0)); // radioactive source
+  halo(ctx, PI_.green, -170, 30, 70, 0.3 + 0.55 * (b.flashSrc || 0)); // radioactive source
   ctx.fillStyle = '#3d5a1e'; ctx.beginPath(); ctx.ellipse(-170, 34, 30, 26, 0.2, 0, TAU); ctx.fill(); ctx.strokeStyle = '#b6ff7a'; ctx.lineWidth = 2.5; ctx.stroke();
   ctx.fillStyle = '#e8ff8a'; for (let k = 0; k < 3; k++) { const a = -PI / 2 + k * TAU / 3 + t * 0.3; ctx.beginPath(); ctx.moveTo(-170 + Math.cos(a) * 5, 34 + Math.sin(a) * 5); ctx.arc(-170, 34, 18, a - 0.5, a + 0.5); ctx.closePath(); ctx.fill(); }
   dot(ctx, -170, 34, 4, '#3d5a1e');
@@ -280,7 +280,7 @@ BOSS_DEFS.apparatus = {
       const B0 = b.box; ctx.fillStyle = 'rgba(58,42,24,.92)';
       ctx.fillRect(-200, -200, B0.x0 + 200, H + 400); ctx.fillRect(B0.x1, -200, W - B0.x1 + 200, H + 400); ctx.fillRect(-200, B0.y1, W + 400, H - B0.y1 + 200);
       ctx.strokeStyle = '#c9a36b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(B0.x0, -20); ctx.lineTo(B0.x0, B0.y1); ctx.lineTo(B0.x1, B0.y1); ctx.lineTo(B0.x1, -20); ctx.stroke();
-      ctx.strokeStyle = 'rgba(201,163,107,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let y = 40; y < B0.y1; y += 60) { ctx.moveTo(B0.x0 - 30, y); ctx.lineTo(B0.x0 - 6, y + 12); ctx.moveTo(B0.x1 + 30, y); ctx.lineTo(B0.x1 + 6, y + 12); } ctx.stroke();
+      ctx.strokeStyle = 'rgba(201,163,107,.15)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let y = 40; y < B0.y1; y += 60) { ctx.moveTo(B0.x0 - 30, y); ctx.lineTo(B0.x0 - 6, y + 12); ctx.moveTo(B0.x1 + 30, y); ctx.lineTo(B0.x1 + 6, y + 12); } ctx.stroke();
     }
     for (const g of b.gas) { // poison gas
       ctx.drawImage(cached('gas', 64, 64, (c, w) => radial(c, w / 2, [[0, 'rgba(96,255,140,.28)'], [0.7, 'rgba(60,200,100,.16)'], [1, 'rgba(60,200,100,0)']])), g.x - g.r, g.y - g.r, g.r * 2, g.r * 2);

@@ -129,7 +129,7 @@ BOSS_DEFS.maxwell = {
   draw(b, ctx) {
     const tL = clamp((b.T[0] - 60) / 500, 0, 1), tR = clamp((b.T[1] - 60) / 500, 0, 1), tc = t => mixRGB(COL.ice, COL.red, t);
     ctx.globalCompositeOperation = 'lighter'; // chamber tints
-    for (const [x0, x1, t] of [[0, b.wx, tL], [b.wx, W, tR]]) { const g = ctx.createLinearGradient(b.wx, 0, x0 === 0 ? 0 : W, 0); g.addColorStop(0, rgba(tc(t), 0.13)); g.addColorStop(1, rgba(tc(t), 0.02)); ctx.fillStyle = g; ctx.fillRect(x0, 0, x1 - x0, H); }
+    for (const [x0, x1, t] of [[0, b.wx, tL], [b.wx, W, tR]]) { const g = ctx.createLinearGradient(b.wx, 0, x0 === 0 ? 0 : W, 0); g.addColorStop(0, rgba(tc(t), 0.06)); g.addColorStop(1, rgba(tc(t), 0.02)); ctx.fillStyle = g; ctx.fillRect(x0, 0, x1 - x0, H); }
     ctx.globalCompositeOperation = 'source-over';
     const seg = (y0, y1) => { // the membrane, with its door
       if (y1 <= y0) return;
@@ -141,12 +141,12 @@ BOSS_DEFS.maxwell = {
     seg(-20, b.dy - half); seg(b.dy + half, H + 20);
     ctx.fillStyle = '#2b2140'; ctx.strokeStyle = PAL_CSS[PI_.gold]; ctx.lineWidth = 2;
     if (ph > 1) for (const y0 of [b.dy - half, b.dy + half - ph]) { ctx.fillRect(b.wx - 7, y0, 14, ph); ctx.strokeRect(b.wx - 7, y0, 14, ph); } // sliding panels
-    if (op > 0.5) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 * op; ctx.drawImage(softSprite(PI_.gold, 64), b.wx - 50, b.dy - half, 100, b.doorH); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    if (op > 0.5) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3 * op; ctx.drawImage(softSprite(PI_.gold, 64), b.wx - 50, b.dy - half, 100, b.doorH); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     ctx.strokeStyle = '#8f88b8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.wx, b.y); ctx.lineTo(b.wx + 30 * (Player.x >= b.wx ? 1 : -1), (b.y + b.dy) / 2); ctx.lineTo(b.wx, b.dy + (b.dy > b.y ? -half : half)); ctx.stroke(); // lever
     ctx.font = fontHud(12, 600); ctx.textAlign = 'center'; // memory tape
-    ctx.fillStyle = b.erase > 0 ? (Math.sin(b.t * 30) > 0 ? '#4cf2ff' : 'rgba(76,242,255,.3)') : 'rgba(236,231,255,.7)';
+    ctx.fillStyle = b.erase > 0 ? (Math.sin(b.t * 30) > 0 ? '#4cf2ff' : 'rgba(76,242,255,.3)') : 'rgba(236,231,255,.35)';
     ctx.fillText(b.erase > 0 ? 'kT ln 2 · kT ln 2 · kT ln 2' : b.tape.slice(-22).padStart(22, '·'), b.x, b.y - 118);
-    halo(ctx, b.erase > 0 ? PI_.ice : PI_.red, b.x, b.y, 110, 0.2); this.lights(b, ctx);
+    halo(ctx, b.erase > 0 ? PI_.ice : PI_.red, b.x, b.y, 110, 0.12); this.lights(b, ctx);
     ctx.save(); ctx.translate(b.wx, 0); this.demon(b).draw(ctx); ctx.restore();
   },
   iconDraw(b, ctx, t) {
@@ -168,7 +168,7 @@ function slitIntensity(th, d, lam, n, a) {
 }
 function drawGun(ctx, x, y, s, t, hurt) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  halo(ctx, PI_.cyan, 0, 20, 110, 0.45);
+  halo(ctx, PI_.cyan, 0, 20, 110, 0.25);
   const g = ctx.createLinearGradient(-50, 0, 50, 0); g.addColorStop(0, '#1b2a3a'); g.addColorStop(0.5, '#4d6b86'); g.addColorStop(1, '#1b2a3a');
   ctx.fillStyle = g; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-46, -60, 92, 96, 10); else ctx.rect(-46, -60, 92, 96); ctx.fill();
   ctx.strokeStyle = hurt ? '#ff3b55' : '#4cf2ff'; ctx.lineWidth = 2.5; ctx.stroke();
@@ -250,9 +250,9 @@ BOSS_DEFS.slit = {
       ctx.globalCompositeOperation = 'source-over';
     }
     ctx.fillStyle = 'rgba(76,242,255,.06)'; ctx.fillRect(0, H - 30, W, 30); // detector screen
-    ctx.fillStyle = 'rgba(160,240,255,.75)'; for (let k = 0; k < b.dots.length; k += 2) ctx.fillRect(b.dots[k] - 1.5, H - b.dots[k + 1] - 1.5, 3, 3);
+    ctx.fillStyle = 'rgba(160,240,255,.35)'; for (let k = 0; k < b.dots.length; k += 2) ctx.fillRect(b.dots[k] - 1.5, H - b.dots[k + 1] - 1.5, 3, 3);
     ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createLinearGradient(0, b.y, 0, b.by); g.addColorStop(0, 'rgba(76,242,255,.18)'); g.addColorStop(1, 'rgba(76,242,255,.02)');
+    const g = ctx.createLinearGradient(0, b.y, 0, b.by); g.addColorStop(0, 'rgba(76,242,255,.08)'); g.addColorStop(1, 'rgba(76,242,255,.02)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(b.x - 14, b.y + 56); ctx.lineTo(b.x + 14, b.y + 56); ctx.lineTo(b.cx + 420, b.by); ctx.lineTo(b.cx - 420, b.by); ctx.closePath(); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
     drawGun(ctx, b.x, b.y, 1, b.t, b.flash > 0);
@@ -261,7 +261,7 @@ BOSS_DEFS.slit = {
       const x0 = edges[k], x1 = edges[k + 1]; if (x1 <= x0) continue;
       const gg = ctx.createLinearGradient(0, b.by - 16, 0, b.by + 16); gg.addColorStop(0, '#2a3a50'); gg.addColorStop(0.5, '#101826'); gg.addColorStop(1, '#2a3a50');
       ctx.fillStyle = gg; ctx.fillRect(x0, b.by - 16, x1 - x0, 32);
-      ctx.strokeStyle = 'rgba(76,242,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); for (const yy of [b.by + 16, b.by - 16]) { ctx.moveTo(x0, yy); ctx.lineTo(x1, yy); } ctx.stroke();
+      ctx.strokeStyle = 'rgba(120,170,200,.6)'; ctx.lineWidth = 2; ctx.beginPath(); for (const yy of [b.by + 16, b.by - 16]) { ctx.moveTo(x0, yy); ctx.lineTo(x1, yy); } ctx.stroke();
     }
     S.forEach((sx, k) => {
       halo(ctx, PI_.cyan, sx, b.by, 30, 0.8, glowSprite);
@@ -365,7 +365,7 @@ const SUNS = {
 const TB_COLS = () => [PI_.gold, PI_.coral, PI_.ice];
 const TB_Y = H / 2 - 50;
 function drawStar(ctx, x, y, ci, t, s = 1) {
-  halo(ctx, ci, x, y, 95 * s, 0.55);
+  halo(ctx, ci, x, y, 95 * s, 0.35);
   ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgba(PAL[ci], 0.5); ctx.lineWidth = 2 * s; ctx.beginPath();
   for (let k = 0; k < 14; k++) { const a = k / 14 * TAU + t * 0.4, l = (52 + 10 * Math.sin(t * 3 + k * 1.7)) * s; ctx.moveTo(x + Math.cos(a) * 40 * s, y + Math.sin(a) * 40 * s); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
   ctx.stroke(); ctx.globalCompositeOperation = 'source-over';
@@ -428,7 +428,7 @@ BOSS_DEFS.threebody = {
   aimPoint: (b, x, y) => b.bodies.reduce((a, o) => ((o.x - x) ** 2 + (o.y - y) ** 2 < (a.x - x) ** 2 + (a.y - y) ** 2 ? o : a)),
   draw(b, ctx) {
     ctx.lineWidth = 3; ctx.lineCap = 'round';
-    for (const o of b.bodies) { const tr = o.trail; for (let k = 2; k < tr.length; k += 2) { ctx.strokeStyle = rgba(PAL[o.ci], 0.4 * k / tr.length); ctx.beginPath(); ctx.moveTo(tr[k - 2], tr[k - 1]); ctx.lineTo(tr[k], tr[k + 1]); ctx.stroke(); } }
+    for (const o of b.bodies) { const tr = o.trail; for (let k = 2; k < tr.length; k += 2) { ctx.strokeStyle = rgba(PAL[o.ci], 0.18 * k / tr.length); ctx.beginPath(); ctx.moveTo(tr[k - 2], tr[k - 1]); ctx.lineTo(tr[k], tr[k + 1]); ctx.stroke(); } }
     BK.drawAtk(b, ctx, this);
     if (b.tidal) { const [p, q] = b.tidal.map(i => b.bodies[i]); Tele.line(ctx, p.x, p.y, q.x, q.y, COL.white, 0.8, 3, [4, 6]); }
     for (const o of b.bodies) drawStar(ctx, o.x, o.y, o.ci, b.t);
