@@ -164,6 +164,8 @@ that only look nice, like sparks. If a spark used the first kind, the daily run 
 | `test-newrules` | the logical qubit, timed folds, earned rerolls and specialisations: do they do what their texts say, and are they saved with a run? |
 | `test-rules` | small experiments, each of them once a mistake: what killed you, wormholes, two laws at once ... |
 | `test-gravity` | do the equations of gravity give what they should? And does one cat get away from every hole? |
+| `test-mergers` | do black holes that circle each other become one, as the equations say, with time to fold? |
+| `test-tutorial` | can the tutorial be played to the end, on a computer and on a phone held either way? |
 | `test-balance 3 1 40` | an autopilot plays all waves three times and writes down how it went |
 | `test-launcher` | installing, repairing and removing versions in a folder made for the test |
 | `test-storm` | the drawing engine with far more than the game ever has |

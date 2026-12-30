@@ -1,4 +1,5 @@
 #include "space/holes.h"
+#include "space/inspiral.h"
 #include "core/rng.h"
 #include "game/game.h"
 #include "game/laws.h"
@@ -15,9 +16,7 @@
 namespace holes {
 vector<std::unique_ptr<Hole>> list; vector<Ripples> waves;
 namespace {
-vector<std::unique_ptr<Pair>> pairs;
 constexpr double HEAVIEST = 4.3e6;                        // as heavy as Sagittarius A*, the one in the middle of our galaxy
-constexpr double RIPPLE = 26;                             // how far the strongest wave moves things, 300 units from the merger. The real ones LIGO measures move them by less than a thousandth of a proton
 constexpr double WIDE = 0.24, SLOWLY = 3;                 // how far out of round a new hole is, and how much slower than in the equation it swings, or nobody would see it
 constexpr double HAWKING = 0.2;                           // evaporation: the mass shrinks by HAWKING / M² per second, so only the small ones run out
 struct Class { const char *id, *name; }; const Class CLASSES[] = {{"primordial", "primordial"}, {"stellar", "stellar"}, {"intermediate", "intermediate-mass"}, {"supermassive", "supermassive"}};
@@ -46,7 +45,7 @@ double sampleMass(int cls) { // the heavier end opens up as the game goes on
   if (cls < 0) { static const vector<int> c = {0, 1, 2}; cls = weightedPick(c, [&](int k) { return k == 0 ? 2.2 : k == 1 ? 3 : L > 10 ? 2 : 0.6; }); }
   const double lo[] = {0.17, 0.5, 2, 5}, hi[] = {0.46, 1.98, top, 6.3}; return std::pow(10, rnd(lo[cls], hi[cls]));
 }
-void erase(size_t i) { list.erase(list.begin() + long(i)); if (list.empty()) sound::drone(false); }
+void erase(size_t i) { forget(list[i].get()); list.erase(list.begin() + long(i)); if (list.empty()) sound::drone(false); }
 void classUp(Hole& h) { const Class& c = CLASSES[h.f.cls]; ::feed(string("Now ") + (h.f.cls == 2 ? "an " : "a ") + c.name + " black hole", "gold", massText(h.M) + " M☉"); saw(subject(h)); if (h.f.cls == 3) learned("hole:supermassive", "formed"); }
 void pop(Hole& h) { // the last of a primordial hole: one bright flash
   volley::ring(h.x, h.y, 14, 150, {.hue = Hue::ice, .r = 5.5, .life = 5}, rnd() * TAU); fx::ring(h.x, h.y, h.f.r, 160, 0.6, Hue::white, 5); fx::burst(h.x, h.y, 40, 380, {Hue::white, Hue::ice, Hue::cyan}, {.life = 0.7, .size = 4});
@@ -59,15 +58,6 @@ void jets(Hole& h, double dt) {
   else if (h.jet == 1) { if ((h.jetT -= dt) <= 0) { h.jet = 2; h.jetT = 1.4 + h.f.r * 0.012; sfx("zap"); cam.shake(0.25); learned(subject(h), "jets"); } }
   else { h.jetA += dt * 0.45 * (h.f.cls >= 3 ? 1.3 : 1); for (double s : {0.0, PI}) game.beam(h.x, h.y, h.jetA + s, 1800, h.f.jetW, "polar jet"); if ((h.jetT -= dt) <= 0) { h.jet = 0; h.jetT = rnd(6, 10) * clamp(1.4 - h.f.r / 100, 0.7, 1.2); } }
 }
-// holes pull on each other: the lighter one falls toward the heavier, so neighbours curve together
-void mutual(double dt) {
-  for (size_t i = 0; i < list.size(); i++) for (size_t j = i + 1; j < list.size(); j++) {
-    Hole &a = *list[i], &b = *list[j]; if (a.pair || b.pair || a.arrive > 0 || b.arrive > 0 || a.fade || b.fade) continue;
-    double dx = world::dx(b.x - a.x), dy = world::dy(b.y - a.y), d2 = dx * dx + dy * dy, d = std::sqrt(d2); if (!d) d = 1; if (d > 1000) continue;
-    double soft = sq(a.f.r + b.f.r) * 2, k = 0.4 * a.born * b.born, ga = k * b.f.GM / (d2 + soft) * dt, gb = k * a.f.GM / (d2 + soft) * dt, ux = dx / d, uy = dy / d;
-    a.vx += ux * ga; a.vy += uy * ga; b.vx -= ux * gb; b.vy -= uy * gb; a.tvx += ux * ga * 0.5; a.tvy += uy * ga * 0.5; b.tvx -= ux * gb * 0.5; b.tvy -= uy * gb * 0.5; // the drift too, so that a hole doesn't just turn back to where it was going
-    if (d < 520 && !a.told) { a.told = b.told = true; learned("hole:merger", "attract"); }
-  }
 }
 // Two holes have become one. What comes out is what real mergers give: a hole a bit lighter than both together (the rest leaves
 // as gravitational waves), a wave as strong as the masses make it, and a kick when the masses are unequal.
@@ -76,12 +66,13 @@ void coalesce(Pair p) {
   double share = 0.0572 * nu + 0.498 * nu * nu, M = least(HEAVIEST, T * (1 - share));                                          // the share of the mass that is radiated: 4.8% for equal masses
   double chirp = std::pow(m1 * m2, 0.6) / std::pow(T, 0.2);                                                                   // sets how loud the wave is
   double kick = 12000 * nu * nu * std::sqrt(most(0, 1 - 4 * nu)) * (1 - 0.93 * nu);                                           // in km/s: none for equal masses, 175 at most
-  double cx = (a.x * a.M + b.x * b.M) / T, cy = (a.y * a.M + b.y * b.M) / T, life = most(a.life, b.life); int c0 = std::max(a.f.cls, b.f.cls); const char* tag = a.tag;
+  double w = b.M / T, cx = world::wrap ? world::inX(p.cx) : p.cx, cy = world::wrap ? world::inY(p.cy) : p.cy, vx = mix(a.vx, b.vx, w), vy = mix(a.vy, b.vy, w), life = most(a.life, b.life); int c0 = std::max(a.f.cls, b.f.cls); const char* tag = a.tag;
   double turns = clamp(3.4641 * nu - 3.5171 * nu * nu + 2.5763 * nu * nu * nu + (a.M * a.M * a.turns + b.M * b.M * b.turns) / (T * T) * 0.4, 0, 0.98); // the circling becomes spin: 0.69 for equal masses (Barausse and Rezzolla, 2009)
-  std::erase_if(list, [&](auto& h) { return h.get() == p.a || h.get() == p.b; });
-  Hole& h = *add(cx, cy, M, {.arrive = 0, .life = life, .tag = tag}); h.born = 1; h.turns = turns;
+  Hole& old = a.M > b.M ? a : b; double jetA = old.jetA, lean = old.lean; auto disk = std::move(old.disk); gravity::carry(p.wave, cx, cy);
+  std::erase_if(pairs, [&](auto& q) { return q->a == p.a && q->b == p.b; }); forget(p.a); forget(p.b); std::erase_if(list, [&](auto& h) { return h.get() == p.a || h.get() == p.b; });
+  Hole& h = *add(cx, cy, M, {.arrive = 0, .life = life, .tag = tag}); h.born = 1; h.turns = turns; h.vx = h.tvx = vx; h.vy = h.tvy = vy; h.jetA = jetA; h.lean = lean; h.disk = std::move(disk); // it goes on as both together did
   auto bell = gravity::ring(h.f.r * RS, turns); h.ring = {0, bell.w / SLOWLY, bell.tau * SLOWLY, 2 * p.angle, WIDE * 4 * nu, p.strong, p.wave};
-  if (kick > 8) { double q = rnd() * TAU, v = 560 * kick / 175; h.vx = std::cos(q) * v; h.vy = std::sin(q) * v; h.tvx = h.vx * 0.2; h.tvy = h.vy * 0.2; h.recoilT = h.kickT = 1.6; fx::text(cx, cy + 70, str("recoil %.0f km/s", kick), Hue::ice, {.size = 13, .life = 1.6, .serif = true}); learned("hole:merger", "recoil"); }
+  if (kick > 8) { double q = rnd() * TAU, v = 560 * kick / 175; double x = std::cos(q) * v, y = std::sin(q) * v; h.vx += x; h.vy += y; h.tvx += x * 0.2; h.tvy += y * 0.2; h.recoilT = h.kickT = 1.6; fx::text(cx, cy + 70, str("recoil %.0f km/s", kick), Hue::ice, {.size = 13, .life = 1.6, .serif = true}); learned("hole:merger", "recoil"); }
   double s = clamp(std::log10(chirp) / 4, 0.04, 1.2), s1 = least(1, s); bool loud = s >= 0.2; waves.push_back({cx, cy, 30, gravity::WAVE, 12 + 22 * s, s, loud, 6 + 26 * s, false, {}});
   game.post.waves.push_back({cx, cy, 0, gravity::WAVE, 0, 2 + 2 * s, 0.008 + 0.025 * s}); grid::impulse(cx, cy, 600 + 2000 * s, 600 + 800 * s); cam.shake(0.2 + 0.6 * s1); if (loud) game.post.flashOf(0.8, 0.9, 1, 0.2 + 0.3 * s1);
   std::time_t now = std::time(nullptr); char date[16]; std::strftime(date, sizeof date, "GW%y%m%d", std::localtime(&now)); fx::text(cx, cy - 70, date, Hue::white, {.size = 14 + 8 * s1, .life = 2, .vy = -20}); // named after the day it was measured, like the real ones
@@ -89,23 +80,7 @@ void coalesce(Pair p) {
   game.stats.mergers++; feat("merger"); learned("hole:merger", "merger"); learned("hole:merger", "massloss"); if (!loud) learned("hole:merger", "quiet"); counted("hole:merger");
   if (h.f.cls > c0) { const Class& c = CLASSES[h.f.cls]; banner(upper(c.name) + " BLACK HOLE", string("Two lighter holes merged into a ") + c.name + " one: " + massText(M) + " suns.", 2.2); saw(subject(h)); if (h.f.cls == 3) learned("hole:supermassive", "formed"); }
 }
-// What they lose to gravitational waves brings them together, slowly at first: the distance shrinks as (1 - t/T)^(1/4) (Peters,
-// 1964), and they circle as fast as Kepler says, with the distance to the power of -3/2.
-constexpr double TOUCH = 0.24;                            // they are one when this part of the first distance is left
-void merge(double dt) { // two that drift close spiral in, faster and faster (the "chirp"), then merge
-  for (size_t i = 0; i < list.size(); i++) for (size_t j = i + 1; j < list.size(); j++) {
-    Hole &a = *list[i], &b = *list[j]; if (a.pair || b.pair || a.born < 1 || b.born < 1 || a.fade || b.fade || len(a.x - b.x, a.y - b.y) > (a.f.r + b.f.r) * 3.4) continue;
-    pairs.push_back(std::make_unique<Pair>(Pair{&a, &b})); Pair& p = *pairs.back(); p.angle = std::atan2(b.y - a.y, b.x - a.x); p.r0 = len(a.x - b.x, a.y - b.y); p.cx = (a.x + b.x) / 2; p.cy = (a.y + b.y) / 2; a.pair = b.pair = &p; p.wave = gravity::wave(p.cx, p.cy);
-    double big = most(a.M, b.M), small = least(a.M, b.M);
-    banner("INSPIRAL · " + massText(big) + " + " + massText(small) + " M☉", small / big > 0.08 ? "Two black holes are about to merge. A gravitational wave is coming: fold as it reaches you." : "A small black hole is falling into a much bigger one. The wave will be weak.", 2.2); sfx("chirp"); learned("hole:merger", "inspiral");
-  }
-  for (size_t i = pairs.size(); i-- > 0;) {
-    Pair& p = *pairs[i]; double f = least(1, (p.t += dt) / p.length), a = std::pow(1 - f * (1 - sq(sq(TOUCH))), 0.25), r = p.r0 * a, wa = p.a->M / (p.a->M + p.b->M); p.angle += dt * 2 * std::pow(a, -1.5); { double T = p.a->M + p.b->M; p.strong = RIPPLE * 4 * p.a->M * p.b->M / (T * T) * clamp(std::log10(T) / 3, 0.3, 1.2) * TOUCH / a; gravity::swing(p.wave, 2 * p.angle, p.strong); } /* stronger the closer they are */ double cs = std::cos(p.angle), sn = std::sin(p.angle);
-    p.a->x = p.cx + cs * r * (1 - wa); p.a->y = p.cy + sn * r * (1 - wa); p.b->x = p.cx - cs * r * wa; p.b->y = p.cy - sn * r * wa; // both circle their common centre: the heavier one barely moves
-    if (rnd() < 0.3 + f) grid::impulse(p.cx, p.cy, 200 + 900 * f, 300 + 300 * f);
-    if (f >= 1) { Pair done = p; pairs.erase(pairs.begin() + long(i)); coalesce(done); }
-  }
-}
+namespace {
 // The front of the wave, where it is strongest: a growing ring that hurts enemies (not real, and neither is that it hurts anyone; the rest
 // of the wave is in gravity.h and only moves things). It wipes out bullets, and measures cats if it is loud enough
 bool wave(Ripples& w, double dt) {
@@ -131,12 +106,14 @@ HoleFacts facts(double M) { // the radius is softened: real horizons grow in ste
   f.drift = 130 * std::pow(k, -1.4) * clamp(1 - (lm - 3) / 2.6, 0.04, 1); f.every0 = 0.6 * std::pow(k, 1.1); f.every1 = 1.4 * std::pow(k, 1.1); f.grip = clamp(1.6 * std::pow(k, -1.3), 0.15, 1.8); f.kick = M < 3 ? 1.5 : M < 30 ? 0.8 : 0;
   f.hawk = 0.45 * std::pow(k, 1.8); f.jets = M >= 100; f.jetW = 9 + most(0, f.r - 38) * 0.4; f.cls = M >= 1e5 ? 3 : M >= 100 ? 2 : M >= 3 ? 1 : 0; return f; // hawk: seconds between two radiated bullets. Small holes are hot
 }
-void clear() { list.clear(); waves.clear(); pairs.clear(); gravity::clear(); sound::drone(false); }
+void clear() { list.clear(); waves.clear(); noPairs(); gravity::clear(); sound::drone(false); }
 Hole* add(double x, double y, double M, const HoleSpec& o) {
   auto h = std::make_unique<Hole>(); h->x = x; h->y = y; h->M = clamp(M, 0.3, HEAVIEST); h->f = facts(h->M); h->arrive = o.arrive; h->life = o.life; h->tag = o.tag; h->jetT = rnd(4, 8); h->jetA = rnd() * PI; h->lean = rnd(-0.4, 0.4); static int last = 0; h->id = ++last; h->turns = rnd(0.4, 0.95);
   list.push_back(std::move(h)); sound::drone(true); game.once("hole", "Bigger hole, fewer cats can outrun it. One always can."); return list.back().get();
 }
-Hole* spawn(const HoleSpec& o) { Vec p = game.farPoint(460, 280); return add(p.x, p.y, o.M ? o.M : sampleMass(o.cls), o); }
+Hole* spawn(const HoleSpec& o) { // and not right beside another one
+  Vec p; for (int k = 0; k < 20; k++) { p = game.farPoint(460, 280); bool free = true; for (auto& h : list) free &= world::dist(h->x, h->y, p.x, p.y) > WIDEST * h->f.r + 150; if (free) break; }
+  return add(p.x, p.y, o.M ? o.M : sampleMass(o.cls), o); }
 void evaporate(const char* tag) { for (auto& h : list) if (!*tag || !std::strcmp(h->tag, tag)) h->life = least(h->life, 0.8); }
 Hole* holding(double x, double y, int n, double run) { for (auto& h : list) { double r = reach(*h, n, run); if (r && world::dist2(h->x, h->y, x, y) < r * r) return h.get(); } return nullptr; }
 void feed(Hole& h, Enemy& e, double share) {
@@ -163,15 +140,10 @@ void update(double dt) {
     h.born = least(1, h.born + dt * 0.8);
     if (h.fed) { bool grew = setMass(h, h.M + h.fed); h.fed = 0; if (grew) classUp(h); }
     if (h.M < 3 && !h.pair) { setMass(h, h.M - HAWKING / (h.M * h.M) * dt); if (h.M < 0.6) learned("hole:primordial", "shrink"); if (h.M <= 0.25) { pop(h); erase(i); continue; } } // it speeds up as it shrinks
-    if ((h.life -= dt) <= 0 && !h.fade) h.fade = 0.001; // it has stayed long enough and drifts away
-    if (h.fade && (h.fade += dt / 1.2) >= 1) { if (!h.pair) { erase(i); ::feed("A black hole drifted away"); continue; } h.fade = 0; }
+    if ((h.life -= dt) <= 0 && !h.fade && !h.pair) h.fade = 0.001; // it has stayed long enough and drifts away, but not out of a merger you were told about
+    if (h.fade && (h.fade += dt / 1.2) >= 1) { erase(i); ::feed("A black hole drifted away"); continue; }
     if (auto& q = h.ring; q.t >= 0) { double k = std::exp(-(q.t += dt) / q.tau), a = q.phase + q.w * q.t; h.wobX = q.wide * k * std::cos(a); h.wobY = q.wide * k * std::sin(a); gravity::swing(q.wave, a, q.strong * k); if (k < 0.01) { q.t = -1; h.wobX = h.wobY = 0; } }
-    if (h.pair) continue;
-    const HoleFacts& f = h.f; // a new heading every so often, and sudden kicks. Heavy ones are slow to change course
-    if ((h.kickT -= dt) <= 0) { h.kickT = rnd(f.every0, f.every1); double a = rnd() * TAU, s = f.drift * rnd(0.4, 1.2); h.tvx = std::cos(a) * s; h.tvy = std::sin(a) * s; if (f.kick && chance(0.3)) { h.vx += std::cos(a) * f.drift * f.kick; h.vy += std::sin(a) * f.drift * f.kick; } }
-    double m = 120 + f.r * 3, turn = f.drift * 0.3; if (h.x < m) h.tvx = most(std::abs(h.tvx), turn); if (h.x > W - m) h.tvx = -most(std::abs(h.tvx), turn); if (h.y < m) h.tvy = most(std::abs(h.tvy), turn); if (h.y > H - m) h.tvy = -most(std::abs(h.tvy), turn);
-    double grip = f.grip; if (h.recoilT > 0) { grip *= 0.25; h.recoilT -= dt; } double k = damp(grip, dt); h.vx += (h.tvx - h.vx) * k; h.vy += (h.tvy - h.vy) * k; h.x += h.vx * dt; h.y += h.vy * dt;
-    if (!world::wrap) { if (h.x < 60 || h.x > W - 60) h.vx *= -0.5; if (h.y < 60 || h.y > H - 60) h.vy *= -0.5; h.x = clamp(h.x, 60, W - 60); h.y = clamp(h.y, 60, H - 60); }
+    const HoleFacts& f = h.f;
     // the accretion disk: glowing dust that spirals in, only drawn without space bending. It turns by Kepler's third law: the further out, the slower, to the power of -3/2
     if (double(h.disk.size()) < 50 + f.r * 2 && rnd() < 0.9) { static const int HOT[] = {Hue::white, Hue::ice, Hue::cyan}, WARM[] = {Hue::pink, Hue::violet, Hue::white, Hue::gold}; h.disk.push_back({rnd(f.r * 1.5, f.r * 4.2), rnd() * TAU, rnd(1.5, 4), 0, h.M < 3 ? looks().pick(HOT) : looks().pick(WARM)}); }
     std::erase_if(h.disk, [&](Hole::Dust& d) { d.t += dt; d.a += dt * 1.9 * std::pow(f.r * 3 / d.r, 1.5) * std::sqrt(30 / f.r); d.r -= dt * 9; return d.t > d.life || d.r < f.r; });
@@ -179,10 +151,10 @@ void update(double dt) {
       h.hawk = f.hawk * rnd(0.8, 1.25); if (game.mode != Mode::Lab && h.fade <= 0) { double a = rnd() * TAU, cs = std::cos(a), sn = std::sin(a); volley::fire(h.x + cs * (f.r + 22), h.y + sn * (f.r + 22), cs * 90, sn * 90, {.hue = h.M < 3 ? int(Hue::ice) : int(Hue::white), .r = 5.5, .life = 7}); }
       if (h.M < 3) learned("hole:primordial", "hawking");
     }
-    if (f.jets && h.fade <= 0) jets(h, dt);
+    if (f.jets && h.fade <= 0 && (h.jet || !h.pair)) jets(h, dt); // no new ones once two holes close in
   }
-  mutual(dt); merge(dt); for (size_t i = waves.size(); i-- > 0;) if (wave(waves[i], dt)) waves.erase(waves.begin() + long(i));
-  gravity::begin(); for (auto& h : list) if (double k = h->there(); k > 0) { double rs = h->f.r * RS * k; bool walks = !h->pair; gravity::tell(h->id, {h->x, h->y, walks ? h->vx : 0, walks ? h->vy : 0, rs, h->f.GM * k, gravity::spun(rs, h->turns), h->f.r, h->M}); } // what the rest of the world gets to know
+  wander(dt); fall(dt); watch(dt); for (size_t i = waves.size(); i-- > 0;) if (wave(waves[i], dt)) waves.erase(waves.begin() + long(i));
+  gravity::begin(); for (auto& h : list) if (double k = h->there(); k > 0) { double rs = h->f.r * RS * k; gravity::tell(h->id, {h->x, h->y, mix(h->gx, h->vx, h->alone), mix(h->gy, h->vy, h->alone), rs, h->f.GM * k, gravity::spun(rs, h->turns), h->f.r, h->M}); } // what the rest of the world gets to know. Of one that circles, how fast its group goes: straight on is not where it will be
   gravity::end(dt);
 }
 
@@ -208,7 +180,7 @@ void draw(GpuCanvas& c) {
   c.blend = Blend::Light;
   for (auto& w : waves) { double k = clamp(0.25 + w.s, 0.25, 1); struct { double d, a, lw; } L[] = {{0, 0.75, 4}, {-w.w, 0.25, 2}, {w.w, 0.25, 2}}; for (auto& l : L) { c.strokeStyle = ink(PAL[Hue::ice], l.a * k); c.lineWidth = l.lw * (0.5 + 0.5 * k); c.ring(cam.nearX(w.x), cam.nearY(w.y), most(1, w.r + l.d)); } }
   c.blend = Blend::Over; c.align = Align::Center;
-  for (auto& p : pairs) { double f = p->t / p->length, x = cam.nearX(p->cx), y = cam.nearY(p->cy); for (int k = 0; k < 3; k++) warn::ring(c, x, y, std::fmod(game.now * 300 + k * 120, 360) + 40, PAL[Hue::ice], 0.3 + 0.4 * f, {6, 10}); }
+  for (auto& p : pairs) { double f = p->f, x = cam.nearX(p->cx), y = cam.nearY(p->cy); for (int k = 0; k < 3; k++) warn::ring(c, x, y, std::fmod(game.now * 300 + k * 120, 360) + 40, PAL[Hue::ice], (0.3 + 0.4 * f) * clamp(p->on, 0, 1), {6, 10}); }
   for (auto& hp : list) {
     Hole& h = *hp; double x = cam.nearX(h.x), y = cam.nearY(h.y), R = h.f.r; bool hot = h.M < 3;
     if (h.arrive > 0) { double f = 1 - h.arrive / 1.6; warn::ring(c, x, y, 260 * (1 - f) + R, PAL[Hue::orange], 0.3 + 0.5 * f); c.font = {Type::HudBold, 12.5}; c.fillStyle = ink({255, 170, 90}, 0.8); c.label("SOMETHING HEAVY", x, y - 40); continue; }
@@ -225,7 +197,7 @@ void draw(GpuCanvas& c) {
 }
 void labels(Canvas& c) { // on the HUD, where nothing bends them. In points
   double run = cfg.player.speed * mods.speed * laws::mul(&Law::grip), z = cam.zoom / screen.rs;
-  for (auto& p : pairs) { Vec q = cam.toPoint(cam.nearX(p->cx), cam.nearY(p->cy)); c.align = Align::Center; c.font = {Type::HudBold, 13}; c.fillStyle = ink(0xcfe9ff); c.label(str("MERGER IN %.1f", most(0, p->length - p->t)), q.x, most(90, q.y - (p->r0 / 2 + most(p->a->f.r, p->b->f.r) * 4.6) * z)); c.align = Align::Left; }
+  for (auto& p : pairs) if (p->here) { Vec q = cam.toPoint(cam.nearX(p->cx), cam.nearY(p->cy)); c.align = Align::Center; c.font = {Type::HudBold, 13}; c.fillStyle = ink(0xcfe9ff); c.label(str("MERGER IN ~%.1f", p->left), q.x, most(90, q.y - most(150, p->d / 2 + most(p->a->f.r, p->b->f.r) * 4.4) * z)); c.align = Align::Left; }
   for (auto& hp : list) {
     Hole& h = *hp; double k = h.there(); if (h.arrive > 0 || k < 0.4) continue; Vec p = cam.toPoint(cam.nearX(h.x), cam.nearY(h.y)); if (p.x < -60 || p.x > screen.w + 60 || p.y < -60 || p.y > screen.h + 60) continue;
     c.alpha = 0.7 * k; c.align = Align::Center; c.font = {Type::Hud, 11.4}; c.fillStyle = h.M < 3 ? ink(0xcfe9ff) : ink(0xffd9a8); c.label(massText(h.M) + " M☉", p.x, p.y + h.f.r * (mass::shows(mass::Holes) ? 4.6 : 1.9) * z + 16); c.alpha = 1; c.align = Align::Left;

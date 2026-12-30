@@ -10,13 +10,13 @@ struct Pair;
 struct HoleFacts { double r = 10, GM = 0, drift = 0, every0 = 0, every1 = 0, grip = 1, kick = 0, hawk = 1, jetW = 9; bool jets = false; int cls = 0; }; // what follows from the mass
 struct Hole {
   double x = 0, y = 0, vx = 0, vy = 0, tvx = 0, tvy = 0, M = 20; HoleFacts f; double born = 0, arrive = 0, life = 1e9, fade = 0, fed = 0, hawk = 1, kickT = 0, recoilT = 0;
-  int jet = 0; double jetT = 5, jetA = 0, lean = 0; int id = 0; double turns = 0.7; /* its spin, as a share of the fastest a hole can have */ const char* tag = ""; Pair* pair = nullptr; bool told = false;
+  int jet = 0; double jetT = 5, jetA = 0, lean = 0; int id = 0; double turns = 0.7; /* its spin, as a share of the fastest a hole can have */ const char* tag = ""; bool told = false;
+  Pair* pair = nullptr; double ax = 0, ay = 0, gx = 0, gy = 0, alone = 1; /* the merger it is in; how the others pull on it; how fast the group it circles in goes, and 1 without one. See inspiral.h */
   struct Dust { double r, a, life, t; int hue; }; vector<Dust> disk;
   struct { double t = -1, w = 0, tau = 1, phase = 0, wide = 0, strong = 0; int wave = 0; } ring;      // t: seconds since the merger that made it, while it still swings
   double wobX = 0, wobY = 0;                                                                         // how far that makes it out of round: by wobX cos 2a + wobY sin 2a in the direction a
   double there() const { return arrive > 0 ? 0 : born * (1 - fade); }              // 0 to 1: how much of it is here already, or still
 };
-struct Pair { Hole *a, *b; double t = 0, length = 2.6, angle = 0, r0 = 0, cx = 0, cy = 0; int wave = 0; double strong = 0; };  // two holes on their way into each other
 struct Ripples { double x, y, r, speed, w, s; bool hurts; double dmg; bool hitCat = false; vector<int> hit; }; // a gravitational wave. s: how strong
 
 struct HoleSpec { double M = 0; int cls = -1; double arrive = 1.6, life = 1e9; const char* tag = ""; };

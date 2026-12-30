@@ -15,7 +15,7 @@
 #include "meta/settings.h"
 #include "space/bullets.h"
 #include "space/gravity.h"
-#include "space/holes.h"
+#include "space/inspiral.h"
 #include "space/mass.h"
 #include <cstdio>
 
@@ -55,7 +55,7 @@ int main() {
   }
   { source(0, 0, rs); double k = gravity::clock(1.75 * rs, 0), far = gravity::clock(2000, 0); check("clocks run slower near a hole", std::fabs(k - std::sqrt(1 - 1 / 1.75)) < 1e-6 && far > 0.99, str("%.0f%% at its edge, %.1f%% far away", k * 100, far * 100)); }
   { source(0, 0, rs, gravity::spun(rs, 0.7)); Vec a = gravity::dragged(100, 0), b = gravity::dragged(200, 0); check("a turning hole takes space along", a.y > 0 && std::fabs(a.x) < 1e-9 && std::fabs(a.y / b.y - 4) < 1e-6, str("%.1f units a second at 100, %.1f at 200", a.y, b.y)); }
-  { begin(); hole(600, 700, 1000); pass(4); double x = holes::list[0]->x + 1180, y = holes::list[0]->y, before = std::fabs(gravity::walker(x, y).x); holes::list.clear(); pass(0.9); double still = std::fabs(gravity::walker(x, y).x); pass(0.2); double after = std::fabs(gravity::walker(x, y).x); check("a hole that vanishes is felt until the news arrives", still > before * 0.8 && after == 0, str("%.0f, after 0.9 s %.0f, after 1.1 s %.0f", before, still, after)); }
+  { begin(); hole(600, 700, 1000); pass(4); double x = holes::list[0]->x + 1180, y = holes::list[0]->y, before = std::fabs(gravity::walker(x, y).x); holes::forget(holes::list[0].get()); holes::list.clear(); pass(0.9); double still = std::fabs(gravity::walker(x, y).x); pass(0.2); double after = std::fabs(gravity::walker(x, y).x); check("a hole that vanishes is felt until the news arrives", still > before * 0.8 && after == 0, str("%.0f, after 0.9 s %.0f, after 1.1 s %.0f", before, still, after)); }
   { begin(); hole(1000, 700, 6e4); hole(1200, 700, 5.5e4); double radial = 0, across = 0, near = 0, far = 0; for (int i = 0; i < 720; i++) { pass(1 / 120.0); if (!gravity::waving()) continue; Vec a = gravity::ripple(1100 + 400, 700), b = gravity::ripple(1100 + 900, 700); radial = most(radial, std::fabs(a.x)); across = most(across, std::fabs(a.y)); near = across; far = most(far, std::fabs(b.y)); }
     check("a merger's wave moves things across its way, not along", across > 3 && radial < across * 0.25 && far < near * 0.7, str("%.1f units across and %.1f along at 400, %.1f at 900", across, radial, far)); Hole* h = holes::list.empty() ? nullptr : holes::list[0].get(); check("equal holes leave one that turns", h && holes::list.size() == 1 && h->turns > 0.6, h ? str("%.2f of the fastest, %.0f suns", h->turns, h->M) : "none"); }
 

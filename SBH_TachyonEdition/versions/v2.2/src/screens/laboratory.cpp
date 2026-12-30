@@ -10,7 +10,7 @@
 #include "platform/phone.h"
 #include "screens/screens.h"
 #include "space/bullets.h"
-#include "space/holes.h"
+#include "space/inspiral.h"
 #include <SDL3/SDL_clipboard.h>
 #include <SDL3/SDL_stdinc.h>
 
@@ -28,7 +28,7 @@ static void button(const char* where, const string& name, std::function<void()> 
 static void one(const string& id) { things[id](); auto it = std::find_if(called.begin(), called.end(), [&](auto& c) { return c.first == id; }); if (it == called.end()) called.push_back({id, 1}); else it->second++; }
 static void thing(const char* where, const string& name, const string& id, std::function<void()> does) { things[id] = std::move(does); button(where, name, [id] { one(id); }); } // a button that calls something, under the name it has in a code
 static void call(const char* what, int n) { for (int i = 0; i < n; i++) { Vec p = game.farPoint(300, 100); if (what[0] == '@') game.queue(what, p.x, p.y); else game.queue(what, p.x + rnd(-40, 40), p.y + rnd(-40, 40), i * 0.05); } }
-static void pairOf(double a, double b, double gap) { Vec p = game.farPoint(500, 300); for (auto [M, side] : {std::pair{a, -1.0}, {b, 1.0}}) if (Hole* h = holes::add(p.x + side * gap, p.y, M, {.arrive = 0, .tag = "lab"})) h->born = 1; } // two holes that will find each other
+static void pairOf(double a, double b) { Vec p = game.farPoint(500, 300); holes::twins(p.x, p.y, a, b, {.tag = "lab"}); }
 static void forever(const char* name, double Player::* left) { button("lab-cheats", name, [left] { player.*left = player.*left > 1e6 ? 0 : 1e9; if (left == &Player::fridge) player.coh = cfg.coh.max; }, [left] { return player.*left > 1e6; }); }
 static bool holds(int q) { return player.boost > 1e6 && player.maxSplits() == q; }
 static void crowd(int q) { // 2 to the power of q cats at once, and room for that many from now on. Pressed again: back to what is usual
@@ -77,7 +77,7 @@ void start() {
   for (auto& c : CREW) thing("lab-spawn", c.name, *c.what ? c.what : "neutrinos", [c] { if (*c.what) call(c.what, c.n); else waves::spawnGroup("neutrinos"); }); // neutrinos come as a stream
   for (auto& id : enemies::elites()) if (id != "assistant") thing("lab-elite", enemies::kind(id)->name, id, [id] { call(id.c_str(), 1); }); thing("lab-elite", "Lab assistant (needs an elite)", "assistant", [] { call("assistant", 1); });
   for (int c = 0; c < 4; c++) { string n = holes::classId(c); n[0] = char(std::toupper(n[0])); thing("lab-holes", n, string("hole:") + holes::classId(c), [c] { holes::spawn({.cls = c, .tag = "lab"}); }); }
-  thing("lab-holes", "Equal pair (merge)", "holes:equal", [] { pairOf(30, 30, 70); }); thing("lab-holes", "Unequal pair (recoil)", "holes:unequal", [] { pairOf(60, 20, 75); }); thing("lab-holes", "Heavy pair (supermassive)", "holes:heavy", [] { pairOf(6e4, 5.5e4, 140); }); button("lab-holes", "Remove holes", [] { holes::clear(); std::erase_if(called, [](auto& c) { return startsWith(c.first, "hole"); }); });
+  thing("lab-holes", "Equal pair (merge)", "holes:equal", [] { pairOf(30, 30); }); thing("lab-holes", "Unequal pair (recoil)", "holes:unequal", [] { pairOf(60, 20); }); thing("lab-holes", "Heavy pair (supermassive)", "holes:heavy", [] { pairOf(6e4, 5.5e4); }); button("lab-holes", "Remove holes", [] { holes::clear(); std::erase_if(called, [](auto& c) { return startsWith(c.first, "hole"); }); });
   for (auto& id : weather::ids()) thing("lab-events", weather::nameOf(id), "sky:" + id, [id] { weather::start(id); });
   for (auto& id : bosses::ids()) button("lab-boss", bosses::nameOf(id), [id] { summon(id); });
   for (int q = 5; q <= 8; q++) button("lab-cheats", str("%d cats", 1 << q), [q] { crowd(q); }, [q] { return holds(q); });

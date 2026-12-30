@@ -43,6 +43,7 @@ Vec dragged(double x, double y);                                           // ho
 // Two holes that circle each other send out a wave with twice their frequency (the quadrupole formula, Einstein 1918). It moves things across its own way, never along
 // it: while it stretches space in one direction, it squeezes it in the other. The strain fades with 1/r.
 int wave(double x, double y);                              // begins a source; gives its number
+void carry(int id, double x, double y);                    // the source is there now
 void swing(int id, double phase, double strong);           // every step: where in its swing the source is, and how strong
 bool waving();
 Vec ripple(double x, double y);                            // how far a point is moved by all waves now

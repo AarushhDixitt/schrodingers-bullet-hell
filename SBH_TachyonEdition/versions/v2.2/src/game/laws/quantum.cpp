@@ -1,6 +1,7 @@
 // Laws about measuring, chance and being in several places at once.
 #include "game/laws/kit.h"
 #include "space/gravity.h"
+#include "space/inspiral.h"
 
 namespace {
 // ----- entanglement: enemies arrive in pairs, and what hurts one hurts both -----
@@ -89,7 +90,7 @@ struct Pauli : Law {
   static void mirror() {
     auto flip = [](auto& o) { o.x = W - o.x; o.vx = -o.vx; }; flip(player); for (auto& b : player.cats) { b.ox = -b.ox; b.x = W - b.x; }
     for (Enemy* e : game.enemies.list()) { flip(*e); e->leap.x = W - e->leap.x; e->leap.lx = W - e->leap.lx; for (auto& p : e->copies) { p.dx = -p.dx; p.a = PI - p.a; } for (size_t i = 1; i < e->past.size(); i += 3) e->past[i] = float(W - e->past[i]); if (e->kind->mirrored) e->kind->mirrored(*e); }
-    for (auto& T : game.triads) { flip(*T); T->a = PI - T->a; T->way = -T->way; } for (auto& p : game.pickups) flip(p); for (auto& s : game.spawns) s.x = W - s.x; for (auto& h : holes::list) flip(*h); gravity::mirror(); laws::flipBoxes(); laws::flipHoles(); for (auto& b : game.blasts) b.x = W - b.x;
+    for (auto& T : game.triads) { flip(*T); T->a = PI - T->a; T->way = -T->way; } for (auto& p : game.pickups) flip(p); for (auto& s : game.spawns) s.x = W - s.x; for (auto& h : holes::list) flip(*h); gravity::mirror(); holes::mirror(); laws::flipBoxes(); laws::flipHoles(); for (auto& b : game.blasts) b.x = W - b.x;
     for (int i = 0; i < bullets.n; i++) { auto& b = bullets[i]; b.x = float(W - b.x); b.vx = -b.vx; } for (int i = 0; i < shots.n; i++) { auto& b = shots[i]; b.x = float(W - b.x); b.vx = -b.vx; } cam.x = W - cam.x; grid::reset();
   }
   static void reverse() { // the phase of every cat flips as well

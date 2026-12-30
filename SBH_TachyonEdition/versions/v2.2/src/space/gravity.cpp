@@ -84,6 +84,7 @@ Vec dragged(double x, double y) {
 }
 
 int wave(double x, double y) { waves.push_back({++last, x, y, 0, {}, 0}); return last; }
+void carry(int id, double x, double y) { for (auto& w : waves) if (w.id == id) { w.x = x; w.y = y; } }
 void swing(int id, double phase, double strong) { for (auto& w : waves) if (w.id == id) { size_t n = size_t(w.t / BEAT) + 1; double k = strong * least(1, w.t * 4); /* it begins softly */ while (w.past.size() < n) w.past.push_back({k * std::cos(phase), k * std::sin(phase)}); w.quiet = 0; } }
 bool waving() { return !waves.empty(); }
 Vec ripple(double x, double y) { Vec v; return rippled(x, y, v); }
