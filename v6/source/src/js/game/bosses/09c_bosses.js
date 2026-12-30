@@ -10,10 +10,10 @@ function zigzag(ctx, x0, y0, x1, y1, coils, amp) {
   for (let k = 1; k < n; k++) { const f = k / n, s = (k % 2 ? 1 : -1) * amp; ctx.lineTo(x0 + dx * f + nx * s, y0 + dy * f + ny * s); }
   ctx.lineTo(x1, y1); ctx.stroke();
 }
-function drawOrb(ctx, x, y, n, t, s = 1, hurt) {
-  halo(ctx, PI_.magenta, x, y, 110 * s, 0.5);
+function drawOrb(ctx, x, y, n, t, s = 1, hurt, quiet = 1) { // quiet: how bright what surrounds the orb is
+  halo(ctx, PI_.magenta, x, y, 110 * s, 0.5 * quiet);
   ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 2.2 * s;
-  for (let k = 0; k <= n; k++) { ctx.strokeStyle = rgba(COL.pink, 0.5 - k * 0.06); ring(ctx, x, y, (40 + 22 * Math.sqrt(2 * k + 1)) * s * (1 + 0.04 * Math.sin(t * 3 + k))); ctx.stroke(); } // |ψₙ|² has n+1 bright lobes
+  for (let k = 0; k <= n; k++) { ctx.strokeStyle = rgba(COL.pink, (0.5 - k * 0.06) * quiet); ring(ctx, x, y, (40 + 22 * Math.sqrt(2 * k + 1)) * s * (1 + 0.04 * Math.sin(t * 3 + k))); ctx.stroke(); } // |ψₙ|² has n+1 bright lobes
   ctx.globalCompositeOperation = 'source-over';
   const g = ctx.createRadialGradient(x - 10 * s, y - 10 * s, 3 * s, x, y, 34 * s); g.addColorStop(0, '#fff'); g.addColorStop(0.5, hurt ? '#ff8ab0' : '#ff3fb4'); g.addColorStop(1, '#5a0f45');
   dot(ctx, x, y, 34 * s, g);
@@ -21,7 +21,7 @@ function drawOrb(ctx, x, y, n, t, s = 1, hurt) {
 }
 const spring = (x, y, k = HO_K) => ({ x, y, k });
 BOSS_DEFS.oscillator = {
-  name: 'The Harmonic Oscillator', sub: 'Every problem in physics is one of these, if you squint hard enough.', hp: 3500, r: 50, col: 'magenta', score: 140000,
+  name: 'The Harmonic Oscillator', sub: 'Every problem in physics is one of these, if you squint hard enough.', hp: 3500, r: 50, col: 'magenta', score: 140000, hush: 0.45, // its bullets fill the arena, so all that only decorates stays quiet
   short: 'Its bullets come back to where they were fired. Hit it at the ends of its swing, where it stops.',
   how: 'An orb on two springs, swinging back and forth. Every bullet it fires is on a spring too: it flies out, stops, and comes back through the point it was fired from, all at the same moment, because that is what harmonic means. Ladder attacks fire shells at the quantum energy levels, wave attacks ripple two strings of bullets past you, and collapse attacks pull a ring inward. Later it is driven at resonance and fires every time it whips through the middle. It is armoured while it moves fast: hit it at the turning points at either end of its swing (marked), where it almost stops.',
   init(b) { Object.assign(b, { x: W / 2, y: HO_Y, A: 300, ph: 0, axis: 0.15, lv: 2, lastS: 1 }); },
@@ -71,19 +71,19 @@ BOSS_DEFS.oscillator = {
   window: b => Math.abs(Math.cos(b.ph)) > 0.88 && 'TURNING POINT',
   draw(b, ctx) {
     const c = Math.cos(b.axis), sn = Math.sin(b.axis), L = b.A + 260, at = (s, v) => [W / 2 + c * s + sn * (v - 140), HO_Y + sn * s * 0.7 - c * (v - 140)];
-    ctx.strokeStyle = 'rgba(255,96,200,.16)'; ctx.lineWidth = 2; ctx.beginPath(); // the potential well it lives in
+    ctx.strokeStyle = 'rgba(255,96,200,.07)'; ctx.lineWidth = 2; ctx.beginPath(); // the potential well it lives in
     for (let k = -30; k <= 30; k++) { const s = k / 30 * L, [x, y] = at(s, (s / L) ** 2 * 260); ctx.lineTo(x, y); }
     ctx.stroke();
-    for (let n = 0; n <= 5; n++) { const v = (n + 0.5) / 6 * 260, s = Math.sqrt(v / 260) * L, p = at(-s, v), q = at(s, v); ctx.strokeStyle = n === Math.min(5, b.lv) ? 'rgba(255,96,200,.55)' : 'rgba(255,96,200,.12)'; ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.stroke(); }
+    for (let n = 0; n <= 5; n++) { const v = (n + 0.5) / 6 * 260, s = Math.sqrt(v / 260) * L, p = at(-s, v), q = at(s, v); ctx.strokeStyle = n === Math.min(5, b.lv) ? 'rgba(255,96,200,.16)' : 'rgba(255,96,200,.05)'; ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.stroke(); }
     const a1 = [W / 2 - c * L, HO_Y - sn * L * 0.7], a2 = [W / 2 + c * L, HO_Y + sn * L * 0.7];
-    ctx.strokeStyle = 'rgba(236,231,255,.7)'; ctx.lineWidth = 2.5; zigzag(ctx, ...a1, b.x, b.y, 14, 12); zigzag(ctx, b.x, b.y, ...a2, 14, 12);
-    for (const [x, y] of [a1, a2]) { dot(ctx, x, y, 12, '#2a2140'); ctx.strokeStyle = PAL_CSS[PI_.pink]; ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(170,160,215,.26)'; ctx.lineWidth = 2.5; zigzag(ctx, ...a1, b.x, b.y, 14, 12); zigzag(ctx, b.x, b.y, ...a2, 14, 12);
+    for (const [x, y] of [a1, a2]) { dot(ctx, x, y, 12, '#2a2140'); ctx.strokeStyle = 'rgba(170,160,215,.3)'; ctx.stroke(); }
     for (const sd of [-1, 1]) { const tx = W / 2 + c * sd * b.A, ty = HO_Y + sn * sd * b.A * 0.7; Tele.ring(ctx, tx, ty, 62, COL.white, Math.abs(Math.cos(b.ph)) > 0.88 && Math.sign(Math.cos(b.ph)) === sd ? 0.9 : 0.25, [5, 7], 2); } // turning points
     if (Game.boss === b) for (const h of this.homes()) { // a dot where bullets will meet, and a ring that closes on it in the last moment
       const k = 1 - h.t / HO_SOON, a = Math.min(1, k * 3); ctx.globalAlpha = 0.75 * a; dot(ctx, h.x, h.y, 8, '#12091a'); ctx.globalAlpha = a; dot(ctx, h.x, h.y, 5, '#fff'); ctx.globalAlpha = 1;
       Tele.ring(ctx, h.x, h.y, 12 + 42 * (1 - k), COL.pink, (0.4 + 0.6 * k) * a, [], 2.4);
     }
-    drawOrb(ctx, b.x, b.y, b.lv, b.t, 1, b.flash > 0);
+    drawOrb(ctx, b.x, b.y, b.lv, b.t, 1, b.flash > 0, 0.35);
     if (Math.abs(Math.cos(b.ph)) > 0.88) halo(ctx, PI_.white, b.x, b.y, 90, 0.5);
   },
   iconDraw(b, ctx, t) { const x = Math.cos(t * 1.4) * 40; ctx.strokeStyle = 'rgba(236,231,255,.7)'; ctx.lineWidth = 2; zigzag(ctx, -118, 0, x, 0, 8, 7); zigzag(ctx, x, 0, 118, 0, 8, 7); drawOrb(ctx, x, 0, 2, t, 0.62); },

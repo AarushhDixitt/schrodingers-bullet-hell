@@ -41,7 +41,7 @@ function wrapTag(ctx, text, maxW) {
 // several wrapped lines, top line at y; returns the lines
 function para(c, s, x, y, maxW, lh, font, col, align = 'center') { c.font = font; c.fillStyle = col; c.textAlign = align; const L = wrapText(c, s, maxW); L.forEach((l, i) => { hudStroke(c, l, x, y + i * lh); c.fillText(l, x, y + i * lh); }); return L; }
 
-const Calm = { k: 0 };
+const Calm = { k: 0, hush: 1 }; // k: how calm the background is (0 to 1). hush: how bright the grid is on top of that, for a boss whose `hush` asks for less
 function drawBackdrop(ctx) {
   const A0 = ctx.globalAlpha;
   // laid out in CSS pixels (not render pixels) with parallax from the camera's position only, so a change of
@@ -181,11 +181,11 @@ Game.render = function () {
   ctx.fillStyle = Theme.bgCss; ctx.fillRect(0, 0, R.sw, R.sh);
   // calm the background while there are bullets to read (eases in and out)
   { const want = Settings.calmBg !== false && Game.state === 'playing' && Game.mode !== 'attract' && (EB.n > 24 || (Game.boss && !Game.boss.dead)) ? 1 : 0;
-    Calm.k += (want - Calm.k) * Math.min(1, (Game.realDt || 0.016) * 2.5); }
+    Calm.k += (want - Calm.k) * Math.min(1, (Game.realDt || 0.016) * 2.5); Calm.hush = 1 - Calm.k * (Game.boss && Game.boss.bossDef.hush || 0); }
   ctx.globalAlpha = 1 - 0.7 * Calm.k; drawBackdrop(ctx); ctx.globalAlpha = 1;
   camApply(ctx);
   const vr = viewRect(60), planck = Anom.planck() && Settings.pixelate !== false;
-  Grid.draw(ctx, vr); Grid.swell(ctx, vr, [40, 150, 255], [150, 40, 255], 1 - 0.5 * Calm.k);
+  Grid.draw(ctx, vr); Grid.swell(ctx, vr, [40, 150, 255], [150, 40, 255], (1 - 0.5 * Calm.k) * Calm.hush);
   drawArena(ctx);
   Anom.each('drawUnder', ctx); Events.drawUnder(ctx); Holes.drawUnder(ctx); drawBlasts(ctx);
   drawPickups(ctx); drawSpawns(ctx);
