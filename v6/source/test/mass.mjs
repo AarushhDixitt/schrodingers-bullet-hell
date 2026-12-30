@@ -57,6 +57,8 @@ const r = await p.evaluate(() => {
   const lens = bend => { Settings.bend = bend; const P_ = []; const o = { lenses: P_ }; Holes.post(o); return [Mass.lenses(o.lenses).length + o.holes.length, Mass.wells([]).length]; };
   out.bend = { all: lens('all'), dense: lens('dense'), holes: lens('holes'), off: lens('off') }; Settings.bend = 'all';
   const near = Mass.tide(X + 45, Y), far = Mass.tide(X + 900, Y); out.tide = [near && +near[0].toFixed(2), far];
+  // every boss makes a dent of its own size, and only black holes light the lines up in full
+  out.dents = Object.keys(QCAT.BOSS_DEFS).map(k => { stage(0, 0); const e = G.spawnBoss(k, 0, 1); e.t = 5; const w = Mass.wells([]); G.removeBoss(); return [k, w.length, Math.round(w[0]?.[3]), w[0]?.[8]]; });
   // neutron stars, quasars and magnetars pull a little: a star held at (X, Y), and what happens near it
   const STARS = ['neutronstar', 'quasar', 'magnetar'], star = (t, away) => { stage(0, away); const e = G.addEnemy(t, X, Y, {}); e.t = 5; return e; }, run = (nq, t) => {
     star(t, 70); while (P.nq < nq) { P.splitCd = 0; P.coh = 100; if (!P.split()) break; }
@@ -87,7 +89,8 @@ ok('a dash gets them out near the edge, but not from deep inside', r.dash[0] > 6
 ok('folding half a second after a hole takes hold gets them out', r.fold.every(d => d > 0), JSON.stringify(r.fold));
 ok('a hole takes a bite out of an elite, which then tears free', Math.abs(r.elite.lost - 0.4) < 0.04 && r.elite.away > 60 && r.elite.M === 25, JSON.stringify(r.elite));
 ok('the Higgs field adds mass, but not to light', r.higgs.join() === '1.6,1.6,1,1.6,1', r.higgs.join(' '));
-ok('space bending: everything as heavy as a moon (so no turret), neutron stars too, black holes only (dark matter keeps its lens), off', JSON.stringify(r.bend) === '{"all":[4,4],"dense":[3,2],"holes":[2,1],"off":[1,0]}', JSON.stringify(r.bend));
+ok('space bending: everything heavy, elites and bosses, neutron stars too, black holes only (dark matter keeps its lens), off', JSON.stringify(r.bend) === '{"all":[5,5],"dense":[3,2],"holes":[2,1],"off":[1,0]}', JSON.stringify(r.bend));
+ok('every boss bends space, one dent for each body, without lighting up the grid as a hole does', r.dents.every(([k, n, w, glow]) => n === (k === 'threebody' ? 3 : 1) && w > 50 && w < 125 && glow * w * w < 1500), JSON.stringify(r.dents));
 const [ns, qs, mg] = ['neutronstar', 'quasar', 'magnetar'].map(k => r.star[k]), all = [ns, qs, mg]; for (const k in r.star) console.log('     ' + k + ' ' + JSON.stringify(r.star[k]));
 ok('quasars pull hardest, magnetars as hard as neutron stars, and only as far as their ring', qs.drift[0] > ns.drift[0] && ns.drift[0] === mg.drift[0] && mg.drift[0] > 5 && all.every(a => a.far === 0));
 ok('any number of cats can run away from them', all.every(a => a.run.every(d => d > 60)), JSON.stringify(all.map(a => a.run)));

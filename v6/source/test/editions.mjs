@@ -77,10 +77,10 @@ const CODE = [
   ['the push of a touch', ['12_game.js', String.raw`e\.vx \+= dx / d \* # / `], ['game/fight.cpp', String.raw`d = 1; e\.vx \+= dx / d \* # / `]],
   // weight
   mass('PULL', String.raw`PULL: \[#, #\]`, String.raw`PULL = #, PULL_POW = #`), mass('CATS', String.raw`CATS: \[#, #, #\]`, String.raw`CATS = #, CATS_POW = #, CATS_TOP = #`),
-  mass('HOLDS', String.raw`HOLDS: \[#, #, #\]`, String.raw`HOLDS = #, HOLDS_AT = #, HOLDS_POW = #`), mass('BENDS', 'BENDS: #, CROWD: #', 'BENDS = #, CROWD = #'), mass('TUG', String.raw`TUG: \[#, #\]`, String.raw`TUG\[\] = \{#, #\}`), mass('TURN', 'TURN: #, NEAR: #', 'TURN = #, NEAR = #'),
+  mass('HOLDS', String.raw`HOLDS: \[#, #, #\]`, String.raw`HOLDS = #, HOLDS_AT = #, HOLDS_POW = #`), mass('DEEP', 'DEEP: #, GLOW: #', 'DEEP = #, GLOW = #'), mass('BENDS', 'BENDS: #, CROWD: #', 'BENDS = #, CROWD = #'), mass('TUG', String.raw`TUG: \[#, #\]`, String.raw`TUG\[\] = \{#, #\}`), mass('TURN', 'TURN: #, NEAR: #', 'TURN = #, NEAR = #'),
   mass('far', String.raw`far: m => # \*`, String.raw`far\(double m\) \{ return # \*`), massH('KG', 'KG: #'), massH('HIGGS', 'HIGGS: #'), massH('MEAL', 'MEAL: #'), massH('LIGHT', 'LIGHT: #'), massH('BITE', 'BITE: #, LOOSE: #', 'BITE = #, LOOSE = #'), massH('HELD', String.raw`HELD: \[#, #, #, #\]`, String.raw`HELD_PULL = #, HELD_DASH = #;[^\n]*\n[^\n]*return # \+ holeR / #`),
   // black holes and light
-  ...['WIDEST', 'NEAR', 'TOUCH', 'GAS', 'RAM', 'LOSS', 'TOP', 'PLUNGE', 'RIPPLE'].map(n => hole(n)), hole('LAG', String.raw`\[#, #\]`, String.raw`\{#, #\}`),
+  ...['WIDEST', 'NEAR', 'TOUCH', 'GAS', 'RAM', 'LOSS', 'TOP', 'PLUNGE', 'RIPPLE'].map(n => hole(n)), hole('AHEAD', '#, SOFT: #', '#, SOFT = #'), hole('LAG', String.raw`\[#, #\]`, String.raw`\{#, #\}`),
   ...['C', 'WAVE'].map(n => ['gravity, ' + n, ['07c_gravity.js', `\\b${n}: #`], ['space/gravity.h', `\\b${n} = #`]]), ['gravity, LATE', ['07c_gravity.js', String.raw`\bLATE: #`], ['space/gravity.cpp', String.raw`\bLATE = #`]],
   ['wormhole, safe after coming out', ['10_laws.js', String.raw`\bSAFE: #`], ['space/bullets.h', String.raw`\bFAINT = #`]], ['wormhole, until the next trip', ['10_laws.js', String.raw`\bAGAIN: #`], ['game/laws/spacetime.cpp', String.raw`\bAGAIN = #`]],
 ];
