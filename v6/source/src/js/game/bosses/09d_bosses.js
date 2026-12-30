@@ -277,7 +277,7 @@ addExtra('threebody', [{ id: 'comet', diff: 'postdoc', phase: 1 }, { id: 'eject'
     end(b) { b.comet = null; },
     tick(b, dt) {
       const c = b.comet; if (!c) return;
-      for (const o of b.bodies) { const dx = o.x - c.x, dy = o.y - c.y, r2 = dx * dx + dy * dy + 4900, g = BOSS_DEFS.threebody.GM * 1.6 / (r2 * Math.sqrt(r2)); c.vx += dx * g * dt; c.vy += dy * g * dt; }
+      for (const o of b.bodies) { const dx = o.x - c.x, dy = o.y - c.y, r = Math.max(SUNS.CORE, Math.hypot(dx, dy)), g = SUNS.GM / (r * r * r); c.vx += dx * g * dt; c.vy += dy * g * dt; }
       const v = Math.hypot(c.vx, c.vy); if (v > 700) { c.vx *= 700 / v; c.vy *= 700 / v; }
       c.x += c.vx * dt; c.y += c.vy * dt;
       if (c.x < 20 || c.x > W - 20) c.vx *= -1; if (c.y < 20 || c.y > H - 20) c.vy *= -1; c.x = clamp(c.x, 20, W - 20); c.y = clamp(c.y, 20, H - 20);
@@ -287,16 +287,13 @@ addExtra('threebody', [{ id: 'comet', diff: 'postdoc', phase: 1 }, { id: 'eject'
     draw(b, ctx) { const c = b.comet; if (!c) return; ctx.lineWidth = 2; for (let k = 2; k < c.trail.length; k += 2) { ctx.strokeStyle = rgba(COL.ice, 0.5 * k / c.trail.length); ctx.beginPath(); ctx.moveTo(c.trail[k - 2], c.trail[k - 1]); ctx.lineTo(c.trail[k], c.trail[k + 1]); ctx.stroke(); } halo(ctx, PI_.ice, c.x, c.y, 60, 0.6); dot(ctx, c.x, c.y, 13, '#e8f6ff'); },
   },
   eject: {
-    dur: 4.2, line: 'Chaos: one of them is thrown out of the system.',
-    tick(b, dt, sp) {
-      const B3 = b.bodies;
-      if (b.ej === undefined) { b.ej = randi(0, 2); const o = B3[b.ej]; b.ejA = Math.atan2(o.y - b.y, o.x - b.x); b.ejT = -0.8 * Game.tele(true); b.ejN = 0; Audio2.sfx('charge'); }
-      const o = B3[b.ej];
-      if (b.ejT < 0) { b.ejT += dt; o.vx *= 0.9; o.vy *= 0.9; if (b.ejT >= 0) { o.vx = Math.cos(b.ejA) * 1100 * sp; o.vy = Math.sin(b.ejA) * 1100 * sp; addTrauma(0.35); Audio2.sfx('tachyonDash'); } return; }
-      if (b.ejN < 3 && (o.x < 95 || o.x > W - 95 || o.y < 95 || o.y > H - 95)) { b.ejN++; Bullets.ring(o.x, o.y, Math.round(18 / Game.D.gap), 190, { col: o.ci, r: 7 }, Math.random() * TAU); FX.ring(o.x, o.y, 10, 160, 0.4, o.ci, 4); addTrauma(0.2); Audio2.sfx('thud'); }
+    dur: 5.5, line: 'Chaos: one of them is thrown out of the system.',
+    tick(b, dt, sp) { // the slingshot again, but away from the cat, and what it hits is the wall
+      b.ejA ??= Math.atan2(TB_Y - Game.ty, W / 2 - Game.tx) + rand(-0.6, 0.6); const o = SUNS.throwOut(b, dt, sp, 0.8 * Game.tele(true), () => [b.ejA, 600]); if (!o) return;
+      if (b.sling.n < 3 && o.wall) { b.sling.n++; Bullets.ring(o.x, o.y, Math.round(18 / Game.D.gap), 190, { col: o.ci, r: 7 }, Math.random() * TAU); FX.ring(o.x, o.y, 10, 160, 0.4, o.ci, 4); addTrauma(0.2); Audio2.sfx('thud'); }
     },
-    end(b) { b.ej = undefined; },
-    draw(b, ctx) { if (b.ej === undefined || b.ejT >= 0) return; const o = b.bodies[b.ej]; Tele.line(ctx, o.x, o.y, o.x + Math.cos(b.ejA) * 1600, o.y + Math.sin(b.ejA) * 1600, PAL[o.ci], 0.6, 2, [10, 10]); },
+    end(b) { b.stage = b.sling = b.ejA = null; },
+    draw(b, ctx) { SUNS.drawWay(b, ctx); },
   },
 }, { comet: 'A Fourth Body', eject: 'Ejection' });
 

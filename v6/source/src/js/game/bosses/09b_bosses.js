@@ -282,19 +282,86 @@ BOSS_DEFS.slit = {
 };
 
 // ===== The Three-Body Problem: three suns, real Newtonian gravity, no closed-form solution =====
-let FIG8 = null;
-function fig8At(u) { // the Chenciner–Montgomery figure-eight choreography, integrated once (RK4)
-  if (!FIG8) {
-    const N = 1200, h = 6.32591398 / N, xs = new Float32Array(N), ys = new Float32Array(N);
-    let s = [0.97000436, -0.24308753, 0.466203685, 0.43236573, -0.97000436, 0.24308753, 0.466203685, 0.43236573, 0, 0, -0.93240737, -0.86473146];
-    const f = s => { const o = []; for (let i = 0; i < 3; i++) { let ax = 0, ay = 0; for (let j = 0; j < 3; j++) { if (i === j) continue; const dx = s[j * 4] - s[i * 4], dy = s[j * 4 + 1] - s[i * 4 + 1], r3 = Math.pow(dx * dx + dy * dy, 1.5); ax += dx / r3; ay += dy / r3; } o.push(s[i * 4 + 2], s[i * 4 + 3], ax, ay); } return o; };
-    const add = (a, k, m) => a.map((v, i) => v + k[i] * m);
-    for (let n = 0; n < N; n++) { xs[n] = s[0]; ys[n] = s[1]; const k1 = f(s), k2 = f(add(s, k1, h / 2)), k3 = f(add(s, k2, h / 2)), k4 = f(add(s, k3, h)); s = s.map((v, i) => v + h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i])); }
-    FIG8 = { xs, ys, N };
-  }
-  const F = FIG8, p = (((u % 1) + 1) % 1) * F.N, i = Math.floor(p) % F.N, j = (i + 1) % F.N, fr = p - Math.floor(p);
-  return [F.xs[i] + (F.xs[j] - F.xs[i]) * fr, F.ys[i] + (F.ys[j] - F.ys[i]) * fr];
-}
+// Everything they do in flight is Newton's: each pulls the others by GM / r², nothing holds them in the middle, and nothing limits their speed. Two
+// things are not: the walls send them back (they lose a tenth of their speed), and before a set piece they glide to where it begins (stage).
+const SUNS = {
+  GM: 2.4e7,               // of each sun. They weigh the same, or there would be no figure-eight
+  CORE: 40,                // a sun's radius. Inside of it the pull falls to nothing, as it does inside a real one, so two that meet pass through each other
+  STEP: 1 / 480,
+  pull(B, a) { // the accelerations [x1, y1, x2, y2, x3, y3]
+    a.fill(0);
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) { const dx = B[j].x - B[i].x, dy = B[j].y - B[i].y, r = Math.max(this.CORE, Math.hypot(dx, dy)), g = this.GM / (r * r * r); a[2 * i] += dx * g; a[2 * i + 1] += dy * g; a[2 * j] -= dx * g; a[2 * j + 1] -= dy * g; }
+    return a;
+  },
+  a: new Float64Array(6),
+  fly(B, dt, wall) { // leapfrog: it keeps the energy, so an orbit stays an orbit
+    const n = Math.max(1, Math.ceil(dt / this.STEP - 1e-6)), h = dt / n;
+    for (let k = 0; k < n; k++) {
+      this.pull(B, this.a); B.forEach((o, i) => { o.vx += this.a[2 * i] * h / 2; o.vy += this.a[2 * i + 1] * h / 2; o.x += o.vx * h; o.y += o.vy * h; });
+      this.pull(B, this.a); B.forEach((o, i) => { o.vx += this.a[2 * i] * h / 2; o.vy += this.a[2 * i + 1] * h / 2; if (wall) wall(o); });
+    }
+  },
+  // Set pieces, as [x, y, vx, vy] of each sun round (0, 0). From there gravity does the rest
+  // the figure-eight (Moore 1993, Chenciner and Montgomery 2000), a new start for every moment of it: where all three are after a share u of its period
+  EIGHT: 350, // half its width. One round takes 6.326 √(EIGHT³ / GM) = 8.5 s
+  eights: null,
+  eight() {
+    if (this.eights) return this.eights;
+    const L = this.EIGHT, V = Math.sqrt(this.GM / L), N = 24, B = [[0.97000436, -0.24308753, 0.466203685, 0.43236573], [-0.97000436, 0.24308753, 0.466203685, 0.43236573], [0, 0, -0.93240737, -0.86473146]].map(q => ({ x: q[0] * L, y: q[1] * L, vx: q[2] * V, vy: q[3] * V })), T = 6.32591398 * L / V;
+    this.eights = Array.from({ length: N }, () => { const at = B.map(o => [o.x, o.y, o.vx, o.vy]); this.fly(B, T / N); return at; }); return this.eights;
+  },
+  // Euler's line (1767): all three in a row, the outer ones circling the middle one with ω² = 5/4 GM / r³. It never lasts, but it lasts long enough
+  LINE: 560,
+  line(a) { const r = this.LINE, v = Math.sqrt(1.25 * this.GM / r), c = Math.cos(a), n = Math.sin(a); return [-1, 0, 1].map(k => [k * r * c, k * r * n, -k * v * n, k * v * c]); },
+  // a real slingshot, found by trying half a million starts: after 1.15 s two suns pass 70 apart and the third one there takes their energy along.
+  // It leaves at nearly 500 a second. `path` is its way out, from the close pass on
+  SLING: [[351.6, -124.3, -164.1, 226.8], [-235.9, 336.5, 49.8, -270.0], [-115.7, -212.2, 114.3, 43.2]], THROWN: 2, PASS: 1.15,
+  path: null,
+  way() {
+    if (this.path) return this.path;
+    const B = this.SLING.map(q => ({ x: q[0], y: q[1], vx: q[2], vy: q[3] })), o = B[this.THROWN]; this.fly(B, this.PASS); this.path = [];
+    for (let k = 0; k < 90; k++) { this.path.push([o.x, o.y]); this.fly(B, 1 / 40); } return this.path;
+  },
+  turned: (S, a) => { const c = Math.cos(a), n = Math.sin(a); return S.map(q => [q[0] * c - q[1] * n, q[0] * n + q[1] * c, q[2] * c - q[3] * n, q[2] * n + q[3] * c]); },
+  // of all these starts, and all ways to share out the places, the one that is nearest to where the suns are now: [start, who goes where]
+  nearest(B, starts, keep) {
+    let best = null, far = Infinity;
+    for (const S of starts) for (const q of [[0, 1, 2], [1, 2, 0], [2, 0, 1], [0, 2, 1], [2, 1, 0], [1, 0, 2]]) { const d = Math.max(...B.map((o, i) => Math.hypot(W / 2 + S[q[i]][0] - o.x, TB_Y + S[q[i]][1] - o.y))); if (d < far) { far = d; best = [S, q]; } }
+    return [...best, far];
+  },
+  // glide there, no faster than about 700 a second, and arrive with the speed the set piece begins with
+  stage(b, S, who, far, least) { b.stage = { t: 0, T: Math.max(least, Math.min(2, far / 460)), S, who, from: b.bodies.map(o => [o.x, o.y, o.vx, o.vy]) }; },
+  glide(b, dt) {
+    const g = b.stage, f = Math.min(1, (g.t += dt) / g.T), f2 = f * f, f3 = f2 * f, T = g.T;
+    b.bodies.forEach((o, i) => { // a curve with the right place and speed at both ends (Hermite)
+      const p = g.from[i], q = g.S[g.who[i]];
+      for (const [k, w, mid] of [['x', 0, W / 2], ['y', 1, TB_Y]]) {
+        const p0 = p[w], v0 = p[w + 2] * T, p1 = mid + q[w], v1 = q[w + 2] * T;
+        const at = (2 * f3 - 3 * f2 + 1) * p0 + (f3 - 2 * f2 + f) * v0 + (3 * f2 - 2 * f3) * p1 + (f3 - f2) * v1; o[k] = clamp(at, 90, (w ? H : W) - 90); o['v' + k] = ((6 * f2 - 6 * f) * (p0 - p1) + (3 * f2 - 4 * f + 1) * v0 + (3 * f2 - 2 * f) * v1) / T;
+      }
+    });
+    if (f >= 1) b.stage = null;
+  },
+  // back to chaos: each sun gets a push, all of them together none
+  stir(B, v) { const a = Math.random() * TAU; B.forEach((o, k) => { o.vx += Math.cos(a + k * TAU / 3) * v; o.vy += Math.sin(a + k * TAU / 3) * v; }); },
+  // The slingshot, for the attack of that name and for the ejection. at(): where the thrown sun should go, as an angle seen from the middle and a distance
+  throwOut(b, dt, sp, least, at) {
+    if (!b.sling) { const [S, who, far] = this.nearest(b.bodies, Array.from({ length: 24 }, (_, k) => this.turned(this.SLING, k / 24 * TAU))); b.sling = { a: null, t: -this.PASS, who, n: 0 }; this.stage(b, S, who, far, least); Audio2.sfx('charge'); }
+    const s = b.sling;
+    if (b.stage) { // they still glide, and the whole scene turns with the one it aims at
+      const [a, d] = at(), way = this.way(), p = way.reduce((m, q) => (Math.abs(Math.hypot(...q) - d) < Math.abs(Math.hypot(...m) - d) ? q : m)), want = a - Math.atan2(p[1], p[0]);
+      s.a = s.a === null ? want : s.a + angDiff(s.a, want) * damp(4, dt); b.stage.S = this.turned(this.SLING, s.a); return null;
+    }
+    const was = s.t; s.t += dt * sp; const o = b.bodies[s.who.indexOf(this.THROWN)];
+    if (was < 0 && s.t >= 0) { addTrauma(0.3); Audio2.sfx('tachyonDash'); }
+    return s.t >= 0 ? o : null;
+  },
+  drawWay(b, ctx) { // the way it will be thrown, until it is
+    const s = b.sling; if (!s || s.a === null || s.t >= 0) return; const c = Math.cos(s.a), n = Math.sin(s.a), o = b.bodies[s.who.indexOf(this.THROWN)];
+    ctx.setLineDash([10, 10]); ctx.lineWidth = 2; ctx.strokeStyle = rgba(PAL[o.ci], 0.6); ctx.beginPath();
+    for (const [x, y] of this.way()) { const X = W / 2 + x * c - y * n, Y = TB_Y + x * n + y * c; ctx.lineTo(X, Y); if (X < 90 || X > W - 90 || Y < 90 || Y > H - 90) break; } ctx.stroke(); ctx.setLineDash([]);
+  },
+};
 const TB_COLS = () => [PI_.gold, PI_.coral, PI_.ice];
 const TB_Y = H / 2 - 50;
 function drawStar(ctx, x, y, ci, t, s = 1) {
@@ -306,76 +373,47 @@ function drawStar(ctx, x, y, ci, t, s = 1) {
   dot(ctx, x, y, 40 * s, g);
 }
 BOSS_DEFS.threebody = {
-  name: 'The Three-Body Problem', sub: 'Three suns, real Newtonian gravity, and no closed-form solution.', hp: 3300, r: 46, col: 'gold', score: 120000,
+  name: 'The Three-Body Problem', sub: 'Three suns, real Newtonian gravity, and no closed-form solution.', hp: 3000, r: 46, col: 'gold', score: 120000,
   short: 'Hit them when two suns pass close together: tidal stress makes them weak.',
-  how: 'Three stars under real Newtonian gravity, sharing one health bar. Their gravity bends every bullet, yours included. They orbit chaotically, trace the famous figure-eight solution while dropping bullets, fling one star across the arena along a dashed line (slingshot), and later line up into a rotating beam (syzygy). They are armoured, except when two of them pass close together: tidal stress weakens both, and a dotted line joins them.',
+  how: 'Three equally heavy stars under real Newtonian gravity, sharing one health bar. Their gravity bends every bullet, yours included. They orbit chaotically, trace the famous figure-eight solution while dropping bullets, pass so close that one is thrown out along a dashed line (slingshot), and later line up into a rotating beam (syzygy). They are armoured, except when two of them pass close together: tidal stress weakens both, and a dotted line joins them.',
   init(b) {
-    Object.assign(b, { x: W / 2, y: TB_Y, mode: 'free', blend: 0, u: 0, sling: -1 });
-    b.bodies = [0, 1, 2].map(k => { const a = k * TAU / 3 - PI / 2; return { x: W / 2 + Math.cos(a) * 300, y: TB_Y + Math.sin(a) * 300, vx: -Math.sin(a) * 220, vy: Math.cos(a) * 220, ci: TB_COLS()[k], trail: [], trT: 0, fire: k * 0.5 }; });
+    Object.assign(b, { x: W / 2, y: TB_Y, stage: null, sling: null });
+    b.bodies = [0, 1, 2].map(k => { const a = k * TAU / 3 - PI / 2, v = 220 * rand(0.7, 1.3); return { x: W / 2 + Math.cos(a) * 300, y: TB_Y + Math.sin(a) * 300, vx: -Math.sin(a) * v, vy: Math.cos(a) * v, ci: TB_COLS()[k], trail: [], trT: 0, fire: k * 0.5 }; });
   },
-  GM: 2e7,
   pool: [['orbit', 'eight', 'sling', 'orbit'], ['orbit', 'eight', 'sling', 'syzygy']],
   atk: {
     orbit: { dur: 5, line: 'F = Gm₁m₂ / r²', tick(b, dt, sp) { for (const o of b.bodies) if ((o.fire -= dt) <= 0) { o.fire = 1.25 / sp; Bullets.ring(o.x, o.y, b.phase >= 3 ? 17 : 14, 160, { col: o.ci, r: 6.5, life: 8 }, Math.random() * TAU); Audio2.sfx('bossShot'); } } },
     eight: {
-      dur: 8.5, every: 0.11, line: 'The figure-eight. A rare stable solution.',
+      dur: 9.5, every: 0.11, line: 'The figure-eight. A rare stable solution.',
+      start(b) { SUNS.stage(b, ...SUNS.nearest(b.bodies, SUNS.eight()), 0.9); }, end(b) { b.stage = null; SUNS.stir(b.bodies, 90); },
       fire(b) { for (const o of b.bodies) { const vx = o.x - o.px, vy = o.y - o.py, l = Math.hypot(vx, vy) || 1, s = chance(0.5) ? 1 : -1; Bullets.fire(o.x, o.y, -vy / l * 55 * s, vx / l * 55 * s, { col: o.ci, r: 6, life: 6 }); } },
       tick(b) { const k = Math.floor(b.at / 1.1); if (k !== b.aimK) { b.aimK = k; for (const o of b.bodies) Bullets.aimAt(o.x, o.y, Game.tx, Game.ty, 260, { col: PI_.white, r: 6.5, kind: 1 }); } },
     },
     sling: {
-      dur: 3.6, line: 'Gravitational slingshot.', end(b) { b.sling = -1; },
+      dur: 5, line: 'Gravitational slingshot.', end(b) { b.stage = b.sling = null; },
       tick(b, dt, sp) {
-        const B3 = b.bodies;
-        if (b.sling < 0) { // the sun farthest from the cat takes aim
-          b.sling = B3.reduce((best, o, k) => Math.hypot(o.x - Game.tx, o.y - Game.ty) > Math.hypot(B3[best].x - Game.tx, B3[best].y - Game.ty) ? k : best, 0);
-          b.slingA = Math.atan2(Game.ty - B3[b.sling].y, Game.tx - B3[b.sling].x); b.slingT = -0.9 * Game.tele(true); Audio2.sfx('charge');
-        }
-        const o = B3[b.sling];
-        if (b.slingT < 0) {
-          b.slingT += dt; o.vx *= 0.9; o.vy *= 0.9; b.slingA += angDiff(b.slingA, Math.atan2(Game.ty - o.y, Game.tx - o.x)) * damp(2, dt);
-          if (b.slingT >= 0) { b.slingT = 1.2; o.vx = Math.cos(b.slingA) * 950 * sp; o.vy = Math.sin(b.slingA) * 950 * sp; addTrauma(0.3); Audio2.sfx('tachyonDash'); }
-        } else if (b.slingT > 0) {
-          b.slingT -= dt; o.x += o.vx * dt; o.y += o.vy * dt;
-          if ((b.fire -= dt) <= 0) { b.fire = 0.035; const l = Math.hypot(o.vx, o.vy) || 1; for (const s of [-1, 1]) Bullets.fire(o.x, o.y, -o.vy / l * 95 * s, o.vx / l * 95 * s, { col: o.ci, r: 6, life: 7 }); }
-          if (o.x < 90 || o.x > W - 90 || o.y < 90 || o.y > H - 90) { b.slingT = 0; o.x = clamp(o.x, 90, W - 90); o.y = clamp(o.y, 90, H - 90); }
-          if (b.slingT <= 0) { o.vx *= 0.3; o.vy *= 0.3; }
-        }
+        const o = SUNS.throwOut(b, dt, sp, 0.9 * Game.tele(true), () => [Math.atan2(Game.ty - TB_Y, Game.tx - W / 2), Math.max(250, Math.hypot(Game.tx - W / 2, Game.ty - TB_Y))]); if (!o || b.sling.n) return;
+        if ((b.fire -= dt) <= 0) { b.fire = 0.045; const l = Math.hypot(o.vx, o.vy) || 1; for (const s of [-1, 1]) Bullets.fire(o.x, o.y, -o.vy / l * 95 * s, o.vx / l * 95 * s, { col: o.ci, r: 6, life: 7 }); }
+        if (o.wall) b.sling.n = 1; // it leaves a trail of bullets until it meets a wall
       },
-      draw(b, ctx) { if (b.sling >= 0 && b.slingT < 0) { const o = b.bodies[b.sling]; Tele.line(ctx, o.x, o.y, o.x + Math.cos(b.slingA) * 1600, o.y + Math.sin(b.slingA) * 1600, PAL[o.ci], 0.6, 2, [10, 10]); } },
+      draw(b, ctx) { SUNS.drawWay(b, ctx); },
     },
     syzygy: {
-      dur: 5.6, every: 1.3, line: 'Syzygy: all three in a line.',
-      on: b => b.at > 1.1 * Game.tele(true) && b.at < b.dur - 0.4,
-      tick(b) { if (this.on(b)) for (const s of [0, PI]) Game.beamHit(W / 2, TB_Y, b.lineA + s, 1500, 11, b); },
+      dur: 6.4, every: 1.3, line: 'Syzygy: all three in a line.',
+      start(b) { const sd = chance(0.5) ? 1 : -1; SUNS.stage(b, ...SUNS.nearest(b.bodies, Array.from({ length: 24 }, (_, k) => SUNS.line(k / 24 * TAU).map(q => [q[0], q[1], q[2] * sd, q[3] * sd]))), 1.1 * Game.tele(true)); b.mid = b.stage.who.indexOf(1); },
+      end(b) { b.stage = null; SUNS.stir(b.bodies, 90); },
+      on: b => !b.stage && b.at < b.dur - 0.4,
+      // the beam goes through where the three really are
+      ray(b) { const o = b.bodies.filter((_, k) => k !== b.mid), q = b.stage && b.stage.S; return q ? [W / 2, TB_Y, Math.atan2(q[2][1], q[2][0])] : [b.bodies[b.mid].x, b.bodies[b.mid].y, Math.atan2(o[1].y - o[0].y, o[1].x - o[0].x)]; },
+      tick(b) { if (this.on(b)) { const [x, y, a] = this.ray(b); for (const s of [0, PI]) Game.beamHit(x, y, a + s, 1500, 11, b); } },
       fire(b) { for (const o of b.bodies) Bullets.ring(o.x, o.y, 10, 130, { col: o.ci, r: 6.5 }, b.t); },
-      draw(b, ctx) { for (const s of [0, PI]) Tele.beam(ctx, W / 2, TB_Y, (b.lineA || 0) + s, 1500, 11, COL.gold, this.on(b) ? 2 : b.at < b.dur - 0.4 ? 1 : 0, b.t); },
+      draw(b, ctx) { const [x, y, a] = this.ray(b); for (const s of [0, PI]) Tele.beam(ctx, x, y, a + s, 1500, 11, COL.gold, this.on(b) ? 2 : b.at < b.dur - 0.4 ? 1 : 0, b.t); },
     },
   },
   move(b, dt) {
-    const sp = BK.sp(b), GM = this.GM * (b.phase >= 3 ? 1.2 : 1), B3 = b.bodies;
-    const target = b.atk === 'eight' ? 'eight' : b.atk === 'syzygy' ? 'line' : 'free';
-    if (target !== b.mode) { // leaving a choreography: carry its velocity into free flight
-      if (b.mode !== 'free') for (const o of B3) { o.vx = (o.x - (o.px || o.x)) / Math.max(dt, 1e-3); o.vy = (o.y - (o.py || o.y)) / Math.max(dt, 1e-3); const v = Math.hypot(o.vx, o.vy); if (v > 320) { o.vx *= 320 / v; o.vy *= 320 / v; } }
-      b.mode = target; b.blend = 0;
-    }
-    b.blend = Math.min(1, b.blend + dt / 1.2);
-    for (const o of B3) { o.px = o.x; o.py = o.y; }
-    if (b.mode === 'free') {
-      B3.forEach((o, i) => {
-        if (i === b.sling && b.slingT > 0) return;
-        const a = [-0.35 * (o.x - W / 2), -0.35 * (o.y - (TB_Y + 50))];
-        for (const q of B3) if (q !== o) { const dx = q.x - o.x, dy = q.y - o.y, r2 = dx * dx + dy * dy + 3600, g = GM / (r2 * Math.sqrt(r2)); a[0] += dx * g; a[1] += dy * g; }
-        o.vx += a[0] * dt; o.vy += a[1] * dt;
-        const v = Math.hypot(o.vx, o.vy), vmax = 520 * sp; if (v > vmax) { o.vx *= vmax / v; o.vy *= vmax / v; }
-      });
-      B3.forEach((o, i) => { o.x += o.vx * dt; o.y += o.vy * dt; if (contain(o, 90, true)) { o.vx *= 0.9; o.vy *= 0.9; if (i === b.sling) b.slingT = 0; } });
-    } else if (b.mode === 'eight') {
-      b.u += dt / (7.2 / sp);
-      B3.forEach((o, k) => { const [fx, fy] = fig8At(b.u + k / 3), f = b.blend < 1 ? damp(4, dt) : 1; o.x += (W / 2 + fx * 430 - o.x) * f; o.y += (TB_Y + fy * 430 - o.y) * f; });
-    } else {
-      b.lineA = (b.lineA ?? Math.random() * PI) + dt * 0.33 * sp;
-      B3.forEach((o, k) => { const off = (k - 1) * 380; o.x += (W / 2 + Math.cos(b.lineA) * off - o.x) * damp(3, dt); o.y += (TB_Y + Math.sin(b.lineA) * off - o.y) * damp(3, dt); });
-    }
+    const sp = BK.sp(b), B3 = b.bodies; // in later phases their time runs faster, which leaves every orbit as it is
+    for (const o of B3) { o.px = o.x; o.py = o.y; o.wall = false; }
+    if (b.stage) SUNS.glide(b, dt * sp); else SUNS.fly(B3, dt * sp, o => { if (contain(o, 90, true)) { o.wall = true; o.vx *= 0.9; o.vy *= 0.9; } });
     b.x = (B3[0].x + B3[1].x + B3[2].x) / 3; b.y = (B3[0].y + B3[1].y + B3[2].y) / 3;
     const was = b.tidal; b.tidal = null; // two suns closer than 260: tidal stress
     for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) if (Math.hypot(B3[i].x - B3[j].x, B3[i].y - B3[j].y) < 260) b.tidal = [i, j];
@@ -395,7 +433,7 @@ BOSS_DEFS.threebody = {
     if (b.tidal) { const [p, q] = b.tidal.map(i => b.bodies[i]); Tele.line(ctx, p.x, p.y, q.x, q.y, COL.white, 0.8, 3, [4, 6]); }
     for (const o of b.bodies) drawStar(ctx, o.x, o.y, o.ci, b.t);
   },
-  iconDraw(b, ctx, t) { for (let k = 0; k < 3; k++) { const [fx, fy] = fig8At(t / 7 + k / 3); drawStar(ctx, fx * 92, fy * 92, TB_COLS()[k], t, 0.42); } },
+  iconDraw(b, ctx, t) { const E = SUNS.eight(), n = E.length, u = t / 7 % 1 * n, i = Math.floor(u), f = u - i, z = 92 / SUNS.EIGHT; for (let k = 0; k < 3; k++) { const p = E[i % n][k], q = E[(i + 1) % n][k]; drawStar(ctx, lerp(p[0], q[0], f) * z, lerp(p[1], q[1], f) * z, TB_COLS()[k], t, 0.42); } },
   onDeath(b) {
     for (const o of b.bodies) { FX.burst(o.x, o.y, 50, 520, [o.ci, PI_.white], { life: 1, size: 5 }); FX.ring(o.x, o.y, 20, 360, 0.9, o.ci, 6); }
     FX.text(b.x, b.y - 130, 'No closed-form solution exists.', PI_.gold, { size: 22, font: 'serif', life: 2.6, vy: -14 });
