@@ -132,6 +132,7 @@ a few shortcuts such as `QCAT.debug.boss('slit')`. Each is started with `node te
 |---|---|
 | `smoke` | the autopilot plays every campaign wave, law and boss |
 | `gravity`, `mass` | do the equations give what they should? Does one cat get away from every hole? |
+| `mergers` | do black holes that circle each other become one, as the equations say, with time to fold? |
 | `fixes` | small experiments, each of them once a mistake |
 | `daily` | do two runs of the same day meet the same things? |
 | `qol` | continuing a run, pausing, second presses, controller buttons |
