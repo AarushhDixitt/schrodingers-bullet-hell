@@ -52,7 +52,7 @@ class Fighter : public Boss {
   void say(double dy, const char* words, int hue, double size, double life, double rise = -40) const { fx::text(b.x, b.y + dy, words, hue, {.size = size, .life = life, .serif = true, .vy = rise}); }
   void lastWords(const char* words, int hue, double dy = -130) const { say(dy, words, hue, 22, 2.6, -14); }
   void seen(const char* what) const { learned("boss:" + id, what); } // the player has witnessed one of its tricks
-  static void cone(Canvas& c, double x, double y, double angle, double half, Rgb col, double k); // a cone of light
+  static void cone(Canvas& c, double x, double y, double angle, double half, Rgb col, double k); // a cone of light: faint inside, so that the bullets in it stand out, with an edge you can keep away from
 
  private:
   vector<Move> moves; vector<string> deck; bool adapted = false;

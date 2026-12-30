@@ -41,7 +41,7 @@ const vector<Vec>& way() {
 
 namespace {
 void drawSun(Canvas& c, double x, double y, int hue, double t, double k = 1) {
-  halo(c, hue, x, y, 95 * k, 0.55);
+  halo(c, hue, x, y, 95 * k, 0.35);
   pen::glowing(c, [&] { c.strokeStyle = ink(PAL[hue], 0.5); c.lineWidth = 2 * k; c.beginPath(); for (int i = 0; i < 14; i++) { double a = i / 14.0 * TAU + t * 0.4, l = (52 + 10 * std::sin(t * 3 + i * 1.7)) * k; c.moveTo(x + std::cos(a) * 40 * k, y + std::sin(a) * 40 * k); c.lineTo(x + std::cos(a) * l, y + std::sin(a) * l); } c.stroke(); });
   c.fillStyle = c.radial(x - 10 * k, y - 10 * k, 4 * k, x, y, 40 * k, {{0, WHITE}, {0.45, PAL[hue]}, {1, scale(PAL[hue], 0.5)}}); c.dot(x, y, 40 * k);
 }
@@ -156,7 +156,7 @@ class ThreeBody : public Fighter {
   void onDeath() override { for (auto& s : suns) { fx::burst(s.x, s.y, 50, 520, {s.hue, Hue::white}, {.life = 1, .size = 5}); fx::ring(s.x, s.y, 20, 360, 0.9, s.hue, 6); } lastWords("No closed-form solution exists.", Hue::gold); }
 
   void draw(Canvas& c) override {
-    c.lineWidth = 3; c.cap = Cap::Round; for (auto& s : suns) drawTrail(c, s.trail, PAL[s.hue], 0.4); c.cap = Cap::Butt; drawMove(c);
+    c.lineWidth = 3; c.cap = Cap::Round; for (auto& s : suns) drawTrail(c, s.trail, PAL[s.hue], 0.18); c.cap = Cap::Butt; drawMove(c);
     if (close1 >= 0) warn::line(c, suns[close1].x, suns[close1].y, suns[close2].x, suns[close2].y, WHITE, 0.8, 3, {4, 6}); for (auto& s : suns) drawSun(c, s.x, s.y, s.hue, b.t);
   }
   void icon(Canvas& c, double t) override { auto& E = suns::eight(); size_t n = E.size(); double u = std::fmod(t / 7, 1) * double(n), z = 92 / suns::EIGHT; size_t i = size_t(u) % n, j = (i + 1) % n; double f = u - std::floor(u); for (size_t k = 0; k < 3; k++) drawSun(c, mix(E[i][k].x, E[j][k].x, f) * z, mix(E[i][k].y, E[j][k].y, f) * z, suns[k].hue, t, 0.42); }

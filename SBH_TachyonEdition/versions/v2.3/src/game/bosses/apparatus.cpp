@@ -87,7 +87,7 @@ class Apparatus : public Fighter {
   void draw(Canvas& c) override {
     if (broken) { // the walls of the box
       auto& B = world::box; c.fillStyle = ink(0x3a2a18, 0.92); c.fillRect(-200, -200, B.x0 + 200, H + 400); c.fillRect(B.x1, -200, W - B.x1 + 200, H + 400); c.fillRect(-200, B.y1, W + 400, H - B.y1 + 200); c.strokeStyle = hex(0xc9a36b); c.lineWidth = 4; c.beginPath(); c.poly({{B.x0, -20}, {B.x0, B.y1}, {B.x1, B.y1}, {B.x1, -20}}, false); c.stroke();
-      c.strokeStyle = ink(0xc9a36b, 0.35); c.lineWidth = 1.5; c.beginPath(); for (double y = 40; y < B.y1; y += 60) { c.moveTo(B.x0 - 30, y); c.lineTo(B.x0 - 6, y + 12); c.moveTo(B.x1 + 30, y); c.lineTo(B.x1 + 6, y + 12); } c.stroke();
+      c.strokeStyle = ink(0xc9a36b, 0.15); c.lineWidth = 1.5; c.beginPath(); for (double y = 40; y < B.y1; y += 60) { c.moveTo(B.x0 - 30, y); c.lineTo(B.x0 - 6, y + 12); c.moveTo(B.x1 + 30, y); c.lineTo(B.x1 + 6, y + 12); } c.stroke();
     }
     for (auto& r : rays) warn::beam(c, srcX(), srcY(), r.a, 1600, 6, Rgb{210, 255, 210}, r.t < warning() ? warn::Soon : warn::Live, b.t);
     for (auto& s : slams) { // a shadow, then the head of the hammer comes down
@@ -99,7 +99,7 @@ class Apparatus : public Fighter {
   void icon(Canvas& c, double t) override { shelf(c, 0, -10, 0.4, t, std::abs(std::sin(t * 3)), int(t * 3) % 10000); }
   void shelf(Canvas& c, double x, double y, double k, double t, double dial, int clicks) const {
     c.save(); c.translate(x, y); c.scale(k); auto box = [&](double x0, double y0, double w, double h, u32 col) { c.fillStyle = hex(col); c.fillRect(x0, y0, w, h); }; box(-270, 62, 540, 16, 0x5a3f22); box(-270, 62, 540, 4, 0x7b5a33);
-    halo(c, Hue::green, SRC_X, 30, 70, 0.55 + 0.3 * glow); c.fillStyle = hex(0x3d5a1e); c.beginPath(); c.ellipse(SRC_X, SRC_Y, 30, 26, 0.2); c.closePath(); c.fill(); c.strokeStyle = hex(0xb6ff7a); c.lineWidth = 2.5; c.stroke(); // the radioactive source
+    halo(c, Hue::green, SRC_X, 30, 70, 0.3 + 0.55 * glow); c.fillStyle = hex(0x3d5a1e); c.beginPath(); c.ellipse(SRC_X, SRC_Y, 30, 26, 0.2); c.closePath(); c.fill(); c.strokeStyle = hex(0xb6ff7a); c.lineWidth = 2.5; c.stroke(); // the radioactive source
     c.fillStyle = hex(0xe8ff8a); for (int i = 0; i < 3; i++) { double a = -PI / 2 + i * TAU / 3 + t * 0.3; c.beginPath(); c.moveTo(SRC_X + std::cos(a) * 5, SRC_Y + std::sin(a) * 5); c.arc(SRC_X, SRC_Y, 18, a - 0.5, a + 0.5); c.closePath(); c.fill(); } pen::spot(c, SRC_X, SRC_Y, 4, hex(0x3d5a1e));
     c.fillStyle = c.linear(0, 18, 0, 46, {{0, hex(0xd9dce6)}, {1, hex(0x6a7184)}}); c.fillRect(-125, 20, 78, 24); c.beginPath(); c.arc(-125, 32, 12, PI / 2, PI * 1.5); c.fill(); // Geiger tube and counter
     c.strokeStyle = hex(0x2a2140); c.lineWidth = 2; c.beginPath(); c.moveTo(-47, 32); c.quadraticCurveTo(-30, 52, -18, 30); c.stroke(); box(-20, -22, 76, 84, 0x2b2448); c.strokeStyle = hex(0x9a93c4); c.strokeRect(-20, -22, 76, 84);

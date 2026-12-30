@@ -79,5 +79,5 @@ bool Fighter::hard(const string& difficulty) {
   return true;
 }
 void Fighter::cone(Canvas& c, double x, double y, double angle, double half, Rgb col, double k) {
-  pen::glowing(c, [&] { c.fillStyle = c.radial(x, y, 60, x, y, 1500, {{0, ink(col, 0.32 * k)}, {1, ink(col, 0)}}); c.beginPath(); c.moveTo(x, y); c.arc(x, y, 1500, angle - half, angle + half); c.closePath(); c.fill(); });
+  pen::glowing(c, [&] { c.fillStyle = c.radial(x, y, 60, x, y, 1500, {{0, ink(col, 0.2 * k)}, {1, ink(col, 0.02 * k)}}); c.beginPath(); c.moveTo(x, y); c.arc(x, y, 1500, angle - half, angle + half); c.closePath(); c.fill(); for (double e : {angle - half, angle + half}) pen::line(c, x, y, x + std::cos(e) * 1500, y + std::sin(e) * 1500, ink(col, 0.55 * k), 2); });
 }

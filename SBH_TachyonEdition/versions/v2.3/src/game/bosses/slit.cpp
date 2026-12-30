@@ -9,7 +9,7 @@ double brightness(double angle, double apart, double wavelength, int n, double w
   return (std::abs(sp) < 1e-4 ? 1 : sq(std::sin(n * p) / (n * sp))) * (std::abs(q) < 1e-4 ? 1 : sq(std::sin(q) / q));
 }
 void drawGun(Canvas& c, double x, double y, double k, double t, bool hurt) {
-  c.save(); c.translate(x, y); c.scale(k); halo(c, Hue::cyan, 0, 20, 110, 0.45);
+  c.save(); c.translate(x, y); c.scale(k); halo(c, Hue::cyan, 0, 20, 110, 0.25);
   c.fillStyle = c.linear(-50, 0, 50, 0, {{0, hex(0x1b2a3a)}, {0.5, hex(0x4d6b86)}, {1, hex(0x1b2a3a)}}); c.beginPath(); c.roundRect(-46, -60, 92, 96, 10); c.fill(); c.strokeStyle = PAL[hurt ? Hue::red : Hue::cyan]; c.lineWidth = 2.5; c.stroke();
   c.strokeStyle = ink(PAL[Hue::gold], 0.75); c.lineWidth = 3; for (int i = 0; i < 5; i++) { c.beginPath(); c.ellipse(0, -44 + i * 15, 50, 5, 0, 0, PI); c.stroke(); } // its coil
   c.fillStyle = hex(0x0b1220); c.beginPath(); c.poly({{-24, 36}, {24, 36}, {12, 58}, {-12, 58}}); c.fill(); pen::fainter(c, 0.6 + 0.4 * std::sin(t * 12), [&] { pen::spot(c, 0, 58, 7, WHITE); });
@@ -86,13 +86,13 @@ class Slit : public Fighter {
   }
 
   void drawUnder(Canvas& c) override { // the screen at the bottom, and the light from the gun
-    c.fillStyle = ink(PAL[Hue::cyan], 0.06); c.fillRect(0, H - 30, W, 30); c.fillStyle = ink(0xa0f0ff, 0.75); for (Vec d : dots) c.fillRect(d.x - 1.5, H - d.y - 1.5, 3, 3); drawMove(c);
-    pen::glowing(c, [&] { c.fillStyle = c.linear(0, b.y, 0, wallY, {{0, ink(PAL[Hue::cyan], 0.18)}, {1, ink(PAL[Hue::cyan], 0.02)}}); c.beginPath(); c.poly({{b.x - 14, b.y + 56}, {b.x + 14, b.y + 56}, {b.x + 420, wallY}, {b.x - 420, wallY}}); c.fill(); });
+    c.fillStyle = ink(PAL[Hue::cyan], 0.06); c.fillRect(0, H - 30, W, 30); c.fillStyle = ink(0xa0f0ff, 0.35); for (Vec d : dots) c.fillRect(d.x - 1.5, H - d.y - 1.5, 3, 3); drawMove(c);
+    pen::glowing(c, [&] { c.fillStyle = c.linear(0, b.y, 0, wallY, {{0, ink(PAL[Hue::cyan], 0.08)}, {1, ink(PAL[Hue::cyan], 0.02)}}); c.beginPath(); c.poly({{b.x - 14, b.y + 56}, {b.x + 14, b.y + 56}, {b.x + 420, wallY}, {b.x - 420, wallY}}); c.fill(); });
   }
   void draw(Canvas& c) override {
     auto S = places(); drawGun(c, b.x, b.y, 1, b.t, b.flash > 0);
     double x0 = -60; for (size_t k = 0; k <= S.size(); k++) { // the wall, cut by the slits
-      double x1 = k < S.size() ? S[k] - 19 : W + 60; if (x1 > x0) { c.fillStyle = c.linear(0, wallY - 16, 0, wallY + 16, {{0, hex(0x2a3a50)}, {0.5, hex(0x101826)}, {1, hex(0x2a3a50)}}); c.fillRect(x0, wallY - 16, x1 - x0, 32); for (int s : {-16, 16}) pen::line(c, x0, wallY + s, x1, wallY + s, ink(PAL[Hue::cyan], 0.8), 2); } if (k < S.size()) x0 = S[k] + 19;
+      double x1 = k < S.size() ? S[k] - 19 : W + 60; if (x1 > x0) { c.fillStyle = c.linear(0, wallY - 16, 0, wallY + 16, {{0, hex(0x2a3a50)}, {0.5, hex(0x101826)}, {1, hex(0x2a3a50)}}); c.fillRect(x0, wallY - 16, x1 - x0, 32); for (int s : {-16, 16}) pen::line(c, x0, wallY + s, x1, wallY + s, ink(0x78aac8, 0.6), 2); } if (k < S.size()) x0 = S[k] + 19;
     }
     for (int k = 0; k < int(S.size()); k++) { double x = S[size_t(k)]; halo(c, sprites::glow(Hue::cyan), x, wallY, 30, 0.8); if (k == watched && !single) { pen::oval(c, x, wallY, 34, 18, 0, PAL[Hue::gold], 2.5); pen::word(c, "WATCHED", x, wallY + 40, Font{Type::HudBold, 10}, PAL[Hue::gold]); } }
   }

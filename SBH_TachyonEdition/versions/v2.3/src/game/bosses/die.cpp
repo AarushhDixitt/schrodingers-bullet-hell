@@ -109,7 +109,7 @@ class Die : public Fighter {
   }
   void draw(Canvas& c) override {
     for (auto* A : {&a1, &a2}) if (state == Act && A->pattern == 3) for (int k = 0; k < 3; k++) warn::beam(c, b.x, b.y, laser + k * TAU / 3, 1500, 9, WHITE, A->t < 0.8 * tele() ? warn::Soon : warn::Live, b.t);
-    halo(c, stun > 0 ? Hue::red : Hue::violet, b.x, b.y, 160, 0.3); solid(c, b.x, b.y); if (stun > 0) pen::word(c, "STUNNED", b.x, b.y - 110, Font{Type::HudBold, 18}, PAL[Hue::red]);
+    halo(c, stun > 0 ? Hue::red : Hue::violet, b.x, b.y, 160, 0.15); solid(c, b.x, b.y); if (stun > 0) pen::word(c, "STUNNED", b.x, b.y - 110, Font{Type::HudBold, 18}, PAL[Hue::red]);
   }
   void icon(Canvas& c, double t) override { q = Turn::about({0.4, 1, 0.3}, t * 0.8); halo(c, Hue::violet, 0, 0, 125, 0.3); pen::at(c, 0, 0, 0, 0.85, [&] { solid(c, 0, 0); }); }
   void solid(Canvas& c, double x, double y) { // the faces that can be seen, the farthest first, with a little perspective
@@ -123,7 +123,7 @@ class Die : public Fighter {
       } else {
         auto on = [&](double s, double t) { return put(f->out + f->across * s + f->down * t); };
         c.poly({on(-1, -1), on(1, -1), on(1, 1), on(-1, 1)}); c.fillStyle = ink(Rgb{22 + 30 * light, 18 + 22 * light, 44 + 50 * light}, 0.97); c.fill(); c.strokeStyle = ink(0xb080ff, 0.9); c.lineWidth = 3; c.stroke();
-        for (Vec p : PIPS[f->number]) { Vec o = on(p.x, p.y); pen::spot(c, o.x, o.y, (f->number == 1 ? 13 : 8.5) * std::sqrt(z), f->number == 1 ? PAL[Hue::red] : hex(0xd9d3f3)); }
+        for (Vec p : PIPS[f->number]) { Vec o = on(p.x, p.y); pen::spot(c, o.x, o.y, (f->number == 1 ? 13 : 8.5) * std::sqrt(z), f->number == 1 ? PAL[Hue::red] : hex(0x8d84b5)); } // the pips stay darker than any bullet
       }
     }
   }

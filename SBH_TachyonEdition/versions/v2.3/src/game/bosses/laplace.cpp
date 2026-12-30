@@ -76,8 +76,8 @@ class Laplace : public Fighter {
   void icon(Canvas& c, double t) override { for (int k = 0; k < 3; k++) hands[k] = t * HANDS[k].speed; pen::at(c, 0, 12, 0, 0.8, [&] { clock(c, 0, 0, t); }); }
   void clock(Canvas& c, double x, double y, double t) {
     static const char* EQUATIONS[] = {"F = ma", "ẍ = −∇V", "δS = 0", "L = T − V", "ṗ = −∂H/∂q", "x(t + dt)", "dS/dt ≥ 0", "∂ρ/∂t + ∇·J = 0", "ω = dθ/dt", "q̇ = ∂H/∂p"}, *HOURS[] = {"XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"};
-    for (int k = 0; k < 10; k++) { double a = k / 10.0 * TAU + t * 0.35, r = 150 + k % 3 * 22; pen::word(c, EQUATIONS[k], x + std::cos(a) * r, y + std::sin(a) * r * 0.62, Font{Type::TextItalic, 17}, ink(PAL[Hue::gold], 0.7), Base::Middle); }
-    halo(c, Hue::gold, x, y, 160); c.save(); c.translate(x, y); c.fillStyle = hex(0x2a1f10); c.strokeStyle = PAL[Hue::gold]; c.lineWidth = 3;
+    for (int k = 0; k < 10; k++) { double a = k / 10.0 * TAU + t * 0.35, r = 150 + k % 3 * 22; pen::word(c, EQUATIONS[k], x + std::cos(a) * r, y + std::sin(a) * r * 0.62, Font{Type::TextItalic, 17}, ink(PAL[Hue::gold], 0.3), Base::Middle); }
+    halo(c, Hue::gold, x, y, 160, 0.4); c.save(); c.translate(x, y); c.fillStyle = hex(0x2a1f10); c.strokeStyle = PAL[Hue::gold]; c.lineWidth = 3;
     for (int s : {-1, 1}) { c.beginPath(); c.moveTo(s * 40, -74); c.quadraticCurveTo(s * 70, -120, s * 96, -138); c.quadraticCurveTo(s * 72, -100, s * 66, -60); c.closePath(); c.fill(); c.stroke(); } // horns
     pen::spot(c, 0, 0, 88, hex(0x17120a)); pen::circle(c, 0, 0, 88, PAL[Hue::gold], 5); c.lineWidth = 2; c.beginPath(); for (int k = 0; k < 60; k++) { double a = k / 60.0 * TAU, r = k % 5 ? 80 : 72; c.moveTo(std::cos(a) * r, std::sin(a) * r); c.lineTo(std::cos(a) * 86, std::sin(a) * 86); } c.stroke();
     for (int k = 0; k < 12; k++) { double a = k / 12.0 * TAU - PI / 2; pen::word(c, HOURS[k], std::cos(a) * 61, std::sin(a) * 61, Font{Type::TextBold, 13}, PAL[Hue::gold], Base::Middle); }

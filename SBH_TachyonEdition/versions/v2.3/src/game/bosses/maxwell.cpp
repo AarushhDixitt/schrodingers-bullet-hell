@@ -98,7 +98,7 @@ class Maxwell : public Fighter {
     c.fillStyle = ink(0xece7ff, 0.12); c.fillRect(x - w / 2, y + 26, w, 4); c.fillStyle = PAL[weak ? Hue::cyan : Hue::red]; c.fillRect(x - w / 2, y + 26, w * least(1, weak ? erase / 4 : double(bits) / MEMORY), 4);
   }
   void drawUnder(Canvas& c) override { // both halves glow in the colour of their temperature
-    pen::glowing(c, [&] { for (int k : {0, 1}) { Rgb t = warmth(k); c.fillStyle = c.linear(wallX, 0, k ? W : 0, 0, {{0, ink(t, 0.13)}, {1, ink(t, 0.02)}}); if (k) c.fillRect(wallX, 0, W - wallX, H); else c.fillRect(0, 0, wallX, H); } });
+    pen::glowing(c, [&] { for (int k : {0, 1}) { Rgb t = warmth(k); c.fillStyle = c.linear(wallX, 0, k ? W : 0, 0, {{0, ink(t, 0.06)}, {1, ink(t, 0.02)}}); if (k) c.fillRect(wallX, 0, W - wallX, H); else c.fillRect(0, 0, wallX, H); } });
   }
   void lights(Canvas& c) const { // its memory, four bits to a light, from its left side over the top to the right one. Forgetting puts them out again, the last one first
     bool weak = erase > 0; double full = weak ? erase / 4 * LIGHTS : double(bits) * LIGHTS / MEMORY; bool nearly = !weak && full >= LIGHTS * 0.75;
@@ -117,11 +117,11 @@ class Maxwell : public Fighter {
     };
     wall(-20, top); wall(low, H + 20); c.fillStyle = hex(0x2b2140); c.strokeStyle = PAL[Hue::gold]; c.lineWidth = 2;
     if (panel > 1) for (double y : {top, low - panel}) { c.fillRect(wallX - 7, y, 14, panel); c.strokeRect(wallX - 7, y, 14, panel); } // the two halves of the door
-    if (gap > 0.5) pen::glowing(c, [&] { pen::fainter(c, 0.5 * gap, [&] { c.drawImage(sprites::soft(Hue::gold, 64), wallX - 50, top, 100, DOOR); }); });
+    if (gap > 0.5) pen::glowing(c, [&] { pen::fainter(c, 0.3 * gap, [&] { c.drawImage(sprites::soft(Hue::gold, 64), wallX - 50, top, 100, DOOR); }); });
     c.strokeStyle = hex(0x8f88b8); c.lineWidth = 3; c.beginPath(); c.moveTo(wallX, b.y); c.lineTo(wallX + (player.x >= wallX ? 30 : -30), (b.y + doorY) / 2); c.lineTo(wallX, doorY > b.y ? top : low); c.stroke(); // its lever
     string memory; if (erase > 0) memory = "kT ln 2 · kT ln 2 · kT ln 2"; else { memory = tape.size() > 22 ? tape.substr(tape.size() - 22) : tape; for (size_t n = memory.size(); n < 22; n++) memory = "·" + memory; }
-    pen::word(c, memory, b.x, b.y - 118, Font{Type::HudBold, 12}, erase > 0 ? ink(PAL[Hue::cyan], std::sin(b.t * 30) > 0 ? 1 : 0.3) : ink(0xece7ff, 0.7));
-    halo(c, erase > 0 ? Hue::ice : Hue::red, b.x, b.y, 110, 0.2); lights(c); pen::at(c, wallX, 0, 0, 1, [&] { demon.draw(c); }); drawMove(c);
+    pen::word(c, memory, b.x, b.y - 118, Font{Type::HudBold, 12}, erase > 0 ? ink(PAL[Hue::cyan], std::sin(b.t * 30) > 0 ? 1 : 0.3) : ink(0xece7ff, 0.35));
+    halo(c, erase > 0 ? Hue::ice : Hue::red, b.x, b.y, 110, 0.12); lights(c); pen::at(c, wallX, 0, 0, 1, [&] { demon.draw(c); }); drawMove(c);
   }
   void icon(Canvas& c, double t) override { // on a pole of its own: at work, aiming, dizzy
     double n = fract(t * 0.12); if (iconT < 0) { demon = DemonPuppet(0); iconT = t - 0.05; } demon.step(clamp(t - iconT, 0, 0.05), std::sin(t * 1.3) * 26, 200, std::sin(t) * 120, n > 0.8 ? DemonPuppet::Dizzy : n > 0.55 && n < 0.7 ? DemonPuppet::Aims : DemonPuppet::Work); iconT = t;

@@ -93,7 +93,7 @@ class Observer : public Fighter {
   void draw(Canvas& c) override { drawMove(c); eye(c, b.x, b.y, b.t); }
   void icon(Canvas& c, double t) override { open = std::fmod(t, 5) > 4.8 ? 0.1 : 1; pupX = std::cos(t * 0.9) * 26; pupY = std::sin(t * 1.3) * 18; eye(c, 0, 0, t); }
   void eye(Canvas& c, double x, double y, double t) {
-    bool angry = phase >= 2; double ry = 72 * most(0.04, open); halo(c, Hue::pink, x, y, 140, 0.35);
+    bool angry = phase >= 2; double ry = 72 * most(0.04, open); halo(c, Hue::pink, x, y, 140, 0.2);
     c.save(); c.translate(x, y); c.save(); c.beginPath(); c.ellipse(0, 0, 86, ry); c.clip();
     c.fillStyle = c.radial(-20, -20, 10, 0, 0, 90, {{0, hex(0xa9a1c9)}, {0.7, hex(angry ? 0x7a4a63 : 0x5d5585)}, {1, hex(angry ? 0x4a1830 : 0x2c2650)}}); c.fillRect(-90, -80, 180, 160);
     if (angry) { c.strokeStyle = ink(0xc81432, 0.55); c.lineWidth = 1.6; c.beginPath(); for (int k = 0; k < 9; k++) { double a = k / 9.0 * TAU + 0.3; c.moveTo(std::cos(a) * 88, std::sin(a) * 74); c.quadraticCurveTo(std::cos(a + 0.2) * 60, std::sin(a + 0.25) * 52, std::cos(a - 0.1) * 42, std::sin(a - 0.1) * 36); } c.stroke(); } // veins

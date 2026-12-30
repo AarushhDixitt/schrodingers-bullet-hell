@@ -73,7 +73,7 @@ class Bell : public Fighter {
   }
   void draw(Canvas& c) override {
     for (auto& p : plans) pen::line(c, p.x, p.y, p.x + std::cos(p.a) * 34, p.y + std::sin(p.a) * 34, ink(WHITE, 0.25 + 0.55 * clamp(1 - p.t / 1.4, 0, 1)), 1.5); drawMove(c);
-    for (int k : {0, 1}) { Vec p = place(k); warn::line(c, b.x, b.y, p.x, p.y, broken > 0 ? WHITE : PAL[Hue::pink], 0.35, 3, {10, 8}); detector(c, k, p.x, p.y, b.t); } core(c, b.x, b.y, 1, b.t);
+    for (int k : {0, 1}) { Vec p = place(k); warn::line(c, b.x, b.y, p.x, p.y, broken > 0 ? WHITE : PAL[Hue::pink], broken > 0 ? 0.35 : 0.14, 3, {10, 8}); detector(c, k, p.x, p.y, b.t); } core(c, b.x, b.y, 1, b.t);
   }
   void icon(Canvas& c, double t) override { det[0].set = int(t / 1.3) % 2; det[1].set = int(t / 1.7) % 2; warn::line(c, -70, 30, 70, 30, PAL[Hue::pink], 0.35, 3, {8, 6}); for (int k : {0, 1}) detector(c, k, k ? 95 : -95, 30, t); core(c, 0, -10, 0.8, t); }
   void detector(Canvas& c, int k, double x, double y, double t) const {
@@ -82,7 +82,7 @@ class Bell : public Fighter {
     pen::word(c, SETTING[k][D.set], x, y + 10, Font{Type::TextBoldItalic, 12}, WHITE, Base::Middle);
   }
   void core(Canvas& c, double x, double y, double k, double t) const { // a padlock: everything is local, real and locked in advance
-    bool v = broken > 0; halo(c, v ? Hue::white : Hue::pink, x, y, 150 * k, 0.4 + (v ? 0.3 * std::sin(t * 12) : 0)); c.save(); c.translate(x, y); c.scale(k); Ink edge = v ? WHITE : PAL[Hue::pink];
+    bool v = broken > 0; halo(c, v ? Hue::white : Hue::pink, x, y, 150 * k, v ? 0.4 + 0.3 * std::sin(t * 12) : 0.2); c.save(); c.translate(x, y); c.scale(k); Ink edge = v ? WHITE : PAL[Hue::pink];
     c.fillStyle = hex(0x1d1233); c.strokeStyle = edge; c.lineWidth = 3; c.beginPath(); c.roundRect(-52, -40, 104, 84, 14); c.fill(); c.stroke(); pen::arc(c, 0, -40, 26, PI, TAU, edge, 3); pen::word(c, v ? "S > 2" : "S ≤ 2", 0, 0, Font{Type::TextBoldItalic, 24}, v ? WHITE : hex(0xffb0e6), Base::Middle);
     for (int i = 0; i < 4; i++) { c.fillStyle = ink(WHITE, tested[i] ? 1 : 0.14); c.fillRect(-30 + i * 16, 24, 12, 8); } c.restore();
   }

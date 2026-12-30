@@ -6,7 +6,7 @@ namespace {
 constexpr double FLASH = 0.35;                                    // how long a discharge lasts
 
 void drawDees(Canvas& c, double x, double y, double turn, double t, double k = 1, bool hurt = false) { // the two half discs a real cyclotron has, called dees
-  c.save(); c.translate(x, y); c.rotate(turn); c.scale(k); halo(c, Hue::ice, 0, 0, 130, 0.4); bool swap = std::sin(t * 7) > 0;
+  c.save(); c.translate(x, y); c.rotate(turn); c.scale(k); halo(c, Hue::ice, 0, 0, 130, 0.25); bool swap = std::sin(t * 7) > 0;
   for (int s : {-1, 1}) { c.fillStyle = c.linear(s * 70, -60, 0, 60, {{0, hex(0x3b4a66)}, {1, hex(0x141c2c)}}); c.beginPath(); c.arc(s * 9, 0, 66, s < 0 ? PI / 2 : -PI / 2, s < 0 ? PI * 1.5 : PI / 2); c.closePath(); c.fill(); c.strokeStyle = (s > 0) == swap ? PAL[Hue::red] : hex(0x5a8cff); c.lineWidth = 3; c.stroke(); }
   pen::spot(c, 0, 0, 9, hex(hurt ? 0xffd0d8 : 0xe6f6ff)); c.restore();
 }
@@ -47,7 +47,7 @@ class Cyclotron : public Fighter {
   void onDeath() override { lastWords("Field collapsed.", Hue::ice, -120); for (int k = 0; k < 8; k++) { double a = rnd(TAU); fx::track(b.x + std::cos(a) * 120, b.y + std::sin(a) * 120, 4, {Hue::ice, Hue::white}, 520); } }
 
   void drawUnder(Canvas& c) override { // the field all over the arena: a dot in a ring comes out of the screen, a cross goes into it
-    const View& v = game.view; Ink col = ink(theme::now.hot, clamp(std::abs(B) * 0.22, 0, 0.3)); if (col.a < 0.01) return; c.strokeStyle = c.fillStyle = col; c.lineWidth = 1.5;
+    const View& v = game.view; Ink col = ink(theme::now.hot, clamp(std::abs(B) * 0.16, 0, 0.22)); if (col.a < 0.01) return; c.strokeStyle = c.fillStyle = col; c.lineWidth = 1.5;
     for (double x = std::floor(v.x0 / 160) * 160 + 80; x < v.x1; x += 160) for (double y = std::floor(v.y0 / 160) * 160 + 80; y < v.y1; y += 160) { c.ring(x, y, 9); if (B >= 0) c.dot(x, y, 2.5); else { c.seg(x - 6, y - 6, x + 6, y + 6); c.seg(x + 6, y - 6, x - 6, y + 6); } }
   }
   void draw(Canvas& c) override {
