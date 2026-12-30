@@ -109,9 +109,15 @@ BOSS_DEFS.maxwell = {
     if ((P.x - Wl.x) * sd < m) { P.x = Wl.x + sd * m; P.vx = sd > 0 ? Math.max(0, P.vx) : Math.min(0, P.vx); }
     b.pside = sd;
   },
-  hit: (b, x, y) => (BK.circle(b, x, y, 46) || Math.abs(x - b.x) < 30 && y > b.y && y < b.y + 165 ? 1 : 0), // head, body and legs
+  // the puppet, brought up to now: what is drawn is what your shots hit
+  demon(b) {
+    const D = b.demon ||= new DemonPuppet(b.y), dt = b.demonT === undefined ? 0.4 : Math.min(0.1, b.t - b.demonT);
+    if (dt > 0) { D.step(dt, b.y, Player.x - b.wx, Player.y, b.erase > 0 ? 'dizzy' : b.atk === 'effuse' || b.atk === 'shutter' ? 'fire' : '', b.wx - (b.demonX ?? b.wx)); b.demonT = b.t; b.demonX = b.wx; }
+    return D;
+  },
+  hit(b, x, y) { return this.demon(b).on(x - b.wx, y) ? 1 : 0; },
   window: b => b.erase > 0 && 'ERASING',
-  touch: (b, x, y, hr) => BK.circle(b, x, y, 38 + hr),
+  touch(b, x, y, hr) { const h = this.demon(b).p.head; return (x - b.wx - h.x) ** 2 + (y - h.y) ** 2 < (38 + hr) ** 2; },
   hud(b, c, x, y) {
     const mine = Player.x < b.wx ? 0 : 1;
     c.font = fontSerif(16); c.textAlign = 'center'; c.fillStyle = '#ece7ff';
@@ -141,9 +147,12 @@ BOSS_DEFS.maxwell = {
     ctx.fillStyle = b.erase > 0 ? (Math.sin(b.t * 30) > 0 ? '#4cf2ff' : 'rgba(76,242,255,.3)') : 'rgba(236,231,255,.7)';
     ctx.fillText(b.erase > 0 ? 'kT ln 2 · kT ln 2 · kT ln 2' : b.tape.slice(-22).padStart(22, '·'), b.x, b.y - 118);
     halo(ctx, b.erase > 0 ? PI_.ice : PI_.red, b.x, b.y, 110, 0.2); this.lights(b, ctx);
-    drawDemon(ctx, b.x, b.y, 1, Player.x >= b.wx ? 1 : -1, b.y, b.erase > 0 ? 'dizzy' : b.atk === 'effuse' || b.atk === 'shutter' ? 'fire' : '', b.lookA || 0, b.t);
+    ctx.save(); ctx.translate(b.wx, 0); this.demon(b).draw(ctx); ctx.restore();
   },
-  iconDraw(b, ctx, t) { ctx.fillStyle = '#4a4266'; ctx.fillRect(-5, -120, 10, 240); drawDemon(ctx, 0, -32, 0.74, 1, t * 24, Math.sin(t * 0.5) > 0.85 ? 'dizzy' : Math.sin(t * 0.5) < -0.6 ? 'fire' : '', 0.3 + Math.sin(t) * 0.3, t); },
+  iconDraw(b, ctx, t) {
+    const D = b.demon ||= new DemonPuppet(0), n = (t * 0.12) % 1; ctx.fillStyle = '#4a4266'; ctx.fillRect(-23, -120, 10, 240); ctx.save(); ctx.translate(-18, -32); ctx.scale(0.66, 0.66);
+    D.step(Math.min(0.05, t - (b.demonT ?? t - 0.05)), Math.sin(t * 1.3) * 26, 200, Math.sin(t) * 120, n > 0.8 ? 'dizzy' : n > 0.55 && n < 0.7 ? 'fire' : ''); b.demonT = t; D.draw(ctx); ctx.restore();
+  },
   cleanup() { Game.wall = null; },
   onDeath(b) {
     Game.wall = null;

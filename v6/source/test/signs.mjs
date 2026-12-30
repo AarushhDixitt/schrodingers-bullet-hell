@@ -37,8 +37,12 @@ r = await ev(() => { const Q = QCAT, D = Q.BOSS_DEFS.oscillator, b = T.boss('osc
 check('Oscillator: when the ring closes the bullets are at the dot', r.n > 5 && r.half < 25 && r.most < 12, r);
 if (out) { for (let k = 0; k < 40; k++) if (await ev(() => { QCAT.debug.ff(0.3); return QCAT.BOSS_DEFS.oscillator.homes().some(h => h.t < 0.7); })) break; await shot('oscillator'); }
 
-r = await ev(() => { const Q = QCAT, D = Q.BOSS_DEFS.maxwell, b = T.boss('maxwell'), far = b.x + 60; return [D.hit(b, b.x, b.y), D.hit(b, b.x + 20, b.y + 90), D.hit(b, b.x, b.y + 150), D.hit(b, far, b.y + 90), D.hit(b, b.x, b.y - 70)].join(); });
-check('Maxwell: shots hit the head, the body and the legs, not the air beside them', r === '1,1,1,0,0', r);
+r = await ev(() => { const Q = QCAT, D = Q.BOSS_DEFS.maxwell, b = T.boss('maxwell'), at = (dx, dy) => D.hit(b, b.wx + dx, dy), o = [];
+  for (const erase of [0, 3]) { b.erase = erase; for (let k = 0; k < 40; k++) { b.t += 0.05; D.demon(b); } const { head: h, hip: p, fA, fB } = b.demon.p; o.push(at(h.x, h.y), at((h.x + p.x) / 2, (h.y + p.y) / 2), at((p.x + fA.x + fB.x + p.x) / 4, (p.y * 2 + fA.y + fB.y) / 4), at(h.x + 60, h.y), at(h.x - 60, h.y), at(h.x, h.y - 60), at(p.x + 60, p.y)); } return o.join(); });
+check('Maxwell: shots hit the head, the trunk and the legs where they are drawn, not the air beside them', r === '1,1,1,0,0,0,0,1,1,1,0,0,0,0', r);
+r = await ev(() => { const Q = QCAT, D = Q.BOSS_DEFS.maxwell, b = T.boss('maxwell'), o = { on: 0, n: 0, starts: 0, ok: true }; let was = 0; b.erase = 0; b.atk = null;
+  for (let k = 0; k < 3600; k++) { b.t += 1 / 60; const w = D.demon(b).twirl; o.n++; if (w > 0) o.on++; if (w > 0 && !was) o.starts++; was = w; for (const q of Object.values(b.demon.p)) if (!(Math.abs(q.x) < 200)) o.ok = false; } return o; });
+check('Maxwell: twirls the fork now and then, at most a quarter of the time', r.ok && r.starts >= 5 && r.on / r.n < 0.25, r);
 r = await ev(() => { const b = T.boss('threebody'), w = QCAT.Mass.wells([]); return [w.length, b.bodies.every(o => w.some(q => q[0] === o.x && q[1] === o.y)), w.some(q => q[0] === b.x && q[1] === b.y)].join(); });
 check('Three-Body: a dent under each sun, none in the middle', r === '3,true,false' || r === '4,true,false', r);
 if (out) { await ev(() => { T.boss('threebody'); QCAT.debug.ff(4, false); }); await shot('threebody'); }

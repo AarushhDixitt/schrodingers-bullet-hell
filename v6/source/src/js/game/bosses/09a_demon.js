@@ -1,83 +1,106 @@
 // ===== What Maxwell's Demon looks like (the fight itself is in 09b_bosses.js) =====
-// Whole: head, body, a hand and two hooves on the pole, tail, and a fork that is a Ψ. The head stays at (x, y), where it is hit.
-// side: 1 when the cat is on the right. climb: how far along the pole. mode: '' at work, 'fire' the fork points at the cat (look), 'dizzy' it hangs while it erases
-const DEMON = { hot: '#ff5a48', cold: '#56b8ff', hotD: '#5a1220', coldD: '#12305e', ink: '#0d0713' };
-function demonJoint(ax, ay, bx, by, l1, l2, bend) { // where the elbow or knee is, between a shoulder and a hand
-  const dx = bx - ax, dy = by - ay, d = Math.min(Math.hypot(dx, dy) || 1, l1 + l2 - 0.5), a = Math.atan2(dy, dx), c = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
-  return [ax + Math.cos(a + bend * c) * l1, ay + Math.sin(a + bend * c) * l1];
+// A puppet: head, hips, hands and feet each hang on a spring, so arms, legs, fork and tail follow through by themselves. It scampers up the
+// pole, slides down it like a firefighter, leans out on the cat's side and peeks round the other. x = 0 is the pole, y is the arena's.
+const DEMON = { hot: '#c93027', cold: '#246fc4', hot2: '#8c1b2c', cold2: '#174689', line: '#d8b49e', ink: '#140a1c' };
+class DemonPoint {
+  constructor(x, y) { this.x = x; this.y = y; this.vx = this.vy = 0; }
+  to(x, y, k, dt) { const c = 1.24 * Math.sqrt(k); this.vx += ((x - this.x) * k - this.vx * c) * dt; this.vy += ((y - this.y) * k - this.vy * c) * dt; this.x += this.vx * dt; this.y += this.vy * dt; }
 }
-function drawDemon(ctx, x, y, s, side, climb, mode, look, t) {
-  const D = DEMON, d = side, diz = mode === 'dizzy', fire = mode === 'fire', cl = Math.sin(climb * 0.05), br = Math.sin(t * 2.4);
-  const rim = k => (k < 0 ? D.hot : D.cold), skin = k => (k < 0 ? D.hotD : D.coldD);
-  const poly = pts => { ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); };
-  const part = (a, b, r0, r1) => { const an = Math.atan2(b[1] - a[1], b[0] - a[0]); ctx.beginPath(); ctx.arc(a[0], a[1], r0, an + PI / 2, an + PI * 1.5); ctx.arc(b[0], b[1], r1, an - PI / 2, an + PI / 2); ctx.closePath(); }; // a tapered piece of a limb
-  const limb = (a, j, b, r, k) => { // both pieces outlined first, then filled, so the joint has no seam
-    ctx.strokeStyle = rim(k); ctx.lineWidth = 4.4; for (const q of [0, 1]) { q ? part(j, b, r[1], r[2]) : part(a, j, r[0], r[1]); ctx.stroke(); }
-    ctx.fillStyle = skin(k); for (const q of [0, 1]) { q ? part(j, b, r[1], r[2]) : part(a, j, r[0], r[1]); ctx.fill(); }
-  };
-  const fist = (hx, hy, k, a = 0) => { // four fingers round the pole or the fork, with claws
-    ctx.save(); ctx.translate(hx, hy); ctx.rotate(a); ctx.fillStyle = skin(k); ctx.strokeStyle = rim(k); ctx.lineWidth = 2;
-    for (let i = -1.5; i < 2; i++) { ctx.beginPath(); ctx.roundRect(-10, i * 5.6 - 3, 20, 6, 3); ctx.fill(); ctx.stroke(); }
-    ctx.restore();
-  };
-  const hoof = (hx, hy, k) => { ctx.fillStyle = D.ink; ctx.strokeStyle = rim(k); ctx.lineWidth = 2.2; poly([[hx + k * 7, hy - 9], [hx - k * 5, hy - 5], [hx - k * 8, hy + 8], [hx + k * 4, hy + 11]]); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(hx - k * 1, hy + 9); ctx.lineTo(hx + k * 1, hy + 1); ctx.stroke(); };
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const hand = [0, -70 + cl * 7], swing = diz ? Math.sin(t * 2.1) * 0.13 : 0;
-  ctx.translate(hand[0], hand[1]); ctx.rotate(swing); ctx.translate(-hand[0], -hand[1]); // dizzy, it swings from one hand
-  const hip = 106;
-  // tail
-  const wag = Math.sin(t * 2.3), T = diz ? [[-d * 6, hip], [-d * 34, hip + 26], [-d * 58, hip + 52], [-d * (50 + wag * 5), hip + 96]] : [[-d * 6, hip], [-d * 40, hip + 58], [-d * 104, hip + 34], [-d * (80 + wag * 7), 74 + wag * 5]];
-  const at = u => [0, 1].map(i => (1 - u) ** 3 * T[0][i] + 3 * (1 - u) ** 2 * u * T[1][i] + 3 * (1 - u) * u * u * T[2][i] + u ** 3 * T[3][i]), L = [], R2 = [];
-  for (let k = 0; k <= 20; k++) { const u = k / 20, p = at(u), q = at(Math.min(1, u + 0.02)), o = at(Math.max(0, u - 0.02)), a = Math.atan2(q[1] - o[1], q[0] - o[0]) + PI / 2, w = 6 * (1 - u) + 1.8; L.push([p[0] + Math.cos(a) * w, p[1] + Math.sin(a) * w]); R2.unshift([p[0] - Math.cos(a) * w, p[1] - Math.sin(a) * w]); }
-  poly([...L, ...R2]); ctx.strokeStyle = rim(-d); ctx.lineWidth = 4.4; ctx.stroke(); ctx.fillStyle = skin(-d); ctx.fill();
-  { const e = at(1), o = at(0.96); ctx.save(); ctx.translate(e[0], e[1]); ctx.rotate(Math.atan2(e[1] - o[1], e[0] - o[0]) + PI / 2); ctx.beginPath(); ctx.moveTo(0, -24); ctx.quadraticCurveTo(4, -8, 14, 3); ctx.quadraticCurveTo(5, 0, 0, 4); ctx.quadraticCurveTo(-5, 0, -14, 3); ctx.quadraticCurveTo(-4, -8, 0, -24); ctx.closePath(); ctx.fillStyle = rim(-d); ctx.fill(); ctx.restore(); }
-  // legs: one hoof high, one low, both on the pole
-  for (const k of [-d, d]) {
-    const up = k === d ? 1 : -1, foot = diz ? [k * 15 - swing * 90, hip + 82 + up * -5] : [k * 15, hip + 60 - up * 11 + up * cl * 8], h = [k * 11, hip - 2], j = demonJoint(h[0], h[1], foot[0], foot[1], 43, 45, k > 0 ? -1 : 1);
-    limb(h, j, foot, [13, 9.5, 5.5], k); hoof(foot[0] - k * 1, foot[1] + 5, k);
+class DemonPuppet {
+  constructor(y) {
+    Object.assign(this, { y, vy: 0, t: rand(0, 9), mode: '', side: 1, cyc: 0, look: [1, 0], whee: 0, roll: 0, sq: 0, blink: 1, blinkT: 1, recoil: 0, jab: 0.35, fa: 0.2, fav: 0, tail: 0, tailV: 0, lift: 0, twirl: 0, twirlT: 2.5 });
+    this.p = {}; for (const [n, x, dy] of [['head', 26, 0], ['hip', 40, 74], ['hA', 0, -60], ['hB', 76, 34], ['fA', -6, 122], ['fB', 8, 138]]) this.p[n] = new DemonPoint(x, y + dy);
   }
-  // the arm that holds the pole
-  { const sh = [-d * 25, 47], j = demonJoint(sh[0], sh[1], hand[0] - d * 8, hand[1] + 2, 70, 76, -d); limb(sh, j, [hand[0] - d * 8, hand[1] + 2], [10, 7.5, 6], -d); fist(hand[0], hand[1], -d); }
-  // trunk: wide shoulders, thin waist, hot on one side and cold on the other
-  const b = br * 1.2, trunk = () => { ctx.beginPath(); ctx.moveTo(0, 30); ctx.quadraticCurveTo(24, 31, 35 + b, 42); ctx.quadraticCurveTo(39 + b, 56, 27, 70); ctx.quadraticCurveTo(16, 82, 17, 94); ctx.quadraticCurveTo(21, 108, 11, 116); ctx.quadraticCurveTo(0, 121, -11, 116); ctx.quadraticCurveTo(-21, 108, -17, 94); ctx.quadraticCurveTo(-16, 82, -27, 70); ctx.quadraticCurveTo(-39 - b, 56, -35 - b, 42); ctx.quadraticCurveTo(-24, 31, 0, 30); ctx.closePath(); };
-  const two = (a, b2, w = 40) => { const g = ctx.createLinearGradient(-w, 0, w, 0); g.addColorStop(0, a); g.addColorStop(0.49, a); g.addColorStop(0.51, b2); g.addColorStop(1, b2); return g; };
-  trunk(); ctx.strokeStyle = two(D.hot, D.cold); ctx.lineWidth = 4.4; ctx.stroke(); ctx.fillStyle = two(D.hotD, D.coldD); ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = two('rgba(255,140,120,.55)', 'rgba(150,210,255,.55)'); ctx.beginPath(); for (const k of [-1, 1]) { ctx.moveTo(k * 3, 66); ctx.quadraticCurveTo(k * 16, 70, k * 26, 60); for (const yy of [78, 88, 98]) { ctx.moveTo(k * 3, yy); ctx.lineTo(k * 10, yy - 2); } } ctx.stroke();
-  // the fork and the hand that carries it
-  const sh = [d * 27, 48], dir = Math.cos(look) * d > 0.25 ? look : Math.atan2(Math.sin(look), d * 0.35), jab = fire ? 50 + 7 * Math.sin(t * 16) : 0;
-  const fh = diz ? [d * 48, 112] : fire ? [sh[0] + Math.cos(dir) * jab, sh[1] + 4 + Math.sin(dir) * jab] : [d * 70, 60 + br * 2], fa = diz ? d * 2.75 : fire ? dir + PI / 2 : d * (0.16 + br * 0.02);
-  ctx.save(); ctx.translate(fh[0], fh[1]); ctx.rotate(fa);
-  const F = fire ? '#fff0b8' : diz ? '#7f78a6' : '#ffc53d', fork = () => { ctx.beginPath(); ctx.moveTo(0, 74); ctx.lineTo(0, -92); ctx.moveTo(-19, -84); ctx.bezierCurveTo(-22, -58, -12, -50, 0, -50); ctx.bezierCurveTo(12, -50, 22, -58, 19, -84); };
-  if (fire) halo(ctx, PI_.orange, 0, -76, 54, 0.45);
-  fork(); ctx.strokeStyle = D.ink; ctx.lineWidth = 9; ctx.stroke(); fork(); ctx.strokeStyle = F; ctx.lineWidth = 4; ctx.stroke();
-  ctx.fillStyle = F; for (const k of [-1, 0, 1]) { const tx = k * 19, ty = k ? -84 : -92; ctx.beginPath(); ctx.moveTo(tx + k * 1.5, ty - 20); ctx.quadraticCurveTo(tx + 3, ty - 6, tx + 8, ty + 3); ctx.lineTo(tx, ty - 1); ctx.lineTo(tx - 8, ty + 3); ctx.quadraticCurveTo(tx - 3, ty - 6, tx + k * 1.5, ty - 20); ctx.fill(); }
-  ctx.beginPath(); ctx.roundRect(-5, -47, 10, 6, 2); ctx.fill(); ctx.restore();
-  { const j = demonJoint(sh[0], sh[1], fh[0], fh[1], 36, 36, d); limb(sh, j, fh, [10, 7.5, 6], d); fist(fh[0], fh[1], d, fa); }
-  drawDemonHead(ctx, look, diz, fire, t);
-  ctx.restore();
-}
-// the head alone, 40 across like the old one
-function drawDemonHead(ctx, look, diz, fire, t) {
-  const D = DEMON, rim = k => (k < 0 ? D.hot : D.cold);
-  for (const k of [-1, 1]) {
-    ctx.fillStyle = k < 0 ? '#8a1f30' : '#1d4a8c'; ctx.strokeStyle = rim(k); ctx.lineWidth = 2.6; // ears
-    ctx.beginPath(); ctx.moveTo(k * 33, -14); ctx.quadraticCurveTo(k * 50, -26, k * 64, -24); ctx.quadraticCurveTo(k * 56, -4, k * 34, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-    const g = ctx.createLinearGradient(0, -28, 0, -78); g.addColorStop(0, '#2a1420'); g.addColorStop(1, '#d9a273'); ctx.fillStyle = g; ctx.strokeStyle = '#ffcfa6'; ctx.lineWidth = 2.2; // horns
-    ctx.beginPath(); ctx.moveTo(k * 11, -33); ctx.bezierCurveTo(k * 16, -54, k * 44, -50, k * 36, -80); ctx.bezierCurveTo(k * 60, -58, k * 48, -32, k * 30, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // y: where it hangs. cx, cy: the cat, seen from the pole. mode: '' at work, 'fire' the fork points at the cat, 'dizzy' it hangs from one hand while it erases. dx: how far the pole has moved
+  step(dt, y, cx, cy, mode, dx = 0) {
+    if (!(dt > 0)) return; if (Math.abs(y - this.y) > 300) for (const o of Object.values(this.p)) o.y += y - this.y; // carried off: don't stretch across the arena
+    if (this.mode === 'dizzy' && mode !== 'dizzy') this.twirlT = 0.5; // awake again, and showing off
+    for (const k of ['head', 'hip', 'hB', 'fA', 'fB']) this.p[k].x -= clamp(dx * 0.6, -4, 4); // a sliding wall drags it along
+    this.mode = mode; const n = Math.min(12, Math.ceil(dt * 120)), y0 = this.y; for (let i = 1; i <= n; i++) this.tick(Math.min(dt / n, 1 / 60), y0 + (y - y0) * i / n, cx, cy);
   }
-  const skull = () => { ctx.beginPath(); ctx.moveTo(0, -38); ctx.bezierCurveTo(24, -39, 41, -22, 40, -2); ctx.bezierCurveTo(39, 16, 27, 24, 17, 35); ctx.quadraticCurveTo(7, 46, 0, 47); ctx.quadraticCurveTo(-7, 46, -17, 35); ctx.bezierCurveTo(-27, 24, -39, 16, -40, -2); ctx.bezierCurveTo(-41, -22, -24, -39, 0, -38); ctx.closePath(); };
-  const g = ctx.createLinearGradient(-40, 0, 40, 0); g.addColorStop(0, '#e8463a'); g.addColorStop(0.44, '#a8203a'); g.addColorStop(0.495, '#8a1c36'); g.addColorStop(0.505, '#1c3f8a'); g.addColorStop(0.56, '#2a62b8'); g.addColorStop(1, '#3c94e0');
-  skull(); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(255,240,230,.75)'; ctx.lineWidth = 2.4; ctx.stroke();
-  for (const k of [-1, 1]) { // eyes under heavy brows
-    const eye = () => { ctx.beginPath(); ctx.moveTo(k * 5, 2); ctx.quadraticCurveTo(k * 8, -10, k * 30, -19); ctx.quadraticCurveTo(k * 33, -2, k * 20, 5); ctx.quadraticCurveTo(k * 11, 8, k * 5, 2); ctx.closePath(); };
-    if (diz) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(k * 17, -5, 12, 0, TAU); ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = D.ink; ctx.beginPath(); for (let i = 0; i < 20; i++) { const a = i * 0.7 + t * 9 * k, r = i * 0.5; ctx.lineTo(k * 17 + Math.cos(a) * r, -5 + Math.sin(a) * r); } ctx.stroke(); continue; }
-    eye(); ctx.fillStyle = fire ? '#ff9a2a' : '#ffc44a'; ctx.fill(); ctx.save(); eye(); ctx.clip(); const px = k * 18 + Math.cos(look) * 6, py = -5 + Math.sin(look) * 5; ctx.fillStyle = D.ink; ctx.beginPath(); ctx.ellipse(px, py, 4.6, 8, 0, 0, TAU); ctx.fill(); ctx.restore();
-    ctx.strokeStyle = D.ink; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(k * 4, -2); ctx.quadraticCurveTo(k * 12, -15, k * 32, -23); ctx.stroke();
+  tick(dt, y, cx, cy) {
+    this.t += dt; const P = this.p, t = this.t, diz = this.mode === 'dizzy', fire = this.mode === 'fire', want = cx >= 0 ? 1 : -1;
+    this.vy = lerp(this.vy, (y - this.y) / dt, damp(6, dt)); this.y = y; this.side = lerp(this.side, want, damp(7, dt)); const T = diz ? this.hang() : this.climb(dt, fire);
+    this.roll = lerp(this.roll, T.roll, damp(12, dt)); this.whee = lerp(this.whee, T.whee || 0, damp(9, dt)); this.recoil = Math.max(0, this.recoil - dt * 5);
+    if (fire) {
+      const sx = P.head.x + want * 10, sy = P.head.y + 44, a = Math.atan2(cy - sy, cx - sx), r = 62 - this.recoil * 20; T.hB = [sx + Math.cos(a) * r, sy + Math.sin(a) * r]; T.fork = a + PI / 2;
+      if ((this.jab -= dt) <= 0) { this.jab = 0.34; this.recoil = 1; }
+    }
+    if (this.twirl > 0) this.twirl = Math.max(0, this.twirl - dt * (fire || diz ? 2.4 : 0.85)); else if (!fire && !diz && (this.twirlT -= dt) <= 0) { this.twirl = 1; this.twirlT = rand(5, 9); }
+    const K = { head: 340, hip: 230, hA: 2400, hB: fire ? 700 : 190, fA: 1500, fB: 1100 }; for (const k in K) P[k].to(T[k][0], T[k][1], T[k][2] || K[k], dt);
+    this.fav += (angDiff(this.fa, T.fork) * (fire ? 420 : 130) - this.fav * (fire ? 28 : 12)) * dt; this.fa += this.fav * dt;
+    this.tailV += ((clamp(-P.hip.vx * 0.0052, -1.5, 1.5) - this.tail) * 60 - this.tailV * 6) * dt; this.tail += this.tailV * dt; this.lift = lerp(this.lift, clamp(-P.hip.vy * 0.004, -0.9, 0.9), damp(3.6, dt));
+    const l = Math.hypot(cx - P.head.x, cy - P.head.y) || 1, q = damp(7, dt); this.look[0] = lerp(this.look[0], (cx - P.head.x) / l, q); this.look[1] = lerp(this.look[1], (cy - P.head.y) / l, q);
+    if ((this.blinkT -= dt) <= 0) this.blinkT = rand(1.4, 4.4); this.blink = this.blinkT < 0.13 ? Math.abs(this.blinkT / 0.065 - 1) : 1; this.sq = lerp(this.sq, clamp(P.head.vy * 0.0011, -0.2, 0.2), damp(15, dt));
   }
-  ctx.fillStyle = D.ink; ctx.beginPath(); // mouth
-  if (diz) { ctx.ellipse(0, 24, 9, 7 + Math.sin(t * 6), 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#ff2f62'; ctx.beginPath(); ctx.roundRect(-1, 25, 9, 15, 4.5); ctx.fill(); }
-  else {
-    const o = fire ? 5 : 0; ctx.moveTo(-26, 12); ctx.quadraticCurveTo(0, 22, 26, 12); ctx.quadraticCurveTo(20, 33 + o, 0, 34 + o); ctx.quadraticCurveTo(-20, 33 + o, -26, 12); ctx.fill();
-    ctx.fillStyle = '#fff'; for (let i = -3; i <= 3; i++) { const fx = i * 6.4, fy = 17 - Math.abs(i) * 1.1, l = Math.abs(i) === 2 ? 10 : 5.5; ctx.beginPath(); ctx.moveTo(fx - 3, fy); ctx.lineTo(fx + 3, fy); ctx.lineTo(fx, fy + l); ctx.closePath(); ctx.fill(); }
+  hang() { // from one hand, swinging a little, every part a bit later than the one above it
+    const A = 0.2, w = 2, d = this.side < 0 ? -1 : 1, gy = this.y - 60, at = (r, late) => { const a = A * Math.sin((this.t - late) * w) + this.side * 0.12; return [Math.sin(a) * r, gy + Math.cos(a) * r]; };
+    const h = at(74, 0), hb = at(158, 0.3), f1 = at(212, 0.34), f2 = at(206, 0.42);
+    return { hA: [0, gy], head: [h[0] + d * 6, h[1]], hip: at(150, 0.14), hB: [hb[0] + d * 34, hb[1]], fA: [f1[0] - 12, f1[1], 90], fB: [f2[0] + 13, f2[1], 80], fork: PI * 0.94 * d + A * Math.sin(this.t * w), roll: d * 0.18 - A * Math.sin(this.t * w) };
+  }
+  climb(dt, fire) {
+    const v = clamp(this.vy / 130, -1.5, 1.5), run = clamp(-v, 0, 1), fall = clamp(v, 0, 1), idle = 1 - Math.max(run, fall), s = this.side, y = this.y; this.cyc += dt * (3 + run * 15);
+    const st = Math.sin(this.cyc) * run, b = Math.sin(this.t * 2.6) * idle, peek = Math.sin(this.t * 0.9) > 0.55 && !fire ? idle : 0;
+    return { head: [s * (26 + b * 5 - fall * 12) * (1 - peek * 1.9), y + b * 4 - run * 5 + Math.abs(st) * 7 + fall * 7], hip: [s * (40 + b * 4 - fall * 16) + st * 6 - s * peek * 34, y + 74 - run * 10 - fall * 14 + b * 2],
+      hA: [0, y - 60 + st * 22 - fall * 26 + b * 2], hB: [s * (76 + fall * 12), y + 34 - fall * 52 + b * 6 + st * 8], fA: [-6, y + 122 - st * 17 - fall * 26], fB: [8, y + 138 + st * 17 - fall * 26],
+      fork: s * (0.22 + fall * 0.6 + b * 0.07) + st * 0.25, roll: s * (0.1 + b * 0.05) - s * peek * 0.45 + st * 0.1, whee: fall };
+  }
+  // is (x, y) on it? The head, the trunk and the legs, as they are drawn
+  on(x, y) {
+    const { head: h, hip: b, fA, fB } = this.p, fx = (fA.x + fB.x) / 2, fy = (fA.y + fB.y) / 2, near = (x0, y0, x1, y1, r) => { const dx = x1 - x0, dy = y1 - y0, k = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1), 0, 1); return (x - x0 - dx * k) ** 2 + (y - y0 - dy * k) ** 2 < r * r; };
+    return near(h.x, h.y, h.x, h.y, 46) || near(h.x, h.y, b.x, b.y, 29) || near(b.x, b.y, fx, fy, 22);
+  }
+
+  // ----- drawing: rubber arms and legs, a round head, half hot and half cold -----
+  tube(x, w, c, path) { for (const [ww, col] of [[w + 5, DEMON.line], [w, c]]) { x.strokeStyle = col; x.lineWidth = ww; x.beginPath(); path(); x.stroke(); } }
+  hose(x, a, b, len, bend, w, c) { // bends when there is slack, stretches when there is none
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, h = Math.sqrt(Math.max(0, len * len - d * d)) * 0.62 * bend;
+    this.tube(x, w * clamp(len / d, 0.72, 1), c, () => { x.moveTo(a.x, a.y); x.quadraticCurveTo((a.x + b.x) / 2 - dy / d * h, (a.y + b.y) / 2 + dx / d * h, b.x, b.y); });
+  }
+  fist(x, o, k, onPole) {
+    x.fillStyle = k < 0 ? DEMON.hot2 : DEMON.cold2; x.strokeStyle = DEMON.line; x.lineWidth = 2.5; x.beginPath(); if (onPole) x.roundRect(o.x - 14, o.y - 9, 28, 18, 9); else x.arc(o.x, o.y, 9.5, 0, TAU); x.fill(); x.stroke();
+    if (onPole) { x.lineWidth = 1.7; x.beginPath(); for (const q of [-5, 2]) { x.moveTo(o.x + q, o.y - 6); x.lineTo(o.x + q, o.y + 5); } x.stroke(); }
+  }
+  drawTail(x, d) {
+    const c = d > 0 ? DEMON.cold2 : DEMON.hot2, diz = this.mode === 'dizzy', pts = [[this.p.hip.x, this.p.hip.y]]; let a = PI / 2 + d * (diz ? 0.3 : -0.95), [px, py] = pts[0];
+    for (let k = 1; k <= 14; k++) { const u = k / 14; a += d * (diz ? 0.02 : 0.02 + u * 0.27) + Math.sin(this.t * 4.2 - k * 0.55) * (diz ? 0.035 : 0.075) + this.tail * 0.09 * (1 - u * 0.4) + this.lift * d * 0.09; px += Math.cos(a) * 10.5; py += Math.sin(a) * 10.5; pts.push([px, py]); }
+    for (const [w, col] of [[5, DEMON.line], [0, c]]) { x.strokeStyle = col; for (let k = 1; k < pts.length; k++) { x.lineWidth = 8.5 - k * 0.32 + w; x.beginPath(); x.moveTo(pts[k - 1][0], pts[k - 1][1]); x.lineTo(pts[k][0], pts[k][1]); x.stroke(); } }
+    x.save(); x.translate(px, py); x.rotate(a + PI / 2); x.fillStyle = c; x.strokeStyle = DEMON.line; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, -20); x.quadraticCurveTo(5, -6, 14, 5); x.quadraticCurveTo(0, 1, -14, 5); x.quadraticCurveTo(-5, -6, 0, -20); x.closePath(); x.fill(); x.stroke(); x.restore();
+  }
+  drawFork(x) { // a Ψ
+    const fire = this.mode === 'fire', c = fire ? '#ffeab0' : this.mode === 'dizzy' ? '#7f78a0' : '#f2b832', o = this.p.hB; x.save(); x.translate(o.x, o.y); x.rotate(this.fa + (this.side < 0 ? -1 : 1) * TAU * 3 * (1 - this.twirl * this.twirl * (3 - 2 * this.twirl))); if (fire) halo(x, PI_.orange, 0, -74, 46 + this.recoil * 18, 0.4 + this.recoil * 0.3);
+    for (const [w, col] of [[9, DEMON.ink], [4.8, c]]) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(0, 60); x.lineTo(0, -80); x.moveTo(-18, -78); x.bezierCurveTo(-20, -54, -11, -48, 0, -48); x.bezierCurveTo(11, -48, 20, -54, 18, -78); x.stroke(); }
+    x.fillStyle = c; for (const k of [-18, 0, 18]) { x.beginPath(); x.moveTo(k, k ? -97 : -101); x.lineTo(k + 7.5, -77); x.lineTo(k - 7.5, -77); x.closePath(); x.fill(); } x.restore();
+  }
+  draw(x) {
+    const D = DEMON, P = this.p, h = P.head, b = P.hip, ang = Math.atan2(b.x - h.x, b.y - h.y), ax = Math.sin(ang), ay = Math.cos(ang), cat = this.side < 0 ? -1 : 1, col = k => (k < 0 ? D.hot2 : D.cold2);
+    const sh = k => ({ x: h.x + ax * 44 + ay * k * 19, y: h.y + ay * 44 - ax * k * 19 }), hp = k => ({ x: b.x + ay * k * 12, y: b.y - ax * k * 12 }); x.save(); x.lineCap = x.lineJoin = 'round';
+    this.drawTail(x, -cat);
+    const kf = P.fA.x < P.fB.x ? -1 : 1; for (const [f, k] of [[P.fA, kf], [P.fB, -kf]]) { this.hose(x, hp(k), f, 74, -k, 11, col(k)); x.save(); x.translate(f.x, f.y); x.rotate((Math.atan2(f.y - b.y, f.x - b.x) - PI / 2) * 0.7); x.fillStyle = k < 0 ? '#4c1c2d' : '#1c2f5e'; x.strokeStyle = D.line; x.lineWidth = 2.5; x.beginPath(); x.ellipse(k * 5, 2, 15, 9, 0, 0, TAU); x.fill(); x.stroke(); x.restore(); }
+    this.hose(x, sh(-cat), P.hA, 118, -cat, 10, col(-cat));
+    const two = w => { const g = x.createLinearGradient(-w, 0, w, 0); g.addColorStop(0, D.hot); g.addColorStop(0.46, '#8f2036'); g.addColorStop(0.54, '#1d428c'); g.addColorStop(1, D.cold); return g; };
+    x.save(); x.translate((h.x + b.x) / 2 + ax * 16, (h.y + b.y) / 2 + ay * 16); x.rotate(-ang); const len = Math.hypot(b.x - h.x, b.y - h.y), hl = len / 2 - 2, w = 25 * clamp(74 / len, 0.85, 1.2) + Math.sin(this.t * 2.6) * 0.8; // the trunk, a bean that breathes
+    x.fillStyle = two(w); x.strokeStyle = D.line; x.lineWidth = 2.8; x.beginPath(); x.moveTo(-w * 0.72, -hl); x.bezierCurveTo(-w * 1.25, -hl * 0.2, -w * 1.05, hl + 4, 0, hl + 4); x.bezierCurveTo(w * 1.05, hl + 4, w * 1.25, -hl * 0.2, w * 0.72, -hl); x.closePath(); x.fill(); x.stroke();
+    x.strokeStyle = 'rgba(255,255,255,.3)'; x.lineWidth = 2; x.beginPath(); for (const q of [0, 10, 20]) { x.moveTo(-8, q - 4); x.quadraticCurveTo(0, q + 1, 8, q - 4); } x.stroke(); x.restore();
+    this.fist(x, P.hA, -cat, true); this.drawFork(x); this.hose(x, sh(cat), P.hB, 68, cat * (this.mode === 'fire' ? 0.6 : 1), 10, col(cat)); this.fist(x, P.hB, cat); this.drawHead(x, two(40)); x.restore();
+  }
+  drawHead(x, skin) {
+    const D = DEMON, h = this.p.head, diz = this.mode === 'dizzy', fire = this.mode === 'fire', wh = this.whee, t = this.t, [lx, ly] = this.look, turn = lx * 5; x.save(); x.translate(h.x, h.y); x.rotate(this.roll + (diz ? 0 : Math.sin(t * 1.7) * 0.03)); x.scale(1 - this.sq * 0.6, 1 + this.sq);
+    for (const d of [-1, 1]) { x.fillStyle = d < 0 ? '#4c1422' : '#142a54'; x.strokeStyle = D.line; x.lineWidth = 2.5; x.beginPath(); x.moveTo(d * 11, -35); x.quadraticCurveTo(d * 24, -52, d * 36 - h.vx * 0.006, -66); x.quadraticCurveTo(d * 40, -42, d * 30, -25); x.closePath(); x.fill(); x.stroke(); } // horns
+    dot(x, 0, 0, 40, skin); x.strokeStyle = D.line; x.lineWidth = 2.8; x.stroke(); x.fillStyle = 'rgba(255,255,255,.13)'; x.beginPath(); x.ellipse(-15, -23, 13, 6, -0.6, 0, TAU); x.fill();
+    for (const d of [-1, 1]) {
+      const ex = d * 14.5 + turn, ey = -8 + ly * 3, op = diz ? 1 : this.blink, big = 1 + wh * 0.22; x.fillStyle = '#d9d3e6'; x.strokeStyle = D.ink; x.lineWidth = 1.6; x.beginPath(); x.ellipse(ex, ey, 10 * big, Math.max(1.2, 12 * op * big), 0, 0, TAU); x.fill(); x.stroke();
+      if (diz) { x.lineWidth = 2; x.beginPath(); for (let k = 0; k < 18; k++) { const a = k * 0.7 + t * 9 * d, r = k * 0.47; x.lineTo(ex + Math.cos(a) * r, ey + Math.sin(a) * r); } x.stroke(); continue; }
+      if (op > 0.35) { dot(x, ex + lx * 4.4, ey + ly * 5, 5.4 - wh * 1.2, D.ink); dot(x, ex + lx * 4.4 - 1.6, ey + ly * 5 - 1.8, 1.5, '#fff'); }
+      const up = -20 - wh * 7 + (fire ? 4 : 0), sl = fire ? 7 : 2.5 - wh * 5; x.lineWidth = 4; x.beginPath(); x.moveTo(ex - d * 9, ey + up + 8 + sl * 0.6 - (fire ? 0 : 2)); x.quadraticCurveTo(ex, ey + up + 3, ex + d * 10, ey + up + 6 - sl); x.stroke(); // brow
+    }
+    const mx = turn * 0.8, my = 9; x.fillStyle = x.strokeStyle = D.ink; x.lineWidth = 2.6; x.beginPath(); // the grin opens on the way down
+    if (diz) { x.moveTo(mx - 15, my + 9); for (let k = 0; k <= 10; k++) x.lineTo(mx - 15 + k * 3, my + 10 + Math.sin(k * 1.3 + t * 5) * 2.4); x.stroke(); x.fillStyle = '#e0567c'; x.beginPath(); x.roundRect(mx + 1, my + 9, 10, 15 + Math.sin(t * 3) * 1.5, 5); x.fill(); x.stroke(); }
+    else {
+      const o = 9 + wh * 13 + (fire ? 5 * this.recoil : 0); x.moveTo(mx - 20, my); x.quadraticCurveTo(mx, my + 8, mx + 20, my); x.bezierCurveTo(mx + 16, my + 8 + o, mx - 16, my + 8 + o, mx - 20, my); x.closePath(); x.fill(); x.stroke();
+      if (wh > 0.3) { x.save(); x.clip(); x.fillStyle = '#e0567c'; x.beginPath(); x.ellipse(mx, my + 7 + o * 0.85, 10, 6, 0, 0, TAU); x.fill(); x.restore(); }
+      x.fillStyle = '#efeaf6'; for (let k = -2; k <= 2; k++) { const tx = mx + k * 6.4, ty = my + 4.2 - Math.abs(k) * 1.2; x.beginPath(); x.moveTo(tx - 2.9, ty); x.lineTo(tx + 2.9, ty); x.lineTo(tx, ty + 5.6); x.closePath(); x.fill(); }
+    }
+    x.restore();
   }
 }
