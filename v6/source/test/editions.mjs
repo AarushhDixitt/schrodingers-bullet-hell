@@ -77,7 +77,7 @@ const CODE = [
   ['the push of a touch', ['12_game.js', String.raw`e\.vx \+= dx / d \* # / `], ['game/fight.cpp', String.raw`d = 1; e\.vx \+= dx / d \* # / `]],
   // weight
   mass('PULL', String.raw`PULL: \[#, #\]`, String.raw`PULL = #, PULL_POW = #`), mass('CATS', String.raw`CATS: \[#, #, #\]`, String.raw`CATS = #, CATS_POW = #, CATS_TOP = #`),
-  mass('HOLDS', String.raw`HOLDS: \[#, #, #\]`, String.raw`HOLDS = #, HOLDS_AT = #, HOLDS_POW = #`), mass('DEEP', 'DEEP: #, GLOW: #', 'DEEP = #, GLOW = #'), mass('BENDS', 'BENDS: #, CROWD: #', 'BENDS = #, CROWD = #'), mass('TUG', String.raw`TUG: \[#, #\]`, String.raw`TUG\[\] = \{#, #\}`), mass('TURN', 'TURN: #, NEAR: #', 'TURN = #, NEAR = #'),
+  mass('HOLDS', String.raw`HOLDS: \[#, #, #\]`, String.raw`HOLDS = #, HOLDS_AT = #, HOLDS_POW = #`), mass('EACH', 'EACH: #'), mass('DEEP', 'DEEP: #, GLOW: #', 'DEEP = #, GLOW = #'), mass('BENDS', 'BENDS: #, CROWD: #', 'BENDS = #, CROWD = #'), mass('TUG', String.raw`TUG: \[#, #\]`, String.raw`TUG\[\] = \{#, #\}`), mass('TURN', 'TURN: #, NEAR: #', 'TURN = #, NEAR = #'),
   mass('far', String.raw`far: m => # \*`, String.raw`far\(double m\) \{ return # \*`), massH('KG', 'KG: #'), massH('HIGGS', 'HIGGS: #'), massH('MEAL', 'MEAL: #'), massH('LIGHT', 'LIGHT: #'), massH('BITE', 'BITE: #, LOOSE: #', 'BITE = #, LOOSE = #'), massH('HELD', String.raw`HELD: \[#, #, #, #\]`, String.raw`HELD_PULL = #, HELD_DASH = #;[^\n]*\n[^\n]*return # \+ holeR / #`),
   // black holes and light
   ...['WIDEST', 'NEAR', 'TOUCH', 'GAS', 'RAM', 'LOSS', 'TOP', 'PLUNGE', 'RIPPLE'].map(n => hole(n)), hole('AHEAD', '#, SOFT: #', '#, SOFT = #'), hole('LAG', String.raw`\[#, #\]`, String.raw`\{#, #\}`),

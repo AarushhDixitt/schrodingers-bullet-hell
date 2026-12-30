@@ -44,6 +44,7 @@ const Mass = {
   BITE: 0.4, LOOSE: 2.5,  // an elite loses this share of its health to a hole, then no hole can hold it for this many seconds
   BENDS: 9.5, CROWD: 6,   // from this mass on, a thing visibly bends the space around it, and so do all elites and bosses, whatever they weigh, and this many cats. In reality you would only ever see it near a star, but it is fun
   DEEP: 2.4, GLOW: 0.4,   // a boss's dent is this much wider. And a dent lights up the lines this much, next to a black hole: enough to see them, not enough to hide a bullet
+  EACH: 1.5,              // the same for a boss of several bodies. Wider, and the dents of three suns meet in one deep hole in the empty middle
   TUG: [8e5, 1.5e5],      // what a dense star pulls with per unit of its mass: on cats, on enemies. Your shots are light, and bend as light does
   TURN: 2e4, NEAR: 240,   // ... and how hard it turns enemy bullets, which only happens this close to it
 
@@ -93,7 +94,7 @@ const Mass = {
     if (Settings.gridWarp === false || !this.shows('holes')) return out;
     for (const h of Holes.list) { const k = h.arrive > 0 ? 0 : h.born * (1 - h.fade), rs = h.L.rh * Holes.RS; if (k > 0.01) out.push([h.x, h.y, rs, rs, 26 * rs, k, h.wobX, h.wobY, 1]); }
     const dent = (x, y, m, k, deep = 1) => { const r = this.girth(m) * deep; out.push([x, y, this.schwarz(m) * deep, r, 10 * r, k, 0, 0, this.GLOW * Math.min(1, 60 / r) ** 2]); }; // wide ones move the lines further, which would make them brighter
-    for (const e of Game.enemies) if (!e.dead && this.bends(e)) for (const o of e.bodies || [e]) dent(o.x, o.y, e.mass, Math.min(1, e.t * 1.5), e.boss ? this.DEEP : 1); // three suns, three dents
+    for (const e of Game.enemies) if (!e.dead && this.bends(e)) for (const o of e.bodies || [e]) dent(o.x, o.y, e.mass, Math.min(1, e.t * 1.5), e.bodies ? this.EACH : e.boss ? this.DEEP : 1); // three suns, three dents
     if (!Player.dead && Player.n >= this.CROWD && this.shows('all')) dent(Player.x, Player.y, Player.n, 1);
     return out;
   },
