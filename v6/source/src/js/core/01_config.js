@@ -21,10 +21,11 @@ const CFG = {
   // hold to sprint: a small burst, then faster running that drains coherence per second (more with more cats).
   // tap instead for a bigger burst. Moving faster couples you to the environment.
   dash: { dur: 0.08, mul: 2.4, tapDur: 0.11, tapMul: 3.3, tapWin: 0.17, cost: 6, perQ: 0.35, cd: 0.3, soloCd: 0.9, sprintMul: 1.6, drain: 11, soloDrain: 7 },
+  evid: { need: 100, graze: 5, perfect: 10 }, // QBism: evidence for a reroll, and what a near miss and a perfect fold are worth
   fold: {
     dur: 0.2, cd: 0.95, invulnAfter: 0.16, // the fold is a dodge: intangible while it happens and just after
     perfectLook: 0.16, perfectPad: 20, // a bullet this close (or arriving this soon) makes it a perfect fold
-    perfectRefund: 24, perfectBlast: 1.5, perfectCd: 1.4,
+    perfectRefund: 24, perfectBlast: 1.5, perfectHit: 3, perfectCd: 1.4, // a perfect fold hits 1.5 times as hard at the earliest, 3 times at the last moment
   },
   decay: { fuse: 0.45, dmg: 3 }, // Vacuum decay: the ring's time on screen, then its damage
   meas: { slow: 0.13, dur: 1.05, badDur: 1.25, recentDur: 0.5, recentSlow: 0.4, oddsR: 120 },
@@ -68,7 +69,7 @@ const CHAPTERS = [
 ];
 const CHAPTER_LEN = 4;
 const CAMPAIGN = [
-  { anom: [], name: 'The Standard Model' }, { anom: ['tunnel'] }, { anom: ['blackhole'] }, { boss: 'observer' },
+  { anom: [], name: 'The Standard Model', last: 'logical' }, { anom: ['tunnel'] }, { anom: ['blackhole'] }, { boss: 'observer' },
   { anom: ['entangle'] }, { anom: ['planck'] }, { anom: ['zeno'] }, { boss: 'laplace' },
   { anom: ['perpetual'] }, { anom: ['godel'] }, { anom: ['zombie'] }, { boss: 'maxwell' },
   { anom: ['gravity'] }, { anom: ['duality'] }, { anom: ['vacuum'] }, { boss: 'die' },

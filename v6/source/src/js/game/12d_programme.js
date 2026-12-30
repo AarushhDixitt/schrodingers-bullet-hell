@@ -30,7 +30,8 @@ const Programme = {
   label() { return (this.act > PROG_ACTS ? 'Tenure track ' + (this.act - PROG_ACTS) : 'Grant cycle ' + ROMAN[this.act]) + ', room ' + Math.max(1, this.rooms); },
   begin() {
     Object.assign(this, { act: 1, layer: 0, node: null, fund: 60, rooms: 0, bossesUsed: [], harder: false, race: false, tenure: false, published: false, room: null, boost: 0, fridge: 0 });
-    this.newMap(); this.showMap();
+    this.newMap();
+    if (Bot.on || !Mods.on) this.showMap(); else UI.showSpec(() => { if (Mods.funded && Save.d.upg.start) UI.showChoice('Prior publication', 'Your grant lets you start with one discovery. Choose it.', () => this.showMap()); else this.showMap(); });
   },
   // the whole programme as plain data, for a saved run
   pack() { const o = {}; for (const k of this.KEEP) o[k] = this[k]; o.at = this.node ? [this.node.l, this.node.i] : null; return o; },
@@ -80,7 +81,7 @@ const Programme = {
     $('map-sub').textContent = this.layer === 0 ? 'Choose your first experiment. Every path ends at the boss.' : 'Choose where to go next.';
     const stats = $('map-stats'); stats.innerHTML = '';
     const stat = (ic, t) => { const s = el('span', 'mstat'); s.append(icon(ic), document.createTextNode(t)); stats.append(s); };
-    stat('fund', fmtInt(this.fund) + ' funding'); stat('gate', Game.lives + ' li' + (Game.lives === 1 ? 'fe' : 'ves')); stat('notes', Mods.list().length + ' discover' + (Mods.list().length === 1 ? 'y' : 'ies')); stat('cite', fmtInt(Game.score) + ' points');
+    stat('fund', fmtInt(this.fund) + ' funding'); stat('gate', Game.lives + ' li' + (Game.lives === 1 ? 'fe' : 'ves')); stat('notes', Mods.list().length + ' discover' + (Mods.list().length === 1 ? 'y' : 'ies')); stat('cite', fmtInt(Game.score) + ' points'); if (Mods.spec) stat('flask', SPECS[Mods.spec].name);
     const svg = $('map-svg'), wide = svg.clientWidth > svg.clientHeight * 1.15 || innerWidth > innerHeight;
     const L = this.map, NL = L.length, Wv = wide ? 1000 : 520, Hv = wide ? 420 : 900;
     svg.setAttribute('viewBox', `0 0 ${Wv} ${Hv}`); svg.innerHTML = '';
@@ -122,7 +123,7 @@ const Programme = {
   // the wave definition for the room just entered
   waveDef(n) {
     const k = this.room || 'exp', level = this.level(), hard = diffRank(Game.diffId) >= diffRank('graduate');
-    if (k === 'boss') { const boss = this.nextBoss || pick(BOSS_ORDER); return { n, anom: this.act >= 2 ? pickLaws(Math.min(2, this.act - 1), true) : [], boss, name: BOSS_DEFS[boss].name, cycle: 0, hpMul: 1 + 0.12 * Math.max(0, this.act - 1), chapter: BOSS_ORDER.indexOf(boss) + 1, level, room: k }; }
+    if (k === 'boss') { const boss = this.nextBoss || pick(BOSS_ORDER); return { n, anom: this.act >= 2 ? pickLaws(Math.min(2, this.act - 1), true) : [], boss, name: BOSS_DEFS[boss].name, cycle: 0, hpMul: (1 + 0.12 * Math.max(0, this.act - 1)) * Mods.bossHp, chapter: BOSS_ORDER.indexOf(boss) + 1, level, room: k }; }
     let laws = k === 'risk' ? 2 : k === 'anom' ? (hard ? 1 : 3) : 1;
     if (this.harder) { laws++; this.harder = false; }
     const anom = pickLaws(laws, false);
@@ -132,14 +133,14 @@ const Programme = {
   hudLine() { return fmtInt(this.fund) + ' funding · ' + (this.act > PROG_ACTS ? 'tenure ' + (this.act - PROG_ACTS) : 'cycle ' + ROMAN[this.act]); },
   // a fight is over: pay out, then back to the map
   afterRoom() {
-    const k = this.room, got = this.earn((ROOM_KINDS[k].fund || 40) * (1 + 0.15 * (this.act - 1)));
+    const k = this.room, got = this.earn((ROOM_KINDS[k].fund || 40) * (1 + 0.15 * (this.act - 1)) * Mods.fund);
     Feed.add('+' + got + ' funding', 'gold', ROOM_KINDS[k].name.toLowerCase());
     if (this.race) { this.race = false; Ach.unlock('rival'); this.offerDiscovery('You beat the rival group. Choose a discovery.', () => this.showMap()); return; }
     this.showMap();
   },
   afterBoss() {
     const d = Director.def, act = this.act; this.bossesUsed.push(d.boss); this.nextBoss = null;
-    this.earn(ROOM_KINDS.boss.fund * (1 + 0.15 * (this.act - 1)));
+    this.earn(ROOM_KINDS.boss.fund * (1 + 0.15 * (this.act - 1)) * Mods.fund);
     const next = () => {
       if (this.act === PROG_ACTS && !this.published) { this.publish(); return; }
       this.act++; this.newMap(); Game.banner(this.act > PROG_ACTS ? 'TENURE TRACK' : 'GRANT CYCLE ' + ROMAN[this.act], this.act > PROG_ACTS ? 'No end in sight. Every cycle is harder.' : 'New funding, new rooms, a harder boss.', 2); this.showMap();

@@ -99,7 +99,7 @@ r = await ev(() => {
   for (let i = 0; i < 300; i++) { G.queueSpawn('electron', 700 + Math.random() * 120, 640 + Math.random() * 120); const s = G.spawns.pop(); if (s.x < 740 || s.x > 1460 || s.y < 440 || s.y > 960) out++; } o.out = out; G.box = null;
   lab([]); let n = 0; G.cue(0.3, () => n++); frames(20); G.state = 'paused'; for (let i = 0; i < 80; i++) G.frame(1 / 60); o.paused = n; G.state = 'playing'; frames(30); o.after = n; G.cue(0.1, () => n++); lab([]); frames(40); o.newRun = n;
   Q.debug.boss('slit'); G.bossDeath(G.boss); o.cues = G.cues.length;
-  Q.UI.start(1, 'arcade', { diff: 'graduate' }); G.noRender = true; Q.debug.god(); for (let i = 0; i < 40 && Q.Director.phase !== 'wave'; i++) { G.card = null; frames(20); } Q.Anom.set(['zombie']); o.phase = Q.Director.phase; Q.Director.budget = 0; Q.Director.t = 9; G.enemies = []; G.spawns = []; Q.Anom.on.zombie.boxes = [{ x: 1500, y: 300, t: 0, dur: 9, type: 'electron' }]; frames(30); o.waits = Q.Director.phase; Q.Anom.on.zombie.boxes.length = 0; Q.PB.n = 0; G.enemies = []; frames(10); o.done = Q.Director.phase;
+  Q.UI.start(1, 'arcade', { diff: 'graduate' }); G.noRender = true; Q.debug.god(); for (let i = 0; i < 40 && Q.Director.phase !== 'wave'; i++) { G.card = null; frames(20); } Q.Anom.set(['zombie']); delete Q.Director.def.last; o.phase = Q.Director.phase; Q.Director.budget = 0; Q.Director.t = 9; G.enemies = []; G.spawns = []; Q.Anom.on.zombie.boxes = [{ x: 1500, y: 300, t: 0, dur: 9, type: 'electron' }]; frames(30); o.waits = Q.Director.phase; Q.Anom.on.zombie.boxes.length = 0; Q.PB.n = 0; G.enemies = []; frames(10); o.done = Q.Director.phase;
   return o;
 });
 check('10: arrivals stay inside a shrunken arena', r.out === 0, r.out);

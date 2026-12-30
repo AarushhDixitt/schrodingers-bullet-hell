@@ -1,27 +1,12 @@
 // ---------- bosses II: thermodynamics, interference, gravitation ----------
 
 // ===== Maxwell's Demon: a membrane splits the arena; the demon works the door and heats your side =====
-function demonFace(ctx, x, y, s, lookA, dizzy, t) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  ctx.fillStyle = '#1a0d14'; ctx.strokeStyle = '#ffb08a'; ctx.lineWidth = 2;
-  for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(d * 16, -32); ctx.quadraticCurveTo(d * 30, -52, d * 38, -62); ctx.quadraticCurveTo(d * 28, -44, d * 30, -26); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  const g = ctx.createLinearGradient(-40, 0, 40, 0); g.addColorStop(0, '#ff4a3d'); g.addColorStop(0.48, '#7a1f3a'); g.addColorStop(0.52, '#1f3a7a'); g.addColorStop(1, '#4ab0ff');
-  dot(ctx, 0, 0, 40, g); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2.5; ctx.stroke(); // half hot, half cold
-  for (const d of [-1, 1]) {
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(d * 14, -8, 9, 11, 0, 0, TAU); ctx.fill();
-    if (dizzy) { ctx.lineWidth = 2; ctx.strokeStyle = '#12091a'; ctx.beginPath(); for (let k = 0; k < 18; k++) { const a = k * 0.7 + t * 9 * d, r = k * 0.42; ctx.lineTo(d * 14 + Math.cos(a) * r, -8 + Math.sin(a) * r); } ctx.stroke(); }
-    else dot(ctx, d * 14 + Math.cos(lookA) * 4, -8 + Math.sin(lookA) * 5, 4.2, '#12091a');
-  }
-  ctx.strokeStyle = '#12091a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 8, 18, 0.25, PI - 0.25); ctx.stroke();
-  ctx.fillStyle = '#fff'; for (let k = -2; k <= 2; k++) { const yy = 20 - Math.abs(k) * 1.6; ctx.beginPath(); ctx.moveTo(k * 6 - 2.5, yy); ctx.lineTo(k * 6 + 2.5, yy); ctx.lineTo(k * 6, yy + 5); ctx.closePath(); ctx.fill(); }
-  ctx.restore();
-}
-const MEMORY = 64;
+const MEMORY = 64, LIGHTS = 16; // bits, and the lights around it that show them
 BOSS_DEFS.maxwell = {
   name: 'Maxwell’s Demon', sub: 'Sorts fast molecules from slow ones, and never pays for the information.', hp: 2700, r: 46, col: 'red', score: 80000,
   short: 'Shoot its molecules to fill its memory. When it stops to erase, that is your window.',
   how: 'A membrane splits the arena. The demon rides it, firing fast (red) molecules into your chamber and slow (blue) ones into the other. Molecules bounce off every wall. The door opens every few seconds: slip through to the cooler side. It can slide the wall into your chamber to squeeze it. It is armoured while it works. Every molecule it sorts fills a bit of its memory, and every molecule you shoot down is a bit it has to record too. When the memory is full it must stop for four seconds to erase it (Landauer’s principle), and that is when it is weak.',
-  init(b) { Object.assign(b, { wx: W / 2, x: W / 2, y: 420, doorH: 220, open: 0, doorWant: false, doorT: 3.2, bits: 0, tape: '', erase: 0, T: [300, 300], tT: 0, pside: 0, wxT: W / 2, dy: 640 }); },
+  init(b) { Object.assign(b, { wx: W / 2, x: W / 2, y: 420, doorH: 220, open: 0, doorWant: false, doorT: 3.2, bits: 0, lit: [], tape: '', erase: 0, T: [300, 300], tT: 0, pside: 0, wxT: W / 2, dy: 640 }); },
   pool: [['effuse', 'blackbody', 'piston', 'shutter'], ['effuse', 'blackbody', 'piston', 'shutter', 'convect']],
   side: () => (Player.x >= Game.wall.x ? 1 : -1),
   fy: b => clamp(b.y + rand(-220, 220), 30, H - 30),
@@ -29,7 +14,7 @@ BOSS_DEFS.maxwell = {
     effuse: { dur: 3.4, every: 0.11, line: 'Fast ones to your side.', fire(b) { const D = BOSS_DEFS.maxwell, s = D.side(); D.molecule(b, s, true, D.fy(b)); if (Math.random() < 0.3) D.molecule(b, -s, false, D.fy(b)); } },
     blackbody: {
       dur: 3.2, every: 0.85, line: 'Thermal radiation.',
-      fire(b) { for (let k = 0; k < 22; k++) { const a = k / 22 * TAU + b.t, s = rand(120, 270); Bullets.fire(b.x + Math.cos(a) * 44, b.y + Math.sin(a) * 44, Math.cos(a) * s, Math.sin(a) * s, { col: s > 240 ? PI_.white : s > 200 ? PI_.orange : PI_.red, r: 6.5, bounce: 1, life: 7 }); } b.bits += 4; Audio2.sfx('bossShot'); },
+      fire(b) { for (let k = 0; k < 22; k++) { const a = k / 22 * TAU + b.t, s = rand(120, 270); Bullets.fire(b.x + Math.cos(a) * 44, b.y + Math.sin(a) * 44, Math.cos(a) * s, Math.sin(a) * s, { col: s > 240 ? PI_.white : s > 200 ? PI_.orange : PI_.red, r: 6.5, bounce: 1, life: 7 }); } BOSS_DEFS.maxwell.count(b, 4); Audio2.sfx('bossShot'); },
     },
     piston: { dur: 5.5, every: 0.2, line: 'Adiabatic compression.', tick(b) { b.wxT = b.at < 3.8 ? W / 2 + BOSS_DEFS.maxwell.side() * (b.phase >= 3 ? 400 : 330) : W / 2; }, fire(b) { const D = BOSS_DEFS.maxwell; D.molecule(b, D.side(), true, D.fy(b), 0.85); }, end(b) { b.wxT = W / 2; } },
     shutter: {
@@ -37,12 +22,12 @@ BOSS_DEFS.maxwell = {
       fire(b) {
         if (b.open <= 0.6) { b.fire = 0; return; }
         const s = BOSS_DEFS.maxwell.side(), a = (s > 0 ? 0 : PI) + rand(-0.7, 0.7), v = rand(250, 310);
-        Bullets.fire(b.wx + s * 14, rand(Game.wall.d0 + 10, Game.wall.d1 - 10), Math.cos(a) * v, Math.sin(a) * v, { col: PI_.red, r: 6, bounce: 3, life: 7, mol: true }); b.bits++;
+        Bullets.fire(b.wx + s * 14, rand(Game.wall.d0 + 10, Game.wall.d1 - 10), Math.cos(a) * v, Math.sin(a) * v, { col: PI_.red, r: 6, bounce: 3, life: 7, mol: true }); BOSS_DEFS.maxwell.count(b);
       },
     },
     convect: {
       dur: 4.2, every: 0.22, line: 'Convection currents.',
-      fire(b) { const cx = b.wx + BOSS_DEFS.maxwell.side() * 380, cy = H / 2 + Math.sin(b.at * 1.3) * 300; for (let k = 0; k < 4; k++) { const a = b.at * 3 + k * PI / 2; Bullets.fire(cx + Math.cos(a) * 60, cy + Math.sin(a) * 60, -Math.sin(a) * 210, Math.cos(a) * 210, { col: PI_.orange, r: 6, turn: 1.3, bounce: 3, life: 6.5, mol: true }); } b.bits += 2; },
+      fire(b) { const cx = b.wx + BOSS_DEFS.maxwell.side() * 380, cy = H / 2 + Math.sin(b.at * 1.3) * 300; for (let k = 0; k < 4; k++) { const a = b.at * 3 + k * PI / 2; Bullets.fire(cx + Math.cos(a) * 60, cy + Math.sin(a) * 60, -Math.sin(a) * 210, Math.cos(a) * 210, { col: PI_.orange, r: 6, turn: 1.3, bounce: 3, life: 6.5, mol: true }); } BOSS_DEFS.maxwell.count(b, 2); },
     },
   },
   syncWall(b) {
@@ -53,7 +38,18 @@ BOSS_DEFS.maxwell = {
   molecule(b, side, hot, y, spMul = 1) {
     const a = (side > 0 ? 0 : PI) + rand(-1.05, 1.05), sp = (hot ? rand(235, 295) : rand(100, 135)) * spMul * (b.phase >= 3 ? 1.12 : 1);
     Bullets.fire(b.wx + side * 16, y, Math.cos(a) * sp, Math.sin(a) * sp, { col: hot ? PI_.red : PI_.ice, r: hot ? 6 : 7, bounce: 4, life: hot ? 7.5 : 9, mol: true });
-    b.bits++; b.tape = (b.tape + (hot ? '1' : '0')).slice(-40);
+    this.count(b, 1, hot ? PI_.red : PI_.ice); b.tape = (b.tape + (hot ? '1' : '0')).slice(-40);
+  },
+  // bits it has to remember. Every fourth one lights the next of the lights around it, in that bit's colour
+  count(b, n = 1, col = PI_.red) { const per = MEMORY / LIGHTS; for (; n > 0; n--) { if (b.bits % per === 0 && b.bits < MEMORY) b.lit[b.bits / per] = col; b.bits++; } },
+  // its memory, from its left ear around to the right one. Forgetting puts the lights out again, the last one first
+  lights(b, ctx) {
+    const weak = b.erase > 0, full = weak ? b.erase / 4 * LIGHTS : b.bits * LIGHTS / MEMORY, nearly = !weak && full >= LIGHTS * 0.75;
+    for (let k = 0; k < LIGHTS; k++) {
+      const a = (150 + 240 * k / (LIGHTS - 1)) * PI / 180, x = b.x + Math.cos(a) * 96, y = b.y + Math.sin(a) * 96, on = clamp(full - k, 0, 1), col = weak ? PI_.cyan : b.lit[k] ?? PI_.red;
+      dot(ctx, x, y, 5.5, '#12091a'); ctx.strokeStyle = 'rgba(236,231,255,.35)'; ctx.lineWidth = 1.2; ctx.stroke();
+      if (on > 0) { halo(ctx, col, x, y, 15, on * (nearly ? 0.55 + 0.35 * Math.sin(b.t * 9) : 0.5)); dot(ctx, x, y, 1.5 + 2.7 * on, PAL_CSS[col]); }
+    }
   },
   move(b, dt) {
     if (!Game.wall) Game.wall = { x: b.wx, hw: 8, open: false, d0: 0, d1: 0 };
@@ -69,7 +65,7 @@ BOSS_DEFS.maxwell = {
       if (b.erase <= 0) { b.bits = 0; b.tape = ''; Game.bossLine(b, 'Memory clear. Back to work.'); }
       return false;
     }
-    b.y += (clamp(Player.y + (b.phase >= 2 ? Math.sin(b.t * 0.9) * 170 : 0), 160, H - 160) - b.y) * damp(b.phase >= 3 ? 1.5 : 1, dt); // ride the wall, following the cat
+    b.y += (clamp(Player.y + (b.phase >= 2 ? Math.sin(b.t * 0.9) * 170 : 0), 160, H - 215) - b.y) * damp(b.phase >= 3 ? 1.5 : 1, dt); // ride the wall, following the cat
     if ((b.doorT -= dt) <= 0) { b.doorWant = !b.doorWant; b.doorT = b.doorWant ? 2.6 : rand(3.4, 4.8); if (b.doorWant) Audio2.sfx('door'); }
     b.open += ((b.doorWant || b.atk === 'shutter' && Math.sin(b.at * 8) > 0 ? 1 : 0) - b.open) * damp(9, dt);
     const ox = b.wx; b.wx += (b.wxT - b.wx) * damp(1.6, dt); b.x = b.wx;
@@ -99,7 +95,7 @@ BOSS_DEFS.maxwell = {
         const a = bins.get((cx + ox) * 1000 + cy + oy); if (!a) continue;
         const i = a.find(i => !dead.has(i) && (EB.x[i] - PB.x[j]) ** 2 + (EB.y[i] - PB.y[j]) ** 2 < (EB.r[i] + 4) ** 2);
         if (i === undefined) continue;
-        dead.add(i); PB.life[j] = 0; FX.spawn(EB.x[i], EB.y[i], 0, 0, 0.3, 6, EB.col[i]); if (b.erase <= 0) { b.bits++; b.tape = (b.tape + '1').slice(-40); }
+        dead.add(i); PB.life[j] = 0; FX.spawn(EB.x[i], EB.y[i], 0, 0, 0.3, 6, EB.col[i]); if (b.erase <= 0) { this.count(b); b.tape = (b.tape + '1').slice(-40); }
         break;
       }
     }
@@ -113,9 +109,15 @@ BOSS_DEFS.maxwell = {
     if ((P.x - Wl.x) * sd < m) { P.x = Wl.x + sd * m; P.vx = sd > 0 ? Math.max(0, P.vx) : Math.min(0, P.vx); }
     b.pside = sd;
   },
-  hit: (b, x, y) => (BK.circle(b, x, y, 46) ? 1 : 0),
+  // the puppet, brought up to now: what is drawn is what your shots hit
+  demon(b) {
+    const D = b.demon ||= new DemonPuppet(b.y), dt = b.demonT === undefined ? 0.4 : Math.min(0.1, b.t - b.demonT);
+    if (dt > 0) { D.step(dt, b.y, Player.x - b.wx, Player.y, b.erase > 0 ? 'dizzy' : b.atk === 'effuse' || b.atk === 'shutter' ? 'fire' : '', b.wx - (b.demonX ?? b.wx)); b.demonT = b.t; b.demonX = b.wx; }
+    return D;
+  },
+  hit(b, x, y) { return this.demon(b).on(x - b.wx, y) ? 1 : 0; },
   window: b => b.erase > 0 && 'ERASING',
-  touch: (b, x, y, hr) => BK.circle(b, x, y, 38 + hr),
+  touch(b, x, y, hr) { const h = this.demon(b).p.head; return (x - b.wx - h.x) ** 2 + (y - h.y) ** 2 < (38 + hr) ** 2; },
   hud(b, c, x, y) {
     const mine = Player.x < b.wx ? 0 : 1;
     c.font = fontSerif(16); c.textAlign = 'center'; c.fillStyle = '#ece7ff';
@@ -143,11 +145,14 @@ BOSS_DEFS.maxwell = {
     ctx.strokeStyle = '#8f88b8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.wx, b.y); ctx.lineTo(b.wx + 30 * (Player.x >= b.wx ? 1 : -1), (b.y + b.dy) / 2); ctx.lineTo(b.wx, b.dy + (b.dy > b.y ? -half : half)); ctx.stroke(); // lever
     ctx.font = fontHud(12, 600); ctx.textAlign = 'center'; // memory tape
     ctx.fillStyle = b.erase > 0 ? (Math.sin(b.t * 30) > 0 ? '#4cf2ff' : 'rgba(76,242,255,.3)') : 'rgba(236,231,255,.7)';
-    ctx.fillText(b.erase > 0 ? 'kT ln 2 · kT ln 2 · kT ln 2' : b.tape.slice(-22).padStart(22, '·'), b.x, b.y - 74);
-    halo(ctx, b.erase > 0 ? PI_.ice : PI_.red, b.x, b.y, 110, 0.35);
-    demonFace(ctx, b.x + (b.erase > 0 ? Math.sin(b.t * 40) * 2 : 0), b.y, 1, b.lookA || 0, b.erase > 0, b.t);
+    ctx.fillText(b.erase > 0 ? 'kT ln 2 · kT ln 2 · kT ln 2' : b.tape.slice(-22).padStart(22, '·'), b.x, b.y - 118);
+    halo(ctx, b.erase > 0 ? PI_.ice : PI_.red, b.x, b.y, 110, 0.2); this.lights(b, ctx);
+    ctx.save(); ctx.translate(b.wx, 0); this.demon(b).draw(ctx); ctx.restore();
   },
-  iconDraw(b, ctx, t) { demonFace(ctx, 0, 6, 1.15, t * 1.3, Math.sin(t * 0.5) > 0.85, t); ctx.font = fontHud(11, 600); ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(236,231,255,.7)'; ctx.fillText('0110100111', 0, -64); },
+  iconDraw(b, ctx, t) {
+    const D = b.demon ||= new DemonPuppet(0), n = (t * 0.12) % 1; ctx.fillStyle = '#4a4266'; ctx.fillRect(-23, -120, 10, 240); ctx.save(); ctx.translate(-18, -32); ctx.scale(0.66, 0.66);
+    D.step(Math.min(0.05, t - (b.demonT ?? t - 0.05)), Math.sin(t * 1.3) * 26, 200, Math.sin(t) * 120, n > 0.8 ? 'dizzy' : n > 0.55 && n < 0.7 ? 'fire' : ''); b.demonT = t; D.draw(ctx); ctx.restore();
+  },
   cleanup() { Game.wall = null; },
   onDeath(b) {
     Game.wall = null;

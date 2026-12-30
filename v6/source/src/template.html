@@ -744,6 +744,29 @@ body.touchplay #toast{bottom:max(196px, calc(env(safe-area-inset-bottom, 0px) + 
 @media (max-height:520px){body.touchplay #toast{bottom:max(12px, env(safe-area-inset-bottom, 0px));max-width:calc(100vw - 620px);min-width:260px;font-size:12px;padding:8px 12px}
   /* sideways: between the wavefunction panel, which grows with the HUD (--hud), and the buttons */
   body.touchplay:not(.lefty) #toast{left:calc(max(16px, var(--sl) + 8px) + 238px * var(--hud,1));right:calc(var(--gutter-r) + 156px);transform:none;width:fit-content;margin-inline:auto;max-width:none;min-width:0}}
+/* the tutorial's box: what to do, why, and afterwards what happened with a Next button */
+#tut{position:fixed;left:50%;bottom:max(84px,calc(env(safe-area-inset-bottom,0px) + 74px));transform:translateX(-50%);z-index:30;width:max-content;min-width:300px;max-width:min(560px,calc(100vw - 32px));padding:12px 20px 14px;pointer-events:none;text-align:center;
+  background:rgba(10,8,22,.86);border:1.5px solid rgba(76,242,255,.5);border-radius:14px;color:var(--chalk);font-family:var(--hudf)}
+#tut p{margin:0}
+#tut.ok{border-color:#60ff9c}
+.tut-h{display:flex;align-items:center;justify-content:center;gap:12px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--psi-0)}
+.tut-h span{display:flex;gap:6px}.tut-h i{width:6px;height:6px;border-radius:50%;background:rgba(236,231,255,.22)}.tut-h i.on{background:var(--psi-0)}.tut-h i.ok{background:#60ff9c}
+#tut.ok .tut-h{color:#60ff9c}
+.tut-s{margin-top:8px!important;font-size:20px;line-height:1.35;font-weight:600;text-wrap:balance}
+.tut-w{margin-top:4px!important;font-size:15px;line-height:1.45;color:#d4ccf2;text-wrap:balance}
+#tut kbd{display:inline-block;font:700 14px/1.6 var(--hudf);color:var(--psi-1);border:1.5px solid currentColor;border-radius:6px;padding:1px 9px;margin-right:10px;vertical-align:2px;letter-spacing:.04em}
+#tut kbd[hidden]{display:none}
+.tut-s small{font-size:12px;color:var(--dim);margin-right:10px;letter-spacing:.06em}.tut-s small:empty{display:none}
+.tut-b{display:flex;justify-content:center;gap:10px;margin-top:12px!important}.tut-b[hidden]{display:none}
+.tut-b .btn{pointer-events:auto;padding:9px 18px;background:rgba(21,17,40,.9)}
+.tut-b .tut-n{display:flex;align-items:center;gap:10px;color:#0c0a18;background:#60ff9c;border-color:#60ff9c;font-weight:700}.tut-b .tut-n:hover{color:#0c0a18;background:#8dffb8;border-color:#8dffb8}
+#tut .tut-n kbd{margin:0;font-size:11px;padding:0 7px;color:#0c0a18;vertical-align:0}
+/* upright phone: above the buttons and the panel. Sideways: between the panel and the buttons */
+body.touchplay #tut{bottom:max(272px,calc(env(safe-area-inset-bottom,0px) + 264px));padding:9px 14px 11px;min-width:min(300px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
+body.touchplay .tut-s{margin-top:4px!important;font-size:17px}body.touchplay .tut-w{font-size:13.5px;line-height:1.4;margin-top:2px!important}body.touchplay .tut-b{margin-top:8px!important}
+@media (max-height:520px){body.touchplay #tut{bottom:max(8px,env(safe-area-inset-bottom,0px));min-width:0;max-width:none;width:auto;transform:none;left:calc(max(16px,var(--sl) + 8px) + 238px * var(--hud,1));right:calc(var(--gutter-r) + 156px)}
+  body.touchplay .tut-s{font-size:15.5px}body.touchplay .tut-w{font-size:12.5px}
+  body.touchplay.lefty #tut{left:calc(var(--gutter-l) + 156px);right:max(16px,calc(var(--sr) + 8px))}}
 #probe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;
   padding:var(--st) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 /* ——— the boot: a gold box drops in and shakes, its flaps fold open, a cat in two states rises out of it, and then it is
@@ -1562,6 +1585,42 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
   .npage .logbook td:nth-child(6){text-align:right}
   .npage .logbook td.wrap{flex-basis:100%;width:auto}
 }
+/* the one-page paper about a run */
+.panel.sheet1{position:relative;width:min(1080px,100%);padding-top:14px;font-family:var(--serif);color:#d9d3f3}
+.s1-bar{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim);border-bottom:1px solid var(--rule);padding-bottom:10px;margin-bottom:16px}
+.s1-bar b{color:var(--chalk);font-size:17px}.s1-bar .btn{margin-left:auto}
+.s1-head{position:relative;text-align:center;padding:0 190px}
+.panel.sheet1 h2{font-size:30px;line-height:1.12;margin:0 0 6px}
+.s1-head p{margin:0;font-size:16px;color:var(--chalk)}.s1-head small{display:block;margin-top:2px;font-size:12.5px;font-style:italic;color:var(--dim)}
+.s1-head sup{font-size:.7em;vertical-align:super;line-height:0}
+.s1-stamp{position:absolute;right:0;top:4px;max-width:168px;transform:rotate(-8deg);padding:7px 12px 8px;border:3px solid var(--hazard);border-radius:6px;color:var(--hazard);font-family:var(--mono);font-weight:700;font-size:14px;line-height:1.2;letter-spacing:.08em}
+.s1-stamp.ok{border-color:#6dffa6;color:#6dffa6}
+.s1-abs{margin:14px auto 0;max-width:820px;font-size:15.5px;line-height:1.45}.s1-abs b{color:var(--chalk)}
+.s1-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 34px;margin-top:4px}
+.panel.sheet1 h3{margin:13px 0 3px;font:700 15.5px var(--serif);letter-spacing:0;text-transform:none;color:var(--chalk)}
+.s1-cols p{margin:0;font-size:14.8px;line-height:1.45}
+.s1-cols figure{margin:12px 0 0;text-align:center}.s1-cols canvas{display:block;width:100%;height:104px}.s1-cols figcaption{margin-top:4px;font-size:12.5px;font-style:italic;color:var(--dim)}
+.s1-refs{list-style:none;margin:0;padding:0;font-size:13.5px;line-height:1.4}.s1-refs span{color:var(--dim)}
+.s1-rev{margin-top:14px;padding-top:4px;border-top:1px dashed rgba(255,63,180,.4)}
+.panel.sheet1 .s1-rev h3{margin:2px 0 2px;font:400 25px var(--scrawl);color:#ff9ad8;transform:rotate(-1deg);transform-origin:left}
+.s1-rev ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 34px}
+.s1-rev li{font-family:var(--scrawl);font-size:22px;line-height:27px;color:#ff9ad8}
+.report .btn{flex:none;align-self:flex-start;white-space:nowrap;margin-left:auto;padding:3px 10px;font-size:10.5px}
+@media (min-width:561px){.report .btn{margin-left:10px}}
+@media (max-width:760px){
+  .s1-head{padding:0;text-align:left}.panel.sheet1 h2{font-size:25px}.s1-stamp{position:static;display:inline-block;max-width:none;margin:12px 0 0;transform:rotate(-3deg)}
+  .s1-cols,.s1-rev ul{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:560px), (max-height:520px) and (pointer:coarse){
+  #scr-paper{padding:0;align-items:stretch}
+  #scr-paper .panel{width:100%;max-width:none;height:100dvh;max-height:none;overflow-y:auto;margin:0;border:none;border-radius:0;box-shadow:none;padding:0 max(16px,var(--sr)) max(16px,var(--sb)) max(16px,var(--sl))}
+  .s1-bar{position:sticky;top:0;z-index:2;background:rgba(18,14,34,.97);padding-top:max(10px,var(--st))}
+}
+
+/* the obituary of a cat that didn't die has the room the other one has */
+@media (min-width:561px){#scr-win .obit{max-height:none}}
+@media (max-height:460px){#scr-win .obit-h,#scr-win .obit{display:none}}
+.lab-code{display:block;width:100%;margin:0 0 8px;padding:7px 9px;border:1px solid var(--rule);border-radius:4px;background:rgba(8,6,18,.6);color:var(--chalk);font:500 12px var(--mono)}
 </style>
 
 <div id="edge" aria-hidden="true"></div>
@@ -1576,6 +1635,12 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
   <button id="t-focus" class="tbtn" aria-label="Focus (hold)">◎<small>FOCUS</small></button>
   <button id="t-dash" class="tbtn" aria-label="Sprint (hold) or dash (tap)">»<small>RUN</small></button>
   <button id="t-pause" aria-label="Pause">❚❚</button>
+</div>
+<div id="tut" hidden role="status">
+  <p class="tut-h"><b id="tut-name"></b><span id="tut-dots" aria-hidden="true"></span></p>
+  <p class="tut-s"><kbd id="tut-cap"></kbd><small id="tut-how"></small><span id="tut-say"></span></p>
+  <p class="tut-w" id="tut-why"></p>
+  <p class="tut-b" id="tut-b" hidden><button class="btn" id="tut-again" tabindex="-1">Again</button><button class="btn tut-n" id="tut-next" tabindex="-1"><span id="tut-nt">Next</span><kbd id="tut-nk"></kbd></button></p>
 </div>
 <button id="b-pausebtn" aria-label="Pause" title="Pause (Esc)">❚❚</button>
 <div id="btn-edit" hidden role="dialog" aria-label="Apparatus layout: arrange the HUD and touch buttons">
@@ -1652,7 +1717,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
     <header class="pp-bar"><b>arXiv</b><i aria-hidden="true">›</i><span>quant-ph</span><i aria-hidden="true">›</i><span>2611.20415</span><button class="pp-back" id="b-refs-back">Back to paper</button></header>
     <div class="rp-tabs" role="tablist">
       <button role="tab" id="rt-refs" aria-selected="true">References <small id="rp-count"></small></button>
-      <button role="tab" id="rt-hist" aria-selected="false">Revision history <small>[v6]</small></button>
+      <button role="tab" id="rt-hist" aria-selected="false">Revision history <small>[v6.1]</small></button>
       <button role="tab" id="rt-cred" aria-selected="false">Credits</button>
     </div>
     <div class="rp-body">
@@ -1664,7 +1729,8 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
       <div class="rp-list" id="rc-list"></div>
     </div>
     <div class="rp-hist" id="rp-hist">
-      <div class="v on"><button aria-expanded="true"><b>[v6]</b><span>A new box</span></button><p>A fifth interpretation, Superdeterminism: your next hit is already decided, and you can see how many cats you must be to survive it, sometimes many and sometimes only two. Some discoveries are much stronger and have a price, written on the card. Veteran cats come back at every split and are each good at one thing. The mouse has its own cursor, in your palette’s colours, and the cabinet has 25 more. More things pay medals, there are 36 new publications, and everything in the cabinet costs less. Every song has a name, you can pick which one plays on the title page, and one song fades into the next. This one is now called Cloud Edition, written in JavaScript. Wormholes carry everyone and every bullet, a sideways sprint slips out of the Observer’s gaze, and the Double Slit’s wall stops your shots everywhere but at the slits. Save codes are really codes now, so codes copied before this no longer load. Quitting takes one press, and a button that asks twice turns red. Version 5 is finished, and this one uses the same save, so your progress, cats and settings are already here. An app installed as version 5 offers to update. The older versions can still be played from the version picker.</p></div>
+      <div class="v on"><button aria-expanded="true"><b>[v6.1]</b><span>Read the signs</span></button><p>Bosses show what they are about to do: Maxwell’s Demon has a whole body now, climbs the wall between the chambers and wears its memory as sixteen lights, and dots mark where the Oscillator’s bullets come back together. Many-Worlds drones look like the cats you lost. The first wave ends with a logical qubit, which one cat can’t hurt. A perfect fold hits harder the later you dare. QBism keeps rolling until you live or run out, and earns extra rerolls with near misses and perfect folds. The Research programme starts with a specialisation: one bonus, one downside. Every run ends as a one-page paper, read by Reviewer 2, and whoever wins gets an obituary, withdrawn. A setup in the Laboratory can be copied as a short code and sent to a friend. The tutorial goes at your pace, one thing at a time. Before a fold, four small corners mark the cat you will land on, and the Observer’s first gaze is slower.</p></div>
+      <div class="v"><button aria-expanded="false"><b>[v6]</b><span>A new box</span></button><p>A fifth interpretation, Superdeterminism: your next hit is already decided, and you can see how many cats you must be to survive it, sometimes many and sometimes only two. Some discoveries are much stronger and have a price, written on the card. Veteran cats come back at every split and are each good at one thing. The mouse has its own cursor, in your palette’s colours, and the cabinet has 25 more. More things pay medals, there are 36 new publications, and everything in the cabinet costs less. Every song has a name, you can pick which one plays on the title page, and one song fades into the next. This one is now called Cloud Edition, written in JavaScript. Wormholes carry everyone and every bullet, a sideways sprint slips out of the Observer’s gaze, and the Double Slit’s wall stops your shots everywhere but at the slits. Save codes are really codes now, so codes copied before this no longer load. Quitting takes one press, and a button that asks twice turns red. Version 5 is finished, and this one uses the same save, so your progress, cats and settings are already here. An app installed as version 5 offers to update. The older versions can still be played from the version picker.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v5.4]</b><span>Pick up where you left off</span></button><p>A run is saved at the start of every wave, and Continue on the title page picks it up again. A 3, 2, 1 before the run moves after a pause. Restart and Quit ask for a second press. Focus and sprint can be held or toggled. Controller buttons can be changed, and the game pauses if the controller disconnects. Everything has a mass: black holes pull heavy things hardest, grow by what they swallow and stretch whatever comes close, and anything heavy enough bends the space around it. The bigger the hole, the fewer cats can outrun it; one always can. Neutron stars, quasars and magnetars pull a little too, but never hold you. The settings are grouped by what you would look for, and each one says what its current choice does. The cabinet has 16 new cats, 12 new bullet trails and 10 new palettes, each in its own tab, a cat for every boss you beat, and the old cats fit their clothes. A palette now also colours the background, the HUD, power-ups and superposition effects.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v5.3]</b><span>A title page that fits</span></button><p>The title page and this one fit any screen without scrolling: a live Figure 1, a table with your best result, and plain names on the buttons with the section each one is in the paper. The demo cats no longer blink. Setting up a run and pausing fit without scrolling too.</p></div>
       <div class="v"><button aria-expanded="false"><b>[v5.2]</b><span>Easier to read in a fight</span></button><p>Easier to read in a fight: bolder, brighter HUD text with dark outlines and dark bands behind it, a larger redesigned wavefunction panel, outlined enemy bullets, dimmer shots of your own, brighter cats, and a calmer background while bullets are flying. The camera keeps the boss in view, with a clear marker when it is off-screen. New players start on Undergrad. The Research programme opens after your first boss on any difficulty. The programme, Endless and Boss rush are played on Graduate or harder; the easier settings are for the campaign. Checkboxes match the rest of the game.</p></div>
@@ -1723,7 +1789,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
       <button class="btn" id="b-obit">Ask Claude to write a proper one</button>
       <span class="note" id="obit-note"></span>
     </div>
-    <p class="tutnudge" id="over-tut" hidden>Folding (<b id="over-tut-key">Q</b>) merges your cats and refills coherence. <button class="btn" id="b-over-tut">Try the 2-minute tutorial</button></p>
+    <p class="tutnudge" id="over-tut" hidden>Folding (<b id="over-tut-key">Q</b>) merges your cats and refills coherence. <button class="btn" id="b-over-tut">Try the tutorial</button></p>
     <div class="actions">
       <button class="btn-primary" id="b-again">Open another box</button>
       <button class="btn" id="b-title">Title</button>
@@ -1751,9 +1817,9 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
 <section id="scr-tutoffer" class="screen scrim" hidden aria-label="Tutorial">
   <div class="panel" style="width:min(460px,100%);text-align:center">
     <h2>First time in the box?</h2>
-    <p class="sub">Two minutes. You do each move once: move, split, fold (and fold to dodge), focus, sprint.</p>
+    <p class="sub">Learn to split, fold and dodge by doing it, one thing at a time and at your own pace. It takes a few minutes.</p>
     <div class="actions" style="justify-content:center">
-      <button class="btn-primary" id="b-tut-yes">2-minute tutorial</button>
+      <button class="btn-primary" id="b-tut-yes">Play the tutorial</button>
       <button class="btn" id="b-tut-skip">Skip</button>
     </div>
   </div>
@@ -1889,12 +1955,27 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
     <p class="earn" id="win-earn"></p>
     <p class="odds" id="win-odds"></p>
     <div class="report" id="win-report"></div>
+    <p class="obit-h">Obituary, withdrawn</p>
+    <p class="obit" id="win-obit"></p>
     <div class="actions">
       <button class="btn-primary" id="b-win-endless">Try Endless</button>
       <button class="btn" id="b-win-title">Title</button>
       <button class="btn" id="b-win-copy">Copy result</button>
     </div>
   </div>
+</section>
+
+<section id="scr-paper" class="screen scrim" hidden aria-label="The paper about your run">
+  <article class="panel sheet1">
+    <header class="s1-bar"><b>arXiv</b><i aria-hidden="true">›</i><span>quant-ph</span><i aria-hidden="true">›</i><span id="s1-id"></span><button class="btn" id="b-paper-back">Back</button></header>
+    <div class="s1-head"><h2 id="s1-title"></h2><p id="s1-by"></p><div class="s1-stamp" id="s1-stamp"></div></div>
+    <p class="s1-abs" id="s1-abs"></p>
+    <div class="s1-cols">
+      <div id="s1-left"></div>
+      <div id="s1-right"></div>
+    </div>
+    <aside class="s1-rev" aria-label="Comments by Reviewer 2"><h3>Reviewer 2 writes</h3><ul id="s1-rev"></ul></aside>
+  </article>
 </section>
 
 <section id="scr-cabinet" class="screen scrim" hidden aria-label="Cabinet">
@@ -1939,7 +2020,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
         <li><span>When a bullet or enemy touches <em>any</em> of your cats, the universe <b>measures</b> you. With N cats you die with probability 1/N. If you survive, only the cat that was touched disappears. With a single cat, a hit is certain death.</span></li>
         <li><span>Staying split drains <b>coherence</b> (the bar under your cats’ histogram). Enemies near you drain it faster. When it hits zero, you collapse into one cat at random. That is decoherence.</span></li>
         <li><span><b>Fold</b> before that happens: every cat merges back into one and releases a shockwave that wipes out nearby bullets and hurts enemies. The more cats you fold, the bigger the blast, and you get some coherence back.</span></li>
-        <li><span>A fold is also a <b>dodge</b>. You collapse onto the cat furthest in the direction you are steering, marked by four small corners, and you can’t be hit while it happens. Fold just as something is about to hit you for a <b>perfect fold</b>: a bigger blast and coherence back.</span></li>
+        <li><span>A fold is also a <b>dodge</b>. You collapse onto the cat furthest in the direction you are steering, marked by four small corners, and you can’t be hit while it happens. Fold just as something is about to hit you for a <b>perfect fold</b>: a bigger blast and coherence back. The later you dare, the harder it hits.</span></li>
         <li><span><b>Sprint</b>: hold Alt (or » on touch) to run faster, the opposite of focus. It starts with a small burst, and drains coherence for as long as you hold it: moving fast couples you to the environment, more the more cats you are. <b>Tap</b> it instead for a bigger burst, a dash. Neither gives any protection.</span></li>
         <li><span>Hold <b>focus</b> to move slowly, pull your cats into a tight formation and show their hitboxes. Use it to thread gaps.</span></li>
         <li><span>Enemies aim at your <b>expectation value ⟨x⟩</b>, the average position of all your cats. When you are spread out, that average can be empty space.</span></li>
@@ -2027,7 +2108,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
     <div class="tp manual" id="tp-modes" role="tabpanel" aria-labelledby="tab-modes" hidden>
       <h3>Modes</h3>
       <p><b>Campaign.</b> Ten experiments of four waves: three with laws suspended, then a boss. Beat the tenth boss, The Apparatus, to open the box. You can start from any experiment you have reached.</p>
-      <p><b>Research programme.</b> A new map every run. Choose your way through branching rooms (experiments, risky experiments, anomalies, a grant office, peer review, conferences) to a boss at the end of each of three grant cycles. Funding is spent inside the run and is gone when it ends. Win and the run is published; carry on into Tenure track if you dare.</p>
+      <p><b>Research programme.</b> A new map every run. Pick one of three specialisations, each with one bonus and one downside, then choose your way through branching rooms (experiments, risky experiments, anomalies, a grant office, peer review, conferences) to a boss at the end of each of three grant cycles. Funding is spent inside the run and is gone when it ends. Win and the run is published; carry on into Tenure track if you dare.</p>
       <p><b>Endless.</b> Random combinations of laws, elites, space weather and a random boss every fifth wave. It never stops getting harder.</p>
       <p><b>Boss rush.</b> Every boss back to back, each with a random law suspended, then around again, tougher.</p>
       <h3>Difficulty</h3>
@@ -2078,7 +2159,10 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(
     <details class="lab-sec" data-k="lab-boss"><summary class="lab-h">Bosses</summary><div class="chips" id="lab-boss"></div></details>
     <details class="lab-sec" data-k="lab-cheats"><summary class="lab-h">Cheats</summary><div class="chips" id="lab-cheats"></div></details>
     <div class="lab-h">Session</div>
+    <input class="lab-code" id="lab-code" hidden aria-label="Lab code" spellcheck="false" autocomplete="off" placeholder="Paste a lab code here">
     <div class="chips">
+      <button class="chip sel" id="lab-copy">Copy this setup</button>
+      <button class="chip sel" id="lab-load">Load a copied code</button>
       <button class="chip sel" id="lab-clear">Clear the arena</button>
       <button class="chip sel" id="lab-exit">Leave the lab</button>
     </div>

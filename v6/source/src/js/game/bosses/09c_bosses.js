@@ -1,6 +1,7 @@
 // ---------- bosses III: oscillation, fields, and the box itself ----------
 
 // ===== The Harmonic Oscillator: springs, and bullets that always come back =====
+const HO_SOON = 1.4; // a dot shows where bullets come back this long before they do
 const HO_K = (TAU / 5.6) ** 2; // spring bullets return to where they were fired every 2.8 s
 const HO_Y = H / 2;
 function zigzag(ctx, x0, y0, x1, y1, coils, amp) {
@@ -55,6 +56,17 @@ BOSS_DEFS.oscillator = {
     if (b.phase >= 2 && Math.sign(s) !== Math.sign(b.lastS)) Bullets.aimAt(b.x, b.y, Game.tx, Game.ty, 300, { col: PI_.white, r: 6.5, kind: 1 }, 5, 0.5); // driven at resonance
     b.lastS = s;
   },
+  // where bullets are about to come back together, and in how many seconds. On a spring the distance follows r cos(wt) + v/w sin(wt), so it is zero again at wt = atan2(r, -v/w)
+  homes() {
+    const all = new Map();
+    for (let i = 0; i < EB.n; i++) {
+      if (!(EB.flag[i] & 32)) continue;
+      const dx = EB.x[i] - EB.cx[i], dy = EB.y[i] - EB.cy[i], r = Math.hypot(dx, dy), w = Math.sqrt(EB.k[i]), v = r > 0.5 ? (dx * EB.vx[i] + dy * EB.vy[i]) / r : Math.hypot(EB.vx[i], EB.vy[i]);
+      const t = Math.atan2(r, -v / w) / w + Math.max(0, EB.delay[i]); if (t > EB.life[i] - 0.1) continue;
+      const key = EB.cx[i] + ',' + EB.cy[i], h = all.get(key); if (h) { h.n++; h.t = Math.min(h.t, t); } else all.set(key, { x: EB.cx[i], y: EB.cy[i], n: 1, t });
+    }
+    return [...all.values()].filter(h => h.n > 5 && h.t <= HO_SOON); // not the strings of a wave, where every bullet has a point of its own
+  },
   hit: (b, x, y) => (BK.circle(b, x, y, 50) ? 1 : 0),
   window: b => Math.abs(Math.cos(b.ph)) > 0.88 && 'TURNING POINT',
   draw(b, ctx) {
@@ -67,6 +79,10 @@ BOSS_DEFS.oscillator = {
     ctx.strokeStyle = 'rgba(236,231,255,.7)'; ctx.lineWidth = 2.5; zigzag(ctx, ...a1, b.x, b.y, 14, 12); zigzag(ctx, b.x, b.y, ...a2, 14, 12);
     for (const [x, y] of [a1, a2]) { dot(ctx, x, y, 12, '#2a2140'); ctx.strokeStyle = PAL_CSS[PI_.pink]; ctx.stroke(); }
     for (const sd of [-1, 1]) { const tx = W / 2 + c * sd * b.A, ty = HO_Y + sn * sd * b.A * 0.7; Tele.ring(ctx, tx, ty, 62, COL.white, Math.abs(Math.cos(b.ph)) > 0.88 && Math.sign(Math.cos(b.ph)) === sd ? 0.9 : 0.25, [5, 7], 2); } // turning points
+    if (Game.boss === b) for (const h of this.homes()) { // a dot where bullets will meet, and a ring that closes on it in the last moment
+      const k = 1 - h.t / HO_SOON, a = Math.min(1, k * 3); ctx.globalAlpha = 0.75 * a; dot(ctx, h.x, h.y, 8, '#12091a'); ctx.globalAlpha = a; dot(ctx, h.x, h.y, 5, '#fff'); ctx.globalAlpha = 1;
+      Tele.ring(ctx, h.x, h.y, 12 + 42 * (1 - k), COL.pink, (0.4 + 0.6 * k) * a, [], 2.4);
+    }
     drawOrb(ctx, b.x, b.y, b.lv, b.t, 1, b.flash > 0);
     if (Math.abs(Math.cos(b.ph)) > 0.88) halo(ctx, PI_.white, b.x, b.y, 90, 0.5);
   },

@@ -1,0 +1,84 @@
+{
+  "about": "The one-page paper about a run, what Reviewer 2 wrote on it, and the obituary of a cat that didn't die. Both editions read this file. A line is a text, or [when, text, text ...]: when is a list like \"lost>0 won=1\" (all must be true), and one of the texts is taken at random. {kills} is a number, {lost:cat:cats} a number with the right word after it. A part takes its first `take` lines that fit; lines without a `when` are shuffled first and come after the others.",
+  "parts": [
+    {"id": "abstract", "h": "Abstract", "take": 1, "lines": [
+      ["won=1", "We put a cat in a box and waited. After {time} the box was opened from the inside. The cat is alive, and it would like a word with whoever built the box."],
+      ["cats<2", "We put a cat in a box with a vial of poison, far too much physics and no plan. After {time} the cat was {cause}. At no point was it in two places, which was the whole idea."],
+      ["won=0", "We put a cat in a box with a vial of poison, far too much physics and no plan. After {time} the cat was {cause}. We consider this a partial success.", "Is the cat alive? We looked. After {time} and {wave:wave:waves} we can report that it is not, because it was {cause}. We are sorry we asked."]
+    ]},
+    {"id": "intro", "h": "1. Introduction", "take": 1, "lines": [
+      ["cats>1", "Cats are known to land on their feet [1]. It is not known on how many feet they land when there are {cats} of them.", "One cat is hard to keep in a box [1]. We tried it with {cats}."],
+      "Earlier work on cats in boxes has no results section, because nobody wanted to look [1]."
+    ]},
+    {"id": "methods", "h": "2. Methods", "take": 2, "lines": [
+      ["cats<2", "The cat was told about superposition and said no, thank you."],
+      ["folds=0 splits>0", "The cat was split {splits:time:times} and never folded back together. Nobody had read that part of the manual."],
+      ["folds>0", "The cat was split {splits:time:times}, into up to {cats} cats, and folded back together {folds:time:times}. All of them were the same cat. No two of them agreed."],
+      ["perfect>4", "{perfect} folds were perfect. We ask the reader not to think about the others."],
+      ["grazes>49", "Distances to bullets were measured with whiskers, {grazes:time:times}."],
+      "All times were taken with a clock that the cat had not yet pushed off the table.",
+      "The cat was not trained. It was not possible."
+    ]},
+    {"id": "results", "h": "3. Results", "take": 3, "lines": [
+      ["survived>0", "The cat survived {survived:measurement:measurements}, and {kills:particle:particles} did not survive the cat. The odds of this exact timeline are {odds}, so please don't try to reproduce it."],
+      ["survived=0 kills>0", "{kills:particle:particles} did not survive the cat. We have written to their families."],
+      ["luck>29", "In wave {luckwave}, {luckcause} touched {luckcats} cats at once. The chance of death was {luck}%, and nothing happened. We have no explanation and are not looking for one."],
+      ["lost>1", "{lost} cats were lost along the way. They are co-authors now. It seemed polite."],
+      ["bosses>0", "{bosses:larger colleague:larger colleagues} joined the experiment without being asked, and left it early."],
+      ["found=1", "One discovery was made, mostly by sitting on it."],
+      ["found>1", "{found} discoveries were made, mostly by sitting on them."],
+      "The null hypothesis was found asleep on the keyboard."
+    ]},
+    {"id": "end", "h": "4. Conclusion", "take": 1, "lines": [
+      ["won=1", "The cat is alive. The question had been open since 1935 and is now closed. The box is not."],
+      "Boxes are dangerous and we advise against them. The cat has already got into another one.",
+      "More research is needed. More cats are available.",
+      "The cat is dead in this timeline only. We blame the timeline."
+    ]}
+  ],
+  "refs": ["E. Schrödinger, *Naturwissenschaften* **23**, 807 (1935). Did not ask the cat.", "{cat}, “Meow”, private communication (3 a.m.)."],
+  "figure": "FIG. 1. The cat, for scale. Not to scale.",
+  "former": "Lost during the experiment",
+  "comments": {"take": 4, "general": 1, "lines": [
+    ["won=1", "Fine. It's alive. I still don't like the font."],
+    ["cats<2", "They had a quantum cat and used one of it."],
+    ["folds=0 splits>0", "Split, but never folded. Where did they think this was going?"],
+    ["wave<4 won=0", "Wave {wave}. There are more waves. I counted."],
+    ["level=4", "They picked the difficulty that is named after me. Flattery won't help."],
+    ["level=0 won=1", "“{difficulty}”. I see. And next year, long division?"],
+    ["perfect>9", "{perfect} perfect folds? I suspect fraud."],
+    ["perfect=0 folds>2", "{folds} folds and not one on time. That takes practice."],
+    ["lost>19", "{lost} cats lost. That's not a sample size, that's carelessness."],
+    ["deaths>2", "Died {deaths} times. At this point it's a hobby."],
+    ["luck>74", "{luck}% likely to die, and it lived? As a statistician I am offended."],
+    ["grazes>299", "{grazes} grazes. Has anyone told the cat that bullets are bad?"],
+    ["seconds<120", "All this took {time}. My coffee took longer."],
+    ["seconds>2400", "{time} in a box, and the Methods don't mention a litter tray once."],
+    ["survived>19", "Survived {survived} measurements. Luck is not a method."],
+    ["survived=0", "Zero measurements survived. At least the table was easy to check."],
+    "Figure 1 is a cat.",
+    "Please cite my paper on why this is a bad idea.",
+    "The cat should have been the control group.",
+    "I did not read section 3.",
+    "One page. The only thing I liked.",
+    "Reference [2] is “Meow”. I checked it. It holds up.",
+    "Who let the cat near the poison? Again?"
+  ]},
+  "verdicts": [["won=1", "ACCEPTED, SADLY", "ACCEPTED BY MISTAKE"], ["won=0", "REJECTED", "REJECTED, AGAIN", "MAJOR REVISIONS"]],
+  "alive": [
+    {"take": 1, "lines": ["{cat} (timeline {timeline}) has not died. After {time} in the box they walked out through the front, which nobody had tried before."]},
+    {"take": 1, "lines": [
+      ["lost>0", "They thank the {lost:branch:branches} of themselves that did not come along, among them {names}. All of them are doing well in other timelines, and one has opened a bakery."],
+      ["cats>1", "At one point they were {cats} cats, and every single one is accounted for. The committee counted twice."],
+      "They never once split, so there is exactly one of them, which the furniture considers enough."
+    ]},
+    {"take": 1, "lines": [["luck>0", "Their closest call came in wave {luckwave}: {luckcause} touched them, and the chance of death was {luck}%. {cat} remembers a slight draught."], ["won=1", "They report no close calls, and also no interest in the question."]]},
+    {"take": 1, "lines": [
+      "This obituary will be kept on file. There is no hurry.",
+      "The flowers have been sent back. The box they came in has not.",
+      "They are survived by everybody.",
+      "Their first words outside were a complaint about the light.",
+      "In lieu of flowers, please open more boxes."
+    ]}
+  ]
+}

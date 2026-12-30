@@ -39,7 +39,7 @@ const Player = {
   coh: 100, cohDelay: 0, drain: 0,
   splitCd: 0, foldCd: 0, folding: 0, foldN: 0, foldTo: { x: 0, y: 0 }, perfect: false, lastPerfect: -99,
   invuln: 0, dead: false, respawnT: 0, danger: 0, dashT: 0, dashCd: 0, dashDir: [1, 0],
-  boost: 0, boostQ: 0, pierce: 0, fridge: 0, echo: 0, kick: 0, still: 0, shield: false, shieldCd: 0, rerolls: 0,
+  boost: 0, boostQ: 0, pierce: 0, fridge: 0, echo: 0, kick: 0, still: 0, shield: false, shieldCd: 0, rerolls: 0, evid: 0,
   blinkT: 2, happyT: 0, ghosts: [], meas: null, name: 'Mittens', fate: [],
   reset(x = W / 2, y = H / 2) {
     Input.sprintOn = false;
@@ -178,14 +178,15 @@ const Player = {
     return to;
   },
   // four thin corners around it in that cat's own colour, while a fold is ready. They slide from cat to cat, so the eye can follow.
-  // Faint as long as a fold is only a possibility; clearer when it is time for one: something is about to hit or coherence is low
+  // Faint as long as a fold is only a possibility; clearer when it is time for one: something is about to hit, coherence is low, or the tutorial is explaining it
   drawLanding(ctx, size) {
-    if (this.nq === 0 || this.folding > 0 || this.foldCd > 0 || this.meas || Game.mode === 'attract') { this.mark = null; return; }
+    const lesson = Game.mode === 'tutorial' ? Tutorial.marks() : 1;
+    if (!lesson || this.nq === 0 || this.folding > 0 || this.foldCd > 0 || this.meas || Game.mode === 'attract') { this.mark = null; return; }
     const to = this.landing(), r = to.cat ? Math.max(7, size * to.cat.sc * 0.5) : 6, M = this.mark || (this.mark = { x: to.x, y: to.y, r, a: 0 }), dt = Game.realDt || 0, k = damp(26, dt);
-    const need = this.coh < 30 || this.threatened();
-    M.x += (to.x - M.x) * k; M.y += (to.y - M.y) * k; M.r += (r - M.r) * k; M.a += ((need ? 0.8 : 0.34) * (to.cat ? 1 : 0.6) - M.a) * damp(need ? 16 : 5, dt);
+    const need = lesson > 1 || this.coh < 30 || this.threatened();
+    M.x += (to.x - M.x) * k; M.y += (to.y - M.y) * k; M.r += (r - M.r) * k; M.a += ((need ? 0.9 : 0.5) * (to.cat ? 1 : 0.6) - M.a) * damp(need ? 16 : 5, dt);
     const x = ix(this.x + M.x), y = iy(this.y + M.y), a = M.r, l = Math.max(2.5, a * 0.3);
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = PAL_CSS[to.cat ? this.ci(to.cat) : PI_.fx]; ctx.lineWidth = 1.2; ctx.globalAlpha = M.a; ctx.beginPath();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = PAL_CSS[to.cat ? this.ci(to.cat) : PI_.fx]; ctx.lineWidth = 1.5; ctx.globalAlpha = M.a; ctx.beginPath();
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(x + sx * (a - l), y + sy * a); ctx.lineTo(x + sx * a, y + sy * a); ctx.lineTo(x + sx * a, y + sy * (a - l)); }
     ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
   },
@@ -195,23 +196,26 @@ const Player = {
     this.why = this.nq === 0 ? 'one' : this.foldCd > 0 ? 'cool' : '';
     if (this.dead || this.nq === 0 || this.folding > 0 || this.foldCd > 0) return false;
     const { x, y } = this.landing(), to = { x, y };
-    Object.assign(this, { folding: CFG.fold.dur, foldN: this.n, foldTo: to, perfect: this.threatened(), foldFrom: [this.x, this.y] });
+    const late = this.late();
+    Object.assign(this, { folding: CFG.fold.dur, foldN: this.n, foldTo: to, perfect: late >= 0, timing: Math.max(0, late), foldFrom: [this.x, this.y] });
     Audio2.sfx('foldStart');
     return true;
   },
   // is something about to hit one of the cats? (a bullet's closest approach within the perfect-fold window, or a body or ring right here)
-  threatened() {
-    const T = CFG.fold.perfectLook * Mods.perfectW, pad = CFG.fold.perfectPad * Mods.perfectW, hr = Game.hitR();
+  threatened() { return this.late() >= 0; },
+  // how late a fold would be right now: 1 is the last moment, 0 the earliest that still counts, -1 is nothing close. With a body, a beam or a black hole there is no telling, so 0.5
+  late() {
+    let best = -1; const T = CFG.fold.perfectLook * Mods.perfectW, pad = CFG.fold.perfectPad * Mods.perfectW, hr = Game.hitR();
     for (let i = 0; i < EB.n; i++) {
       if (EB.delay[i] > 0 || EB.warp[i] > 0 || Math.abs(wdx(EB.x[i] - this.x)) > 400 || Math.abs(wdy(EB.y[i] - this.y)) > 400) continue;
       const vx = EB.vx[i] - this.vx, vy = EB.vy[i] - this.vy, v2 = vx * vx + vy * vy + 1e-6, R = EB.r[i] + hr + pad;
       for (const b of this.branches) {
         const dx = wdx(EB.x[i] - b.px), dy = wdy(EB.y[i] - b.py), t = clamp(-(dx * vx + dy * vy) / v2, 0, T);
-        if ((dx + vx * t) ** 2 + (dy + vy * t) ** 2 < R * R) return true;
+        if ((dx + vx * t) ** 2 + (dy + vy * t) ** 2 < R * R) best = Math.max(best, t > 0 ? 1 - Math.max(0, t - (EB.r[i] * 0.78 + hr) / Math.sqrt(v2)) / T : 0.5);
       }
     }
-    for (const e of Game.enemies) if (!e.dead && !e.boss && !e.ghost && this.branches.some(b => wdx(b.px - e.x) ** 2 + wdy(b.py - e.y) ** 2 < (e.r + pad + 10) ** 2)) return true;
-    return Holes.threat(this, pad) || !!(Game.boss && Game.boss.bossDef.threat && Game.boss.bossDef.threat(Game.boss, this));
+    for (const e of Game.enemies) if (!e.dead && !e.boss && !e.ghost && this.branches.some(b => wdx(b.px - e.x) ** 2 + wdy(b.py - e.y) ** 2 < (e.r + pad + 10) ** 2)) return Math.max(best, 0.5);
+    return best < 0.5 && (Holes.threat(this, pad) || Game.boss && Game.boss.bossDef.threat && Game.boss.bossDef.threat(Game.boss, this)) ? 0.5 : best;
   },
   finishFold() {
     const N = this.foldN, F = CFG.fold, now = Game.rt;
@@ -222,20 +226,21 @@ const Player = {
     const refund = n => { if (!four) this.coh = Math.min(CFG.coh.max, this.coh + n); };
     refund(CFG.coh.foldRefund * N);
     this.foldCd = F.cd * Mods.foldCd; this.invuln = Math.max(this.invuln, F.invulnAfter);
-    let k = 1;
+    let k = 1, hits = 1; // hits: how much harder the shockwave hits, k: how much of that also makes it bigger
     if (this.perfect) {
+      if (now - this.lastPerfect > F.perfectCd) hits = lerp(F.perfectBlast, F.perfectHit, this.timing || 0);
       Game.stats.perfect++;
-      Feed.add('Perfect fold', 'cyan', N + ' cats'); FX.ring(this.x, this.y, 20, 140, 0.4, PI_.fx, 5);
+      Feed.add('Perfect fold', 'cyan', hits > 1 ? 'hits ×' + hits.toFixed(1) : N + ' cats'); FX.ring(this.x, this.y, 20, 140, 0.4, PI_.fx, 5);
       Audio2.sfx('perfect'); Input.rumble(0.45, 140); Game.slowmo(0.32, 0.35);
       this.invuln = Math.max(this.invuln, 0.35);
       if (now - this.lastPerfect > F.perfectCd) { k = F.perfectBlast; refund(F.perfectRefund); if (Mods.kickback) { this.splitCd = 0; this.kick = Math.max(this.kick, 3); } }
-      this.lastPerfect = now;
+      this.lastPerfect = now; this.learn(CFG.evid.perfect);
       Ach.unlock('perfect1'); if (Game.stats.perfect >= 25) Ach.unlock('perfect25'); if (Game.stats.perfect >= 50) Ach.unlock('perfect50');
-      Game.toastOnce('hint-perfect', four ? 'Perfect fold: bigger blast.' : 'Perfect fold: bigger blast, coherence back.');
+      Game.toastOnce('hint-perfect', 'Perfect fold. The later you dare, the harder it hits.');
     }
     if (Mods.echoFold) for (let j = 0; j < Math.min(4, N); j++) { const a = j / 4 * TAU; this.ghosts.push({ ox: this.foldFrom[0] - this.x + Math.cos(a) * 30, oy: this.foldFrom[1] - this.y + Math.sin(a) * 30, life: 4, max: 4, ci: (j * 8) % 32, fireT: 0 }); }
     if (Mods.purity && !this.perfect) { FX.ring(this.x, this.y, 10, 70, 0.35, PI_.cyan, 2); Audio2.sfx('fold', N); }
-    else Game.foldBlast(this.x, this.y, N, k * (Mods.merge ? 1 + 0.15 * this.drones() : 1), Mods.purity ? 3 : 1);
+    else Game.foldBlast(this.x, this.y, N, k * (Mods.merge ? 1 + 0.15 * this.drones() : 1), (Mods.purity ? 2 : 1) * hits / k, hits);
     Game.stats.folds++; Game.stats.phase = this.perfect ? (Game.stats.phase || 0) + 1 : 0; if (Game.stats.phase >= 5) Ach.unlock('phase5');
   },
   // four of the cats come out of the fold: you, any veterans, then whoever comes first
@@ -255,10 +260,13 @@ const Player = {
     if (fixed && this.fits(roll) && hitSet.length === this.n) hitSet = hitSet.slice(1); // SAFE is a promise: when every cat is hit, one still gets away
     const pHit = this.probOf(hitSet), st = Game.stats;
     let hit = Game.mode !== 'tutorial' && (pHit >= 0.999999 || (fixed ? !this.fits(roll) : roll < pHit)); // the tutorial never kills
-    st.measurements++; Game.bossHits++;
+    st.measurements++; Game.bossHits++; let again = 0;
     if (hit && !fixed && this.rerolls > 0 && Game.mode === 'arcade') { // QBism: update your beliefs and roll again
-      this.rerolls--; Game.stats.rerolls = (Game.stats.rerolls || 0) + 1; hit = pHit >= 0.999999 ? false : Seeded.r('meas') < pHit;
-      Game.banner('BELIEFS UPDATED', 'You decline that outcome. ' + (this.rerolls ? this.rerolls + ' reroll left this wave.' : 'No rerolls left this wave.'), 1.6);
+      let used = 0; // one after the other, until you live or have none left
+      while (hit && this.rerolls > 0) { this.rerolls--; used++; hit = pHit >= 0.999999 ? false : Seeded.r('meas') < pHit; }
+      Game.stats.rerolls = (Game.stats.rerolls || 0) + used;
+      if (hit) again = used; // the death message says so
+      else Game.banner('BELIEFS UPDATED', (used > 1 ? 'You decline ' + (used === 2 ? 'two' : 'three') + ' outcomes in a row. ' : 'You decline that outcome. ') + (this.rerolls ? this.rerolls + ' reroll' + (this.rerolls > 1 ? 's' : '') + ' left.' : 'The next wave brings one, or good flying does.'), 1.6);
       if (pHit >= 0.999999) { this.invuln = 1; Bullets.clearNear(this.x, this.y, 200, 0); return; }
     }
     if (hit && !fixed && Mods.immortal > 0 && Game.mode === 'arcade') { // quantum immortality: only the branch where you live is experienced
@@ -271,7 +279,7 @@ const Player = {
     }
     Game.recordOutcome(hit ? pHit : 1 - pHit);
     const M = CFG.meas, b0 = hitSet[0], recent = Game.rt - (Game.lastMeasRT || -99) < 2.5;
-    this.meas = { kind: 'hit', t: 0, p: pHit, out: hit, b: b0, x: b0.px, y: b0.py, labelYes: 'DEAD', labelNo: 'ALIVE', cause, n: this.n };
+    this.meas = { kind: 'hit', t: 0, p: pHit, out: hit, b: b0, x: b0.px, y: b0.py, labelYes: 'DEAD', labelNo: 'ALIVE', cause, n: this.n, again };
     if (fixed) Object.assign(this.meas, { fixed: this.fateText(roll), u: hit ? 1 - pHit / 2 : (1 - pHit) / 2 }); // the needle goes straight to where it was always going
     Game.lastMeasRT = Game.rt;
     if (hit) {
@@ -323,11 +331,18 @@ const Player = {
     Game.slowmo(0.5, 0.2); Audio2.sfx('decohere');
     if (reason) Feed.add(reason, 'chalk', 'collapsed to one cat');
   },
+  // QBism: near misses and perfect folds are evidence, and enough of it is a reroll
+  learn(n) {
+    if (Mods.school !== 'qb' || Game.mode !== 'arcade' || this.rerolls >= Mods.rerolls) return; // full: nothing more to learn
+    this.evid += n * Mods.evid;
+    if (this.evid < CFG.evid.need) return;
+    this.evid -= CFG.evid.need; this.rerolls++; Feed.add('Reroll earned', 'cyan', this.rerolls + ' of ' + Mods.rerolls); Audio2.sfx('power');
+  },
   // a branch stops being real. Hit ones are mourned by name; Many-Worlds keeps them as drones.
   branchVanish(b, red, cause) {
     const ci = red ? PI_.red : this.ci(b), many = this.n > 32;
     if (!many || red) { FX.burst(b.px, b.py, red ? 26 : 12, red ? 260 : 150, red ? [PI_.red, PI_.white, ci] : ci, { life: 0.6, size: 4 }); FX.ring(b.px, b.py, 6, red ? 60 : 34, 0.45, ci, 2); }
-    const ghost = { ox: wdx(b.px - this.x), oy: wdy(b.py - this.y), life: 5, max: 5, ci: this.ci(b), fireT: 0, name: b.name };
+    const ghost = { ox: wdx(b.px - this.x), oy: wdy(b.py - this.y), life: 5, max: 5, ci: this.ci(b), fireT: 0, name: b.name, id: b.bits, vet: Lineage.isVet(b.name) };
     if (Mods.school === 'mw' && Game.mode === 'arcade' && this.drones() < Mods.ghostMax) Object.assign(ghost, { life: 1e9, max: 1e9, drone: true, a: Math.random() * TAU });
     if (ghost.drone || Anom.active('manyworlds') || Mods.ghosts) this.ghosts.push(ghost);
     if (!red) return;
@@ -523,11 +538,18 @@ const Player = {
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     }
     const s0 = CFG.player.drawSize;
-    for (const g of this.ghosts) { ctx.globalAlpha = (g.drone ? 0.4 : 0.28) * Math.min(1, g.life / 1.2); ctx.drawImage(catSprite(g.ci, 1), ix(this.x + g.ox) - s0 * 0.45, iy(this.y + g.oy) - s0 * 0.45, s0 * 0.9, s0 * 0.9); }
-    ctx.globalAlpha = 1;
     // cats, far to near
     if (Game.state !== 'paused') this.liveT = (this.liveT || 0) + Game.realDt;
     const T = many || CALM || (bs.length > 32 && CAT_SKINS[CAT_SKIN].live) ? null : this.liveT, look = [Math.cos(this.aimA), Math.sin(this.aimA)]; // each cat blinks and breathes in its own time, a boss cat's parts move and its eye follows your aim. A big crowd stands still, to save time
+    const gs = s0 * CATSCALE[this.nq] * 0.92;
+    for (const g of this.ghosts) { // the cats you lost, as they were: awake, in their own colour. The thin ring says that nothing can hit them
+      const a = (g.drone ? 0.55 : 0.4) * Math.min(1, g.life / 1.2), x = ix(this.x + g.ox), y = iy(this.y + g.oy), age = this.liveT - (g.at ??= this.liveT || 0);
+      ctx.globalAlpha = a; drawCat(ctx, g.ci, 0, x, y, gs, T, g.id || 0, look);
+      ctx.strokeStyle = PAL_CSS[g.ci]; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.3 * Math.min(1, g.life / 1.2); ring(ctx, x, y, gs * 0.66); ctx.stroke();
+      if (g.vet) { ctx.globalAlpha = a; ctx.strokeStyle = PAL_CSS[PI_.mark]; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(x, y - gs * 0.62, gs * 0.24, gs * 0.07, 0, 0, TAU); ctx.stroke(); }
+      if (g.name && !many && age < 2.5) { ctx.globalAlpha = 0.8 * Math.min(1, 2.5 - age); ctx.font = fontHud(13, 600); ctx.textAlign = 'center'; ctx.fillStyle = PAL_CSS[g.ci]; ctx.fillText(g.name, x, y + gs * 0.66 + 13); }
+    }
+    ctx.globalAlpha = 1;
     const base = s0 * CATSCALE[this.nq], variant = this.happyT > 0 ? 3 : T === null && this.blinkT < 0 ? 1 : 0;
     const flick = this.invuln > 0 && !this.meas && this.folding <= 0 ? (Math.sin(Game.rt * 40) > 0 ? 0.45 : 1) : 1, deco = this.nq > 0 ? clamp(1 - this.coh / 35, 0, 1) : 0;
     for (const b of many ? bs : bs.slice().sort((a, c) => a.depth - c.depth)) {

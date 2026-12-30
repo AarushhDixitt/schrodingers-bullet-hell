@@ -49,6 +49,7 @@ const Game = {
   // a moment to read something: not in a run, or between two fights (and before a boss) with a second or two to go
   calm() {
     if (this.state === 'paused') return false;
+    if (this.state === 'playing' && this.mode === 'tutorial') return false; // it has a box of its own there
     if (this.state !== 'playing' || this.mode !== 'arcade') return true;
     const D = Director; if (Player.dead || this.dyingT > 0 || this.countT > 0) return false;
     return D.phase === 'intro' ? D.t < 0.7 : D.phase === 'bossIntro' ? D.t < 1.4 : D.phase !== 'fight' && D.phase !== 'boss';
@@ -83,7 +84,7 @@ const Game = {
     this.stats.startWave = startWave;
     this.labGod = false; if (!Calib.on) this.debugSpeed = 1; // the Laboratory's cheats stay in the Laboratory
     Mods.newRun(arcade);
-    Player.branches = []; Player.name = ''; Player.fate = []; Lineage.newRun(); Player.name = Flavour.name(true); Player.ghosts = []; Feed.clear(); Hints.reset(); Notes.pend = { sight: 0, obs: 0, hyp: 0, concl: 0 };
+    Player.branches = []; Player.name = ''; Player.fate = []; Player.rerolls = Player.evid = 0; Lineage.newRun(); Player.name = Flavour.name(true); Player.ghosts = []; Feed.clear(); Hints.reset(); Notes.pend = { sight: 0, obs: 0, hyp: 0, concl: 0 };
     Player.reset(W / 2, H / 2 + 120);
     cam.x = Player.x; cam.y = Player.y;
     Director.def = null; Director.phase = 'idle'; Director.lastBoss = null;
@@ -96,7 +97,7 @@ const Game = {
       const head = () => {
         for (let k = 0; k < skipped; k++) { const o = Mods.offer(1); if (o.length) Mods.take(o[0]); }
         if (skipped) this.later(300, () => UI.note('Head start', `You begin with ${skipped} discover${skipped === 1 ? 'y' : 'ies'} from earlier papers. The pause menu lists them.`));
-        if (Mods.funded && Save.d.upg.start && !Bot.on) UI.showChoice('Prior publication', 'Your grant lets you start with one discovery. Choose it.', () => {});
+        if (Mods.funded && Save.d.upg.start && !Bot.on && this.variant !== 'programme') UI.showChoice('Prior publication', 'Your grant lets you start with one discovery. Choose it.', () => {});
       };
       if (skipped && !Bot.on) UI.showSchool(head); else if (!opts.saved) { if (skipped) Mods.choose(pick(Object.keys(SCHOOLS))); head(); }
     }
@@ -118,7 +119,7 @@ const Game = {
 
   // ----- frame -----
   frame(realDt) {
-    this.realDt = realDt; this.rt += realDt;
+    this.realDt = realDt; this.rt += realDt; Tutorial.box();
     const playing = this.state === 'playing' || this.state === 'title', auto = this.mode === 'attract' || Bot.on;
     const inp = auto ? Bot.think(realDt) : readInput(Settings.autoAim);
     if (this.state === 'playing') {
@@ -463,7 +464,7 @@ const Game = {
       Player.hit(Player.near(b.x, b.y, b.r + this.hitR() * 0.5), 'vacuum decay');
     }
   },
-  foldBlast(x, y, N, k0 = 1, dmgK = 1) {
+  foldBlast(x, y, N, k0 = 1, dmgK = 1, hits = 1) {
     const R2 = (130 + 70 * Math.log2(Math.max(2, N))) * Mods.foldR * Math.sqrt(k0), dmg = (4 + 2.6 * N) * Mods.foldDmg * k0 * dmgK;
     this.inFold = true; this.foldKills = 0;
     FX.ring(x, y, 10, R2, 0.55, PI_.cyan, 7); FX.ring(x, y, 10, R2 * 0.75, 0.45, PI_.magenta, 4); FX.ring(x, y, 10, R2 * 1.1, 0.7, PI_.gold, 2);
@@ -473,7 +474,7 @@ const Game = {
     addTrauma(0.3 + N * 0.02); this.post.ca = Math.max(this.post.ca, 0.012);
     Audio2.sfx('fold', N); Audio2.meow(N >= 8 ? 'big' : 'happy');
     const absorbed = Bullets.clearNear(x, y, R2, 1);
-    if (absorbed) this.addScore(absorbed * 10, x, y - 70, absorbed + ' bullets absorbed');
+    if (absorbed) this.addScore(absorbed * 10, x, y - 70, absorbed + (absorbed === 1 ? ' bullet' : ' bullets') + ' absorbed');
     for (const e of this.enemies) {
       if (e.dead || e.spawning) continue;
       const dx = wdx(e.x - x), dy = wdy(e.y - y), d = Math.hypot(dx, dy);
@@ -485,7 +486,7 @@ const Game = {
       e.hp -= dmg * k; e.flash = 0.1;
       if (e.hp <= 0) this.killEnemy(e, 'fold');
     }
-    FX.text(x, y - 40, 'Ĥ' + (N > 2 ? '^⊗' + Math.log2(N).toFixed(0) : '') + '  fold ×' + N, PI_.cyan, { size: 16, font: 'serif', life: 0.9 });
+    FX.text(x, y - 40, 'Ĥ' + (N > 2 ? '^⊗' + Math.log2(N).toFixed(0) : '') + '  fold ×' + N + (hits > 1 ? '   hits ×' + hits.toFixed(1) : ''), hits > 2.4 ? PI_.gold : PI_.cyan, { size: hits > 1 ? 18 : 16, font: 'serif', life: 0.9 });
     this.inFold = false;
     if (this.foldKills >= 8) Ach.unlock('chain8'); if (this.foldKills >= 16) Ach.unlock('chain16');
     if (N >= 16) Ach.unlock('fold16'); if (N >= 64) Ach.unlock('fold64');
@@ -551,7 +552,7 @@ const Game = {
         else if (d2 < (r + gr) ** 2 && !(B.flag[i] & 1)) {
           B.flag[i] |= 1; this.stats.grazes++;
           this.addScore(8 * Mods.graze, b.px, b.py, null, true);
-          P.coh = Math.min(CFG.coh.max, P.coh + 0.6 * Mods.graze);
+          P.coh = Math.min(CFG.coh.max, P.coh + 0.6 * Mods.graze); P.learn(CFG.evid.graze);
           FX.sparks(b.px + dx * 0.5, b.py + dy * 0.5, 2, 160, PI_.white, Math.atan2(-dy, -dx), 1.2, 0.2); Audio2.sfx('graze');
         }
       }
@@ -663,7 +664,7 @@ const Game = {
     if (this.mode !== 'lab' && this.mode !== 'attract') { this.lives--; RunSave.died(); }
     // say plainly what happened: which cat, what got it, what the odds were, and what is left
     if (this.mode === 'arcade' || this.mode === 'lab') {
-      const odds = !M ? '' : M.p >= 0.999 ? 'it was the only cat' : M.fixed ? 'it needed ' + M.fixed + ' and you were ' + M.n : 'a ' + fmtFrac(M.p) + ' chance it was this one';
+      const odds = !M ? '' : M.p >= 0.999 ? 'it was the only cat' : M.fixed ? 'it needed ' + M.fixed + ' and you were ' + M.n : 'a ' + fmtFrac(M.p) + ' chance' + (M.again ? ', ' + ['your reroll', 'both rerolls', 'all three rerolls'][M.again - 1] + ' failed' : ' it was this one');
       const left = this.mode !== 'arcade' ? '' : this.lives <= 0 ? 'no lives left' : this.lives === 1 ? 'last life' : this.lives + ' lives left';
       this.banner(this.mode === 'arcade' && this.lives <= 0 ? 'THE CAT IS DEAD' : 'COLLAPSED', [who + ' was ' + (CAUSE_TEXT[cause] || (isBody(cause) ? causeLine(cause) : 'hit by ' + (CAUSE_SHORT[cause] || cause || 'a bullet'))), odds, left].filter(Boolean).join(' · '), 2.2, 5);
     }
@@ -799,7 +800,7 @@ const Game = {
   // a message in the middle of the screen, through the announcer (one at a time). prio: see 12e_announce.js
   banner(title, sub, dur = 1.8, prio) { Announce.push({ kind: 'banner', title, sub, dur: Math.max(2, dur + 0.3), prio: prio ?? (this.boss && !this.boss.dead ? 4 : 2) }); },
   waveCard(n, name, eq, line, boss, how, tag, exp) { Announce.push({ kind: 'card', n, name, eq, line, boss, how, tag, exp, prio: 3, dur: exp ? (exp.epi ? 8 : 6.5) : boss ? 3 : 2 }); }, // less CARD_FADE, that is a 1.6 s pause, or 2.6 s for a boss and its hint
-  toastOnce(key, msg) { if (this.toasts.has(key) || !Settings.hints || this.mode === 'attract') return; this.toasts.add(key); UI.note('', msg, 5200); },
+  toastOnce(key, msg) { if (this.toasts.has(key) || !Settings.hints || this.mode === 'attract' || this.mode === 'tutorial') return; this.toasts.add(key); UI.note('', msg, 5200); },
   buzz(p) { Haptics.pattern(p); },
   flashCoh() { this.cohFlash = 0.6; },
 
@@ -821,6 +822,7 @@ const Game = {
       const hw = R.sw / 2 / z, hh = R.sh / 2 / z, mx = Math.max(0, hw - 190), my = Math.max(0, hh - 150);
       tx = Player.x + clamp(tx - Player.x, -mx, mx); ty = Player.y + clamp(ty - Player.y, -my, my);
     }
+    const up = this.mode === 'tutorial' && Tutorial.top ? Math.max(0, R.cssH / 2 - Math.max(R.cssH * 0.3, Tutorial.top - 110)) * R.sh / R.cssH / z : 0; ty += up; // the tutorial keeps the cats clear of its box
     if (fig) {
       z = cam.baseZoom * 0.95;
       if (!World.wrap && !cam.rot) { const hw = fig.hw / z, hh = fig.hh / z, m = 90; tx = hw * 2 >= W + 2 * m ? W / 2 : clamp(tx, hw - m, W + m - hw); ty = hh * 2 >= H + 2 * m ? H / 2 : clamp(ty, hh - m, H + m - hh); }
@@ -833,7 +835,7 @@ const Game = {
       if (!cam.free && !cam.rot && !fig) {
         const hw = R.sw / 2 / cam.zoom, hh = R.sh / 2 / cam.zoom, m = 90;
         cam.x = hw * 2 >= W + 2 * m ? W / 2 : clamp(cam.x, hw - m, W + m - hw);
-        cam.y = hh * 2 >= H + 2 * m ? H / 2 : clamp(cam.y, hh - m, H + m - hh);
+        cam.y = hh * 2 >= H + 2 * m ? H / 2 : clamp(cam.y, hh - m, H + m + up - hh);
       }
     }
     cam.trauma = Math.max(0, cam.trauma - dt * 1.4);

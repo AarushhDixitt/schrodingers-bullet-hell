@@ -12,7 +12,7 @@ const CAUSE_TEXT = {
 // the phone's own share menu: only on touch devices (desktop share dialogs are less useful than the clipboard)
 function canShareNative() { try { return !!navigator.share && matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } }
 const onPhone = () => matchMedia('(max-width:560px), (max-height:520px) and (pointer:coarse)').matches;
-const OVERLAYS = ['scr-guide', 'scr-settings', 'scr-notebook', 'scr-grants', 'scr-setup', 'scr-cabinet', 'scr-refs'];
+const OVERLAYS = ['scr-guide', 'scr-settings', 'scr-notebook', 'scr-grants', 'scr-setup', 'scr-cabinet', 'scr-refs', 'scr-paper'];
 const RUN_SCREENS = ['scr-map', 'scr-room'];
 const ONE_PAGE = ['scr-setup', 'scr-pause', 'scr-choice', 'scr-room', 'scr-daily', 'scr-tutoffer', 'scr-over', 'scr-win']; // these fit a phone without scrolling
 const UI = {
@@ -49,6 +49,8 @@ const UI = {
     this.reviewK = 0; setInterval(() => this.nextReview(), 9000);
     on('b-guide', () => Guide.show('scr-title'));
     on('b-tutorial', () => this.start(1, 'tutorial'));
+    on('tut-next', () => Tutorial.press()); on('tut-again', () => Tutorial.repeat());
+    for (const id of ['tut-next', 'tut-again']) $(id).addEventListener('pointerdown', e => e.preventDefault()); // never keeps the focus: Space is for splitting
     on('b-cabinet', () => Screens.cabinet('scr-title'));
     on('p-cal', () => Calib.panel(true));
     on('b-grants', () => Screens.grants('scr-title'));
@@ -90,6 +92,7 @@ const UI = {
       if (e.code === 'Escape' && !$('scr-daily').hidden) { e.preventDefault(); Daily.close(); return; }
       if (e.code === 'Escape' && !$('scr-tutoffer').hidden) { e.preventDefault(); $('scr-tutoffer').hidden = true; return; }
       if (e.code === 'Escape') { const top = OVERLAYS.find(id => !$(id).hidden); if (top) { e.preventDefault(); if (top === 'scr-guide') Guide.hide(); else Screens.close(top); return; } }
+      if (e.code === 'Enter' && Game.mode === 'tutorial' && Game.state === 'playing') { e.preventDefault(); Tutorial.press(); return; }
       if (!$('scr-setup').hidden && e.code === 'Enter' && document.activeElement === document.body) { e.preventDefault(); Screens.begin(); return; }
       if (Game.state === 'paused' && (e.code === 'Escape' || e.code === 'KeyP') && OVERLAYS.every(id => $(id).hidden)) { e.preventDefault(); this.resume(); }
       else if (Game.state === 'title' && e.code === 'Enter' && !$('scr-title').hidden && document.activeElement === document.body && !Input.flurry()) { if (RunSave.load()) this.continueRun(); else this.openSetup('campaign'); }
@@ -276,7 +279,7 @@ const UI = {
     document.body.classList.toggle('playing', playing);
     Input.capture = playing;
     $('lab').hidden = mode !== 'lab';
-    this.syncLab();
+    if (mode === 'lab') this.labReset(); this.syncLab();
     const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
     if (coarse && playing) Input.touchMode = true;
     const touchUI = playing && (Input.touchMode || coarse);
@@ -329,6 +332,7 @@ const UI = {
     const P = Player;
     for (const T of TRAY) if (P[T.k] > 0 && P[T.k] < 1e6) row('pow', T.glyph, ({ boost: 'Ĥ⁺ booster', pierce: 'T gate', fridge: 'Dilution fridge', echo: 'Spin echo' })[T.k], T.name() + ' · ' + Math.ceil(P[T.k]) + 's left');
     if (Mods.school && SCHOOLS[Mods.school]) { const S = SCHOOLS[Mods.school]; row('sch', S.icon, S.name, S.sig); }
+    if (Mods.spec) { const S = SPECS[Mods.spec]; row('sch', S.icon, S.name, S.good + ' ' + S.bad); }
     const vets = P.branches.filter(b => b.trait).slice(0, VETS_MAX + 1);
     if (vets.length) row('sch', '✶', vets.length === 1 ? 'A veteran is with you' : vets.length + ' veterans are with you', vets.map(b => b.name + ' (' + TRAIT[b.trait].name + ': ' + TRAIT[b.trait].desc + ')').join(', '));
     if (box.childElementCount) { const h = document.createElement('h3'); h.textContent = "What's happening"; box.prepend(h); }
@@ -372,6 +376,8 @@ const UI = {
     if (st.pubs && st.pubs.length) rows.push(['Published', st.pubs.slice(0, 5).join(' · ') + (st.pubs.length > 5 ? ' and ' + (st.pubs.length - 5) + ' more' : '')]); // the ones from the last wave had no calm moment left
     if (res && res.records && res.records.length) rows.push(['Records beaten', res.records.join(' · ')]);
     for (const [k, v] of rows) { const d = el('div'); d.append(el('span', '', k), el('b', '', v)); box.append(d); }
+    Paper.write(outcome === 'win', st.paperTitle); // the page says more
+    const b = el('button', 'btn', 'Read it'); b.id = outcome === 'win' ? 'b-win-paper' : 'b-over-paper'; b.addEventListener('click', () => Paper.open(outcome === 'win' ? 'scr-win' : 'scr-over')); box.firstChild.append(b);
   },
   endScreen(res) { document.body.classList.remove('playing', 'touchplay'); Input.capture = false; $('touch').hidden = true; Audio2.setPaused(false); },
   showGameOver(res) {
@@ -417,7 +423,7 @@ const UI = {
     this.earnLine($('win-earn'), res);
     const w = $('win-odds'); w.innerHTML = '';
     w.append(document.createTextNode(`${Player.name} is alive. Out of every timeline that opened this box, yours had odds of `), el('b', '', fmtOddsLog(st.log10p)), document.createTextNode(Save.unlocked('endless') ? '. Endless and Boss rush are open.' : '. Beat three different bosses, or finish on Undergrad or harder, to open Endless and Boss rush.'));
-    this.report($('win-report'), res, 'win');
+    this.report($('win-report'), res, 'win'); $('win-obit').textContent = Paper.alive();
     $('scr-win').hidden = false; $('b-win-endless').focus();
   },
   causeText(c = Game.stats.lastCause || 'bullet') { return causeLine(c); },
@@ -430,7 +436,7 @@ const UI = {
     const lost = st.lost.filter(c => c.name !== name);
     if (lost.length) {
       const few = lost.slice(-4).reverse().map(c => `${c.name} (${this.causeText(c.cause).replace(/^measured by /, '')}, wave ${c.wave})`);
-      P.push(`${name} was predeceased by ${lost.length} of their own branches: ${few.join(', ')}${lost.length > 4 ? ', and ' + (lost.length - 4) + ' others whose names the universe did not keep' : ''}. They are survived by ${st.maxBranches > 1 ? st.maxBranches - 1 : 'no'} versions of themselves in neighbouring timelines, none of whom return calls.`);
+      P.push(`${name} was predeceased by ${lost.length} of their own branches: ${few.join(', ')}${lost.length > 4 ? ', and ' + (lost.length > 5 ? lost.length - 4 + ' others whose names' : '1 other whose name') + ' the universe did not keep' : ''}. They are survived by ${st.maxBranches > 1 ? st.maxBranches - 1 : 'no'} versions of themselves in neighbouring timelines, none of whom return calls.`);
     } else P.push(st.maxBranches > 1 ? `${name} split into as many as ${st.maxBranches} cats and lost none of them, which the committee finds suspicious.` : `${name} never once entered superposition, which the committee finds baffling.`);
     if (st.lucky) P.push(`Their luckiest moment came in wave ${st.lucky.wave}: ${st.lucky.cause === 'bullet' ? 'a bullet' : isBody(st.lucky.cause) || /^the /i.test(st.lucky.cause) ? st.lucky.cause : 'the ' + st.lucky.cause} touched them while they were ${st.lucky.n} cats, with a ${Math.round(st.lucky.p * 100)}% chance of death, and they walked away.`);
     const disc = Mods.list().map(o => o.p.name), paper = st.papers[st.papers.length - 1];
@@ -538,6 +544,7 @@ const UI = {
   },
   showChoice(title, sub, done, paper) { Screens.choice(title, sub, done, paper); },
   showSchool(done, paper) { Screens.school(done, paper); },
+  showSpec(done) { Screens.spec(done); },
   // ----- laboratory -----
   buildLab() {
     const mk = (parent, label, onClick, pressed) => {
@@ -546,23 +553,27 @@ const UI = {
       b.addEventListener('click', () => { onClick(b); b.blur(); });
       $(parent).append(b); return b;
     };
+    // what was called since the arena was last empty, and how often, for the code of this setup. thing(): a button that calls something, under the name it has in a code
+    const things = {}, one = id => { things[id](); const c = this.labCalled.find(x => x[0] === id); if (c) c[1]++; else this.labCalled.push([id, 1]); };
+    const thing = (parent, label, id, does) => { things[id] = does; mk(parent, label, () => one(id)); }, crew = (label, type, n = 1) => thing('lab-spawn', label, type, sp(type, n));
+    const summon = k => { Game.removeBoss(); Game.spawnBoss(k, 0); Director.phase = 'boss'; this.labBoss = k; };
     this.labAnom = {};
     for (const id of LAW_IDS) this.labAnom[id] = mk('lab-anoms', LAWS[id].name, () => { Anom.toggle(id); this.syncLab(); }, false);
     const sp = (type, n = 1) => () => { for (let k = 0; k < n; k++) { const p = Game.farPoint(300, 100); if (type === '@triad') Game.queueSpawn('@triad', p.x, p.y); else Game.queueSpawn(type, p.x + rand(-40, 40), p.y + rand(-40, 40), k * 0.05); } };
-    mk('lab-spawn', 'Electrons ×8', sp('electron', 8)); mk('lab-spawn', 'Protons ×3', sp('proton', 3)); mk('lab-spawn', 'Muons ×4', sp('muon', 4));
-    mk('lab-spawn', 'Tachyons ×2', sp('tachyon', 2)); mk('lab-spawn', 'Quark triad', sp('@triad')); mk('lab-spawn', 'Physicists ×2', sp('physicist', 2));
-    mk('lab-spawn', 'Positrons ×5', sp('positron', 5)); mk('lab-spawn', 'Spin turret', sp('turret')); mk('lab-spawn', 'Magnetar', sp('magnetar'));
-    mk('lab-spawn', 'Neutrinos ×4', () => GROUPS.neutrinos.spawn()); mk('lab-spawn', 'Neutrons ×2', sp('neutron', 2)); mk('lab-spawn', 'Alpha ×2', sp('alpha', 2));
-    mk('lab-spawn', 'Atom', sp('atom')); mk('lab-spawn', 'Higgs boson', sp('higgs')); mk('lab-spawn', 'Dark matter', sp('darkmatter'));
-    mk('lab-spawn', 'Bound pair', sp('@twins')); mk('lab-spawn', 'Shade + Anchor', sp('@shade')); mk('lab-spawn', 'Mirror pair', sp('@mirror')); mk('lab-spawn', 'Bell pair', sp('@bell'));
-    for (const k of ELITE_IDS) mk('lab-elite', ET[k].info[0], sp(k));
-    mk('lab-elite', 'Lab assistant (needs an elite)', sp('assistant'));
-    HOLE_CLASS.forEach((C, c) => mk('lab-holes', C.id[0].toUpperCase() + C.id.slice(1), () => { const p = Game.farPoint(380, 220); Holes.add(p.x, p.y, sampleMass(30, c), { tag: 'lab' }); }));
+    crew('Electrons ×8', 'electron', 8); crew('Protons ×3', 'proton', 3); crew('Muons ×4', 'muon', 4); crew('Logical qubits ×2', 'logical', 2);
+    crew('Tachyons ×2', 'tachyon', 2); crew('Quark triad', '@triad'); crew('Physicists ×2', 'physicist', 2);
+    crew('Positrons ×5', 'positron', 5); crew('Spin turret', 'turret'); crew('Magnetar', 'magnetar');
+    thing('lab-spawn', 'Neutrinos ×4', 'neutrinos', () => GROUPS.neutrinos.spawn()); crew('Neutrons ×2', 'neutron', 2); crew('Alpha ×2', 'alpha', 2);
+    crew('Atom', 'atom'); crew('Higgs boson', 'higgs'); crew('Dark matter', 'darkmatter');
+    crew('Bound pair', '@twins'); crew('Shade + Anchor', '@shade'); crew('Mirror pair', '@mirror'); crew('Bell pair', '@bell');
+    for (const k of ELITE_IDS) thing('lab-elite', ET[k].info[0], k, sp(k));
+    thing('lab-elite', 'Lab assistant (needs an elite)', 'assistant', sp('assistant'));
+    HOLE_CLASS.forEach((C, c) => thing('lab-holes', C.id[0].toUpperCase() + C.id.slice(1), 'hole:' + C.id, () => { const p = Game.farPoint(380, 220); Holes.add(p.x, p.y, sampleMass(30, c), { tag: 'lab' }); }));
     const pair = (m1, m2, gap) => () => { const p = Game.farPoint(500, 300); [[m1, -1], [m2, 1]].forEach(([M, s]) => { const h = Holes.add(p.x + s * gap, p.y, M, { arrive: 0, tag: 'lab' }); h.born = 1; }); };
-    mk('lab-holes', 'Equal pair (merge)', pair(30, 30, 70)); mk('lab-holes', 'Unequal pair (recoil)', pair(60, 20, 75)); mk('lab-holes', 'Heavy pair (supermassive)', pair(6e4, 5.5e4, 140));
-    mk('lab-holes', 'Remove holes', () => Holes.clear());
-    for (const id of EVENT_IDS) mk('lab-events', EVENTS[id].name, () => Events.start(id));
-    for (const k of BOSS_ORDER) mk('lab-boss', BOSS_DEFS[k].name, () => { Game.removeBoss(); Game.spawnBoss(k, 0); Director.phase = 'boss'; });
+    thing('lab-holes', 'Equal pair (merge)', 'holes:equal', pair(30, 30, 70)); thing('lab-holes', 'Unequal pair (recoil)', 'holes:unequal', pair(60, 20, 75)); thing('lab-holes', 'Heavy pair (supermassive)', 'holes:heavy', pair(6e4, 5.5e4, 140));
+    mk('lab-holes', 'Remove holes', () => { Holes.clear(); this.labCalled = this.labCalled.filter(c => !c[0].startsWith('hole')); });
+    for (const id of EVENT_IDS) thing('lab-events', EVENTS[id].name, 'sky:' + id, () => Events.start(id));
+    for (const k of BOSS_ORDER) mk('lab-boss', BOSS_DEFS[k].name, () => summon(k));
     // [name, what it does, is it on?]; the lasting ones survive a death here, and all of them end with the visit
     const P = Player, last = k => [() => { P[k] = P[k] > 1e6 ? 0 : 1e9; }, () => P[k] > 1e6];
     const cats = q => [1 << q, () => P.boost > 1e6 && P.maxQ() === q];
@@ -571,13 +582,29 @@ const UI = {
       ['Untouchable', () => { Game.labGod = !Game.labGod; }, () => Game.labGod],
       ['Absolute zero', ...last('fridge')], ['Piercing shots', ...last('pierce')], ['Double fire', ...last('kick')], ['Slow enemies', ...last('echo')],
       ['Bullet time', () => { Game.debugSpeed = Game.debugSpeed === 0.4 ? 1 : 0.4; }, () => Game.debugSpeed === 0.4],
-      ['Every power-up', () => ['H', 'T', 'F', 'E', 'S', 'C', 'cool'].forEach((k, i) => { const a = i / 7 * TAU; Game.spawnPickup(k, clamp(P.x + Math.cos(a) * 150, 20, W - 20), clamp(P.y + Math.sin(a) * 150, 20, H - 20)); })],
     ];
-    this.labCheat = CHEATS.map(([name, act, on]) => [mk('lab-cheats', name, () => { act(); this.syncLab(); }, on && false), on]);
+    thing('lab-cheats', 'Every power-up', 'powers', () => ['H', 'T', 'F', 'E', 'S', 'C', 'cool'].forEach((k, i) => { const a = i / 7 * TAU; Game.spawnPickup(k, clamp(P.x + Math.cos(a) * 150, 20, W - 20), clamp(P.y + Math.sin(a) * 150, 20, H - 20)); }));
+    this.labCheat = CHEATS.map(([name, act, on]) => [mk('lab-cheats', name, () => { act(); this.syncLab(); }, on && false), on, act]);
     // each section folds away; the lab remembers which ones you left open
     const open = new Set(store('labOpen') || []);
     for (const d of document.querySelectorAll('#lab .lab-sec')) { d.open = open.has(d.dataset.k); d.addEventListener('toggle', () => { if (d.open) open.add(d.dataset.k); else open.delete(d.dataset.k); store('labOpen', [...open]); }); }
-    $('lab-clear').addEventListener('click', () => { Game.removeBoss(); Holes.clear(); Events.clear(); for (const e of Game.enemies) e.dead = true; Game.enemies = []; Game.triads = []; Game.spawns = []; EB.n = 0; });
+    const clear = () => { Game.removeBoss(); Holes.clear(); Events.clear(); for (const e of Game.enemies) e.dead = true; Game.enemies = []; Game.triads = []; Game.spawns = []; EB.n = 0; this.labReset(); };
+    $('lab-clear').addEventListener('click', clear);
+    // a setup as a code: the switches (32 to 256 cats, then the cheats in LAB_IDS's order), and what was called
+    const SW = this.labCheat;
+    this.labCode = () => writeLab(LAB_IDS, { laws: Anom.ids().filter(id => !Events.list.some(v => v.own && v.own === Anom.on[id])), boss: this.labBoss, cats: 5 + SW.slice(0, 4).findIndex(c => c[1]()), cheats: LAB_IDS.cheats.filter((_, k) => SW[4 + k][1]()), things: this.labCalled });
+    this.labLoad = text => { // everything that is there goes first
+      const s = readLab(LAB_IDS, text); if (!s) return false; clear(); Anom.set(s.laws);
+      LAB_IDS.cheats.forEach((id, k) => { if (SW[4 + k][1]() !== s.cheats.includes(id)) SW[4 + k][2](); });
+      for (let q = 5; q <= 8; q++) if (SW[q - 5][1]() && q !== s.cats) SW[q - 5][2](); if (s.cats && !SW[s.cats - 5][1]()) SW[s.cats - 5][2]();
+      if (s.boss) summon(s.boss); for (const [id, n] of s.things) if (things[id]) for (let k = 0; k < n; k++) one(id); this.syncLab();
+      const some = (n, one, after = '') => n ? n + ' ' + one + (n === 1 ? '' : 's') + after : '', what = [some(s.laws.length, 'law', ' suspended'), s.boss && BOSS_DEFS[s.boss].name, some(s.things.reduce((a, t) => a + t[1], 0), 'thing', ' summoned'), some(s.cheats.length + (s.cats ? 1 : 0), 'cheat')].filter(Boolean);
+      this.toast(what.length ? 'Loaded: ' + what.join(', ') + '.' : 'Loaded: an empty laboratory.', 3600); return true;
+    };
+    const code = $('lab-code'), paste = () => { code.hidden = false; code.value = ''; code.focus(); this.toast('Paste the code into the box above.', 3200); }; // where a page may not read the clipboard
+    code.addEventListener('input', () => { if (this.labLoad(code.value)) { code.hidden = true; code.blur(); } }); code.addEventListener('keydown', e => e.stopPropagation());
+    $('lab-copy').addEventListener('click', e => { e.currentTarget.blur(); const c = this.labCode(), ok = () => { code.hidden = true; this.toast('Copied. Send it to a friend: they press “Load a copied code” in their Laboratory.', 4200); }, no = () => { code.hidden = false; code.value = c; code.focus(); code.select(); this.toast('Select the code and copy it.'); }; try { navigator.clipboard.writeText(c).then(ok, no); } catch (_) { no(); } });
+    $('lab-load').addEventListener('click', e => { e.currentTarget.blur(); try { navigator.clipboard.readText().then(t => { if (!this.labLoad(t)) this.toast('No lab code there. Copy one first, it begins with LAB1, then press this again.', 4200); }, paste); } catch (_) { paste(); } });
     $('lab-exit').addEventListener('click', () => this.toTitle());
     $('lab-min').addEventListener('click', () => { this.labMin(!$('lab').classList.contains('min')); this.placeLab(); });
     // the bench panel moves by its head, like the apparatus layout's
@@ -592,6 +619,8 @@ const UI = {
     head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
     window.addEventListener('resize', () => this.placeLab());
   },
+  labCalled: [], labBoss: '',
+  labReset() { this.labCalled = []; this.labBoss = ''; },
   labMin(on) {
     $('lab').classList.toggle('min', on); const b = $('lab-min');
     b.textContent = on ? '+' : '–'; b.setAttribute('aria-expanded', String(!on)); b.setAttribute('aria-label', on ? 'Open the panel' : 'Fold the panel away');

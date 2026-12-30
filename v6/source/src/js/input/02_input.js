@@ -8,7 +8,7 @@ const ACTION_NAMES = { up: 'Move up', down: 'Move down', left: 'Move left', righ
 // gamepad buttons (standard mapping): action → button indices
 const PAD_DEFAULT = { split: [0, 7], fold: [1, 5], focus: [4, 6], dash: [2], pause: [9] }, PAD_CODES = { 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight', 1: 'KeyB', 0: 'KeyA', 9: 'Enter' };
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'L3', 'R3', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right'];
-const PAD_NAV = { padA: 0, padB: 1, padUp: 12, padDown: 13, padLeft: 14, padRight: 15 };
+const PAD_NAV = { padA: 0, padB: 1, padY: 3, padUp: 12, padDown: 13, padLeft: 14, padRight: 15 };
 const Input = {
   down: new Set(), edges: new Set(), capture: false,
   mouse: { x: 0, y: 0, has: false },

@@ -40,13 +40,16 @@ const orchDir = path.join(root, 'orchestra'), ORCH = JSON.parse(fs.readFileSync(
 }
 const creditsJS = 'const SOUND_CREDITS = ' + JSON.stringify([...credits.values()]) + ';\n';
 
+// Texts and numbers that Tachyon Edition reads too: take these files over unchanged.
+const data = f => JSON.stringify(JSON.parse(fs.readFileSync(src('data/' + f), 'utf8'))), dataJS = `const PAPER = ${data('paper.json')}, LAB_IDS = ${data('lab.json')};\n`;
+
 // Every module, whatever folder it is in, in the order of the file names: the number in front decides who comes first.
 const modules = fs.readdirSync(src('js'), { recursive: true }).filter(f => f.endsWith('.js')).map(f => path.join(src('js'), f)).sort((a, b) => path.basename(a) < path.basename(b) ? -1 : 1);
 
 // Subset fonts to exactly the glyphs the game uses.
 import { execFileSync } from 'node:child_process';
 {
-  const jsAll = modules.map(f => fs.readFileSync(f, 'utf8')).join('') + creditsJS;
+  const jsAll = modules.map(f => fs.readFileSync(f, 'utf8')).join('') + creditsJS + dataJS;
   const used = new Set([...(jsAll + html)].filter(ch => ch.codePointAt(0) > 126));
   let base = '';
   for (let c = 0x20; c < 0x7f; c++) base += String.fromCharCode(c);
@@ -126,7 +129,7 @@ for (const [k, v] of Object.entries(fonts)) html = html.split('{{' + k + '}}').j
 
 let js = '(function(){\n"use strict";\n';
 // the recordings in sounds/, packed in as base64: CLIPS['meow-happy-1']
-js += creditsJS;
+js += creditsJS + dataJS;
 js += 'const CLIPS = ' + JSON.stringify(Object.fromEntries(clips.map(f => [f.slice(0, -4), fs.readFileSync(path.join(sounds, f)).toString('base64')]))) + ';\n';
 // the orchestra: which recordings there are goes into the script; the recordings go last on the page, one 'name base64' line each
 js += 'const ORCH = ' + JSON.stringify(ORCH) + ';\n';

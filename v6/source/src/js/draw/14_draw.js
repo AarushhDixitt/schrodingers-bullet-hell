@@ -369,12 +369,12 @@ function drawHUD() {
   }
   // bottom-right stack: splits, then the feed, both lifted above any touch button parked in that corner
   const BR = Feed.L.length || Splits.shown() || TouchLayout.editing ? Math.min(B, (TouchLayout.topRightOf((Rr - 250) * S) - 14) / S) : B;
-  hudPart(c, 'hudFeed', Rr, BR, k => { const sp = Splits.draw(c, Rr, BR), f = under < 1 ? null : Feed.draw(c, Rr, BR, BR - (BR - T - (small ? 96 : 116)) / k); return unionRect(sp, f); });
+  hudPart(c, 'hudFeed', Rr, BR, k => { const sp = Splits.draw(c, Rr, BR), f = under < 1 || (narrow && Game.mode === 'tutorial') ? null : Feed.draw(c, Rr, BR, BR - (BR - T - (small ? 96 : 116)) / k); return unionRect(sp, f); });
   if (Game.state === 'playing') drawOffscreen(c, Wc, Hc);
   if (document.body.classList.contains('touchplay') && Game.touchHintT > 0 && Game.state === 'playing' && !Game.card) drawTouchHint(c, Wc, Hc, L, Rr, short);
   if (Announce.cur && Announce.cur.kind === 'banner' && !TouchLayout.editing) drawBanner(c, Announce.cur, Wc, Hc);
   if (Game.card && !TouchLayout.editing) drawCard(c, Game.card, Wc, Hc);
-  if (Game.mode === 'tutorial') Tutorial.hud(c, Wc, Hc, B);
+  if (Game.mode === 'tutorial') Tutorial.hud(c);
   if (Player.dead && Game.state === 'playing' && Game.dyingT <= 0 && Game.mode !== 'attract') txt(c, 'RE-ENTERING SUPERPOSITION…', Wc / 2, Hc * 0.62, fontHud(12, 600), COLS.chalk, 'center', 2.5);
   HUDX.on = false; COLS.dim = HUDX.dim;
   if (Game.showFps || Settings.fps) txt(c, (1000 / R.frameMs).toFixed(0) + ' fps · ' + R.sw + '×' + R.sh + ' · ' + EB.n + '/' + PB.n + ' · ' + FX.n, Settings.splits ? L + 260 : Rr, B, fontHud(10), COLS.dim, Settings.splits ? 'left' : 'right');
@@ -536,7 +536,7 @@ function drawPsiPanel(c, L, B, narrow, short) {
   const side = Input.touchMode, line = (s, col) => { txt(c, s, side ? x + pw : x, py, fontHud(10.5, 600), col, side ? 'right' : 'left'); py -= 16; }; // on a touch screen the focus button is above the left end
   if (Mods.immortal > 0 && Game.mode === 'arcade') line('∞ quantum immortality × ' + Mods.immortal + (Mods.school === 'sd' ? ' · no use now' : ''), Mods.school === 'sd' ? COLS.dim : COLS.gold);
   if (sd && P.fate.length > 1) line('then ' + P.fate.slice(1).map(u => P.fateShort(u)).join(', then '), COLS.chalk); // Initial conditions: the hits after the next one
-  if (Mods.school === 'qb' && Game.mode === 'arcade') line('ℚ rerolls this wave · ' + P.rerolls, '#8cd4ff');
+  if (Mods.school === 'qb' && Game.mode === 'arcade') line('ℚ rerolls ' + P.rerolls + ' of ' + Mods.rerolls + (P.rerolls < Mods.rerolls ? ' · evidence ' + Math.floor(P.evid) + '%' : ''), '#8cd4ff');
   if (P.shield) line('⊡ Zeno shield ready', COLS.cyan);
   if (P.foldCd > 0 && P.nq > 0) line('Ĥ† recharging', COLS.dim);
   // the power-ups themselves are in the tray (bottom middle), with their timers

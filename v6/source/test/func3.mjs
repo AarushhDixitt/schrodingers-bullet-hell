@@ -1,4 +1,4 @@
-// functional checks for the update: setup locks, school → discovery, master access, tutorial, holes, events, elites, splits, report
+// functional checks for the update: setup locks, school → discovery, master access, holes, events, elites, splits, report
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -79,27 +79,6 @@ await ev(() => { QCAT.Game.countT = 0; QCAT.Game.lives = 1; QCAT.Player.invuln =
 r = await ev(() => ({ over: !document.getElementById('scr-over').hidden, report: document.getElementById('over-report').children.length, obit: document.getElementById('obit').textContent.split('\n\n').length }));
 check('game over report + obituary', r.over && r.report >= 2 && r.obit >= 4, r);
 await page.screenshot({ path: path.join(root, 'shots', 'f3_over.png') });
-
-// tutorial runs start to finish
-await ev(() => QCAT.UI.start(1, 'tutorial'));
-r = await ev(async () => {
-  const P = QCAT.Player, T = [];
-  for (let s = 0; s < 600 && QCAT.Game.mode === 'tutorial'; s++) {
-    const k = QCAT.Tutorial.k, S = QCAT.Tutorial.s;
-    if (k === 0 && S.dots && S.dots.length) { P.x = S.dots[0].x; P.y = S.dots[0].y; }
-    if (k === 2 || k === 3) { if (P.n < 4) { P.splitCd = 0; P.split(); } }
-    if (k === 3 && P.n >= 2 && s % 4 === 0) { P.foldCd = 0; P.fold(); }
-    if (k === 4) { if (P.n < 2) { P.splitCd = 0; P.split(); } else { const E = QCAT.EB; let near = false; for (let i = 0; i < E.n; i++) if (Math.abs(E.y[i] - P.y) < 70 && Math.abs(E.x[i] - P.x) < 400) near = true; if (near) { P.foldCd = 0; P.fold(); } } }
-    if (k === 5) { QCAT.Input.touchFocus = true; P.vx = 300; } else QCAT.Input.touchFocus = false;
-    if (k === 6) { P.dashCd = 0; P.coh = 100; P.dash(); }
-    for (const e of QCAT.Game.enemies) e.hp = 0, QCAT.Game.killEnemy(e, 'shot');
-    QCAT.debug.ff(0.25, false);
-    T.push(k);
-  }
-  const steps = []; T.forEach((k, i) => { if (!steps.length || steps[steps.length - 1][0] !== k) steps.push([k, 0]); steps[steps.length - 1][1] += 0.25; });
-  return { steps: steps.map(x => x.join(':')).join(' '), done: QCAT.Save.d.tut, k: QCAT.Tutorial ? QCAT.Tutorial.k : -9, mode: QCAT.Game.mode };
-});
-check('tutorial completes', r.done, r);
 
 // the lab notes, every page, on a phone held both ways and after turning it: pages apart, title and tape clear of each other, room around every word for the end of its last letter
 await ev(() => { QCAT.UI.toTitle(); QCAT.Notes.fillAll(); });

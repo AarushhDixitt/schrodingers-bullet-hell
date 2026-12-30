@@ -19,6 +19,7 @@ const TIPS = [
   'One cat has a tiny hitbox and is easy to steer through gaps. Sixteen cats can absorb several hits. Switch between the two.',
   'Each split costs a little coherence and every hit you survive costs more. Coolant snowflakes refill it.',
   'Kills while you are split raise the score multiplier faster. Dying resets it.',
+  'One cat’s shots do nothing to a logical qubit: it repairs them. Split first, or fold on it.',
   'Grazing a bullet (passing very close without touching) gives points and a little coherence.',
   'Lasers, beams and tachyons always show a dashed line first. Get off the line.',
   'Physicists only measure cats inside their dashed ring. Fold or move away before the flash.',
@@ -32,7 +33,7 @@ const TIPS = [
   'Endless and Boss rush unlock once you have beaten three different bosses (or finished the campaign on Undergrad). Nobel Committee unlocks on Reviewer 2.',
 ];
 const GUIDE_TABS = ['idea', 'screen', 'controls', 'pickups', 'modes', 'tips'];
-const GUIDE_ENEMIES = ['electron', 'proton', 'muon', 'tachyon', 'quark', 'physicist', 'positron', 'neutrino', 'turret', 'neutron', 'magnetar', 'alpha', 'atom', 'higgs', 'darkmatter', 'virtual'];
+const GUIDE_ENEMIES = ['electron', 'proton', 'muon', 'tachyon', 'quark', 'physicist', 'positron', 'logical', 'neutrino', 'turret', 'neutron', 'magnetar', 'alpha', 'atom', 'higgs', 'darkmatter', 'virtual'];
 
 // pick a column count the cards fill: no row with a single card hanging off the end. even: a last row that is one card short
 // (five cards, three to a row) shares the whole width, so it leaves no hole

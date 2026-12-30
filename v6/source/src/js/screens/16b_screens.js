@@ -129,6 +129,7 @@ const Screens = {
     $('use-upg2').addEventListener('change', e => { if (this.midRun()) { e.target.checked = Save.d.useUpg; return; } Save.d.useUpg = e.target.checked; Save.write(); });
     on('b-refund', () => this.refund());
     on('b-refs-back', () => this.close('scr-refs'));
+    on('b-paper-back', () => this.close('scr-paper'));
     on('rt-refs', () => this.refsTab('refs')); on('rt-hist', () => this.refsTab('hist')); on('rt-cred', () => this.refsTab('cred')); RefPages.init(); CreditPages.init();
     // one revision open at a time, so the page keeps its height
     $('rp-hist').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const v of $('rp-hist').children) { const on = v === b.parentNode; v.classList.toggle('on', on); v.firstElementChild.setAttribute('aria-expanded', String(on)); } UI.fitScreens(); });
@@ -551,12 +552,20 @@ const Screens = {
   // the interpretation: once per run, after the first boss (or at the start when skipping chapters)
   school(done, paper) {
     const ids = Object.keys(SCHOOLS); this.choiceDone = done;
-    this.choiceOpts = ids.map(id => () => { Mods.choose(id); Player.rerolls = Mods.rerolls; if (Mods.school === 'mw' && Player.nq > Player.maxQ()) Player.measureFull('Many-Worlds'); return SCHOOLS[id].name; });
+    this.choiceOpts = ids.map(id => () => { Mods.choose(id); if (Mods.school === 'mw' && Player.nq > Player.maxQ()) Player.measureFull('Many-Worlds'); return SCHOOLS[id].name; });
     Game.state = 'choice'; Input.capture = false;
     $('choice-title').textContent = 'Choose an interpretation';
     this.paper(onPhone() ? null : paper); // a phone has room for five cards or the paper, and the discoveries come next with the same paper
     $('choice-sub').textContent = 'How you read quantum mechanics shapes the rest of this run: a signature ability, a cost, and discoveries only your school is offered.';
     this.cards(ids.map(id => { const S = SCHOOLS[id]; return [S.icon, 'Interpretation', S.name, S.sig, 'Cost: ' + S.cost, S.motto]; }));
+  },
+  // the specialisation: three of them to choose from, before the map of a Research programme opens
+  spec(done) {
+    const ids = shuffle(Object.keys(SPECS)).slice(0, 3); this.choiceDone = done;
+    this.choiceOpts = ids.map(id => () => { Mods.specialise(id); return SPECS[id].name; });
+    Game.state = 'choice'; Input.capture = false; this.paper(null);
+    $('choice-title').textContent = 'Choose a specialisation'; $('choice-sub').textContent = 'What kind of physicist are you? One thing gets better, one gets worse, for the whole programme.';
+    this.cards(ids.map(id => { const S = SPECS[id]; return [S.icon, 'Specialisation', S.name, S.good, 'Downside: ' + S.bad, S.motto]; }));
   },
   cards(list) {
     const w = $('perks'); w.innerHTML = '';
