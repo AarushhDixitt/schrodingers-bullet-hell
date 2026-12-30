@@ -1,21 +1,33 @@
 {
  "setup": {
-  "v": "2.2",
-  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.2/SBH_TachyonEdition-Installer.exe",
+  "v": "2.3",
+  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.3/SBH_TachyonEdition-Installer.exe",
   "size": 1967540,
-  "sha256": "df2448f3066054ab83acaf79bc43d2208a9a3237d97aa66e3ef8ab960f706c05"
+  "sha256": "c34e56dbbd59c7a85a45904fd0d8e12d87dd677a258c39481e91b5fd334edca6"
  },
  "launcher": {
-  "v": "2.2",
-  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.2/SBH_TachyonEdition-Launcher.zip",
-  "size": 5657346,
-  "sha256": "3c84822f123c255f9ac61d30bad4857df6d8686f6eb733997825f1c371294e5c"
+  "v": "2.3",
+  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.3/SBH_TachyonEdition-Launcher.zip",
+  "size": 5661939,
+  "sha256": "2345c84052d38290b3e64680d2eb8daa884ecb615dcf74ad35331653031d5825"
  },
  "mac": {
-  "v": "2.2",
-  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.2/SBH_TachyonEdition-Launcher.dmg"
+  "v": "2.3",
+  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.3/SBH_TachyonEdition-Launcher.dmg"
  },
  "versions": [
+  {
+   "v": "2.3",
+   "name": "Real weights",
+   "text": "Everything has its real weight now, in the right order. A muon is heavier than an electron, an atom heavier than a proton, a turret heavier than a physicist, and only a quasar is heavier than a neutron star. The real numbers span more than seventy powers of ten, so they are squeezed, but never swapped. Every boss has a weight of its own, from Maxwell’s Demon, the lightest, to the three suns. Weight decides how fast a thing falls into a black hole, how much the hole gains by it, how far a fold throws it, and how deep a dent it makes in space. More things bend the grid than before, all elites and bosses among them, but the lines glow less, so bullets stay easy to see. Two black holes that fall straight at each other now always leave you time to fold. The Three-Body Problem flies by Newton’s gravity alone: three equal suns, nothing that holds them in the middle, a figure-eight that keeps itself going, and a slingshot that is a real one, along a dashed line that shows its true path. And every boss fight is easier to read: what only decorates is faint now, so what can hurt you stands out, and the Observer’s gaze has an edge you can keep away from.",
+   "date": "2026-12-30",
+   "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.3/SBH_TachyonEdition.zip",
+   "size": 8855002,
+   "sha256": "6d8c02352b8e7aaed4e4b9dee36dff732b6776f789ca024b7184a06bc11bd3e8",
+   "mac": {
+    "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.3/SBH_TachyonEdition.dmg"
+   }
+  },
   {
    "v": "2.2",
    "name": "First look",

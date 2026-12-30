@@ -1,7 +1,7 @@
 // Keeps a copy of the game in the browser, so that it starts without a connection and doesn't load 12 MB again each time.
 // The page itself is fetched fresh whenever there is a connection: that is how a new version arrives. Its files carry the
 // build's name ("game.wasm?1a2b3c4d"), so the saved ones are right for as long as that name stays the same.
-const NAME = "tachyon-e3baeb23", FILES = ["game.js", "game.wasm", "sound.js", "sound.wasm", "speaker.js"].map(f => f + "?e3baeb23");
+const NAME = "tachyon-2ec97d48", FILES = ["game.js", "game.wasm", "sound.js", "sound.wasm", "speaker.js"].map(f => f + "?2ec97d48");
 addEventListener("install", e => e.waitUntil(caches.open(NAME).then(c => c.addAll([new Request("./", {cache: "reload"}), "app.webmanifest", ...FILES])).then(() => skipWaiting())));
 addEventListener("activate", e => e.waitUntil(caches.keys().then(all => Promise.all(all.filter(n => n.startsWith("tachyon-") && n !== NAME).map(n => caches.delete(n)))).then(() => clients.claim())));
 addEventListener("fetch", e => {

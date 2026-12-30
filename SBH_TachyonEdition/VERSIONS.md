@@ -2,6 +2,27 @@
 
 The newest one is on top. The same list is in the game: title page, Revision history.
 
+## 2.3, "Real weights" (30 December 2026)
+
+Everything here is in Cloud Edition too.
+
+**Real weights**
+- Every enemy and every boss has its own weight, in the order of the real ones: a muon is heavier than an electron, an atom heavier than a proton, a turret heavier than a physicist, and only a quasar is heavier than a neutron star. The real numbers span more than seventy powers of ten, so they are squeezed, but never swapped.
+- Weight decides how fast a thing falls into a black hole, how much the hole gains by it, how far a fold throws it, and how deep a dent it makes in space.
+- More things bend the grid, all elites and bosses among them, but the lines glow less, so bullets stay easy to see.
+
+**The Three-Body Problem**
+- Three equal suns, moved by Newton's gravity alone. Nothing holds them in the middle any more and nothing limits their speed; only the walls throw them back.
+- The figure-eight is the real one, which keeps itself going. The slingshot is a real one too: two suns throw out the third, and a dashed line shows its true path.
+
+**Clearer boss fights**
+- In all ten fights, what only decorates is faint now: springs, rings, glows, trails and equations. What can hurt you is as bright as before.
+- The Observer's gaze is fainter inside, so you see the bullets in it, and has an edge you can keep away from.
+- The dots on the Celestial Die and the wall of the Double Slit no longer look like bullets.
+
+**Fixed**
+- Two black holes that fall straight at each other could merge within a second of the warning. Now you always have time to fold.
+
 ## 2.2, "First look" (30 December 2026)
 
 Everything here is in Cloud Edition 6.1 too.
