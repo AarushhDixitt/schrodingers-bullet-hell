@@ -159,7 +159,7 @@ void backKey() { // Android's back button: one page back, pause during a run, an
   SDL_Event e{}; e.type = SDL_EVENT_KEY_DOWN; e.key.scancode = SDL_SCANCODE_ESCAPE; event(e); e.type = SDL_EVENT_KEY_UP; event(e);
 }
 bool event(const SDL_Event& e) {
-  if (boot::event(e) || photo::event(e) || glass::event(e) || layout::event(e)) return true;
+  if (boot::event(e) || photo::event(e) || glass::event(e) || layout::event(e)) return true; if (!input::nextKey && lesson::event(e)) return true;
   if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
     string code = input::codeOf(e.key.scancode); if (input::nextKey) { input::event(e); return true; }
     if (!input::playing) { input::watch(e); if (theme::gloss()) return true; }
@@ -179,12 +179,12 @@ static void edges() { // the part of the screen that is clear of the camera and 
 }
 void tick(double dt) {
   if (slipT > 0) { if ((slipT -= dt) <= 0) { need("toast").cls("on", false); slipGap = 0.38; } } else if ((slipGap -= dt) <= 0 && !waiting.empty() && !up("scr-choice") && game.calm()) nextSlip(); // notes wait until the player has chosen, and until the fight is over
-  if (ask.button && page::now - ask.t > 4) unsure(); title::tick(dt); bench::tick(dt); static double w = 0, h = 0; static bool coarse = false; page::view.coarse = input::touch; edges(); page::update(dt); if (w != page::view.w || h != page::view.h || coarse != page::view.coarse) { w = page::view.w; h = page::view.h; if (coarse != page::view.coarse) page::resize(); coarse = page::view.coarse; bool other = settings_file::turned(h > w); if (up("scr-map")) map::refresh(); fit(); lab_notes::turned(); options::again(other); glass::place(); laboratory::place(); layout::turned(); } glass::tick(); layout::tick(); photo::tick(dt);
+  if (ask.button && page::now - ask.t > 4) unsure(); title::tick(dt); bench::tick(dt); static double w = 0, h = 0; static bool coarse = false; page::view.coarse = input::touch; edges(); page::update(dt); if (w != page::view.w || h != page::view.h || coarse != page::view.coarse) { w = page::view.w; h = page::view.h; if (coarse != page::view.coarse) page::resize(); coarse = page::view.coarse; bool other = settings_file::turned(h > w); if (up("scr-map")) map::refresh(); fit(); lab_notes::turned(); options::again(other); glass::place(); laboratory::place(); layout::turned(); } glass::tick(); lesson::tick(); layout::tick(); photo::tick(dt);
 }
 void draw(GpuCanvas& c) { page::draw(c); boot::draw(c); }
 void start() { // boot.html is left out: screens/boot.cpp draws the box itself
   vector<string> files; for (auto& f : split(files::data("pages/order.txt"), '\n')) if (!f.empty() && f != "boot") files.push_back("pages/" + f + ".html"); page::view.scale = app::scale; page::view.w = screen.w; page::view.h = screen.h; page::start(files::data("pages/style.css") + files::data("pages/own.css"), files);
   hideAll(); for (const char* id : {"btn-edit", "lab", "photo-bar"}) need(id).hide(); page::back = back; page::felt = [](Node&, const char* what) { sound::click(what); };
-  title::start(); setup::start(); options::start(); pausing::start(); report::start(); sheet::start(); choice::start(); map::start(); cursors::start(); grants::start(); cabinet_page::start(); lab_notes::start(); guide::start(); refs::start(); layout::start(); glass::start(); photo::start(); laboratory::start(); bench::start(); events::on<Ask>(asked); events::on<Note>(queue);
+  title::start(); setup::start(); options::start(); pausing::start(); report::start(); sheet::start(); choice::start(); map::start(); cursors::start(); grants::start(); cabinet_page::start(); lab_notes::start(); guide::start(); refs::start(); layout::start(); glass::start(); lesson::start(); photo::start(); laboratory::start(); bench::start(); events::on<Ask>(asked); events::on<Note>(queue);
 }
 }

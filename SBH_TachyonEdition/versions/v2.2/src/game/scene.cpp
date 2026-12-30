@@ -1,4 +1,5 @@
 // The camera, and the picture: everything in the arena from back to front. The HUD is in game/hud/.
+#include "game/tutorial.h"
 #include "game/boss.h"
 #include "game/game.h"
 #include "game/hud/hud.h"
@@ -28,7 +29,8 @@ void Game::moveCamera(double dt) {
     z = least(z, most(z * 0.72, least(screen.sw / 2.0 / (std::abs(dx) * (1 - f) + pad), screen.sh / 2.0 / (std::abs(dy) * (1 - f) + pad))));
     double mx = most(0, screen.sw / 2.0 / z - 190), my = most(0, screen.sh / 2.0 / z - 150); tx = px + clamp(tx - px, -mx, mx); ty = py + clamp(ty - py, -my, my);
   }
-  constexpr double M = 90; auto inside = [](double v, double half, double size) { return half * 2 >= size + 2 * M ? size / 2 : clamp(v, half - M, size + M - half); }; // the edges of the arena stay at the edges of the screen
+  double lift = mode == Mode::Tutorial && tutorial::top > 0 ? most(0, screen.h / 2 - most(screen.h * 0.3, tutorial::top - (screen.h > screen.w ? 170 : 110))) * screen.sh / screen.h / z : 0; ty += lift; // the tutorial keeps the cats clear of its box
+  constexpr double M = 90; auto inside = [](double v, double half, double size, double more = 0) { return half * 2 >= size + 2 * M ? size / 2 + more : clamp(v, half - M, size + M + more - half); }; // the edges of the arena stay at the edges of the screen
   auto& win = cam.window;
   if (win.on) {
     z = cam.baseZoom * 0.95; if (!world::wrap && !cam.rot) { tx = inside(tx, win.hw / z, W); ty = inside(ty, win.hh / z, H); }
@@ -36,7 +38,7 @@ void Game::moveCamera(double dt) {
   }
   cam.zoom += (z - cam.zoom) * damp(3, dt); double k = damp(5, dt);
   if (world::wrap) { cam.x = world::inX(cam.x + world::dx(tx - cam.x) * k); cam.y = world::inY(cam.y + world::dy(ty - cam.y) * k); }
-  else { cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; if (!cam.free && !cam.rot && !win.on) { cam.x = inside(cam.x, screen.sw / 2.0 / cam.zoom, W); cam.y = inside(cam.y, screen.sh / 2.0 / cam.zoom, H); } }
+  else { cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; if (!cam.free && !cam.rot && !win.on) { cam.x = inside(cam.x, screen.sw / 2.0 / cam.zoom, W); cam.y = inside(cam.y, screen.sh / 2.0 / cam.zoom, H, lift); } }
   cam.trauma = most(0, cam.trauma - dt * 1.4); double sh = cam.trauma * cam.trauma * 26 * screen.rs; cam.t += dt * 22; cam.shakeX = noise1(cam.t) * sh; cam.shakeY = noise1(cam.t + 100) * sh; view = cam.rect();
 }
 void Game::fadePost(double dt) {

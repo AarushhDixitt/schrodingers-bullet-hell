@@ -26,13 +26,14 @@ Variant variantOf(std::string_view s) { for (int i = 0; i < 4; i++) if (s == VAR
 
 void Game::init() { config::load(); enemies::load(); bosses::load(); laws::load(); weather::load(); waves::load(); run::loadTables(); lineage::load(); theme::load(); grid::reset(); D = config::difficulty(difficulty); player.reset(); }
 bool Game::calm() const {
-  if (state == State::Paused) return false; if (state != State::Playing || mode != Mode::Arcade) return true; if (player.dead || dyingT > 0 || countdown > 0) return false; auto& d = director;
+  if (state == State::Paused || (state == State::Playing && mode == Mode::Tutorial)) return false; if (state != State::Playing || mode != Mode::Arcade) return true; // the tutorial has a box of its own
+  if (player.dead || dyingT > 0 || countdown > 0) return false; auto& d = director;
   return d.phase == Director::Intro ? d.t < 0.7 : d.phase == Director::BossIntro ? d.t < 1.4 : d.phase != Director::Fight && d.phase != Director::BossFight;
 }
 double Game::calmLeft() const { if (state != State::Playing || mode != Mode::Arcade) return INFINITY; auto& d = director; return most(1.5, d.phase == Director::Clear ? 5 - d.t : d.phase == Director::Intro ? 2.4 - d.t : d.phase == Director::BossIntro ? 3.4 - d.t : 9); }
 bool Game::counts() const { return mode == Mode::Arcade && !trial; }
 double Game::tele(bool forBoss) const { return (mode == Mode::Arcade ? D.tele : 1) * (forBoss ? cfg.boss.tele : 1); }
-void Game::once(const char* key, const string& text) { if (!settings.hints || mode == Mode::Attract || told[key]) return; told[key] = true; note("", text, 5.2); }
+void Game::once(const char* key, const string& text) { if (!settings.hints || mode == Mode::Attract || mode == Mode::Tutorial || told[key]) return; told[key] = true; note("", text, 5.2); }
 void Game::later(double seconds, std::function<void()> fn) { timers.push_back({seconds, runId, std::move(fn)}); }
 void Game::slowmo(double seconds, double scale) { if (!settings.slowmo) { scale = most(scale, 0.75); seconds *= 0.5; } slowScale = slowT > 0 ? least(slowScale, scale) : scale; slowT = most(slowT, seconds); }
 

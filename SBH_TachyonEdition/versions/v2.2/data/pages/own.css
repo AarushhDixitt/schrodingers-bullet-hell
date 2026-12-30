@@ -72,3 +72,27 @@
 /* the obituary of a cat that didn't die has the room the other one has */
 @media (min-width:561px){#scr-win .obit{max-height:none}}
 @media (max-height:460px){#scr-win .obit-h,#scr-win .obit{display:none}}
+
+/* the tutorial's box: what to do, why, and afterwards what happened with a Next button */
+#tut{position:fixed;left:50%;bottom:max(84px,calc(env(safe-area-inset-bottom,0px) + 74px));transform:translateX(-50%);z-index:30;width:max-content;min-width:300px;max-width:min(560px,calc(100vw - 32px));padding:12px 20px 14px;pointer-events:none;text-align:center;
+  background:rgba(10,8,22,.86);border:1.5px solid rgba(76,242,255,.5);border-radius:14px;color:var(--chalk);font-family:var(--hudf)}
+#tut p{margin:0}
+#tut.ok{border-color:#60ff9c}
+.tut-h{display:flex;align-items:center;justify-content:center;gap:12px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--psi-0)}
+.tut-h span{display:flex;gap:6px}.tut-h i{width:6px;height:6px;border-radius:50%;background:rgba(236,231,255,.22)}.tut-h i.on{background:var(--psi-0)}.tut-h i.ok{background:#60ff9c}
+#tut.ok .tut-h{color:#60ff9c}
+.tut-s{margin-top:8px!important;font-size:20px;line-height:1.35;font-weight:600;text-wrap:balance}
+.tut-w{margin-top:4px!important;font-size:15px;line-height:1.45;color:#d4ccf2;text-wrap:balance}
+#tut kbd{display:inline-block;font:700 14px/1.6 var(--hudf);color:var(--psi-1);border:1.5px solid currentColor;border-radius:6px;padding:1px 9px;margin-right:10px;vertical-align:2px;letter-spacing:.04em}
+#tut kbd[hidden]{display:none}
+.tut-s small{font-size:12px;color:var(--dim);margin-right:10px;letter-spacing:.06em}.tut-s small:empty{display:none}
+.tut-b{display:flex;justify-content:center;gap:10px;margin-top:12px!important}.tut-b[hidden]{display:none}
+.tut-b .btn{pointer-events:auto;padding:9px 18px;background:rgba(21,17,40,.9)}
+.tut-b .tut-n{display:flex;align-items:center;gap:10px;color:#0c0a18;background:#60ff9c;border-color:#60ff9c;font-weight:700}.tut-b .tut-n:hover{color:#0c0a18;background:#8dffb8;border-color:#8dffb8}
+#tut .tut-n kbd{margin:0;font-size:11px;padding:0 7px;color:#0c0a18;vertical-align:0}
+/* upright phone: above the buttons and the panel. Sideways: between the panel and the buttons */
+body.touchplay #tut{bottom:max(272px,calc(env(safe-area-inset-bottom,0px) + 264px));padding:9px 14px 11px;min-width:min(300px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
+body.touchplay .tut-s{margin-top:4px!important;font-size:17px}body.touchplay .tut-w{font-size:13.5px;line-height:1.4;margin-top:2px!important}body.touchplay .tut-b{margin-top:8px!important}
+@media (max-height:520px){body.touchplay #tut{bottom:max(8px,env(safe-area-inset-bottom,0px));min-width:0;max-width:none;width:auto;transform:none;left:calc(max(16px,var(--sl) + 8px) + 238px * var(--hud,1));right:calc(var(--gutter-r) + 156px)}
+  body.touchplay .tut-s{font-size:15.5px}body.touchplay .tut-w{font-size:12.5px}
+  body.touchplay.lefty #tut{left:calc(var(--gutter-l) + 156px);right:max(16px,calc(var(--sr) + 8px))}}

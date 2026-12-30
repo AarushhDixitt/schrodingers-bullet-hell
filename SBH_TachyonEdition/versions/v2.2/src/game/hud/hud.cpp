@@ -57,7 +57,7 @@ static double psiBase() { return !input::touch && !at.narrow ? 0.85 : 1; } // a 
 static void movable(Canvas& c, double psiAlpha, bool stripToo, double logAlpha) {
   auto& F = at; faded(c, psiAlpha, [&] { part(c, 0, F.l, F.b, [&](double) { return psi(c, F.l, F.b); }, psiBase()); });
   if (stripToo) { Vec top{F.l, F.t + 104}; bool up = F.narrow && input::touch; faded(c, psiAlpha, [&] { part(c, 1, up ? top.x : F.w / 2, up ? top.y : F.b, [&](double) { return strip(c, F.b, up ? &top : nullptr); }); }); }
-  double b = logEmpty() && !splitsShown() && !arranging ? F.b : least(F.b, (corner - 14) / F.size); part(c, 2, F.r, b, [&](double k) { Box s = splits(c, F.r, b); return logAlpha < 1 ? s : s.with(log(c, F.r, b, b - (b - F.t - (F.small ? 96 : 116)) / k)); });
+  double b = logEmpty() && !splitsShown() && !arranging ? F.b : least(F.b, (corner - 14) / F.size); part(c, 2, F.r, b, [&](double k) { Box s = splits(c, F.r, b); return logAlpha < 1 || (F.narrow && game.mode == Mode::Tutorial) ? s : s.with(log(c, F.r, b, b - (b - F.t - (F.small ? 96 : 116)) / k)); });
 }
 
 string waveLabel() {
