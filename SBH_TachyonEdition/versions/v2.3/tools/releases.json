@@ -2,6 +2,7 @@
  "mac": {
   "launcher": ["2.3", "tachyon-v2.3/SBH_TachyonEdition-Launcher.dmg"],
   "2.3": ["tachyon-v2.3/SBH_TachyonEdition.dmg"],
+  "2.2": ["tachyon-v2.2/SBH_TachyonEdition.dmg"],
   "2.1": ["tachyon-v2.1/SBH_TachyonEdition.dmg", 12251875, "ac3f100a6d3ad8413fe5fa85435af8f4e3c5deffc72f3f5c1056279b7ca3ebae"],
   "2.0": ["tachyon-v2.0/SBH_TachyonEdition.dmg", 12228238, "f4f7927461558f0547a24e373c390770e2a4a83581c37714faa8e7ef1e55a310"],
   "1.7": ["tachyon-v1.7/SBH_TachyonEdition.dmg", 12246568, "1cf71094e6f689b4315ca9e0de45de248852c2127727af27bccb7fe3cd22191c"]
@@ -20,6 +21,11 @@
   "2026-12-30",
   "tachyon-v2.3/SBH_TachyonEdition.zip",
   "SBH_TachyonEdition-v2.3.zip"
+ ],
+ "2.2": [
+  "2026-12-30",
+  "tachyon-v2.2/SBH_TachyonEdition.zip",
+  "SBH_TachyonEdition-v2.2.zip"
  ],
  "2.1": [
   "2026-12-30",
