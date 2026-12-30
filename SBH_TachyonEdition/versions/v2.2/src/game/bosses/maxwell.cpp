@@ -1,28 +1,16 @@
 // Maxwell's Demon: a wall splits the arena. The demon rides on it, lets fast (red) molecules into your half and slow (blue)
 // ones into the other, and writes a bit into its memory for each. When the memory is full it has to stop and erase it.
 #include "game/bosses/kit.h"
+#include "game/bosses/demon.h"
 #include "core/text.h"
 
 namespace {
 constexpr int MEMORY = 64, LIGHTS = 16; constexpr double DOOR = 220; // bits, and the lights around it that show them; how high the door is
 
-void demonFace(Canvas& c, double x, double y, double k, double look, bool dizzy, double t) {
-  c.save(); c.translate(x, y); c.scale(k); c.fillStyle = hex(0x1a0d14); c.strokeStyle = hex(0xffb08a); c.lineWidth = 2;
-  for (int d : {-1, 1}) { c.beginPath(); c.moveTo(d * 16, -32); c.quadraticCurveTo(d * 30, -52, d * 38, -62); c.quadraticCurveTo(d * 28, -44, d * 30, -26); c.closePath(); c.fill(); c.stroke(); } // horns
-  c.fillStyle = c.linear(-40, 0, 40, 0, {{0, hex(0xff4a3d)}, {0.48, hex(0x7a1f3a)}, {0.52, hex(0x1f3a7a)}, {1, hex(0x4ab0ff)}}); c.dot(0, 0, 40); pen::circle(c, 0, 0, 40, ink(WHITE, 0.55), 2.5); // half hot, half cold
-  Rgb dark = hex(0x12091a);
-  for (int d : {-1, 1}) {
-    c.fillStyle = WHITE; c.beginPath(); c.ellipse(d * 14, -8, 9, 11); c.fill();
-    if (dizzy) { c.lineWidth = 2; c.strokeStyle = dark; c.beginPath(); for (int i = 0; i < 18; i++) { double a = i * 0.7 + t * 9 * d, r = i * 0.42, px = d * 14 + std::cos(a) * r, py = -8 + std::sin(a) * r; if (i) c.lineTo(px, py); else c.moveTo(px, py); } c.stroke(); }
-    else pen::spot(c, d * 14 + std::cos(look) * 4, -8 + std::sin(look) * 5, 4.2, dark);
-  }
-  pen::arc(c, 0, 8, 18, 0.25, PI - 0.25, dark, 3); c.fillStyle = WHITE; for (int i = -2; i <= 2; i++) { double yy = 20 - std::abs(i) * 1.6; c.beginPath(); c.poly({{i * 6 - 2.5, yy}, {i * 6 + 2.5, yy}, {i * 6.0, yy + 5}}); c.fill(); } // grin
-  c.restore();
-}
-
 class Maxwell : public Fighter {
-  double wallX = W / 2, wallTo = W / 2, doorY = 640, open = 0, doorT = 3.2, erase = 0, look = 0, partition = 0; bool doorWant = false; // erase: seconds left of erasing
+  double wallX = W / 2, wallTo = W / 2, doorY = 640, open = 0, doorT = 3.2, erase = 0, partition = 0; bool doorWant = false; // erase: seconds left of erasing
   int bits = 0, catSide = 0; string tape; std::array<int, LIGHTS> lit{}; double heat[2] = {300, 300}, heatT = 0; // how warm the two halves are
+  DemonPuppet demon{420}; double iconT = -1;
   struct Mark { double x, y, t, length; }; vector<Mark> marks;
 
   static int side() { return player.x >= world::wall.x ? 1 : -1; }
@@ -53,11 +41,11 @@ class Maxwell : public Fighter {
     for (int i = 0; i < bullets.n; i++) { Bullet& m = bullets[i]; if ((dx > 0 && m.x > old - 10 && m.x < wallX + 9) || (dx < 0 && m.x < old + 10 && m.x > wallX - 9)) { m.x = float(wallX + s * 10); m.vx = s * std::abs(m.vx) + float(dx / dt * 1.6); } }
   }
   bool think(double dt) override {
-    look = toCat(); measureHeat(dt); caught();
+    measureHeat(dt); caught();
     if (erase > 0) { // Landauer: forgetting costs energy, so it cannot fight while it pays
       open += (1 - open) * damp(6, dt); setWall(); if ((erase -= dt) <= 0) { bits = 0; tape.clear(); game.bossLine("Memory clear. Back to work."); } return false;
     }
-    b.y += (clamp(player.y + (phase >= 2 ? std::sin(b.t * 0.9) * 170 : 0), 160, H - 160) - b.y) * damp(phase >= 3 ? 1.5 : 1, dt); // rides along the wall, following the cat
+    b.y += (clamp(player.y + (phase >= 2 ? std::sin(b.t * 0.9) * 170 : 0), 160, H - 215) - b.y) * damp(phase >= 3 ? 1.5 : 1, dt); // rides along the wall, following the cat
     if ((doorT -= dt) <= 0) { doorWant = !doorWant; doorT = doorWant ? 2.6 : rnd(3.4, 4.8); if (doorWant) sfx("door"); }
     open += ((doorWant || (doing("shutter") && std::sin(at * 8) > 0) ? 1 : 0) - open) * damp(9, dt); slide(dt); setWall(); if (bits < MEMORY) return true;
     erase = 4; stop(); wallTo = W / 2; marks.clear(); banner("ERASING MEMORY", str("Forgetting %d bits costs %d kT ln 2. It cannot fight or defend itself while it pays.", MEMORY, MEMORY), 2); sfx("window"); say(-80, "kT ln 2", Hue::ice, 22, 1.6); sfx("erase"); return false;
@@ -90,8 +78,13 @@ class Maxwell : public Fighter {
     auto& w = world::wall; double m = w.hw + 16; if (w.open && player.y > w.d0 + 12 && player.y < w.d1 - 12) { catSide = side(); return; }
     int s = catSide ? catSide : side(); if ((player.x - w.x) * s < m) { player.x = w.x + s * m; player.vx = s > 0 ? most(0, player.vx) : least(0, player.vx); } catSide = s;
   }
+  void update(double dt) override {
+    double was = wallX; Fighter::update(dt); demon.step(dt, b.y, player.x - wallX, player.y, erase > 0 ? DemonPuppet::Dizzy : doing("effuse") || doing("shutter") ? DemonPuppet::Aims : DemonPuppet::Work, wallX - was);
+  }
+  double hit(double x, double y) override { return demon.on(x - wallX, y) ? 1 : 0; }
+  Vec head() const { Vec h = demon.head(); return {wallX + h.x, h.y}; }
   const char* window() override { return erase > 0 ? "ERASING" : nullptr; }
-  bool touches(double x, double y, double r) override { return within(x, y, 38 + r); }
+  bool touches(double x, double y, double r) override { Vec h = head(); return len(x - h.x, y - h.y) < 38 + r; } // only its head hurts
   void cleanup() override { world::wall = {}; }
   void onDeath() override {
     for (int k = 0; k < 50; k++) { double a = rnd(TAU), v = rnd(100, 480); fx::text(b.x, b.y, chance(0.5) ? "0" : "1", k % 2 ? Hue::red : Hue::ice, {.size = rnd(14, 26), .life = rnd(1, 2), .vx = std::cos(a) * v, .vy = std::sin(a) * v, .drag = 1.4}); }
@@ -107,10 +100,10 @@ class Maxwell : public Fighter {
   void drawUnder(Canvas& c) override { // both halves glow in the colour of their temperature
     pen::glowing(c, [&] { for (int k : {0, 1}) { Rgb t = warmth(k); c.fillStyle = c.linear(wallX, 0, k ? W : 0, 0, {{0, ink(t, 0.13)}, {1, ink(t, 0.02)}}); if (k) c.fillRect(wallX, 0, W - wallX, H); else c.fillRect(0, 0, wallX, H); } });
   }
-  void lights(Canvas& c) const { // its memory, four bits to a light, from its left ear around to the right one. Forgetting puts them out again, the last one first
+  void lights(Canvas& c) const { // its memory, four bits to a light, from its left side over the top to the right one. Forgetting puts them out again, the last one first
     bool weak = erase > 0; double full = weak ? erase / 4 * LIGHTS : double(bits) * LIGHTS / MEMORY; bool nearly = !weak && full >= LIGHTS * 0.75;
     for (int k = 0; k < LIGHTS; k++) {
-      double a = (220 - 260.0 * k / (LIGHTS - 1)) * PI / 180, x = b.x + std::cos(a) * 78, y = b.y + std::sin(a) * 78, on = clamp(full - k, 0, 1); int hue = weak ? int(Hue::cyan) : lit[size_t(k)];
+      double a = (150 + 240.0 * k / (LIGHTS - 1)) * PI / 180, x = b.x + std::cos(a) * 96, y = b.y + std::sin(a) * 96, on = clamp(full - k, 0, 1); int hue = weak ? int(Hue::cyan) : lit[size_t(k)];
       pen::spot(c, x, y, 5.5, hex(0x12091a)); pen::circle(c, x, y, 5.5, ink(0xece7ff, 0.35), 1.2); if (on <= 0) continue;
       halo(c, hue, x, y, 15, on * (nearly ? 0.55 + 0.35 * std::sin(b.t * 9) : 0.5)); pen::spot(c, x, y, 1.5 + 2.7 * on, PAL[hue]);
     }
@@ -127,10 +120,13 @@ class Maxwell : public Fighter {
     if (gap > 0.5) pen::glowing(c, [&] { pen::fainter(c, 0.5 * gap, [&] { c.drawImage(sprites::soft(Hue::gold, 64), wallX - 50, top, 100, DOOR); }); });
     c.strokeStyle = hex(0x8f88b8); c.lineWidth = 3; c.beginPath(); c.moveTo(wallX, b.y); c.lineTo(wallX + (player.x >= wallX ? 30 : -30), (b.y + doorY) / 2); c.lineTo(wallX, doorY > b.y ? top : low); c.stroke(); // its lever
     string memory; if (erase > 0) memory = "kT ln 2 · kT ln 2 · kT ln 2"; else { memory = tape.size() > 22 ? tape.substr(tape.size() - 22) : tape; for (size_t n = memory.size(); n < 22; n++) memory = "·" + memory; }
-    pen::word(c, memory, b.x, b.y - 74, Font{Type::HudBold, 12}, erase > 0 ? ink(PAL[Hue::cyan], std::sin(b.t * 30) > 0 ? 1 : 0.3) : ink(0xece7ff, 0.7));
-    halo(c, erase > 0 ? Hue::ice : Hue::red, b.x, b.y, 110, 0.35); lights(c); demonFace(c, b.x + (erase > 0 ? std::sin(b.t * 40) * 2 : 0), b.y, 1, look, erase > 0, b.t); drawMove(c);
+    pen::word(c, memory, b.x, b.y - 118, Font{Type::HudBold, 12}, erase > 0 ? ink(PAL[Hue::cyan], std::sin(b.t * 30) > 0 ? 1 : 0.3) : ink(0xece7ff, 0.7));
+    halo(c, erase > 0 ? Hue::ice : Hue::red, b.x, b.y, 110, 0.2); lights(c); pen::at(c, wallX, 0, 0, 1, [&] { demon.draw(c); }); drawMove(c);
   }
-  void icon(Canvas& c, double t) override { demonFace(c, 0, 6, 1.15, t * 1.3, std::sin(t * 0.5) > 0.85, t); pen::word(c, "0110100111", 0, -64, Font{Type::HudBold, 11}, ink(0xece7ff, 0.7)); }
+  void icon(Canvas& c, double t) override { // on a pole of its own: at work, aiming, dizzy
+    double n = fract(t * 0.12); if (iconT < 0) { demon = DemonPuppet(0); iconT = t - 0.05; } demon.step(clamp(t - iconT, 0, 0.05), std::sin(t * 1.3) * 26, 200, std::sin(t) * 120, n > 0.8 ? DemonPuppet::Dizzy : n > 0.55 && n < 0.7 ? DemonPuppet::Aims : DemonPuppet::Work); iconT = t;
+    c.fillStyle = hex(0x4a4266); c.fillRect(-23, -120, 10, 240); pen::at(c, -18, -32, 0, 0.66, [&] { demon.draw(c); });
+  }
 };
 }
 std::shared_ptr<Boss> bosses::maxwell(Enemy& e) { return std::make_shared<Maxwell>(e); }

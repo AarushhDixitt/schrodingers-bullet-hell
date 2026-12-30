@@ -6,8 +6,10 @@
 #include "core/log.h"
 #include "core/rng.h"
 #include "draw/atlas.h"
+#include "draw/soft.h"
 #include "game/attract.h"
 #include "game/boss.h"
+#include "game/bosses/demon.h"
 #include "game/hud/hud.h"
 #include "game/laws.h"
 #include "game/waves.h"
@@ -65,12 +67,26 @@ static void drones() {
   auto shoot = [](const char* name) { if (folder.empty()) return; picture(name); }; for (int k = 0; k < 20; k++) { player.safeT = 1; game.frame(1 / 60.0, {}, false); } shoot("drones-named"); for (int k = 0; k < 200; k++) { player.safeT = 1; game.frame(1 / 60.0, {}, false); } shoot("drones");
 }
 
+static void demon() { // Maxwell's Demon is a puppet: is it where it is drawn, and does it behave?
+  Enemy& b = lab("maxwell"); Boss& m = *b.boss; for (int i = 0; i < 240; i++) step(b); auto at = [&](double x, double y) { return m.hit(b.x + x, b.y + y) > 0; }; int s = player.x > b.x ? 1 : -1;
+  check("shots hit its head, its trunk and its legs", at(s * 26, 0) && at(s * 38, 60) && at(s * 20, 105), str("%d %d %d", at(s * 26, 0), at(s * 38, 60), at(s * 20, 105))); check("not the air around it, nor its lights", !at(-s * 60, 40) && !at(s * 90, -30) && !at(0, -110) && !at(0, 190));
+  check("only its head hurts the cat", m.touches(b.x + s * 26, b.y, 4) && !m.touches(b.x + s * 40, b.y + 80, 4));
+  double low = 0, high = 1e9; for (int i = 0; i < 2400; i++) { player.y = i < 1200 ? H - 20 : 20; step(b); low = most(low, b.y); high = least(high, b.y); } check("it stays high enough for its feet", low <= H - 215 + 0.01 && high >= 159.9, str("%.0f to %.0f of %.0f", high, low, double(H)));
+  DemonPuppet p(500); int spins = 0; double before = 0, longest = 0, now = 0; for (double t = 0; t < 120; t += 1 / 120.0) { p.step(1 / 120.0, 500 + 60 * std::sin(t), 300, 500, DemonPuppet::Work); double k = p.twirling(); spins += k > 0 && before == 0; now = k > 0 ? now + 1 / 120.0 : 0; longest = most(longest, now); before = k; }
+  check("it twirls its fork now and then, not all the time", spins >= 11 && spins <= 21 && longest < 1.3, str("%d times in two minutes, %.1f s each", spins, longest));
+  int bad = 0; for (auto mode : {DemonPuppet::Aims, DemonPuppet::Dizzy}) for (double t = 0; t < 20; t += 1 / 120.0) { p.step(1 / 120.0, 500, 300, 500, mode); bad += t > 1 && p.twirling() > 0; } check("never while it shoots or erases", !bad);
+  double l = 1e9, r = -1e9; for (double t = 0; t < 8; t += 1 / 120.0) { p.step(1 / 120.0, 500, 300, 500, DemonPuppet::Dizzy); l = least(l, p.head().x); r = most(r, p.head().x); } check("dizzy, it swings a little", r - l > 12 && r - l < 45, str("its head by %.0f", r - l));
+  DemonPuppet q(500); double a = 0, z = 0; for (double t = 0; t < 1; t += 1 / 120.0) q.step(1 / 120.0, 500, 300, 500, DemonPuppet::Work); a = q.head().y; q.step(1 / 120.0, 1200, 300, 500, DemonPuppet::Work); z = q.head().y; check("carried across the arena it doesn't stretch", z - a > 600, str("%.0f", z - a));
+  if (folder.empty()) return; { SoftCanvas c(1000, 250), away(250, 250); c.fillStyle = hex(0x0c0817); c.fillRect(0, 0, 1000, 250); away.translate(125, 125); int n = 0; for (double t = 0; t < 7.6; t += 1 / 60.0) { bool due = false; for (double d : {1.0, 3.0, 5.0, 7.4}) due |= std::abs(t - d) < 1 / 121.0; if (!due) { m.icon(away, t); continue; } c.save(); c.translate(125 + 250 * n++, 125); m.icon(c, t); c.restore(); } files::readOnly = false; savePng(c.img, folder + "/guide.png"); files::readOnly = true; }
+  Enemy& e = lab("maxwell"); int k = 0; for (double t = 0; t < 40 && k < 12; t += 1 / 120.0) { player.y = 700 + 380 * std::sin(t * 0.8); step(e); if (t > 1 + k * 2.4) { player.x = W / 2 + 330; live(); picture("demon-" + std::to_string(k++)); } }
+}
+
 int main(int count, char** words) {
   if (count > 1) folder = words[1];
   files::init(); files::readOnly = true; logStart(); jobs::start(); settings_file::load(); fonts::load(); cats::load(); art::load("looks/trails.art", "trail"); buildPalette("off", nullptr);
   app::Options o; o.w = 1280; o.h = 720; o.hidden = true; o.vsync = false; if (!app::start(o)) return 1; atlas::start(); canvas.start(); post.start(); theme::load(); input::load(); hud::load(); game.init(); cabinet::load(); papers::load(); save::load(); cabinet::apply(); notes::start(); records::start(); runsave::start(); sound::start(); screen.set(1280, 720, 1); cam.fit(); screens::start(); game.newRun(Mode::Attract); screens::home();
   { Enemy& b = lab("threebody"); for (int i = 0; i < 600; i++) step(b); vector<Well> out; mass::wells(out); auto suns = b.boss->bodies(); int found = 0; bool middle = false; for (auto& w : out) { for (Vec s : suns) found += w.x == s.x && w.y == s.y; middle |= w.x == b.x && w.y == b.y; }
     check("three suns, three dents, and none in the empty middle", suns.size() == 3 && found == 3 && !middle, str("%d under suns", found)); live(1); picture("suns"); }
-  dots(); lights(); drones();
+  dots(); lights(); demon(); drones();
   std::printf("%s\n", wrong ? str("%d WRONG", wrong).c_str() : "all as it should be"); sound::stop(); jobs::stop(); app::stop(); return wrong ? 1 : 0;
 }
