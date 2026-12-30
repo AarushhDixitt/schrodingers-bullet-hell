@@ -141,12 +141,12 @@ const Grid = {
     const fifth = (k, n) => (World.wrap ? ((k % n) + n) % n : k) % 5 === 0;
     for (let j = j0; j <= j1; j++) trace(i0, j, false, i1 - i0, fifth(j, this.ny) ? major : minor);
     for (let i = i0; i <= i1; i++) trace(i, j0, true, j1 - j0, fifth(i, this.nx) ? major : minor);
-    const base = tint || Theme.c.grid, { k, hush } = Calm, calm = (1 - 0.6 * k) * hush;
+    const base = tint || Theme.c.grid, calm = 1 - 0.6 * (typeof Calm !== 'undefined' ? Calm.k : 0);
     ctx.lineWidth = lw; ctx.strokeStyle = rgba(base, 0.45 * calm); ctx.stroke(minor);
     ctx.lineWidth = lw * 1.6; ctx.strokeStyle = rgba(base, 0.765 * calm); ctx.stroke(major);
     const prev = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
     const cap = ctx.lineCap; ctx.lineCap = 'butt'; // round ends would lie over each other as dots
-    glow.forEach((g, b) => { ctx.strokeStyle = rgba(Theme.c.hot, [0.03, 0.07, 0.11, 0.16, 0.22, 0.29, 0.38, 0.49, 0.64, 0.85][b] * hush); ctx.lineWidth = lw * (1.1 + b * 0.13); ctx.stroke(g); }); ctx.lineCap = cap;
+    glow.forEach((g, b) => { ctx.strokeStyle = rgba(Theme.c.hot, [0.03, 0.07, 0.11, 0.16, 0.22, 0.29, 0.38, 0.49, 0.64, 0.85][b]); ctx.lineWidth = lw * (1.1 + b * 0.13); ctx.stroke(g); }); ctx.lineCap = cap;
     ctx.globalCompositeOperation = prev;
   },
   // Gravitational waves as a landscape: crests are light, valleys dark. One light falls in from the top left (light), a weaker one from

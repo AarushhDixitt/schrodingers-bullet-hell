@@ -21,7 +21,7 @@ function drawOrb(ctx, x, y, n, t, s = 1, hurt, quiet = 1) { // quiet: how bright
 }
 const spring = (x, y, k = HO_K) => ({ x, y, k });
 BOSS_DEFS.oscillator = {
-  name: 'The Harmonic Oscillator', sub: 'Every problem in physics is one of these, if you squint hard enough.', hp: 3500, r: 50, col: 'magenta', score: 140000, hush: 0.45, // its bullets fill the arena, so all that only decorates stays quiet
+  name: 'The Harmonic Oscillator', sub: 'Every problem in physics is one of these, if you squint hard enough.', hp: 3500, r: 50, col: 'magenta', score: 140000,
   short: 'Its bullets come back to where they were fired. Hit it at the ends of its swing, where it stops.',
   how: 'An orb on two springs, swinging back and forth. Every bullet it fires is on a spring too: it flies out, stops, and comes back through the point it was fired from, all at the same moment, because that is what harmonic means. Ladder attacks fire shells at the quantum energy levels, wave attacks ripple two strings of bullets past you, and collapse attacks pull a ring inward. Later it is driven at resonance and fires every time it whips through the middle. It is armoured while it moves fast: hit it at the turning points at either end of its swing (marked), where it almost stops.',
   init(b) { Object.assign(b, { x: W / 2, y: HO_Y, A: 300, ph: 0, axis: 0.15, lv: 2, lastS: 1 }); },
