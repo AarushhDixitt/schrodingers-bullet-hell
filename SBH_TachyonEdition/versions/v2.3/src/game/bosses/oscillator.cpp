@@ -9,9 +9,9 @@ void drawSpring(Canvas& c, double x0, double y0, double x1, double y1, int coils
   double dx = x1 - x0, dy = y1 - y0, l = len(dx, dy); if (!l) l = 1; double nx = -dy / l, ny = dx / l; int n = coils * 2; c.beginPath(); c.moveTo(x0, y0);
   for (int k = 1; k < n; k++) { double f = double(k) / n, s = k % 2 ? wide : -wide; c.lineTo(x0 + dx * f + nx * s, y0 + dy * f + ny * s); } c.lineTo(x1, y1); c.stroke();
 }
-void drawOrb(Canvas& c, double x, double y, int level, double t, double k = 1, bool hurt = false) {
-  halo(c, Hue::magenta, x, y, 110 * k, 0.5);
-  pen::glowing(c, [&] { for (int n = 0; n <= level; n++) pen::circle(c, x, y, (40 + 22 * std::sqrt(2 * n + 1)) * k * (1 + 0.04 * std::sin(t * 3 + n)), ink(PAL[Hue::pink], 0.5 - n * 0.06), 2.2 * k); }); // a wave at level n has n + 1 bright rings
+void drawOrb(Canvas& c, double x, double y, int level, double t, double k = 1, bool hurt = false, double quiet = 1) { // quiet: how bright what surrounds the orb is
+  halo(c, Hue::magenta, x, y, 110 * k, 0.5 * quiet);
+  pen::glowing(c, [&] { for (int n = 0; n <= level; n++) pen::circle(c, x, y, (40 + 22 * std::sqrt(2 * n + 1)) * k * (1 + 0.04 * std::sin(t * 3 + n)), ink(PAL[Hue::pink], (0.5 - n * 0.06) * quiet), 2.2 * k); }); // a wave at level n has n + 1 bright rings
   c.fillStyle = c.radial(x - 10 * k, y - 10 * k, 3 * k, x, y, 34 * k, {{0, WHITE}, {0.5, hex(hurt ? 0xff8ab0 : 0xff3fb4)}, {1, hex(0x5a0f45)}}); c.dot(x, y, 34 * k); pen::word(c, str("|%d⟩", level), x, y + 6 * k, Font{Type::TextBold, 17 * k}, WHITE);
 }
 
@@ -66,16 +66,16 @@ class Oscillator : public Fighter {
   const char* window() override { return turning() ? "TURNING POINT" : nullptr; }
   void onDeath() override { for (int k = 0; k < 6; k++) fx::ring(b.x, b.y, 10, 120 + k * 70, 0.8 + k * 0.1, k % 2 ? Hue::pink : Hue::violet, 4); lastWords("Ground state reached. Permanently.", Hue::pink, -120); }
 
-  void drawUnder(Canvas& c) override { // the potential well it lives in, with its energy levels
+  void drawUnder(Canvas& c) override { // the potential well it lives in, with its energy levels. All of this only decorates, and its bullets fill the arena, so it stays faint
     double cs = std::cos(axis), sn = std::sin(axis), L = swing + 260; auto at_ = [&](double s, double v) { return Vec{W / 2 + cs * s + sn * (v - 140), MIDDLE + sn * s * 0.7 - cs * (v - 140)}; }; Rgb pink = PAL[Hue::pink];
-    c.strokeStyle = ink(pink, 0.16); c.lineWidth = 2; c.beginPath(); for (int k = -30; k <= 30; k++) { double s = k / 30.0 * L; Vec p = at_(s, sq(s / L) * 260); if (k > -30) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); } c.stroke();
-    for (int n = 0; n <= 5; n++) { double v = (n + 0.5) / 6 * 260, s = std::sqrt(v / 260) * L; Vec p = at_(-s, v), q = at_(s, v); c.strokeStyle = ink(pink, n == std::min(5, level) ? 0.55 : 0.12); c.seg(p.x, p.y, q.x, q.y); }
+    c.strokeStyle = ink(pink, 0.07); c.lineWidth = 2; c.beginPath(); for (int k = -30; k <= 30; k++) { double s = k / 30.0 * L; Vec p = at_(s, sq(s / L) * 260); if (k > -30) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); } c.stroke();
+    for (int n = 0; n <= 5; n++) { double v = (n + 0.5) / 6 * 260, s = std::sqrt(v / 260) * L; Vec p = at_(-s, v), q = at_(s, v); c.strokeStyle = ink(pink, n == std::min(5, level) ? 0.16 : 0.05); c.seg(p.x, p.y, q.x, q.y); }
   }
   void draw(Canvas& c) override {
     double cs = std::cos(axis), sn = std::sin(axis) * 0.7, L = swing + 260, s = std::cos(ph); Vec ends[] = {{W / 2 - cs * L, MIDDLE - sn * L}, {W / 2 + cs * L, MIDDLE + sn * L}};
-    c.strokeStyle = ink(0xece7ff, 0.7); c.lineWidth = 2.5; for (Vec p : ends) drawSpring(c, p.x, p.y, b.x, b.y, 14, 12); for (Vec p : ends) { pen::spot(c, p.x, p.y, 12, hex(0x2a2140)); pen::circle(c, p.x, p.y, 12, PAL[Hue::pink], 2.5); }
+    c.strokeStyle = ink(0xaaa0d7, 0.26); c.lineWidth = 2.5; for (Vec p : ends) drawSpring(c, p.x, p.y, b.x, b.y, 14, 12); for (Vec p : ends) { pen::spot(c, p.x, p.y, 12, hex(0x2a2140)); pen::circle(c, p.x, p.y, 12, ink(0xaaa0d7, 0.3), 2.5); }
     for (int d : {-1, 1}) warn::ring(c, W / 2 + cs * d * swing, MIDDLE + sn * d * swing, 62, WHITE, turning() && s * d > 0 ? 0.9 : 0.25, {5, 7}); // the turning points
-    drawHomes(c); drawMove(c); drawOrb(c, b.x, b.y, level, b.t, 1, b.flash > 0); if (turning()) halo(c, Hue::white, b.x, b.y, 90, 0.5);
+    drawHomes(c); drawMove(c); drawOrb(c, b.x, b.y, level, b.t, 1, b.flash > 0, 0.35); if (turning()) halo(c, Hue::white, b.x, b.y, 90, 0.5);
   }
   void icon(Canvas& c, double t) override { double x = std::cos(t * 1.4) * 40; c.strokeStyle = ink(0xece7ff, 0.7); c.lineWidth = 2; drawSpring(c, -118, 0, x, 0, 8, 7); drawSpring(c, x, 0, 118, 0, 8, 7); drawOrb(c, x, 0, 2, t, 0.62); }
 };
