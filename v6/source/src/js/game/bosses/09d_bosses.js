@@ -127,7 +127,7 @@ BOSS_DEFS.bell = {
   },
   drawCore(ctx, b, x, y, s) {
     const v = b.violT > 0;
-    halo(ctx, v ? PI_.white : PI_.pink, x, y, 150 * s, 0.2 + (v ? 0.4 * Math.sin(b.t * 12) : 0));
+    halo(ctx, v ? PI_.white : PI_.pink, x, y, 150 * s, v ? 0.4 + 0.3 * Math.sin(b.t * 12) : 0.2);
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
     ctx.fillStyle = '#1d1233'; ctx.strokeStyle = v ? '#fff' : PAL_CSS[PI_.pink]; ctx.lineWidth = 3;
     ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-52, -40, 104, 84, 14); else ctx.rect(-52, -40, 104, 84); ctx.fill(); ctx.stroke();
