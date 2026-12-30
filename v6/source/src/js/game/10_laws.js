@@ -168,7 +168,7 @@ const LAWS = {
         for (const e of Game.enemies) { flip(e); if (e.anchor) e.anchor = { x: mx(e.anchor.x), y: e.anchor.y }; if (e.sp) for (const p of e.sp) { p.dx = -p.dx; p.a = PI - p.a; } if (e.type === 'tachyon') e.dx = mx(e.dx); if (e.qx !== undefined) e.qx = mx(e.qx); if (e.lx !== undefined) e.lx = mx(e.lx); if (e.hist) for (let i = 1; i < e.hist.length; i += 3) e.hist[i] = mx(e.hist[i]); }
         for (const T of Game.triads) { T.a = PI - T.a; T.s = -(T.s || 1); } // the three quarks turn the other way round
         const wh = Anom.on.wormhole; if (wh) { for (const q of wh.pairs) { flip(q.a); flip(q.b); } if (wh.next) for (const q of wh.next) q.forEach(flip); }
-        for (const L of [Game.triads, Game.pickups, Game.spawns, Game.blasts, Holes.list, Anom.on.zombie ? Anom.on.zombie.boxes : []]) for (const o of L) flip(o); Gravity.mirror();
+        for (const L of [Game.triads, Game.pickups, Game.spawns, Game.blasts, Holes.list, Anom.on.zombie ? Anom.on.zombie.boxes : []]) for (const o of L) flip(o); Gravity.mirror(); Holes.mirror();
         for (const P of [EB, PB]) for (let i = 0; i < P.n; i++) { P.x[i] = mx(P.x[i]); P.vx[i] = -P.vx[i]; }
         cam.x = mx(cam.x); Grid.reset();
       }

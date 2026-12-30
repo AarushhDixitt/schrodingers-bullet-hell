@@ -569,8 +569,8 @@ const UI = {
     for (const k of ELITE_IDS) thing('lab-elite', ET[k].info[0], k, sp(k));
     thing('lab-elite', 'Lab assistant (needs an elite)', 'assistant', sp('assistant'));
     HOLE_CLASS.forEach((C, c) => thing('lab-holes', C.id[0].toUpperCase() + C.id.slice(1), 'hole:' + C.id, () => { const p = Game.farPoint(380, 220); Holes.add(p.x, p.y, sampleMass(30, c), { tag: 'lab' }); }));
-    const pair = (m1, m2, gap) => () => { const p = Game.farPoint(500, 300); [[m1, -1], [m2, 1]].forEach(([M, s]) => { const h = Holes.add(p.x + s * gap, p.y, M, { arrive: 0, tag: 'lab' }); h.born = 1; }); };
-    thing('lab-holes', 'Equal pair (merge)', 'holes:equal', pair(30, 30, 70)); thing('lab-holes', 'Unequal pair (recoil)', 'holes:unequal', pair(60, 20, 75)); thing('lab-holes', 'Heavy pair (supermassive)', 'holes:heavy', pair(6e4, 5.5e4, 140));
+    const pair = (m1, m2) => () => { const p = Game.farPoint(500, 300); Holes.twins(p.x, p.y, m1, m2, { tag: 'lab' }); };
+    thing('lab-holes', 'Equal pair (merge)', 'holes:equal', pair(30, 30)); thing('lab-holes', 'Unequal pair (recoil)', 'holes:unequal', pair(60, 20)); thing('lab-holes', 'Heavy pair (supermassive)', 'holes:heavy', pair(6e4, 5.5e4));
     mk('lab-holes', 'Remove holes', () => { Holes.clear(); this.labCalled = this.labCalled.filter(c => !c[0].startsWith('hole')); });
     for (const id of EVENT_IDS) thing('lab-events', EVENTS[id].name, 'sky:' + id, () => Events.start(id));
     for (const k of BOSS_ORDER) mk('lab-boss', BOSS_DEFS[k].name, () => summon(k));
