@@ -268,7 +268,7 @@ const Game = {
   },
   spawnBoss(kind, cycle = 0, hpMul = 1) {
     const def = BOSS_DEFS[kind];
-    const b = { id: uid(), type: kind, bossDef: def, boss: true, x: W / 2, y: 300, vx: 0, vy: 0, r: def.r, t: 0, flash: 0, dead: false, score: def.score, col: PI_[def.col], phase: 1, invuln: false, mass: 100, sp: null, queue: [], atk: null, at: 0, fire: 0 };
+    const b = { id: uid(), type: kind, bossDef: def, boss: true, x: W / 2, y: 300, vx: 0, vy: 0, r: def.r, t: 0, flash: 0, dead: false, score: def.score, col: PI_[def.col], phase: 1, invuln: false, mass: def.mass, sp: null, queue: [], atk: null, at: 0, fire: 0 };
     b.hp = b.maxHp = Math.round(def.hp * CFG.boss.hp * (this.mode === 'arcade' ? this.D.boss : 1) * (1 + 0.35 * cycle) * hpMul * (this.mode === 'lab' ? 0.7 : 1));
     def.init(b);
     b.def = { update: (e, dt) => BK.update(e, dt, def), draw: (e, ctx) => def.draw(e, ctx), field: def.field };
@@ -481,7 +481,7 @@ const Game = {
       if (d >= R2 + e.r) continue;
       const k = 1 - 0.5 * d / (R2 + e.r);
       if (e.boss) { this.damageEnemy(e, dmg * k, e.x, e.y); continue; }
-      e.vx += dx / (d || 1) * 600 / e.mass; e.vy += dy / (d || 1) * 600 / e.mass;
+      e.vx += dx / (d || 1) * 600 / Math.max(Mass.LIGHT, e.mass); e.vy += dy / (d || 1) * 600 / Math.max(Mass.LIGHT, e.mass);
       if (e.elite || e.def.armour) { this.damageEnemy(e, dmg * k, e.x, e.y); continue; }
       e.hp -= dmg * k; e.flash = 0.1;
       if (e.hp <= 0) this.killEnemy(e, 'fold');
@@ -572,7 +572,7 @@ const Game = {
       if (!t.length) continue;
       for (const b of t) hitSet.add(b); body = e;
       const dx = wdx(e.x - P.x), dy = wdy(e.y - P.y), d = Math.hypot(dx, dy) || 1;
-      e.vx += dx / d * 500 / e.mass; e.vy += dy / d * 500 / e.mass; this.damageEnemy(e, 2, e.x, e.y);
+      e.vx += dx / d * 500 / Math.max(Mass.LIGHT, e.mass); e.vy += dy / d * 500 / Math.max(Mass.LIGHT, e.mass); this.damageEnemy(e, 2, e.x, e.y);
     }
     P.danger = P.n > 1 && !invuln ? clamp(1 - (Math.sqrt(danger) - hr) / (oR - hr), 0, 1) : 0; // how close the nearest bullet is (for the odds by the cats)
     if (!hitSet.size) return;

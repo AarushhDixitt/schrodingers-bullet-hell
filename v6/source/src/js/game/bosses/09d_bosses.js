@@ -6,7 +6,7 @@
 const BELL_COL = [['cyan', 'gold'], ['pink', 'violet']]; // left A / A′, right B / B′
 const BELL_SET = [['A', 'A′'], ['B', 'B′']];
 BOSS_DEFS.bell = {
-  name: 'The Local Realist', sub: 'It insists every outcome was decided in advance. Two detectors, four settings: prove it wrong.', hp: 4200, r: 60, col: 'pink', score: 200000,
+  name: 'The Local Realist', sub: 'It insists every outcome was decided in advance. Two detectors, four settings: prove it wrong.', hp: 4200, r: 60, mass: Mass.of('bell'), col: 'pink', score: 200000,
   short: 'Hit both detectors close together, once for each of the four colour pairs. Fill the grid and its armour falls away.',
   how: 'A core with a detector on each long arm. Each detector has a dial that flips between two settings (two colours each). Both detectors fire at the same instant in mirror-image patterns, so one side tells you what the other is about to do. Its armour only breaks when you test it: hit both detectors within about a second of each other (a coincidence), once for each of the four combinations of settings. The grid by its health bar fills in. Fill all four and the inequality is violated: its hidden variables fail and it takes heavy damage for a few seconds. Then it resets, and its dials flip faster.',
   init(b) { Object.assign(b, { x: W / 2, y: 360, L: 420, set: [0, 0], flipT: [rand(1, 2), rand(1.2, 2.4)], hitT: [-9, -9], hitS: [0, 0], grid: [0, 0, 0, 0], violT: 0, level: 0, glow: [0, 0], hv: [], sweep: 0, steerT: [0, 0] }); },
@@ -362,7 +362,7 @@ BOSS_DEFS.apparatus.extra = [{ id: 'friend', diff: 'postdoc' }, { id: 'halflife'
 }
 // Wigner's friend: a physicist in a little box of its own, tethered to the Apparatus
 ET.friend = {
-  r: 16, hp: 26, score: 900, col: 'green', mass: 2, arrow: 'green', info: ['Wigner’s friend', 'A physicist in a box of their own, measuring the same experiment. While the friend lives, the Apparatus shrugs off most of your shots. Follow the thread.', '26 hits'],
+  r: 16, hp: 26, score: 900, col: 'green', mass: Mass.of('friend'), arrow: 'green', info: ['Wigner’s friend', 'A physicist in a box of their own, measuring the same experiment. While the friend lives, the Apparatus shrugs off most of your shots. Follow the thread.', '26 hits'],
   init(e) { e.face = 1; e.hideArrow = false; Game.say(e, pick(['I measured it already.', 'From in here, it is decided.', 'Ask me what I saw.']), 2.2); },
   move: { keep: [520, 380], speed: 120, strafe: 0.6, acc: 1.6 },
   draw(e, ctx, x, y) {

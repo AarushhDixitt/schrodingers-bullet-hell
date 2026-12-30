@@ -41,7 +41,7 @@ const ASSIST_BYE = ['Not my experiment!', 'I quit!', 'This is above my pay grade
 
 Object.assign(ET, {
   twin: {
-    r: 13, hp: 9, score: 220, col: 'gold', mass: 1.2, linkKind: 'share', info: ['Bound pair', 'Two particles joined by a shimmering thread. Damage to either is felt by both, and they die together.', 'shared health'],
+    r: 13, hp: 9, score: 220, col: 'gold', mass: Mass.of('twin'), linkKind: 'share', info: ['Bound pair', 'Two particles joined by a shimmering thread. Damage to either is felt by both, and they die together.', 'shared health'],
     init(e, o) { e.spd = rand(95, 115); e.side = o.side || 1; e.fire = rand(1.4, 2.8); },
     update(e, dt) {
       steer(e, Game.tx, Game.ty, e.spd * espd(e), 1.8, dt);
@@ -60,7 +60,7 @@ Object.assign(ET, {
     },
   },
   shade: {
-    r: 30, hp: 99, score: 600, col: 'violet', mass: 6, linkKind: 'anchor', gridR: 34, info: ['Shade', 'Large, relentless, and impossible to hurt. A thread runs from it to a small, fast Anchor that keeps its distance. Destroy the Anchor and the Shade goes with it.', 'cannot be hurt'],
+    r: 30, hp: 99, score: 600, col: 'violet', mass: Mass.of('shade'), linkKind: 'anchor', gridR: 34, info: ['Shade', 'Large, relentless, and impossible to hurt. A thread runs from it to a small, fast Anchor that keeps its distance. Destroy the Anchor and the Shade goes with it.', 'cannot be hurt'],
     init(e) { e.pulse = rand(2, 3); }, move: { chase: 62, acc: 0.8 },
     armour(e, dmg, x, y) { FX.sparks(x, y, 2, 120, PI_.violet, 0, TAU, 0.2); if (Math.random() < 0.05) FX.text(x, y - 16, 'unharmed', PI_.dim, { size: 11, font: 'serif', life: 0.6 }); Notes.obs('enemy:shade', 'immune'); return 0; },
     tick(e, dt) { if ((e.pulse -= dt) <= 0 && Game.inView(e.x, e.y, 0)) { e.pulse = rand(2.6, 3.4) / Game.fireRateMul; Bullets.ring(e.x, e.y, Math.round(10 / Game.D.gap), 150, { col: PI_.violet, r: 7 }, Math.random() * TAU); Audio2.sfx('eshot'); } },
@@ -73,7 +73,7 @@ Object.assign(ET, {
     },
   },
   anchor: {
-    r: 11, hp: 7, score: 400, col: 'gold', mass: 0.8, linkKind: 'anchor', arrow: 'gold', info: ['Anchor', 'Small, fast and harmless on its own: it keeps its distance and never fires. Its thread leads to something big that cannot be hurt while the Anchor lives.', '7 hits'],
+    r: 11, hp: 7, score: 400, col: 'gold', mass: Mass.of('anchor'), linkKind: 'anchor', arrow: 'gold', info: ['Anchor', 'Small, fast and harmless on its own: it keeps its distance and never fires. Its thread leads to something big that cannot be hurt while the Anchor lives.', '7 hits'],
     move: { keep: [520, 380], speed: 190, strafe: 0.8, acc: 2.2 },
     init(e, o) { if (o.tough) { e.hp = e.maxHp = Math.ceil(e.maxHp * 3.4); e.tough = true; } },
     draw(e, ctx, x, y) {
@@ -85,7 +85,7 @@ Object.assign(ET, {
     },
   },
   mirror: {
-    r: 14, hp: 7, score: 300, col: 'cyan', mass: 1, linkKind: 'mirror', info: ['Mirror pair', 'Two particles that always sit exactly opposite each other around a drifting centre: a perfectly anti-correlated pair. Hit one and its partner freezes for a moment.', '7 hits each'],
+    r: 14, hp: 7, score: 300, col: 'cyan', mass: Mass.of('mirror'), linkKind: 'mirror', info: ['Mirror pair', 'Two particles that always sit exactly opposite each other around a drifting centre: a perfectly anti-correlated pair. Hit one and its partner freezes for a moment.', '7 hits each'],
     init(e, o) { e.M = e.rides = o.M; e.slot = o.slot || 0; e.fire = rand(1.2, 2) + e.slot * 0.9; },
     update(e, dt) {
       if (e.stunT > 0) { e.stunT -= dt; e.vx = e.vy = 0; return; }
@@ -108,7 +108,7 @@ Object.assign(ET, {
     },
   },
   bellpair: {
-    r: 15, hp: 10, score: 450, col: 'pink', mass: 1.4, linkKind: 'bell', info: ['Bell pair', 'Two emitters that circle you on opposite sides and fire at the same instant, in mirror-image patterns. Learn one and you know what the other will do.', '10 hits each'],
+    r: 15, hp: 10, score: 450, col: 'pink', mass: Mass.of('bellpair'), linkKind: 'bell', info: ['Bell pair', 'Two emitters that circle you on opposite sides and fire at the same instant, in mirror-image patterns. Learn one and you know what the other will do.', '10 hits each'],
     init(e, o) { e.slot = o.slot || 0; e.ang = o.ang || 0; e.cyc = 2.2; e.glow = 0; },
     update(e, dt) {
       const p = e.link && !e.link.dead ? e.link : null;
@@ -133,7 +133,7 @@ Object.assign(ET, {
     },
   },
   assistant: {
-    r: 11, hp: 5, score: 150, col: 'green', mass: 0.6, info: ['Lab assistant', 'Sometimes arrives with an elite. It hides behind its elite and heals it with a beam, and only that elite. Fragile: shoot it first. If its elite falls first, it panics and runs.', '5 hits'],
+    r: 11, hp: 5, score: 150, col: 'green', mass: Mass.of('assistant'), info: ['Lab assistant', 'Sometimes arrives with an elite. It hides behind its elite and heals it with a beam, and only that elite. Fragile: shoot it first. If its elite falls first, it panics and runs.', '5 hits'],
     init(e) { e.harmless = true; e.face = 1; e.of = Game.enemies.filter(o => o.elite && !o.dead && !o.assisted).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0] || null; if (e.of) { e.of.assisted = e; Game.say(e, pick(ASSIST_HELLO), 2); } },
     update(e, dt) {
       const B = e.of;
@@ -167,7 +167,7 @@ Object.assign(ET, {
 // three more elites
 Object.assign(ET, {
   postdoc: {
-    r: 24, hp: 170, score: 2600, col: 'chalk', mass: 6, min: 11, iconR: 34, info: ['Postdoc', 'Overworked, underpaid and very productive: fires drafts in fans and publishes rings of papers. When it falls it splits into two junior copies of itself, the way your cats do.'],
+    r: 24, hp: 170, score: 2600, col: 'chalk', mass: Mass.of('postdoc'), min: 11, iconR: 34, info: ['Postdoc', 'Overworked, underpaid and very productive: fires drafts in fans and publishes rings of papers. When it falls it splits into two junior copies of itself, the way your cats do.'],
     init(e, o) {
       e.face = 1; e.state = 'walk'; e.fire = 1.6; e.pub = 5;
       if (o.gen) { e.gen = 1; e.r = 16; e.hp = e.maxHp = Math.max(6, Math.ceil(e.maxHp * 0.2)); e.score = 400; }
@@ -193,7 +193,7 @@ Object.assign(ET, {
     },
   },
   decoherer: {
-    r: 30, hp: 240, score: 3000, col: 'amber', mass: 12, min: 16, iconR: 60, aura: 290, info: ['Decoherer', 'A hot, noisy lump of environment. Inside its haze your coherence drains several times faster, and it sprays thermal photons in every direction. Fight it as one cat, or from outside the haze.'],
+    r: 30, hp: 240, score: 3000, col: 'amber', mass: Mass.of('decoherer'), min: 16, iconR: 60, aura: 290, info: ['Decoherer', 'A hot, noisy lump of environment. Inside its haze your coherence drains several times faster, and it sprays thermal photons in every direction. Fight it as one cat, or from outside the haze.'],
     init(e) { eliteInit(e, '…'); e.spray = 0.5; e.burst = 4; e.dots = Array.from({ length: 70 }, () => [Math.random() * TAU, Math.sqrt(Math.random()), Math.random()]); },
     move: { chase: 45, acc: 0.7 },
     tick(e, dt) {
@@ -214,7 +214,7 @@ Object.assign(ET, {
     },
   },
   titan: {
-    r: 40, hp: 340, score: 3500, col: 'violet', mass: 30, min: 26, iconR: 64, gridR: 44, linkKind: 'anchor', info: ['Entangled Titan', 'A huge elite with its own Anchor somewhere in the arena (follow the thread). While the Anchor lives, the Titan shrugs off three quarters of every hit. Wear it down, or cut the thread and it collapses.'],
+    r: 40, hp: 340, score: 3500, col: 'violet', mass: Mass.of('titan'), min: 26, iconR: 64, gridR: 44, linkKind: 'anchor', info: ['Entangled Titan', 'A huge elite with its own Anchor somewhere in the arena (follow the thread). While the Anchor lives, the Titan shrugs off three quarters of every hit. Wear it down, or cut the thread and it collapses.'],
     init(e) { eliteInit(e, pick(['We are one.', 'Find my other half. I dare you.', '…'])); e.spin = 0; e.slam = 4; e.fire = 1; e.made = false; },
     move: { chase: 50, acc: 0.7 },
     armour(e, dmg, x, y) { if (e.link && !e.link.dead) { if (Math.random() < 0.04) FX.text(x, y - 16, 'anchored', PI_.violet, { size: 11, font: 'serif', life: 0.6 }); return dmg * 0.25; } return dmg; },

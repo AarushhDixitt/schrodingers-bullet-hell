@@ -3,7 +3,7 @@
 // ===== Maxwell's Demon: a membrane splits the arena; the demon works the door and heats your side =====
 const MEMORY = 64, LIGHTS = 16; // bits, and the lights around it that show them
 BOSS_DEFS.maxwell = {
-  name: 'Maxwell’s Demon', sub: 'Sorts fast molecules from slow ones, and never pays for the information.', hp: 2700, r: 46, col: 'red', score: 80000,
+  name: 'Maxwell’s Demon', sub: 'Sorts fast molecules from slow ones, and never pays for the information.', hp: 2700, r: 46, mass: Mass.of('maxwell'), col: 'red', score: 80000,
   short: 'Shoot its molecules to fill its memory. When it stops to erase, that is your window.',
   how: 'A membrane splits the arena. The demon rides it, firing fast (red) molecules into your chamber and slow (blue) ones into the other. Molecules bounce off every wall. The door opens every few seconds: slip through to the cooler side. It can slide the wall into your chamber to squeeze it. It is armoured while it works. Every molecule it sorts fills a bit of its memory, and every molecule you shoot down is a bit it has to record too. When the memory is full it must stop for four seconds to erase it (Landauer’s principle), and that is when it is weak.',
   init(b) { Object.assign(b, { wx: W / 2, x: W / 2, y: 420, doorH: 220, open: 0, doorWant: false, doorT: 3.2, bits: 0, lit: [], tape: '', erase: 0, T: [300, 300], tT: 0, pside: 0, wxT: W / 2, dy: 640 }); },
@@ -179,7 +179,7 @@ function drawGun(ctx, x, y, s, t, hurt) {
   ctx.restore();
 }
 BOSS_DEFS.slit = {
-  name: 'The Double Slit', sub: 'Every bullet goes through both slits. Look straight at a slit and the pattern changes.', hp: 3000, r: 64, col: 'cyan', score: 100000,
+  name: 'The Double Slit', sub: 'Every bullet goes through both slits. Look straight at a slit and the pattern changes.', hp: 3000, r: 64, mass: Mass.of('slit'), col: 'cyan', score: 100000,
   short: 'Stand in the dark lanes. Aim straight at a slit: the pattern collapses and your shots get through to the gun.',
   how: 'A barrier with slits closes off the top of the arena, with an electron gun behind it. Bullets come through as an interference pattern: bright lanes full of bullets and dark lanes that are safe. Aim straight at a slit and you gain which-path information, so the pattern collapses into two simple clumps. The barrier is solid: only shots that pass through a slit can reach the gun (the slit bends them toward it), and they hurt most while you are watching a slit. It later becomes a three-slit grating, and in its last phase watching no longer collapses the pattern, but its single-slit attack leaves the way wide open.',
   init(b) { Object.assign(b, { by: 270, byT: 270, cx: W / 2, d: 170, ns: 2, single: false, x: W / 2, y: 130, lam: 64, dots: [], obs: -1, cv: 0 }); },
@@ -373,7 +373,7 @@ function drawStar(ctx, x, y, ci, t, s = 1) {
   dot(ctx, x, y, 40 * s, g);
 }
 BOSS_DEFS.threebody = {
-  name: 'The Three-Body Problem', sub: 'Three suns, real Newtonian gravity, and no closed-form solution.', hp: 3000, r: 46, col: 'gold', score: 120000,
+  name: 'The Three-Body Problem', sub: 'Three suns, real Newtonian gravity, and no closed-form solution.', hp: 3000, r: 46, mass: Mass.of('threebody'), col: 'gold', score: 120000,
   short: 'Hit them when two suns pass close together: tidal stress makes them weak.',
   how: 'Three equally heavy stars under real Newtonian gravity, sharing one health bar. Their gravity bends every bullet, yours included. They orbit chaotically, trace the famous figure-eight solution while dropping bullets, pass so close that one is thrown out along a dashed line (slingshot), and later line up into a rotating beam (syzygy). They are armoured, except when two of them pass close together: tidal stress weakens both, and a dotted line joins them.',
   init(b) {

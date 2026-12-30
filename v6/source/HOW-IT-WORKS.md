@@ -131,7 +131,8 @@ a few shortcuts such as `QCAT.debug.boss('slit')`. Each is started with `node te
 | Test | What it does |
 |---|---|
 | `smoke` | the autopilot plays every campaign wave, law and boss |
-| `gravity`, `mass` | do the equations give what they should? Does one cat get away from every hole? |
+| `gravity`, `mass` | do the equations give what they should? Does one cat get away from every hole? Is what is heavier in reality heavier here? |
+| `editions` | do Cloud Edition and the newest Tachyon Edition still have the same numbers? Needs no build |
 | `mergers` | do black holes that circle each other become one, as the equations say, with time to fold? |
 | `fixes` | small experiments, each of them once a mistake |
 | `daily` | do two runs of the same day meet the same things? |

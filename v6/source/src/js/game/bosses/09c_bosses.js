@@ -21,7 +21,7 @@ function drawOrb(ctx, x, y, n, t, s = 1, hurt, quiet = 1) { // quiet: how bright
 }
 const spring = (x, y, k = HO_K) => ({ x, y, k });
 BOSS_DEFS.oscillator = {
-  name: 'The Harmonic Oscillator', sub: 'Every problem in physics is one of these, if you squint hard enough.', hp: 3500, r: 50, col: 'magenta', score: 140000,
+  name: 'The Harmonic Oscillator', sub: 'Every problem in physics is one of these, if you squint hard enough.', hp: 3500, r: 50, mass: Mass.of('oscillator'), col: 'magenta', score: 140000,
   short: 'Its bullets come back to where they were fired. Hit it at the ends of its swing, where it stops.',
   how: 'An orb on two springs, swinging back and forth. Every bullet it fires is on a spring too: it flies out, stops, and comes back through the point it was fired from, all at the same moment, because that is what harmonic means. Ladder attacks fire shells at the quantum energy levels, wave attacks ripple two strings of bullets past you, and collapse attacks pull a ring inward. Later it is driven at resonance and fires every time it whips through the middle. It is armoured while it moves fast: hit it at the turning points at either end of its swing (marked), where it almost stops.',
   init(b) { Object.assign(b, { x: W / 2, y: HO_Y, A: 300, ph: 0, axis: 0.15, lv: 2, lastS: 1 }); },
@@ -113,7 +113,7 @@ function lightning(ctx, x0, y0, x1, y1, seed, w) {
   ctx.lineTo(x1, y1); ctx.stroke();
 }
 BOSS_DEFS.cyclotron = {
-  name: 'The Cyclotron', sub: 'In a magnetic field every charge travels in circles. Yours too, a little.', hp: 3800, r: 66, col: 'ice', score: 160000,
+  name: 'The Cyclotron', sub: 'In a magnetic field every charge travels in circles. Yours too, a little.', hp: 3800, r: 66, mass: Mass.of('cyclotron'), col: 'ice', score: 160000,
   short: 'When it reverses its field the magnets quench for a few seconds. Hit it then.',
   how: 'A particle accelerator. Its magnetic field (⊙ out of the screen, ⊗ into it) bends charged bullets into circles and bends your shots slightly the other way. It fires accelerating particles that spiral outward, flips the field so every orbit reverses, and sends lightning toward you after a dashed warning. Later an electric field makes every circle drift sideways (E×B drift), and in its last phase it circles the arena firing straight synchrotron light that ignores the field. It is armoured, but every field reversal quenches its superconducting magnets for four seconds: the field drops to zero and it is weak.',
   init(b) { Object.assign(b, { x: W / 2, y: H / 2, B: 1, Bt: 1, rot: 0, arcs: [], orbitA: -PI / 2, E: 0, Ea: 0 }); },
@@ -204,7 +204,7 @@ function drawApparatus(ctx, b, s = 1) {
   ctx.restore(); ctx.restore();
 }
 BOSS_DEFS.apparatus = {
-  name: 'The Apparatus', sub: 'A Geiger counter, a radioactive atom, a hammer and a flask of poison. The box is awake.', hp: 5400, r: 90, col: 'green', score: 250000, phases: [0.66, 0.33],
+  name: 'The Apparatus', sub: 'A Geiger counter, a radioactive atom, a hammer and a flask of poison. The box is awake.', hp: 5400, r: 90, mass: Mass.of('apparatus'), col: 'green', score: 250000, phases: [0.66, 0.33],
   short: 'After an activity spike the counter goes dead for a moment: hit it then. For the Verdict, have cats on both sides, or fold away.',
   how: 'The thought experiment itself: a radioactive source, a Geiger counter, a hammer and a flask of poison, on a shelf at the top of the box. Every decay is random: α particles drift and burst, β electrons come fast, γ rays are lines that flash after a dashed warning. In its second phase the hammer comes down on shadows that follow you. In the last phase the flask breaks: poison clouds measure any cat inside them, and the walls of the box close in. It is armoured except during the counter’s dead time just after an activity spike (the source glows double damage then). From its second phase it passes the Verdict: half of the box glows red, and when the countdown ends every cat in that half is measured. Keep cats on both sides, or fold onto a cat in the safe half.',
   init(b) { Object.assign(b, { x: W / 2, y: 170, decayT: 1, count: 0, needle: 0, gammas: [], slams: [], gas: [], gasT: 1, hamA: -0.9, broken: false, box: null, poisonT: 0, spike: 0, deadT: 0, verdictT: 9, verdict: null }); },

@@ -102,7 +102,7 @@ function drawScientist(ctx, e, item) {
 }
 const ET = {
   electron: {
-    r: 10, hp: 1, score: 50, col: 'amber', mass: 0.6, info: ['Electron', 'Swarms toward you on a wobbling path. Weak, but there are a lot of them.'],
+    r: 10, hp: 1, score: 50, col: 'amber', mass: Mass.of('electron'), info: ['Electron', 'Swarms toward you on a wobbling path. Weak, but there are a lot of them.'],
     init(e) { e.spd = rand(150, 185); }, move: { chase: 160, acc: 2.4, wob: [90, 5] },
     draw(e, ctx, x, y) {
       const c = PAL_CSS[e.col];
@@ -113,7 +113,7 @@ const ET = {
     },
   },
   proton: {
-    r: 17, hp: 5, score: 150, col: 'coral', mass: 2, info: ['Proton', 'Slow and sturdy. Fires single aimed shots.'],
+    r: 17, hp: 5, score: 150, col: 'coral', mass: Mass.of('proton'), info: ['Proton', 'Slow and sturdy. Fires single aimed shots.'],
     move: { chase: 85, acc: 1.5 }, fire: { first: [1.2, 2.2], every: [2.1, 2.8], speed: 235, b: { col: 'coral', r: 7 } },
     draw(e, ctx, x, y) {
       ctx.strokeStyle = PAL_CSS[e.col]; ctx.lineWidth = 2.6; ring(ctx, x, y, 15); ctx.stroke();
@@ -123,7 +123,7 @@ const ET = {
   },
   // a quantum error-correcting code: it repairs one error at a time, so the shots of a single cat do nothing. Two cats (or drones), or a fold, get through
   logical: {
-    r: 18, hp: 9, score: 260, col: 'ice', mass: 2.2, info: ['Logical qubit', 'An error-correcting code. It repairs whatever one cat does to it, so split: two cats at once are more than it can fix.'],
+    r: 18, hp: 9, score: 260, col: 'ice', mass: Mass.of('logical'), info: ['Logical qubit', 'An error-correcting code. It repairs whatever one cat does to it, so split: two cats at once are more than it can fix.'],
     open: () => Player.n + Player.ghosts.length > 1 || Game.inFold,
     init(e) { e.fix = 0; e.gap = 0; }, move: { chase: 62, acc: 1.2 }, fire: { first: [1.6, 2.6], every: [2.6, 3.4], speed: 215, b: { col: 'ice', r: 7 } },
     tick(e, dt) { e.fix = Math.max(0, e.fix - dt); e.gap += ((this.open() ? 1 : 0) - e.gap) * damp(9, dt); },
@@ -142,7 +142,7 @@ const ET = {
     },
   },
   muon: {
-    r: 12, hp: 3, score: 120, col: 'orange', mass: 0.9, info: ['Muon', 'A fast chaser that decays after a few seconds into a ring of eight bullets. The arc around it is its countdown.'],
+    r: 12, hp: 3, score: 120, col: 'orange', mass: Mass.of('muon'), info: ['Muon', 'A fast chaser that decays after a few seconds into a ring of eight bullets. The arc around it is its countdown.'],
     init(e) { e.life = e.life0 = rand(5.5, 7.5); }, move: { chase: 255, acc: 1.6 },
     tick(e, dt) { decays(e, dt, () => { Notes.obs('enemy:muon', 'decay'); Bullets.ring(e.x, e.y, 8, 190, { col: PI_.orange, r: 6.5 }, Math.random() * TAU); FX.text(e.x, e.y - 18, 'μ⁻ → e⁻ ν̄ ν', PI_.orange, { size: 12, font: 'serif', life: 0.9 }); }); },
     draw(e, ctx, x, y) {
@@ -155,7 +155,7 @@ const ET = {
     },
   },
   tachyon: {
-    r: 12, hp: 3, score: 160, col: 'pink', mass: 0.8, info: ['Tachyon', 'Draws a dashed line to where it is going, then dashes along it. Step off the line.'],
+    r: 12, hp: 3, score: 160, col: 'pink', mass: Mass.of('tachyon'), info: ['Tachyon', 'Draws a dashed line to where it is going, then dashes along it. Step off the line.'],
     init(e) { e.state = 'rest'; e.st = rand(0.4, 1.2); e.dx = e.dy = 0; },
     update(e, dt) {
       e.st -= dt;
@@ -188,7 +188,7 @@ const ET = {
     },
   },
   quark: {
-    r: 10, hp: 3, score: 100, col: 'red', mass: 0.7, info: ['Quark triad', 'Three quarks on gluon strings. Kill all three within about three seconds, or the dead ones grow back.', '3 hits each'],
+    r: 10, hp: 3, score: 100, col: 'red', mass: Mass.of('quark'), info: ['Quark triad', 'Three quarks on gluon strings. Kill all three within about three seconds, or the dead ones grow back.', '3 hits each'],
     init(e, o) { e.triad = e.rides = o.triad; e.slot = o.slot; e.col = [PI_.red, PI_.green, PI_.blue][o.slot]; },
     update(e, dt) {
       const T = e.triad; if (!T) { moveEnemy(e, dt); return; }
@@ -204,7 +204,7 @@ const ET = {
     },
   },
   physicist: {
-    r: 14, hp: 4, score: 200, col: 'chalk', mass: 1, info: ['Physicist', 'Walks up and takes a measurement: your cats inside its dashed ring either all survive or all collapse. When you are a single cat it throws photons instead.'],
+    r: 14, hp: 4, score: 200, col: 'chalk', mass: Mass.of('physicist'), info: ['Physicist', 'Walks up and takes a measurement: your cats inside its dashed ring either all survive or all collapse. When you are a single cat it throws photons instead.'],
     init(e) { e.state = 'walk'; e.st = 0; e.face = 1; e.R = 215; e.shoot = rand(1.5, 3); Game.say(e, pick(PHYS_HELLO), 2.2); if (Game.mode === 'arcade') Game.toastOnce('hint-phys', 'Physicists measure anything near them. Keep your cats away, or lose the superposition.'); },
     update(e, dt) {
       const [ux, , d] = toCat(e);
@@ -230,7 +230,7 @@ const ET = {
     onDeath(e) { Game.say(e, pick(PHYS_BYE), 1.6, true); },
   },
   positron: {
-    r: 11, hp: 2, score: 100, col: 'pink', mass: 0.7, info: ['Positron', 'Antimatter. When it dies it annihilates and damages every enemy nearby, so chain reactions are common.'],
+    r: 11, hp: 2, score: 100, col: 'pink', mass: Mass.of('positron'), info: ['Positron', 'Antimatter. When it dies it annihilates and damages every enemy nearby, so chain reactions are common.'],
     move: { chase: 140, acc: 2, zig: [140, 3.2] },
     draw(e, ctx, x, y) {
       ctx.strokeStyle = PAL_CSS[e.col]; ctx.lineWidth = 2.4; ring(ctx, x, y, 10 * (1 + 0.12 * Math.sin(e.t * 12))); ctx.stroke();
@@ -239,7 +239,7 @@ const ET = {
     onDeath(e) { Game.annihilate(e.x, e.y, 120, 5); Notes.obs('enemy:positron', 'annihilate'); },
   },
   turret: {
-    r: 22, hp: 28, score: 500, col: 'violet', mass: 6, info: ['Spin-½ turret', 'Parks somewhere and sprays spiral streams of bullets. Its spin flips every few seconds.'],
+    r: 22, hp: 28, score: 500, col: 'violet', mass: Mass.of('turret'), info: ['Spin-½ turret', 'Parks somewhere and sprays spiral streams of bullets. Its spin flips every few seconds.'],
     init(e) { e.anchor = null; e.ang = Math.random() * TAU; e.spin = chance(0.5) ? 1 : -1; e.flip = 4.5; e.fire = 0; e.reloc = 14; e.arms = Game.wave >= 9 ? 3 : 2; },
     update(e, dt) {
       if (!e.anchor) e.anchor = Game.farPoint(320);
@@ -264,7 +264,7 @@ const ET = {
     },
   },
   magnetar: {
-    r: 25, hp: 46, score: 800, col: 'ice', mass: 10, dense: true, info: ['Magnetar', 'Sweeps two pulsar beams: a dashed warning line first, then a solid beam. Its magnetic field bends your bullets around it, and its gravity tugs a little at everything near it.'],
+    r: 25, hp: 46, score: 800, col: 'ice', mass: Mass.of('magnetar'), dense: true, info: ['Magnetar', 'Sweeps two pulsar beams: a dashed warning line first, then a solid beam. Its magnetic field bends your bullets around it, and its gravity tugs a little at everything near it.'],
     init(e) { e.beamA = Math.random() * TAU; e.cycle = 0; }, move: { chase: 48, acc: 0.8 },
     tick(e, dt) {
       e.beamA += 0.55 * dt * Game.fireRateMul;
@@ -283,7 +283,7 @@ const ET = {
   },
   // flies straight through the arena, oscillating between flavours; only the electron flavour is solid
   neutrino: {
-    r: 9, hp: 2, score: 180, col: 'green', mass: 0.3, hideArrow: true, iconR: 19, info: ['Neutrino', 'Streaks straight across the arena, cycling through three flavours. Only the solid green (electron) flavour can hit you or be hit. The dotted flavours pass through everything.'],
+    r: 9, hp: 2, score: 180, col: 'green', mass: Mass.of('neutrino'), hideArrow: true, iconR: 19, info: ['Neutrino', 'Streaks straight across the arena, cycling through three flavours. Only the solid green (electron) flavour can hit you or be hit. The dotted flavours pass through everything.'],
     init(e, o) { e.ph = Math.random() * 3; e.trail = []; e.trT = 0; const a = o && o.a !== undefined ? o.a : Math.atan2(Game.ty - e.y, Game.tx - e.x) + rand(-0.12, 0.12); e.vx = Math.cos(a) * 420; e.vy = Math.sin(a) * 420; },
     update(e, dt) {
       e.flavor = Math.floor((e.t * 0.85 + e.ph) % 3); e.ghost = e.flavor !== 0; e.col = NU_COL()[e.flavor];
@@ -306,7 +306,7 @@ const ET = {
   },
   // slow and sturdy; falls apart into a proton and an electron when shot or when it decays
   neutron: {
-    r: 16, hp: 8, score: 240, col: 'chalk', mass: 2.2, info: ['Neutron', 'Slow and tough. When it dies, or decays after about fifteen seconds, it splits into a proton and an electron.'],
+    r: 16, hp: 8, score: 240, col: 'chalk', mass: Mass.of('neutron'), info: ['Neutron', 'Slow and tough. When it dies, or decays after about fifteen seconds, it splits into a proton and an electron.'],
     init(e) { e.life = rand(14, 18); }, move: { chase: 72, acc: 1.2 },
     tick(e, dt) { decays(e, dt, ET.neutron.onDeath); },
     onDeath(e) {
@@ -327,7 +327,7 @@ const ET = {
   },
   // a helium nucleus that tunnels: a ghost marks where it will reappear, then it fires a burst
   alpha: {
-    r: 17, hp: 10, score: 320, col: 'gold', mass: 3, info: ['Alpha particle', 'Tunnels. A dashed ghost shows where it will reappear, then it pops out there and fires a ring of bullets.'],
+    r: 17, hp: 10, score: 320, col: 'gold', mass: Mass.of('alpha'), info: ['Alpha particle', 'Tunnels. A dashed ghost shows where it will reappear, then it pops out there and fires a ring of bullets.'],
     init(e) { e.state = 'idle'; e.st = rand(1.2, 2); e.dx2 = e.x; e.dy2 = e.y; e.spin = Math.random() * TAU; },
     update(e, dt) {
       e.st -= dt; e.spin += dt * 1.4;
@@ -364,7 +364,7 @@ const ET = {
   },
   // a Bohr-style atom: three orbiting electrons soak up your shots until they are knocked loose
   atom: {
-    r: 19, hp: 12, score: 450, col: 'violet', mass: 4, gridR: 54, info: ['Atom', 'Three orbiting electrons catch your shots. Knock each one loose (three hits) and it flies off as a free electron. Fires spectral lines (hν).'],
+    r: 19, hp: 12, score: 450, col: 'violet', mass: Mass.of('atom'), gridR: 54, info: ['Atom', 'Three orbiting electrons catch your shots. Knock each one loose (three hits) and it flies off as a free electron. Fires spectral lines (hν).'],
     init(e) { e.sh = [3, 3, 3]; e.a = Math.random() * TAU; e.spin = Math.random() * TAU; },
     move: { keep: [330, 240], speed: 80, strafe: 0.6, acc: 1.5 },
     fire: { first: [1.8, 2.8], every: [2.3, 3.1], speed: 270, n: 3, spread: 0.22, b: { r: 6.5, kind: 1 }, col: () => pick([PI_.red, PI_.cyan, PI_.violet, PI_.green]), text: 'hν' },
@@ -390,7 +390,7 @@ const ET = {
   },
   // the Higgs boson: everything inside its field gets heavy (slower, and half damage)
   higgs: {
-    r: 15, hp: 7, score: 420, col: 'yellow', mass: 5, info: ['Higgs boson', 'Gives mass to everything in its golden field: enemies inside are slower but take half damage, and bullets inside slow down. Gravity pulls harder on anything in it. Decays into two photons after about twenty seconds.'],
+    r: 15, hp: 7, score: 420, col: 'yellow', mass: Mass.of('higgs'), info: ['Higgs boson', 'Gives mass to everything in its golden field: enemies inside are slower but take half damage, and bullets inside slow down. Gravity pulls harder on anything in it. Decays into two photons after about twenty seconds.'],
     init(e) { e.life = rand(18, 22); e.aura = 230; e.orb = chance(0.5) ? 1 : -1; },
     move: { keep: [420, 330], speed: 60, strafe: 0.5, acc: 1 },
     tick(e, dt) {
@@ -422,7 +422,7 @@ const ET = {
   },
   // dark matter: you only see it by the way it bends light (and bullets) around it
   darkmatter: {
-    r: 20, hp: 22, score: 520, col: 'blue', mass: 12, hideArrow: true, info: ['Dark matter', 'Invisible. You only see it by how it bends light, the grid and bullets around it. It shows faintly when your cats get close.'],
+    r: 20, hp: 22, score: 520, col: 'blue', mass: Mass.of('darkmatter'), hideArrow: true, info: ['Dark matter', 'Invisible. You only see it by how it bends light, the grid and bullets around it. It shows faintly when your cats get close.'],
     move: { chase: 46, acc: 0.6 },
     tick(e, dt) { Grid.attract(e.x, e.y, 2600, 260, dt); },
     field: { acc(s, x, y, k, o, w) { if (k === K_PB || k === K_EB) pullTo(o, x, y, s.x, s.y, w * (k === K_PB ? 4.4e6 : 2.2e6), 3600, 300); } },
@@ -443,7 +443,7 @@ const ET = {
   },
   // virtual particle pairs (vacuum fluctuations)
   virtual: {
-    r: 9, hp: 1, score: 30, col: 'white', mass: 0.4, info: ['Virtual pair', 'Only during Vacuum Fluctuations. Two particles pop out of nothing, fly apart, then annihilate when they meet. Kill one and the other becomes a real electron.'],
+    r: 9, hp: 1, score: 30, col: 'white', mass: Mass.of('virtual'), info: ['Virtual pair', 'Only during Vacuum Fluctuations. Two particles pop out of nothing, fly apart, then annihilate when they meet. Kill one and the other becomes a real electron.'],
     init(e, o) { e.anti = !!o.anti; e.col = e.anti ? PI_.violet : PI_.white; e.vx = Math.cos(o.va || 0) * 150; e.vy = Math.sin(o.va || 0) * 150; e.noDrop = true; },
     update(e, dt) {
       const p = e.pair;
