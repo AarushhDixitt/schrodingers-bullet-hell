@@ -2,6 +2,34 @@
 
 The newest one is on top. The same list is in the game: title page, Revision history.
 
+## 2.2, "First look" (30 December 2026)
+
+Everything here is in Cloud Edition 6.1 too.
+
+**Fights are easier to read**
+- The Observer's first gaze of every fight turns at half the speed and only looks for a moment before it measures, so you can learn it.
+- Maxwell's Demon has a whole body: it climbs its pole, slides down it, aims its fork at you and hangs there dizzy while it forgets. Sixteen lights around it fill up with its memory.
+- A dot marks where the Oscillator's bullets are about to meet again.
+- In Many-Worlds a lost cat stays beside you as it was, with its colour, its eyes and for a moment its name.
+- In the Three-Body Problem space dips under each sun, not in the empty middle.
+- Four thin corners show the cat your next fold will land on, faint until it matters.
+- The dot on each cat, its real hitbox, only shows while you focus. Settings, Accessibility has a switch to show it always.
+- Auto-aim on the Local Realist takes turns between its two detectors, and goes for the middle once the armour is gone.
+- Publications, medals and tips wait until the fight is over, and then come together in one note.
+
+**New**
+- A tutorial that goes at your pace: eleven steps, one thing at a time. It waits for you, says what went wrong, and every step can be repeated or skipped.
+- Black holes merge by themselves. They fall around each other the way gravity makes them: Newton's pull and Einstein's part, energy lost to gravitational waves as Peters and Mathews worked out in 1963 (sped up, or you would wait too long), and gas that brakes them. Before, they followed a script, and jumped when it began. Three at once, a very light one with a very heavy one, across the edge: all of it works. The countdown is an estimate now.
+- The first wave ends with a logical qubit. It repairs whatever one cat does to it, so you have to split. Later it comes back now and then.
+- A perfect fold hits harder the later you dare: one and a half to three times as hard. Before, it was always one and a half.
+- QBism keeps rolling until you live or run out. You get one reroll a wave and hold two at most; 20 near misses or 10 perfect folds earn one.
+- The Research programme starts with a specialisation: three to choose from, each with one bonus and one downside.
+- Every run ends with a one-page paper about it, and Reviewer 2 has read it. A cat that opens the box gets an obituary as well, withdrawn.
+- In the Laboratory you can copy your whole setup as a short code and send it to a friend. The codes work in both editions.
+
+**Changed**
+- The title page fills a nearly square window.
+
 ## 2.1, "Newton's apple" (30 December 2026)
 
 **New**

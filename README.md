@@ -30,7 +30,7 @@ Tachyon Edition has [its own list](SBH_TachyonEdition/VERSIONS.md).
 
 Both editions are built from the same parts. Under each part: where it is in Cloud Edition (JS, in `v6/source/src/js/`) and in Tachyon Edition (C++, in `src/` of its newest version). A step is at most 1/120 of a second, so the game plays the same at any frame rate, and save codes carry progress from one edition to the other.
 
-Each edition has a guide to its code: [Cloud Edition](v6/source/HOW-IT-WORKS.md), [Tachyon Edition](SBH_TachyonEdition/versions/v2.1/HOW-IT-WORKS.md).
+Each edition has a guide to its code: [Cloud Edition](v6/source/HOW-IT-WORKS.md), [Tachyon Edition](SBH_TachyonEdition/versions/v2.2/HOW-IT-WORKS.md).
 
 ```mermaid
 flowchart TD
@@ -77,7 +77,7 @@ flowchart TD
 
 ## Building from source
 
-Tachyon Edition: see [its README](SBH_TachyonEdition/versions/v2.1/README.md#building-it-yourself). The rest of this part is about `v2/` to `v6/`.
+Tachyon Edition: see [its README](SBH_TachyonEdition/versions/v2.2/README.md#building-it-yourself). The rest of this part is about `v2/` to `v6/`.
 
 The source is plain JavaScript split into modules (`source/src/js/`, sorted into folders by job in `v6/`) and one HTML/CSS template (`source/src/template.html`). `build.mjs` joins them into a single self-contained HTML file in `source/dist/`.
 
