@@ -42,8 +42,8 @@ void wake(double x, double y, double wx, double wy, double r) { near(x, y, r, fa
 namespace {
 constexpr double EYE = 320; constexpr int FINE = 5, LONG = 400; // LONG: never more squares than that in a row. FINE: a line near something heavy is drawn in this many pieces per square
 struct Dent {
-  double x, y, rs, body, rim, k, wobX, wobY, top, deepest = 0, cap = 0;
-  explicit Dent(const Well& w) : x(w.x), y(w.y), rs(w.rs), body(most(w.body, w.rs)), rim(w.rim), k(w.k), wobX(w.wobX), wobY(w.wobY) { top = flamm(rim); if (body > rs) { cap = std::sqrt(body * body * body / rs); deepest = std::sqrt(1 - rs / body); } }
+  double x, y, rs, body, rim, k, wobX, wobY, glow, top, deepest = 0, cap = 0;
+  explicit Dent(const Well& w) : x(w.x), y(w.y), rs(w.rs), body(most(w.body, w.rs)), rim(w.rim), k(w.k), wobX(w.wobX), wobY(w.wobY), glow(w.glow) { top = flamm(rim); if (body > rs) { cap = std::sqrt(body * body * body / rs); deepest = std::sqrt(1 - rs / body); } }
   double flamm(double r) const { return 2 * std::sqrt(rs * most(0, r - rs)); }
   double depth(double r) const {
     double z = r >= body ? top - flamm(r) : top - flamm(body) + cap * (std::sqrt(most(0, 1 - rs * r * r / (body * body * body))) - deepest);
@@ -51,11 +51,11 @@ struct Dent {
   }
 };
 vector<Dent> dents;
-Vec bend(Vec p, double& moved) { // where a point of the sheet is seen, and how far that is from where it lies (squared)
+Vec bend(Vec p, double& moved) { // where a point of the sheet is seen, and how far that is from where it lies (squared), as far as that glows
   Vec to = p;
   for (auto& w : dents) {
     double dx = world::dx(p.x - w.x), dy = world::dy(p.y - w.y), d2 = dx * dx + dy * dy; if (d2 >= w.rim * w.rim) continue;
-    double r = std::sqrt(d2); if ((w.wobX || w.wobY) && d2 > 1) r /= 1 + (w.wobX * (dx * dx - dy * dy) + w.wobY * 2 * dx * dy) / d2 * least(1, 9 * w.rs * w.rs / d2); /* far away a hole is round, however its shape swings */ double z = w.depth(r) * w.k, f = z / (EYE + z); to.x -= dx * f; to.y -= dy * f; moved = most(moved, f * f * d2);
+    double r = std::sqrt(d2); if ((w.wobX || w.wobY) && d2 > 1) r /= 1 + (w.wobX * (dx * dx - dy * dy) + w.wobY * 2 * dx * dy) / d2 * least(1, 9 * w.rs * w.rs / d2); /* far away a hole is round, however its shape swings */ double z = w.depth(r) * w.k, f = z / (EYE + z); to.x -= dx * f; to.y -= dy * f; moved = most(moved, f * f * d2 * w.glow);
   }
   return to;
 }

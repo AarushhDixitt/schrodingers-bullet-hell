@@ -15,6 +15,7 @@ constexpr double LOSS = 5;                                  // how much more the
 constexpr double TOP = 0.6;                                 // no faster than this part of the speed of light. The first pair LIGO heard met at about that
 constexpr double PLUNGE = 22;                               // how long the last bit takes, in the time light needs for rs
 constexpr double RIPPLE = 26;                               // how far the strongest wave moves things, 300 units from the merger. The real ones LIGO measures move them by less than a thousandth of a proton
+constexpr double AHEAD = 1.6, SOFT = 20;                    // some come straight at each other and never circle. The gas between them catches those, this firmly per second, so that a merger comes at least AHEAD seconds after you were told: time to fold
 double sense = 1;                                           // which way round: the way every hole turns here
 struct Group { double M, s, x, y, vx, vy; vector<Hole*> all; }; vector<Group> groups; // holes that circle each other, or a single one. s: their radii added up
 
@@ -42,7 +43,7 @@ double left(const Hole& a, const Hole& b, double d) {
 }
 Pair* pairUp(Hole& a, Hole& b, double d, double s) {
   Pair* p = nullptr; for (auto& q : pairs) if (q->a == &a && q->b == &b) p = q.get();
-  if (!p) { if (d > NEAR * s) return nullptr; pairs.push_back(std::make_unique<Pair>(Pair{&a, &b})); p = pairs.back().get(); p->left = left(a, b, d); }
+  if (!p) { if (d > NEAR * s) return nullptr; pairs.push_back(std::make_unique<Pair>(Pair{&a, &b})); p = pairs.back().get(); p->left = most(AHEAD, left(a, b, d)); }
   double dx = world::dx(b.x - a.x), dy = world::dy(b.y - a.y), M = a.M + b.M; p->here = true; p->angle = std::atan2(dy, dx); p->turn = (dx * (b.vy - a.vy) - dy * (b.vx - a.vx)) / (d * d);
   p->cx = a.x + dx * b.M / M; p->cy = a.y + dy * b.M / M; p->d = d; p->f = clamp((NEAR - d / s) / (NEAR - TOUCH), 0, 1);
   p->strong = RIPPLE * 4 * a.M * b.M / (M * M) * clamp(std::log10(M) / 3, 0.3, 1.2) * least(1, TOUCH * s / d); // stronger the closer they are
@@ -50,14 +51,15 @@ Pair* pairUp(Hole& a, Hole& b, double d, double s) {
 }
 // one short step of the dance
 void dance(double dt) {
-  static vector<Hole*> L; static vector<Vec> pull; L.clear(); for (auto& h : list) if (h->arrive <= 0) L.push_back(h.get()); pull.assign(L.size(), {});
+  static vector<Hole*> L; static vector<Vec> pull; L.clear(); for (auto& h : list) if (h->arrive <= 0) L.push_back(h.get()); pull.assign(L.size(), {}); for (auto& p : pairs) p->here = false;
   for (size_t i = 0; i < L.size(); i++) for (size_t j = i + 1; j < L.size(); j++) {
     Hole &a = *L[i], &b = *L[j]; double dx = world::dx(b.x - a.x), dy = world::dy(b.y - a.y), s = a.f.r + b.f.r, d = std::sqrt(dx * dx + dy * dy); if (!d) d = 1; double r = most(d, TOUCH * s), h = dx * (b.vy - a.vy) - dy * (b.vx - a.vx);
     double k = C2 / 2 * RS * s / (r * r) * (1 + 3 * h * h / (C2 * r * r)) * a.there() * b.there() / d, wa = b.M / (a.M + b.M), wb = 1 - wa;
     pull[i].x += dx * k * wa; pull[i].y += dy * k * wa; pull[j].x -= dx * k * wb; pull[j].y -= dy * k * wb;
+    if (!a.fade && !b.fade && (d < TOUCH * s || (d < NEAR * s && std::fabs(h) < 2 * RS * s * C && dx * (b.vx - a.vx) + dy * (b.vy - a.vy) < 0))) pairUp(a, b, d, s); // they can't miss any more, whoever else is near
     if (d < 520 && !a.told) { a.told = b.told = true; learned("hole:merger", "attract"); }
   }
-  groups.clear(); for (auto& p : pairs) p->here = false;
+  groups.clear();
   for (size_t i = 0; i < L.size(); i++) { Hole& h = *L[i]; h.ax = pull[i].x; h.ay = pull[i].y; h.vx += h.ax * dt; h.vy += h.ay * dt; cap(h.vx, h.vy); groups.push_back({h.M, h.f.r, h.x, h.y, h.vx, h.vy, {&h}}); }
   auto fading = [](const Group& g) { for (Hole* h : g.all) if (h->fade) return true; return false; };
   for (;;) { // the closest two that hold each other, again and again
@@ -75,10 +77,16 @@ void dance(double dt) {
     if (p.all.size() + q.all.size() == 2) pairUp(*p.all[0], *q.all[0], d, s);
     p = join(p, q, dx, dy); groups.erase(groups.begin() + long(Q));
   }
+  for (auto& p : pairs) if (p->here && p->age < AHEAD) {
+    Hole &a = *p->a, &b = *p->b; double dx = world::dx(b.x - a.x), dy = world::dy(b.y - a.y), d = std::sqrt(dx * dx + dy * dy), rest = AHEAD - p->age; if (!d) d = 1;
+    double closer = -((b.vx - a.vx) * dx + (b.vy - a.vy) * dy) / d, slow = most(0, d - TOUCH * (a.f.r + b.f.r)) / (rest + 0.05), k = closer > slow ? (closer - slow) * damp(SOFT + 1 / (rest + 0.02), dt) / (d * (a.M + b.M)) : 0;
+    a.vx -= dx * k * b.M; a.vy -= dy * k * b.M; b.vx += dx * k * a.M; b.vy += dy * k * a.M; p->age += dt;
+  }
   for (Hole* h : L) { h->x += h->vx * dt; h->y += h->vy * dt; } for (auto& g : groups) { g.x += g.vx * dt; g.y += g.vy * dt; }
   for (size_t i = 0; i < L.size(); i++) for (size_t j = i + 1; j < L.size(); j++) {
     Hole &a = *L[i], &b = *L[j]; double s = a.f.r + b.f.r; if (a.born < 1 || b.born < 1 || a.fade || b.fade || world::dist2(a.x, a.y, b.x, b.y) > sq(TOUCH * s)) continue;
-    coalesce(*pairUp(a, b, TOUCH * s, s)); return;
+    Pair* p = pairUp(a, b, TOUCH * s, s); if (p->age < AHEAD * 0.7) continue; // so sudden that nobody had time to fold: they hold on to each other a moment longer
+    coalesce(*p); return;
   }
 }
 }

@@ -28,10 +28,10 @@ struct Dance { double t = 0, fastest = 0, guess = 0; int left = 0, mergers = 0, 
 static Dance run(double longest) { // until they are one, looking at every step
   Dance o; std::map<int, Vec> was; std::map<int, std::pair<double, double>> begun; /* by the wave's number: when, and what the countdown said */ int n = game.stats.mergers;
   while (o.t < longest) {
-    vector<int> before; for (auto& p : holes::pairs) before.push_back(p->wave); holes::update(dt); o.t += dt;
+    struct Was { int wave, a, b; }; vector<Was> before; for (auto& p : holes::pairs) if (p->a && p->b) before.push_back({p->wave, p->a->id, p->b->id}); auto there = [](int id) { for (auto& h : holes::list) if (h->id == id) return true; return false; }; holes::update(dt); o.t += dt;
     for (auto& p : holes::pairs) if (!begun.count(p->wave)) begun[p->wave] = {o.t, p->left};
     for (auto& h : holes::list) { if (auto k = was.find(h->id); k != was.end()) o.fastest = most(o.fastest, world::dist(h->x, h->y, k->second.x, k->second.y) / dt / gravity::C); was[h->id] = {h->x, h->y}; if (!world::wrap && (h->x < 0 || h->x > W || h->y < 0 || h->y > H)) o.outside++; }
-    if (game.stats.mergers > n) { n = game.stats.mergers; for (int w : before) { bool still = false; for (auto& p : holes::pairs) still |= p->wave == w; if (!still && begun.count(w)) { o.warned.push_back(o.t - begun[w].first); o.guess = begun[w].second; } } if (holes::list.size() < 2) break; }
+    if (game.stats.mergers > n) { n = game.stats.mergers; for (auto [w, a, b] : before) { if (!there(a) && !there(b) && begun.count(w)) { o.warned.push_back(o.t - begun[w].first); o.guess = begun[w].second; } } if (holes::list.size() < 2) break; }
   }
   for (auto& p : holes::pairs) if (p->here && begun.count(p->wave) && o.t - begun[p->wave].first > 25) o.stuck++;
   o.left = int(holes::list.size()); o.mergers = n; return o;
@@ -60,7 +60,7 @@ int main() {
     vector<double> warned; int merged = 0, possible = 0, stuck = 0; double fastest = 0; auto R = [](double a, double b) { return std::pow(10, rnd(a, b)); };
     for (int k = 0; k < 120; k++) { lab(); vector<double> M = k % 2 ? vector<double>{R(2.3, 3.6), R(0.25, 0.42)} : vector<double>{R(3.8, 4.9), R(1, 1.9), R(0.6, 1)}; for (size_t i = 0; i < M.size(); i++) holes::spawn({.M = M[i], .arrive = 0.1 + double(i)}); possible += int(M.size()) - 1; Dance o = run(45); merged += o.mergers; stuck += o.stuck; fastest = most(fastest, o.fastest); warned.insert(warned.end(), o.warned.begin(), o.warned.end()); }
     std::sort(warned.begin(), warned.end()); double low = warned[size_t(double(warned.size()) * 0.15)], few = warned[warned.size() / 20], mid = warned[warned.size() / 2], high = warned.back();
-    check("in a run they find each other, never get stuck, and leave time to fold", merged > possible * 0.4 && !stuck && fastest < 0.75 && low > 1.2 && high < 14, str("%d of %d, the warning 5%% under %.1f s, 15%% under %.1f, half under %.1f, at most %.1f; fastest %.2f c", merged, possible, few, low, mid, high, fastest));
+    check("in a run they find each other, never get stuck, and leave time to fold", merged > possible * 0.4 && !stuck && fastest < 0.75 && warned[0] > 0.9 && low > 1.4 && high < 14, str("%d of %d, the warning at least %.1f s, 5%% under %.1f s, 15%% under %.1f, half under %.1f, at most %.1f; fastest %.2f c", merged, possible, warned[0], few, low, mid, high, fastest));
   }
   { lab(); for (int i = 0; i < 24; i++) holes::add(300 + 320 * (i % 6), 300 + 260 * (i / 6), std::pow(10, rnd(0.3, 4)), {.arrive = 0})->born = 1; double t0 = app::seconds(), slowest = 0; int n = 0; for (; n < 240; n++) { double a = app::seconds(); holes::update(dt); slowest = most(slowest, app::seconds() - a); } check("24 of them at once are quick enough", (app::seconds() - t0) / n < 0.002, str("%.2f ms a step, at most %.2f", (app::seconds() - t0) / n * 1000, slowest * 1000)); }
   lab(); check("a new run starts without them", holes::pairs.empty() && holes::list.empty(), ""); std::printf(wrong ? "%d WRONG\n" : "all as it should be\n", wrong); return wrong != 0;

@@ -11,7 +11,7 @@
 
 struct Pair { // two holes that will be one, and what goes with it: the wave, the countdown, the sound. a and b are nullptr once one of them is gone
   Hole *a, *b; double on = 0, left = 0; bool here = true, told = false, chirped = false; // on: 0 to 1, fades in and out. left: seconds, as far as one can tell
-  double angle = 0, turn = 0, cx = 0, cy = 0, d = 0, f = 0, strong = 0; int wave = 0;    // f: 0 to 1, how far they are along
+  double angle = 0, turn = 0, cx = 0, cy = 0, d = 0, f = 0, strong = 0, age = 0; int wave = 0;    // f: 0 to 1, how far they are along. age: seconds since they were announced, up to AHEAD
 };
 namespace holes {
 extern vector<std::unique_ptr<Pair>> pairs;

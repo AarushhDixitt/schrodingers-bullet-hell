@@ -13,10 +13,12 @@ constexpr double PULL = 0.42, PULL_POW = 0.25;            // an enemy drifts int
 constexpr double CATS = 0.8, CATS_POW = 0.35, CATS_TOP = 2.2; // the cats together: CATS x n ^ CATS_POW, at most CATS_TOP
 constexpr double HOLDS = 16, HOLDS_AT = 20, HOLDS_POW = 0.244; // a hole of 20 suns holds 16 cats. Bigger ones hold fewer: 8 at 340 suns, 4 at 6000, 2 at 100,000
 constexpr double DENT = 26, COMPACT = 0.36;               // a thing of mass 1 is as wide in the grid as DENT. COMPACT: 2GM/c² as a part of its radius, as for a neutron star, or you would see nothing
-constexpr double BENDS = 14, CROWD = 6;                   // from this mass on, a thing visibly bends the space around it: as heavy as a moon. And so do this many cats, or nobody would see what splitting does
+constexpr double BENDS = 9.5, CROWD = 6;                  // from this mass on, a thing visibly bends the space around it, and so do all elites and bosses, whatever they weigh, and this many cats. In reality you would only ever see it near a star, but it is fun
+constexpr double DEEP = 2.4, GLOW = 0.4;                  // a boss's dent is this much wider. And a dent lights up the lines this much, next to a black hole: enough to see them, not enough to hide a bullet
+constexpr double EACH = 1.5;                              // several bodies: only this much wider, or their dents add up to a dip in the empty middle that is deeper than any under a sun
 constexpr double TUG[] = {8e5, 1.5e5};                    // what a dense star pulls with per unit of its mass: on cats, on enemies. Your shots are light, and bend as light does
 constexpr double TURN = 2e4, NEAR = 240;                  // ... and how hard it turns enemy bullets, only this close to it
-bool bends(const Enemy& e) { return e.mass >= BENDS && shows(e.boss || !e.kind->dense ? All : Dense); }
+bool bends(const Enemy& e) { return (e.mass >= BENDS || e.boss || e.elite) && shows(e.boss || !e.kind->dense ? All : Dense); }
 // how much a thing at (x, y) is stretched toward the nearest hole: up to 1.9 at the horizon, and in which direction. Tides grow as 1 / r³
 bool tide(double x, double y, double& s, double& a) {
   s = 0; for (auto& h : holes::list) { if (h->arrive > 0) continue; double dx = world::dx(h->x - x), dy = world::dy(h->y - y), f = 12 * std::pow(h->f.r / std::sqrt(dx * dx + dy * dy + 1), 3) * h->there(); if (f > s) { s = f; a = std::atan2(dy, dx); } }
@@ -44,10 +46,10 @@ bool shows(Shows what) { static const char* NAMES[] = {"off", "holes", "dense", 
 void wells(vector<Well>& out) {
   out.clear(); if (!settings.gridWarp || !shows(Holes)) return;
   for (auto& h : holes::list) if (double k = h->there(), rs = h->f.r * holes::RS; k > 0.01) out.push_back({h->x, h->y, rs, rs, 26 * rs, k, h->wobX, h->wobY});
-  auto dent = [&](double x, double y, double m, double k) { double r = girth(m); out.push_back({x, y, schwarz(m), r, 10 * r, k}); };
+  auto dent = [&](double x, double y, double m, double k, double deep = 1) { double r = girth(m) * deep; out.push_back({x, y, schwarz(m) * deep, r, 10 * r, k, 0, 0, GLOW * sq(least(1, 60 / r))}); }; // wide ones move the lines further, which would make them brighter
   for (Enemy* e : game.enemies.list()) if (!e->dead && bends(*e)) {
     double k = least(1, e->t * 1.5); auto parts = e->boss ? e->boss->bodies() : vector<Vec>{};
-    if (parts.empty()) dent(e->x, e->y, e->mass, k); else for (Vec p : parts) dent(p.x, p.y, e->mass, k); // three suns, three dents
+    if (parts.empty()) dent(e->x, e->y, e->mass, k, e->boss ? DEEP : 1); else for (Vec p : parts) dent(p.x, p.y, e->mass, k, EACH); // three suns, three dents
   }
   if (!player.dead && player.n() >= CROWD && shows(All)) dent(player.x, player.y, player.n(), 1);
 }
