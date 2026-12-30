@@ -140,7 +140,7 @@ const Gaze = {
 
 const BOSS_DEFS = {
   observer: {
-    name: 'The Observer', sub: 'It cannot look away. Neither can you.', hp: 1450, r: 84, col: 'pink', score: 25000,
+    name: 'The Observer', sub: 'It cannot look away. Neither can you.', hp: 1450, r: 84, mass: Mass.of('observer'), col: 'pink', score: 25000,
     short: 'Sprint sideways to escape its gaze. It is weak just after it blinks: that is when to hit it, in the pupil if you can.',
     how: 'Its gaze cone collapses any of your cats inside it, and it fires down that line. Sprint across its line of sight and it loses you for a moment. It also fires rings, cries falling tears, and blinks to summon physicists. It is armoured most of the time; while it cries, and right after it blinks or stares, it can barely see and takes far more damage. The pupil always takes double. It cannot be hurt while its eye is shut.',
     init(b) { b.x = W / 2; b.y = 300; b.open = 1; b.lookA = PI / 2; b.pupX = b.pupY = 0; b.gazeA = PI / 2; b.gazeT = 0; b.lost = b.lostK = 0; },
@@ -215,7 +215,7 @@ const BOSS_DEFS = {
   },
 
   laplace: {
-    name: 'Laplace’s Demon', sub: 'Knows every force in the universe. Aims at your expectation value.', hp: 2350, r: 90, col: 'gold', score: 40000,
+    name: 'Laplace’s Demon', sub: 'Knows every force in the universe. Aims at your expectation value.', hp: 2350, r: 90, mass: Mass.of('laplace'), col: 'gold', score: 40000,
     short: 'Change direction when the crosshair appears. A missed prediction leaves it confused and weak.',
     how: 'Fires where it predicts you will be (watch the crosshairs) and sweeps clock-hand lasers. It is armoured, but when one of its predictions misses (no cat near the crosshair when the shots arrive) it is confused for a few seconds and takes far more damage. So change direction once the crosshair appears. Below half health it rewinds time and every bullet on screen reverses.',
     init(b) {
@@ -317,7 +317,7 @@ const BOSS_DEFS = {
   },
 
   die: {
-    name: 'The Celestial Die', sub: 'Einstein said God does not play dice. Nobody told the dice.', hp: 2900, r: 92, col: 'white', score: 60000,
+    name: 'The Celestial Die', sub: 'Einstein said God does not play dice. Nobody told the dice.', hp: 2900, r: 92, mass: Mass.of('die'), col: 'white', score: 60000,
     short: 'Hit it the moment it lands, before the attack gets going. A natural 1 stuns it.',
     how: 'Tumbles around the arena, then attacks according to the number it rolls: 1 one huge orb that bursts, 2 a double spiral, 3 three rotating lasers, 4 walls of bullets with one gap, 5 homing mines, 6 six fast streams. Below 30% health it becomes a d20. It is armoured while it tumbles: hit it as it lands and for a moment afterwards. A natural 1 stuns it, and it stays weak while stunned. A natural 20 fills the screen.',
     init(b) {

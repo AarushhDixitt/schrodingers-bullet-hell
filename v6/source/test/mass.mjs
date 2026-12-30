@@ -47,11 +47,18 @@ const r = await p.evaluate(() => {
   // the Higgs field makes everything with mass heavier, light it leaves alone
   stage(20, 900); const hg = G.addEnemy('higgs', X + 500, Y, {}); hg.t = 1; Fields.begin(); const a = (k, neutral) => { if (k < 2) return Math.hypot(...Fields.accel(X + 450, Y, k, 1, neutral)); Fields.flown(X + 450, Y, k, 0, 300, 1, 1 / 60, neutral); return Math.abs(Fields.v[0]); }; /* bullets fly freely */ const inside = [a(0), a(1), a(2), a(3), a(3, true)]; hg.dead = true; Fields.begin(); const plain = [a(0), a(1), a(2), a(3), a(3, true)];
   out.higgs = inside.map((v, i) => +(v / plain[i]).toFixed(2));
+  // weights: everything has one, by the one rule, and in the order of the real ones
+  const { WEIGHS, UNREAL } = Mass, defs = [...Object.entries(QCAT.ET), ...Object.entries(QCAT.BOSS_DEFS)], order = Object.keys(WEIGHS).sort((a, b) => WEIGHS[a] - WEIGHS[b]);
+  out.weights = { none: defs.filter(([k, d]) => !(WEIGHS[k] || UNREAL[k]) || d.mass !== Mass.of(k)).map(d => d[0]), unused: [...order, ...Object.keys(UNREAL)].filter(k => !defs.some(d => d[0] === k)), wrong: order.filter((k, i) => i && Mass.of(k) < Mass.of(order[i - 1])), bosses: Object.keys(QCAT.BOSS_DEFS).filter(k => { const e = G.spawnBoss(k, 0, 1), m = e.mass; G.removeBoss(); return m !== Mass.of(k); }), light: order.map(k => k + ' ' + Mass.of(k)).join(', ') };
+  // how fast a fold throws them
+  out.thrown = Object.fromEntries(['neutrino', 'electron', 'proton', 'lead', 'professor'].map(t => { stage(0, 0); P.x = X; const e = G.addEnemy(t, X + 60, Y, {}); e.t = 5; e.hp = e.maxHp = 1e6; e.vx = e.vy = 0; G.foldBlast(X, Y, 2); return [t, Math.round(e.vx)]; }));
   // the setting
   stage(60, 500); for (const [t, x] of [['titan', 700], ['turret', 300], ['electron', 520], ['darkmatter', 600], ['neutronstar', 640]]) G.addEnemy(t, X + x, Y + 90, {}).t = 5; P.x = X + 500; G.frame(1 / 60);
   const lens = bend => { Settings.bend = bend; const P_ = []; const o = { lenses: P_ }; Holes.post(o); return [Mass.lenses(o.lenses).length + o.holes.length, Mass.wells([]).length]; };
   out.bend = { all: lens('all'), dense: lens('dense'), holes: lens('holes'), off: lens('off') }; Settings.bend = 'all';
   const near = Mass.tide(X + 45, Y), far = Mass.tide(X + 900, Y); out.tide = [near && +near[0].toFixed(2), far];
+  // every boss makes a dent of its own size, and only black holes light the lines up in full
+  out.dents = Object.keys(QCAT.BOSS_DEFS).map(k => { stage(0, 0); const e = G.spawnBoss(k, 0, 1); e.t = 5; const w = Mass.wells([]); G.removeBoss(); return [k, w.length, Math.round(w[0]?.[3]), w[0]?.[8]]; });
   // neutron stars, quasars and magnetars pull a little: a star held at (X, Y), and what happens near it
   const STARS = ['neutronstar', 'quasar', 'magnetar'], star = (t, away) => { stage(0, away); const e = G.addEnemy(t, X, Y, {}); e.t = 5; return e; }, run = (nq, t) => {
     star(t, 70); while (P.nq < nq) { P.splitCd = 0; P.coh = 100; if (!P.split()) break; }
@@ -69,6 +76,9 @@ const r = await p.evaluate(() => {
 });
 const f = r.fall;
 ok('heavier things fall faster', f.electron < f.proton && f.proton < f.professor && f.professor < f.titan, JSON.stringify(f));
+const w = r.weights; console.log('     ' + w.light);
+ok('every enemy and boss has a weight, in the order of the real ones', !w.none.length && !w.unused.length && !w.wrong.length && !w.bosses.length, JSON.stringify([w.none, w.unused, w.wrong, w.bosses]));
+ok('a fold throws light things further, but nothing out of the arena', r.thrown.neutrino === 1200 && r.thrown.electron === 1000 && r.thrown.proton === 300 && r.thrown.professor === 64, JSON.stringify(r.thrown));
 ok('quark triads and mirror pairs are pulled too', r.triad[1] < r.triad[0] - 40 && r.mirror[1] < r.mirror[0] - 40, JSON.stringify([r.triad, r.mirror]));
 ok('more cats are pulled harder, up to a limit', r.cats[1] > 1.3 && r.cats[2] > r.cats[1] && r.cats[3] < 3, r.cats.join(' '));
 ok('the bigger the hole, the fewer cats can outrun it', r.holds.join() === '32,16,8,4,2,2', r.holds.join(' '));
@@ -77,11 +87,12 @@ ok('16, 8, 4 and 2 cats can run away from a hole that is small enough', r.few.ev
 ok('... and not from one that is too big', r.held.every(d => d === null), JSON.stringify(r.held));
 ok('a dash gets them out near the edge, but not from deep inside', r.dash[0] > 60 && r.dash[1] === null, JSON.stringify(r.dash));
 ok('folding half a second after a hole takes hold gets them out', r.fold.every(d => d > 0), JSON.stringify(r.fold));
-ok('a hole takes a bite out of an elite, which then tears free', Math.abs(r.elite.lost - 0.4) < 0.04 && r.elite.away > 60 && r.elite.M === 34, JSON.stringify(r.elite));
+ok('a hole takes a bite out of an elite, which then tears free', Math.abs(r.elite.lost - 0.4) < 0.04 && r.elite.away > 60 && r.elite.M === 25, JSON.stringify(r.elite));
 ok('the Higgs field adds mass, but not to light', r.higgs.join() === '1.6,1.6,1,1.6,1', r.higgs.join(' '));
-ok('space bending: everything heavy, neutron stars too, black holes only (dark matter keeps its lens), off', JSON.stringify(r.bend) === '{"all":[5,5],"dense":[3,2],"holes":[2,1],"off":[1,0]}', JSON.stringify(r.bend));
+ok('space bending: everything heavy, elites and bosses, neutron stars too, black holes only (dark matter keeps its lens), off', JSON.stringify(r.bend) === '{"all":[5,5],"dense":[3,2],"holes":[2,1],"off":[1,0]}', JSON.stringify(r.bend));
+ok('every boss bends space, one dent for each body, without lighting up the grid as a hole does', r.dents.every(([k, n, w, glow]) => n === (k === 'threebody' ? 3 : 1) && w > 50 && w < 125 && glow * w * w < 1500), JSON.stringify(r.dents));
 const [ns, qs, mg] = ['neutronstar', 'quasar', 'magnetar'].map(k => r.star[k]), all = [ns, qs, mg]; for (const k in r.star) console.log('     ' + k + ' ' + JSON.stringify(r.star[k]));
-ok('neutron stars pull, quasars less, magnetars least, and only as far as their ring', ns.drift[0] > qs.drift[0] && qs.drift[0] > mg.drift[0] && mg.drift[0] > 5 && all.every(a => a.far === 0));
+ok('quasars pull hardest, magnetars as hard as neutron stars, and only as far as their ring', qs.drift[0] > ns.drift[0] && ns.drift[0] === mg.drift[0] && mg.drift[0] > 5 && all.every(a => a.far === 0));
 ok('any number of cats can run away from them', all.every(a => a.run.every(d => d > 60)), JSON.stringify(all.map(a => a.run)));
 ok('they tug at other enemies, the heavier ones more', all.every(a => a.electron > 3 && a.titan > a.electron && a.titan < 160), JSON.stringify(all.map(a => [a.electron, a.titan])));
 ok('enemy bullets turn a little close by, at the same speed, and their own fly straight', all.every(a => a.pass[0] >= 4 && a.pass[0] <= 25 && a.pass[1] === a.own[1] && a.wide[0] === 0 && a.own[0] === 0), JSON.stringify(all.map(a => [a.pass, a.wide, a.own])));
