@@ -68,7 +68,7 @@ Try it: `SchrodingersBulletHell --speedtest` plays nine busy scenes and writes `
 | Pages | `page/` | reads a small part of HTML and CSS, works out where everything goes |
 | Sound | `sound/mixer`, `dsp`, `reverb` | up to 400 voices, rooms made of real echoes |
 | Music | `sound/score`, `player`, `orchestra` | plays scores from `data/sound/scores`; more instruments join when it gets dangerous |
-| Mass and gravity | `space/gravity`, `mass`, `holes`, `fields` | everything has a mass, and every pull goes through one place |
+| Mass and gravity | `space/gravity`, `mass`, `holes`, `inspiral`, `fields` | everything has a mass, and every pull goes through one place |
 | Particles | `space/particles` | sparks, rings and debris, up to a few thousand |
 
 ## The frameworks: adding something
