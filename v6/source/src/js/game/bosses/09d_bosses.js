@@ -6,7 +6,7 @@
 const BELL_COL = [['cyan', 'gold'], ['pink', 'violet']]; // left A / A′, right B / B′
 const BELL_SET = [['A', 'A′'], ['B', 'B′']];
 BOSS_DEFS.bell = {
-  name: 'The Local Realist', sub: 'It insists every outcome was decided in advance. Two detectors, four settings: prove it wrong.', hp: 4200, r: 60, col: 'pink', score: 200000,
+  name: 'The Local Realist', sub: 'It insists every outcome was decided in advance. Two detectors, four settings: prove it wrong.', hp: 4200, r: 60, mass: Mass.of('bell'), col: 'pink', score: 200000,
   short: 'Hit both detectors close together, once for each of the four colour pairs. Fill the grid and its armour falls away.',
   how: 'A core with a detector on each long arm. Each detector has a dial that flips between two settings (two colours each). Both detectors fire at the same instant in mirror-image patterns, so one side tells you what the other is about to do. Its armour only breaks when you test it: hit both detectors within about a second of each other (a coincidence), once for each of the four combinations of settings. The grid by its health bar fills in. Fill all four and the inequality is violated: its hidden variables fail and it takes heavy damage for a few seconds. Then it resets, and its dials flip faster.',
   init(b) { Object.assign(b, { x: W / 2, y: 360, L: 420, set: [0, 0], flipT: [rand(1, 2), rand(1.2, 2.4)], hitT: [-9, -9], hitS: [0, 0], grid: [0, 0, 0, 0], violT: 0, level: 0, glow: [0, 0], hv: [], sweep: 0, steerT: [0, 0] }); },
@@ -277,7 +277,7 @@ addExtra('threebody', [{ id: 'comet', diff: 'postdoc', phase: 1 }, { id: 'eject'
     end(b) { b.comet = null; },
     tick(b, dt) {
       const c = b.comet; if (!c) return;
-      for (const o of b.bodies) { const dx = o.x - c.x, dy = o.y - c.y, r2 = dx * dx + dy * dy + 4900, g = BOSS_DEFS.threebody.GM * 1.6 / (r2 * Math.sqrt(r2)); c.vx += dx * g * dt; c.vy += dy * g * dt; }
+      for (const o of b.bodies) { const dx = o.x - c.x, dy = o.y - c.y, r = Math.max(SUNS.CORE, Math.hypot(dx, dy)), g = SUNS.GM / (r * r * r); c.vx += dx * g * dt; c.vy += dy * g * dt; }
       const v = Math.hypot(c.vx, c.vy); if (v > 700) { c.vx *= 700 / v; c.vy *= 700 / v; }
       c.x += c.vx * dt; c.y += c.vy * dt;
       if (c.x < 20 || c.x > W - 20) c.vx *= -1; if (c.y < 20 || c.y > H - 20) c.vy *= -1; c.x = clamp(c.x, 20, W - 20); c.y = clamp(c.y, 20, H - 20);
@@ -287,16 +287,13 @@ addExtra('threebody', [{ id: 'comet', diff: 'postdoc', phase: 1 }, { id: 'eject'
     draw(b, ctx) { const c = b.comet; if (!c) return; ctx.lineWidth = 2; for (let k = 2; k < c.trail.length; k += 2) { ctx.strokeStyle = rgba(COL.ice, 0.5 * k / c.trail.length); ctx.beginPath(); ctx.moveTo(c.trail[k - 2], c.trail[k - 1]); ctx.lineTo(c.trail[k], c.trail[k + 1]); ctx.stroke(); } halo(ctx, PI_.ice, c.x, c.y, 60, 0.6); dot(ctx, c.x, c.y, 13, '#e8f6ff'); },
   },
   eject: {
-    dur: 4.2, line: 'Chaos: one of them is thrown out of the system.',
-    tick(b, dt, sp) {
-      const B3 = b.bodies;
-      if (b.ej === undefined) { b.ej = randi(0, 2); const o = B3[b.ej]; b.ejA = Math.atan2(o.y - b.y, o.x - b.x); b.ejT = -0.8 * Game.tele(true); b.ejN = 0; Audio2.sfx('charge'); }
-      const o = B3[b.ej];
-      if (b.ejT < 0) { b.ejT += dt; o.vx *= 0.9; o.vy *= 0.9; if (b.ejT >= 0) { o.vx = Math.cos(b.ejA) * 1100 * sp; o.vy = Math.sin(b.ejA) * 1100 * sp; addTrauma(0.35); Audio2.sfx('tachyonDash'); } return; }
-      if (b.ejN < 3 && (o.x < 95 || o.x > W - 95 || o.y < 95 || o.y > H - 95)) { b.ejN++; Bullets.ring(o.x, o.y, Math.round(18 / Game.D.gap), 190, { col: o.ci, r: 7 }, Math.random() * TAU); FX.ring(o.x, o.y, 10, 160, 0.4, o.ci, 4); addTrauma(0.2); Audio2.sfx('thud'); }
+    dur: 5.5, line: 'Chaos: one of them is thrown out of the system.',
+    tick(b, dt, sp) { // the slingshot again, but away from the cat, and what it hits is the wall
+      b.ejA ??= Math.atan2(TB_Y - Game.ty, W / 2 - Game.tx) + rand(-0.6, 0.6); const o = SUNS.throwOut(b, dt, sp, 0.8 * Game.tele(true), () => [b.ejA, 600]); if (!o) return;
+      if (b.sling.n < 3 && o.wall) { b.sling.n++; Bullets.ring(o.x, o.y, Math.round(18 / Game.D.gap), 190, { col: o.ci, r: 7 }, Math.random() * TAU); FX.ring(o.x, o.y, 10, 160, 0.4, o.ci, 4); addTrauma(0.2); Audio2.sfx('thud'); }
     },
-    end(b) { b.ej = undefined; },
-    draw(b, ctx) { if (b.ej === undefined || b.ejT >= 0) return; const o = b.bodies[b.ej]; Tele.line(ctx, o.x, o.y, o.x + Math.cos(b.ejA) * 1600, o.y + Math.sin(b.ejA) * 1600, PAL[o.ci], 0.6, 2, [10, 10]); },
+    end(b) { b.stage = b.sling = b.ejA = null; },
+    draw(b, ctx) { SUNS.drawWay(b, ctx); },
   },
 }, { comet: 'A Fourth Body', eject: 'Ejection' });
 
@@ -365,7 +362,7 @@ BOSS_DEFS.apparatus.extra = [{ id: 'friend', diff: 'postdoc' }, { id: 'halflife'
 }
 // Wigner's friend: a physicist in a little box of its own, tethered to the Apparatus
 ET.friend = {
-  r: 16, hp: 26, score: 900, col: 'green', mass: 2, arrow: 'green', info: ['Wigner’s friend', 'A physicist in a box of their own, measuring the same experiment. While the friend lives, the Apparatus shrugs off most of your shots. Follow the thread.', '26 hits'],
+  r: 16, hp: 26, score: 900, col: 'green', mass: Mass.of('friend'), arrow: 'green', info: ['Wigner’s friend', 'A physicist in a box of their own, measuring the same experiment. While the friend lives, the Apparatus shrugs off most of your shots. Follow the thread.', '26 hits'],
   init(e) { e.face = 1; e.hideArrow = false; Game.say(e, pick(['I measured it already.', 'From in here, it is decided.', 'Ask me what I saw.']), 2.2); },
   move: { keep: [520, 380], speed: 120, strafe: 0.6, acc: 1.6 },
   draw(e, ctx, x, y) {

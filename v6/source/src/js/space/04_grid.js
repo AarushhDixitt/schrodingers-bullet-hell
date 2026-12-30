@@ -56,15 +56,15 @@ const Grid = {
     const out = q => 2 * Math.sqrt(rs * Math.max(0, q - rs)), z = r >= R ? out(rim) - out(r) : out(rim) - out(R) + Math.sqrt(R * R * R / rs) * (Math.sqrt(1 - rs * r * r / (R * R * R)) - Math.sqrt(1 - rs / R));
     return z <= 0 ? 0 : z * z / (z + 2 * rs); // the last term rounds the rim off, so no line has a kink there
   },
-  // a point of the sheet as you see it. Leaves the result in bx, by, and in bq how far it moved (squared)
+  // a point of the sheet as you see it. Leaves the result in bx, by, and in bq how far it moved (squared), as far as that glows
   bx: 0, by: 0, bq: 0,
   bend(px, py, wells) {
     let X = px, Y = py, q = 0;
-    for (const [hx, hy, rs, R, rim, k, wobX, wobY] of wells) {
+    for (const [hx, hy, rs, R, rim, k, wobX, wobY, glow] of wells) {
       const dx = wdx(px - hx), dy = wdy(py - hy), d2 = dx * dx + dy * dy; if (d2 >= rim * rim) continue;
       let r = Math.sqrt(d2); if ((wobX || wobY) && d2 > 1) r /= 1 + (wobX * (dx * dx - dy * dy) + wobY * 2 * dx * dy) / d2 * Math.min(1, 9 * rs * rs / d2); // a new hole swings between long and wide. Far away it is round all the same
       const z = this.depth(r, rs, R, rim) * k, f = z / (this.CAM + z);
-      X -= dx * f; Y -= dy * f; q = Math.max(q, f * f * d2);
+      X -= dx * f; Y -= dy * f; q = Math.max(q, f * f * d2 * glow);
     }
     this.bx = X; this.by = Y; this.bq = q;
   },

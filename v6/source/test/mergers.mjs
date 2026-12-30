@@ -19,7 +19,7 @@ const r = await p.evaluate(() => {
       const before = H.pairs.map(q => [q, q.left]); H.update(dt); o.t += dt;
       for (const q of H.pairs) if (q.born0 === undefined) { q.born0 = o.t; q.guess = q.left; if (o.told === null) { o.told = o.t; o.left = q.left; } }
       for (const h of H.list) { const k = was.get(h); if (k) { let dx = h.x - k[0], dy = h.y - k[1]; if (wrap) { dx -= W * Math.round(dx / W); dy -= HH * Math.round(dy / HH); } o.jump = Math.max(o.jump, Math.hypot(dx, dy) / dt / g.C); } was.set(h, [h.x, h.y]); if (!wrap && (h.x < 0 || h.x > W || h.y < 0 || h.y > HH)) o.out++; }
-      if ((G.stats.mergers || 0) > n) { n = G.stats.mergers; for (const [q] of before) if (!H.list.includes(q.a)) { o.warns.push(o.t - q.born0); o.guess = q.guess; } if (H.list.length < 2) break; }
+      if ((G.stats.mergers || 0) > n) { n = G.stats.mergers; for (const [q] of before) if (!H.list.includes(q.a) && !H.list.includes(q.b)) { o.warns.push(o.t - q.born0); o.guess = q.guess; } if (H.list.length < 2) break; }
     }
     o.n = H.list.length; o.m = n; return o;
   };
@@ -41,7 +41,7 @@ const r = await p.evaluate(() => {
   { // as they come in a run: the holes of the law, wherever they drift
     const warns = []; let merged = 0, most = 0, stuck = 0, jump = 0; const R = (a, b) => 10 ** (a + Math.random() * (b - a));
     for (let k = 0; k < 24; k++) { lab(); (k % 2 ? [R(2.3, 3.6), R(0.25, 0.42)] : [R(3.8, 4.9), R(1, 1.9), R(0.6, 1)]).forEach((M, i) => H.spawn({ M, arrive: 0.1 + i })); most += H.list.length - 1; const o = run(45); merged += o.m; warns.push(...o.warns); jump = Math.max(jump, o.jump); stuck += H.pairs.filter(q => 45 - q.born0 > 25).length; }
-    warns.sort((a, b) => a - b); out.wild = { merged, most, stuck, jump, low: warns[Math.floor(warns.length * 0.15)], mid: warns[warns.length >> 1], high: warns[warns.length - 1] };
+    warns.sort((a, b) => a - b); out.wild = { merged, most, stuck, jump, least: warns[0], low: warns[Math.floor(warns.length * 0.15)], mid: warns[warns.length >> 1], high: warns[warns.length - 1] };
   }
   lab(); out.clean = [H.pairs.length, H.list.length]; return out;
 });
@@ -55,6 +55,6 @@ ok('across the edge', r.edge.n === 1 && r.edge.jump < 0.62 && r.edge.x >= 0 && r
 ok('a mirrored pair goes on the other way round', r.mirror.s === -1 && r.mirror.n === 1 && r.mirror.jump < 0.65, f(r.mirror.t));
 ok('a merger you were told about still happens when its time is up, then the hole leaves', r.life[0] === 1 && r.life[1] === 0, r.life.join());
 ok('a pair that loses one is forgotten', r.gone[0] === 1 && r.gone[1] === 0 && r.gone[2] === 1 && r.gone[3] === null, r.gone.join());
-ok('in a run they find each other, never get stuck, and leave time to fold', r.wild.merged >= r.wild.most * 0.4 && !r.wild.stuck && r.wild.jump < 0.75 && r.wild.low > 1.2 && r.wild.high < 14, JSON.stringify(r.wild));
+ok('in a run they find each other, never get stuck, and leave time to fold', r.wild.merged >= r.wild.most * 0.4 && !r.wild.stuck && r.wild.jump < 0.75 && r.wild.least > 0.9 && r.wild.low > 1.4 && r.wild.high < 14, JSON.stringify(r.wild));
 ok('a new run starts without them', r.clean.join() === '0,0'); ok('no errors', !errs.length, errs.join(' | '));
 await b.close(); console.log(bad ? bad + ' failed' : 'mergers: all passed'); process.exit(bad ? 1 : 0);

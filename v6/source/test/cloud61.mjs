@@ -89,6 +89,7 @@ const up = { width: 428, height: 926 }, side = { width: 926, height: 428 };
   const r = await p.evaluate(() => {
     const { Game: G, Player: P, Programme: R, Mods, debug } = QCAT, o = {}; G.noRender = true; debug.start(1, 'arcade', { variant: 'programme', diff: 'graduate' });
     const card = n => [...document.querySelectorAll('#room-cards .pcard')].find(b => b.querySelector('h4').textContent === n), see = n => [card(n).disabled, card(n).querySelector('small').textContent];
+    document.querySelector('#scr-choice .pcard').click(); // a Research run asks for a specialisation first
     Mods.school = 'cph'; R.fund = 900; R.shop(); o.before = ['Dilution fridge', 'Ĥ⁺ voucher', 'Quantum insurance'].map(see); card('Dilution fridge').click(); card('Ĥ⁺ voucher').click(); o.paid = 900 - R.fund; card('Dilution fridge').click(); o.after = [see('Dilution fridge'), see('Ĥ⁺ voucher')]; o.paid2 = 900 - R.fund;
     Mods.school = 'sd'; R.shop(); o.sd = see('Quantum insurance'); Mods.school = null; R.closeRoom();
     debug.start(1, 'arcade', { variant: 'campaign', diff: 'graduate' }); let same = 0; const T = [];

@@ -2,7 +2,7 @@
 const eliteInit = (e, line) => { e.elite = true; Game.say(e, line, 2.4); };
 Object.assign(ET, {
   professor: {
-    r: 30, hp: 220, score: 2500, col: 'chalk', mass: 8, min: 6, iconR: 34, info: ['Tenured Professor', 'Takes slow, enormous measurements (the big dashed ring) and summons graduate students to do the rest. Throws papers.'],
+    r: 30, hp: 220, score: 2500, col: 'chalk', mass: Mass.of('professor'), min: 6, iconR: 34, info: ['Tenured Professor', 'Takes slow, enormous measurements (the big dashed ring) and summons graduate students to do the rest. Throws papers.'],
     init(e) { eliteInit(e, pick(['Office hours are over.', 'You will be my next paper.', 'I have tenure. You have nine lives.'])); e.state = 'walk'; e.st = 2; e.R = 380; e.summon = 4; e.papers = 2.5; e.face = 1; },
     update(e, dt) {
       const [ux, , d] = toCat(e); e.face = ux >= 0 ? 1 : -1; e.st -= dt;
@@ -31,7 +31,7 @@ Object.assign(ET, {
     },
   },
   neutronstar: {
-    r: 34, hp: 280, score: 3000, col: 'ice', mass: 30, dense: true, min: 13, iconR: 66, info: ['Neutron Star', 'Its gravity drags everything near it in, you and your shots most. Sweeps two pulsar beams (dashed warning first) and pulses rings of bullets.'],
+    r: 34, hp: 280, score: 3000, col: 'ice', mass: Mass.of('neutronstar'), dense: true, min: 13, iconR: 66, info: ['Neutron Star', 'Its gravity drags everything near it in, you and your shots most. Sweeps two pulsar beams (dashed warning first) and pulses rings of bullets.'],
     init(e) { eliteInit(e, '…'); e.beamA = Math.random() * TAU; e.cycle = 0; e.pulse = 2; }, move: { chase: 35, acc: 0.6 },
     tick(e, dt) {
       e.beamA += 0.7 * dt; const warn = 1.1 * Game.tele(); e.cycle = (e.cycle + dt) % (warn + 4);
@@ -49,7 +49,7 @@ Object.assign(ET, {
     },
   },
   quasar: {
-    r: 32, hp: 260, score: 3000, col: 'orange', mass: 20, dense: true, min: 18, iconR: 74, info: ['Quasar', 'A black-hole fragment with a blazing disk. Keeps its distance and fires relativistic jets from both poles after a dashed warning. The jets sweep, and its gravity tugs at everything near it.'],
+    r: 32, hp: 260, score: 3000, col: 'orange', mass: Mass.of('quasar'), dense: true, min: 18, iconR: 74, info: ['Quasar', 'A black-hole fragment with a blazing disk. Keeps its distance and fires relativistic jets from both poles after a dashed warning. The jets sweep, and its gravity tugs at everything near it.'],
     init(e) { eliteInit(e, '…'); e.jetA = Math.random() * TAU; e.jet = 0; e.jt = 2; e.hawk = 1; }, move: { keep: [520, 380], speed: 70, strafe: 0.4, acc: 1 },
     tick(e, dt) {
       const warn = 1.2 * Game.tele();
@@ -68,7 +68,7 @@ Object.assign(ET, {
     },
   },
   lead: {
-    r: 36, hp: 300, score: 3200, col: 'violet', mass: 25, gridR: 110, min: 9, iconR: 94, info: ['Lead Nucleus', 'Eighty-two protons and a cloud of orbiting electrons that catch your shots. Knock the shell loose, then hit the nucleus. The shell grows back.'],
+    r: 36, hp: 300, score: 3200, col: 'violet', mass: Mass.of('lead'), gridR: 110, min: 9, iconR: 94, info: ['Lead Nucleus', 'Eighty-two protons and a cloud of orbiting electrons that catch your shots. Knock the shell loose, then hit the nucleus. The shell grows back.'],
     init(e) { eliteInit(e, '…'); e.sh = Array(8).fill(4); e.a = 0; e.regen = 4; e.burst = 2; e.bn = 0; }, move: { keep: [420, 300], speed: 60, strafe: 0.5, acc: 1 },
     tick(e, dt) {
       e.a += dt * 1.2;
@@ -93,7 +93,7 @@ Object.assign(ET, {
     },
   },
   cooper: {
-    r: 20, hp: 200, score: 3000, col: 'cyan', mass: 15, gridR: 100, min: 22, iconR: 100, info: ['Superconductor', 'A Cooper pair: two electrons bound together. A shot on one half does nothing unless the other half is hit within a third of a second. Spread your cats to hit both. Sometimes it expels your shots (the Meissner effect).'],
+    r: 20, hp: 200, score: 3000, col: 'cyan', mass: Mass.of('cooper'), gridR: 100, min: 22, iconR: 100, info: ['Superconductor', 'A Cooper pair: two electrons bound together. A shot on one half does nothing unless the other half is hit within a third of a second. Spread your cats to hit both. Sometimes it expels your shots (the Meissner effect).'],
     init(e) { eliteInit(e, '…'); e.hitT = [-9, -9]; e.spin = 0; e.fire = 1.5; e.side = 0; e.meiss = 6; e.mT = 0; }, move: { chase: 60, acc: 0.8 },
     half(e, k) { const a = e.spin + k * PI; return [e.x + Math.cos(a) * 80, e.y + Math.sin(a) * 80]; },
     tick(e, dt) {

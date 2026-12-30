@@ -303,7 +303,7 @@ const NOTE_SRC = {
   'boss:threebody': {
     first: 'Three suns orbiting each other in no stable pattern.',
     obs: {
-      orbit: ['Orbits: free, chaotic flight, each sun firing rings.'], eight: ['Figure-Eight: a rare stable dance, dropping bullets.'], sling: ['Slingshot: one sun is flung at me along a dashed line.'], syzygy: ['Syzygy: all three line up, with a beam along the line.'],
+      orbit: ['Orbits: free, chaotic flight, each sun firing rings.'], eight: ['Figure-Eight: a rare stable dance, dropping bullets.'], sling: ['Slingshot: two suns pass close, and a third is flung at me along a dashed line.'], syzygy: ['Syzygy: all three line up, with a beam along the line.'],
       comet: ['A Fourth Body: a comet falls in from outside and is flung around.', '', 'postdoc'], eject: ['Ejection: one sun is thrown out of the system and bounces off the walls.', '', 'reviewer2'],
       window: ['When two suns pass close, tidal stress makes them weak.'], beaten: ['Solved, the hard way.'],
     },

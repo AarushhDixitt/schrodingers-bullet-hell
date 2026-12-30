@@ -42,6 +42,7 @@ const Holes = {
   // Two holes near each other. Distances are in units of both radii (rh) added up
   WIDEST: 7, NEAR: 3.4,    // inside WIDEST the gas they gather circles them both, and takes them along. Inside NEAR a merger is certain and gets announced
   TOUCH: 0.8,              // so close they are one hole
+  AHEAD: 1.6, SOFT: 20,    // some come straight at each other and never circle. The gas between them catches those, this firmly per second, so that a merger comes at least AHEAD seconds after you were told: time to fold
   GAS: 0.7, RAM: 5, LAG: [0.045, 0.25],    // how fast that gas turns their fall into a circle, per radian of it, and how much slower than they it circles
   LOSS: 5,                 // how much more energy the waves carry off than in Peters' formula, or 30 + 30 suns would take 20 seconds from NEAR on
   TOP: 0.6,                // no faster than this part of the speed of light. The first pair LIGO heard met at about that
@@ -196,15 +197,16 @@ const Holes = {
   // one short step of the dance
   dance(dt) {
     const L = this.list.filter(h => h.arrive <= 0), C2 = Gravity.C ** 2;
-    for (const h of L) h.ax = h.ay = 0;
+    for (const h of L) h.ax = h.ay = 0; for (const p of this.pairs) p.here = false;
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
       const a = L[i], b = L[j], dx = wdx(b.x - a.x), dy = wdy(b.y - a.y), s = a.L.rh + b.L.rh, d = Math.hypot(dx, dy) || 1, r = Math.max(d, this.TOUCH * s), h = dx * (b.vy - a.vy) - dy * (b.vx - a.vx);
       const pull = C2 / 2 * this.RS * s / (r * r) * (1 + 3 * h * h / (C2 * r * r)) * this.there(a) * this.there(b) / d, M = a.M + b.M;
       a.ax += dx * pull * b.M / M; a.ay += dy * pull * b.M / M; b.ax -= dx * pull * a.M / M; b.ay -= dy * pull * a.M / M;
+      if (!a.fade && !b.fade && (d < this.TOUCH * s || d < this.NEAR * s && Math.abs(h) < 2 * this.RS * s * Gravity.C && dx * (b.vx - a.vx) + dy * (b.vy - a.vy) < 0)) this.pairUp(a, b, d, s); // they can't miss any more, whoever else is near
       if (d < 520 && !a.toldPull) { a.toldPull = b.toldPull = true; Notes.obs('hole:merger', 'attract'); }
     }
     for (const h of L) { h.vx += h.ax * dt; h.vy += h.ay * dt; const fast = Math.hypot(h.vx, h.vy) / (this.TOP * Gravity.C); if (fast > 1) { h.vx /= fast; h.vy /= fast; } }
-    let G = L.map(h => ({ M: h.M, s: h.L.rh, x: h.x, y: h.y, vx: h.vx, vy: h.vy, hs: [h] })); for (const p of this.pairs) p.here = false;
+    let G = L.map(h => ({ M: h.M, s: h.L.rh, x: h.x, y: h.y, vx: h.vx, vy: h.vy, hs: [h] }));
     for (;;) { // the closest two that hold each other, again and again
       let best = null, near = this.WIDEST;
       for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) {
@@ -221,12 +223,18 @@ const Holes = {
       if (p.hs.length + q.hs.length === 2) this.pairUp(p.hs[0], q.hs[0], d, s);
       G = G.filter(g => g !== p && g !== q); G.push(this.join(p, q, dx, dy));
     }
+    for (const p of this.pairs) if (p.here && p.age < this.AHEAD) {
+      const { a, b } = p, dx = wdx(b.x - a.x), dy = wdy(b.y - a.y), d = Math.hypot(dx, dy) || 1, closer = -((b.vx - a.vx) * dx + (b.vy - a.vy) * dy) / d;
+      const most = Math.max(0, d - this.TOUCH * (a.L.rh + b.L.rh)) / (this.AHEAD - p.age + 0.05), k = closer > most ? (closer - most) * damp(this.SOFT + 1 / (this.AHEAD - p.age + 0.02), dt) / (d * (a.M + b.M)) : 0;
+      a.vx -= dx * k * b.M; a.vy -= dy * k * b.M; b.vx += dx * k * a.M; b.vy += dy * k * a.M; p.age += dt;
+    }
     this.groups = G;
     for (const h of L) { h.x += h.vx * dt; h.y += h.vy * dt; }
     for (const g of G) { g.x += g.vx * dt; g.y += g.vy * dt; }
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
       const a = L[i], b = L[j]; if (a.born < 1 || b.born < 1 || a.fade || b.fade || Math.hypot(wdx(b.x - a.x), wdy(b.y - a.y)) > this.TOUCH * (a.L.rh + b.L.rh)) continue;
-      this.coalesce(this.pairUp(a, b, this.TOUCH * (a.L.rh + b.L.rh), a.L.rh + b.L.rh)); return true;
+      const p = this.pairUp(a, b, this.TOUCH * (a.L.rh + b.L.rh), a.L.rh + b.L.rh); if (p.age < this.AHEAD * 0.7) continue; // so sudden that nobody had time to fold: they hold on to each other a moment longer
+      this.coalesce(p); return true;
     }
   },
   // what slows two of them down at the distance d, per second, and how fast the gas there circles. nu = m₁m₂/M², s = both rh, in2 = how much of the speed is towards each other, squared
@@ -251,7 +259,7 @@ const Holes = {
   PLUNGE: 22,              // how long the last bit takes, in the time light needs for rs
   // two holes that will be one. This keeps what goes with it: the wave, the countdown, the sound
   pairUp(a, b, d, s) {
-    let p = this.pairs.find(q => q.a === a && q.b === b); if (!p) { if (d > this.NEAR * s) return; this.pairs.push(p = { a, b, on: 0, left: this.left(a, b, d), told: false, chirped: false, turn: 0 }); }
+    let p = this.pairs.find(q => q.a === a && q.b === b); if (!p) { if (d > this.NEAR * s) return; this.pairs.push(p = { a, b, on: 0, age: 0, left: Math.max(this.AHEAD, this.left(a, b, d)), told: false, chirped: false, turn: 0 }); }
     const dx = wdx(b.x - a.x), dy = wdy(b.y - a.y), M = a.M + b.M; p.here = true; p.ang = Math.atan2(dy, dx); p.turn = (dx * (b.vy - a.vy) - dy * (b.vx - a.vx)) / (d * d);
     p.cx = a.x + dx * b.M / M; p.cy = a.y + dy * b.M / M; p.d = d; p.f = clamp((this.NEAR - d / s) / (this.NEAR - this.TOUCH), 0, 1); p.now = this.left(a, b, d);
     p.strong = this.RIPPLE * 4 * a.M * b.M / (M * M) * clamp(Math.log10(M) / 3, 0.3, 1.2) * Math.min(1, this.TOUCH * s / d); // stronger the closer they are
