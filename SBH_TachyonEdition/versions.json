@@ -1,21 +1,33 @@
 {
  "setup": {
-  "v": "2.1",
-  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.1/SBH_TachyonEdition-Installer.exe",
+  "v": "2.2",
+  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.2/SBH_TachyonEdition-Installer.exe",
   "size": 1967540,
-  "sha256": "1a97dbd232a34440fb931b6176fd91cfa926e1835db17b6ef56c24efe583487c"
+  "sha256": "df2448f3066054ab83acaf79bc43d2208a9a3237d97aa66e3ef8ab960f706c05"
  },
  "launcher": {
-  "v": "2.1",
-  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.1/SBH_TachyonEdition-Launcher.zip",
-  "size": 5612749,
-  "sha256": "da12a5c9358e3b0497377bbc18de732d93b4bad02b7e06b2bf716253111e756f"
+  "v": "2.2",
+  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.2/SBH_TachyonEdition-Launcher.zip",
+  "size": 5657346,
+  "sha256": "3c84822f123c255f9ac61d30bad4857df6d8686f6eb733997825f1c371294e5c"
  },
  "mac": {
-  "v": "2.1",
-  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.1/SBH_TachyonEdition-Launcher.dmg"
+  "v": "2.2",
+  "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.2/SBH_TachyonEdition-Launcher.dmg"
  },
  "versions": [
+  {
+   "v": "2.2",
+   "name": "First look",
+   "text": "Fights are easier to read. The Observer’s first gaze of every fight turns at half the speed and only looks for a moment before it measures, so you can learn it. Publications, medals and tips wait until the fight is over, and then come together in one note; the report at the end names what you published. Four thin corners show the cat your next fold will land on, faint until it matters. The dot on each cat, its real hitbox, only shows while you focus, or always if you choose that in the settings. Auto-aim on the Local Realist takes turns between its two detectors and goes for the middle once the armour is gone, so the fight can be won that way too. Signs say what comes next: sixteen lights around Maxwell’s Demon fill up with its memory, a dot marks where the Oscillator’s bullets are about to meet again, and in Many-Worlds a lost cat stays beside you as it was, with its colour, its eyes and for a moment its name. Every run now ends with a one-page paper about it, and Reviewer 2 has read it. A cat that opens the box gets an obituary as well, withdrawn. In the Laboratory you can copy your whole setup as a short code and send it to a friend. The tutorial goes at your pace, one thing at a time. The first wave ends with a logical qubit, which repairs whatever one cat does to it, so you have to split. A perfect fold hits harder the later you dare, up to three times as hard. Maxwell’s Demon has a whole body: it climbs its pole, slides down it, aims its fork at you and hangs there dizzy while it forgets. In the Three-Body Problem space now dips under each sun, not in the empty middle. Black holes fall around each other the way gravity makes them, closer and faster, until they touch and become one. QBism keeps rolling until you live or run out, and earns extra rerolls with near misses and perfect folds. The Research programme starts with a specialisation: one bonus, one downside. The title page fills a nearly square window.",
+   "date": "2026-12-30",
+   "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.2/SBH_TachyonEdition.zip",
+   "size": 8850243,
+   "sha256": "db861b154550fa69164bba1accdcde6de609844864cf121d172b9438c4651fed",
+   "mac": {
+    "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.2/SBH_TachyonEdition.dmg"
+   }
+  },
   {
    "v": "2.1",
    "name": "Newton’s apple",
@@ -25,7 +37,9 @@
    "size": 8726957,
    "sha256": "a0122d8e502a53dcc721e72e18749bfc5b3ff7bb3764c6c8a9e7c6e9361ad374",
    "mac": {
-    "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.1/SBH_TachyonEdition.dmg"
+    "file": "https://github.com/AarushhDixitt/schrodingers-bullet-hell/releases/download/tachyon-v2.1/SBH_TachyonEdition.dmg",
+    "size": 12251875,
+    "sha256": "ac3f100a6d3ad8413fe5fa85435af8f4e3c5deffc72f3f5c1056279b7ca3ebae"
    }
   },
   {
