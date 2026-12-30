@@ -66,6 +66,7 @@ const CODE = [
   ['Maxwell’s memory', ['09b_bosses.js', String.raw`MEMORY = #`], ['game/bosses/maxwell.cpp', String.raw`MEMORY = #`]],
   ['Maxwell erasing', ['09b_bosses.js', String.raw`erase: ([1-9][\d.]*)`], ['game/bosses/maxwell.cpp', String.raw`\berase = ([1-9][\d.]*)`]],
   ['Three-Body gravity', ['09b_bosses.js', String.raw`\bGM: #`], ['game/bosses/threebody.cpp', String.raw`\bGM = #`]],
+  ...['CORE', 'EIGHT', 'LINE', 'THROWN', 'PASS'].map(n => ['Three-Body, ' + n, ['09b_bosses.js', `\\b${n}: #`], ['game/bosses/threebody.cpp', `\\b${n} = #`]]),
   ['Oscillator’s turning point', ['09c_bosses.js', String.raw`Math\.abs\(Math\.cos\(b\.ph\)\) > # && 'TURNING`], ['game/bosses/oscillator.cpp', String.raw`std::abs\(std::cos\(ph\)\) > #`]],
   ['Cyclotron quenched', ['09c_bosses.js', String.raw`b\.quench = #;`], ['game/bosses/cyclotron.cpp', String.raw`wanted = -wanted; quench = #`]],
   ['Apparatus counter dead', ['09c_bosses.js', String.raw`b\.deadT = #;`], ['game/bosses/apparatus.cpp', String.raw`\(spike -= dt\) <= 0\) \{ dead = #`]],
